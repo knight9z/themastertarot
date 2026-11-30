@@ -1,6 +1,6 @@
 # Luồng người dùng và quy tắc nghiệp vụ
 
-**Nguồn:** [website-spec.md](../website-spec.md) · **Trạng thái:** v0.4 · cập nhật 30/11/2026 theo câu trả lời vòng 2 của khách hàng · các mục GĐ, ĐX và câu hỏi mở vẫn chờ khách hàng
+**Nguồn:** [website-spec.md](../website-spec.md) · **Trạng thái:** v0.5 · cập nhật 30/11/2026 theo câu trả lời vòng 2 của khách hàng và kiến trúc đã duyệt ([docs/architecture/](../architecture/)) · các mục GĐ, ĐX và câu hỏi mở vẫn chờ khách hàng
 Nhãn XN / GĐ / ĐX: xem [requirements-analysis.md](requirements-analysis.md#cách-đọc-bộ-tài-liệu). Mã tính năng (F-xx) → [feature-list.md](feature-list.md). Quy tắc validation (VAL-xx) → [data-model.md](data-model.md) mục 5. `Q-xx` → [open-questions.md](open-questions.md).
 Dấu trạng thái, đặt cạnh nhãn: **Khách tự làm** (từ v0.3) là yêu cầu vẫn đúng nhưng khách tự thực hiện ngoài website (Google Form, Gmail, thanh toán, gửi kết quả qua email), không thuộc phạm vi xây dựng. **Bỏ** (từ v0.3) là khách quyết không làm hoặc không còn áp dụng. **Chưa làm** (từ v0.4) là yêu cầu vẫn đúng nhưng không làm ở lần xây dựng này, khách sẽ quyết sau (vd. dịch vụ riêng của Reader, Q-A13).
 
@@ -168,16 +168,15 @@ stateDiagram-v2
 ### UF-08 · Cập nhật nội dung (admin)
 
 Admin tự thay ảnh, mô tả, audio và giá là XN (§III.7). Mỗi Reader tự quản lý nội dung hồ sơ của mình trên trang quản trị (XN, Q-A05, CON-17). Khách đã chốt (XN, Q-A21, 30/11/2026):
-- Dùng trang quản trị miễn phí, không chặn quyền theo Reader. Mỗi Reader tự tạo tài khoản GitHub miễn phí và chỉ sửa phần của mình theo thoả thuận. Việc một Reader vẫn sửa được hồ sơ của Reader khác là rủi ro khách đã chấp nhận (TR-18).
-- Chủ dự án sửa nội dung chung: gói, giá, các trang chung, thông điệp vũ trụ (Q-A21). Cài đặt chung (link Google Form chung, fanpage, Messenger) do người bảo trì kỹ thuật sửa trong cấu hình; cho chủ dự án tự sửa trên trang quản trị là ĐX (F-AD10). Danh sách chủ đề chỉ là nội dung, sửa như nội dung chung (Q-A16).
-- Mỗi lần sửa mất vài phút mới hiện lên website.
+- Trang quản trị miễn phí, không chặn quyền theo Reader. Mỗi Reader chỉ sửa phần của mình theo thoả thuận. Việc một Reader vẫn sửa được hồ sơ của Reader khác là rủi ro khách đã chấp nhận (TR-18).
+- Chủ dự án sửa nội dung chung: gói, giá, các trang chung, thông điệp vũ trụ (Q-A21). Danh sách chủ đề chỉ là nội dung, sửa như nội dung chung (Q-A16).
 
-Như vậy khách đã chấp nhận các điều kiện của phương án A ([requirements-analysis.md](requirements-analysis.md) mục 6). Người bảo trì kỹ thuật là Việt Anh (XN, Q-M19, 30/11/2026). Công cụ cụ thể chưa chọn, để tới bước chọn tech stack; các bước dưới đây là GĐ, phụ thuộc công cụ được chọn.
+Từ v0.5, nền tảng là phương án F ([requirements-analysis.md](requirements-analysis.md) mục 6; thiết kế ở [docs/architecture/](../architecture/)). Người bảo trì kỹ thuật (Việt Anh, Q-M19) chọn phương án này ngày 30/11/2026, thay cho phương án A. Các bước dưới đây theo phương án F:
 
-1. Reader hoặc chủ dự án đăng nhập trang quản trị bằng tài khoản riêng; Reader dùng tài khoản GitHub tự tạo (Q-A21).
+1. Reader hoặc chủ dự án mở trang quản trị, nhập email, nhận mã OTP qua email rồi nhập mã. Không có mật khẩu, không cần tài khoản GitHub. Phiên đăng nhập giữ khoảng 30 ngày (GĐ).
 2. Sửa một mục. Reader sửa hồ sơ của mình, ví dụ thay ảnh, mô tả, audio. Reader không có link đặt lịch riêng để sửa (Q-M22). Chủ dự án sửa nội dung chung, ví dụ đổi giá gói hoặc thêm thông điệp vũ trụ (Q-A21).
-3. Xuất bản. Chờ vài phút để thay đổi hiện lên website (Q-A21), rồi kiểm tra trên điện thoại.
-4. **Nếu Reader, gói hoặc chủ đề thay đổi, khách tự cập nhật các lựa chọn trong Google Form cho khớp** (Khách tự làm, TR-02). Nếu link form đổi, người bảo trì sửa `booking_form_url` trong cấu hình rồi thử lại các nút "Đặt lịch" (EX-20). Admin tự sửa link trên trang cài đặt chỉ khi F-AD10 (ĐX) được duyệt (Q-M22).
+3. Bấm lưu. Thay đổi hiện lên website ngay; mở link "Xem trên website" để kiểm tra trên điện thoại. Mọi thay đổi được ghi vào nhật ký: ai sửa, lúc nào, bản trước và sau.
+4. **Nếu Reader, gói hoặc chủ đề thay đổi, khách tự cập nhật các lựa chọn trong Google Form cho khớp** (Khách tự làm, TR-02). Nếu link form đổi, chủ dự án sửa `booking_form_url` trên trang cài đặt của trang quản trị (F-AD10) rồi thử lại các nút "Đặt lịch" (EX-20). Chỉ chủ dự án sửa được cài đặt chung.
 
 ### UF-09 · Thêm hoặc tạm dừng một Reader
 
@@ -186,7 +185,7 @@ Brief ghi "hiện tại có 3 reader". Khách đã chốt: hiện có 3 Reader n
   - một mục Reader. Không cần mã Reader (trường `code`, VAL-12: Bỏ, Q-M22)
   - các gói Reader đó nhận
   - link đặt lịch riêng của Reader: **Bỏ** (VAL-24, Q-M22). Nút "Đặt lịch" của Reader mới dùng link form chung trong cài đặt chung, không phải nhập gì thêm
-  - tài khoản GitHub miễn phí do Reader tự tạo, được chủ kho nội dung cấp quyền sửa (ai cấp quyền: chưa rõ), để tự sửa hồ sơ trên trang quản trị (CON-17, Q-A21)
+  - quyền vào trang quản trị: người bảo trì kỹ thuật thêm email của Reader (phương án F) để Reader tự sửa hồ sơ (CON-17, Q-A21)
 - Ngoài website, **Khách tự làm** (Q-M04, Q-A04):
   - một lựa chọn Reader trong Google Form chung (Q-M22), cùng mục rẽ nhánh nếu có dùng
   - một bộ lọc và label Gmail
@@ -213,7 +212,7 @@ Tạm dừng một Reader (ĐX, F-AD12): ẩn nút đặt lịch của Reader tr
 | BR-13 | Mỗi thẻ Reader có ảnh thay được, phần chi tiết mở rộng kèm ảnh bộ bài, audio giới thiệu và nút "Đặt lịch". Nút mở link Google Form chung, giống nút "Đặt lịch" trên trang gói (Q-M22); không có đặt lịch theo khung giờ (Q-C06) | XN (Q-M22, 30/11/2026) | §IV.2.3 | Website, admin |
 | BR-14 | Querent kết nối năng lượng với Reader bằng cách nghe file hướng dẫn của Reader trước khi bốc bài. File hướng dẫn kết nối là trường audio riêng, Reader có thể tải cùng một file với audio giới thiệu (Q-A14) | XN (Q-A14, 30/11/2026) | §IV.4.3.1 | Nội dung trang |
 | BR-15 | Thông điệp vũ trụ là ngẫu nhiên, dạng blessing, chỉ có chữ. Mỗi ngày Querent nhận một thông điệp, không đổi mỗi lần mở trang (XN, Q-A08, 30/11/2026). Ba Reader viết các thông điệp, số lượng chưa có (XN, Q-M07). Trong ngày mọi người thấy cùng một thông điệp hay mỗi người một thông điệp riêng: Q-A22; mặc định là mỗi người xem bốc ngẫu nhiên một thông điệp, giữ nguyên tới hết ngày trên trình duyệt đó (GĐ) | XN · chung hay riêng GĐ (Q-A22) | §IV.5, Q-A08 | Website (F-U01). Chủ dự án quản lý danh sách thông điệp (Q-A21) |
-| BR-16 | Admin tự thay ảnh, mô tả, audio và giá không cần lập trình viên. Mỗi Reader tự quản lý hồ sơ của mình (Q-A05, CON-17). Không chặn quyền theo Reader: mỗi Reader dùng tài khoản GitHub miễn phí tự tạo, chỉ sửa phần của mình theo thoả thuận (TR-18 là rủi ro khách đã chấp nhận). Chủ dự án sửa nội dung chung: gói, giá, các trang chung, thông điệp vũ trụ (XN, Q-A21, 30/11/2026); cài đặt chung do người bảo trì sửa trong cấu hình (F-AD10 vẫn ĐX) | XN | §III.7, Q-A21 | Admin |
+| BR-16 | Admin tự thay ảnh, mô tả, audio và giá không cần lập trình viên. Mỗi Reader tự quản lý hồ sơ của mình (Q-A05, CON-17). Không chặn quyền theo Reader: mỗi Reader chỉ sửa phần của mình theo thoả thuận (TR-18 là rủi ro khách đã chấp nhận). Chủ dự án sửa nội dung chung: gói, giá, các trang chung, thông điệp vũ trụ (XN, Q-A21, 30/11/2026), và cài đặt chung trên trang quản trị (F-AD10, theo quyết định của người bảo trì kỹ thuật). Người sửa đăng nhập bằng email và mã OTP (phương án F, v0.5) | XN | §III.7, Q-A21 | Admin |
 | BR-17 | Hiển thị nguyên văn 5 bước "Cách thức đăng ký cho Querent" và đoạn hướng dẫn chọn Reader bằng trực giác. Ngoại lệ duy nhất: bước 1 hiển thị "Chọn gói trải nghiệm, reader và điền form đăng ký." (bỏ "trên website"), do khách sửa ở vòng 2, 30/11/2026; website-spec.md giữ nguyên câu cũ. Mục "Dành cho Reader" là quy trình nội bộ, không hiển thị trên website (XN, Q-A20, 30/11/2026) | XN | CLAUDE.md (nội dung chốt), §IV.4.2, khách sửa bước 1 (vòng 2, 30/11/2026) | Trang quy trình, Trang chủ |
 | BR-18 | Mỗi Reader tự viết và chuẩn bị nội dung giới thiệu về mình | XN | §IV.2.3 | Reader tự nhập trên trang quản trị (Q-A05, CON-17). Nội dung còn thiếu: Q-M06 |
 | BR-19 | Toàn bộ phí thu được dùng cho phục vụ của nhà Ba; tài khoản nhận phí do UP đứng tên và chịu trách nhiệm | XN | §I.3 | Vận hành, khách tự làm. Pháp lý và thuế: khách tự lo (Khách tự làm, Q-M20, TR-16). Có công bố trên website không: Q-A12 |
@@ -280,7 +279,7 @@ Cách xử lý dưới đây là của người phân tích. Cột "Loại" là 
 | EX-17 | Querent sửa Reader đã điền sẵn sang Reader khác | Không còn xảy ra: form chung không điền sẵn Reader (Q-M22). Querent tự chọn Reader trong form; tiêu đề email lấy theo giá trị Querent gửi | GĐ · Bỏ (Q-M22) | BR-06, TR-03, Q-M22 |
 | EX-18 | Tarot basic có 2–3 câu hỏi thuộc các chủ đề khác nhau | Mỗi đăng ký một chủ đề; Reader làm rõ qua email | GĐ · Khách tự làm | Q-A10, A-01 |
 | EX-19 | Quá 5 ngày kể từ ngày hoàn thành thanh toán (Q-A09) chưa gửi kết quả | Reader email báo Querent thời gian dự kiến | ĐX · Bỏ (Q-M04): ngoài phạm vi website | Q-A09 |
-| EX-20 | Link form thay đổi hoặc form đã đóng nhận phản hồi | Mọi nút "Đặt lịch" trên thẻ Reader và trang gói dẫn tới form lỗi vì dùng chung một link (Q-M22). Người bảo trì sửa `booking_form_url` trong cấu hình và thử lại các nút sau mỗi thay đổi form. Admin tự sửa link trên trang cài đặt chỉ khi F-AD10 (ĐX) được duyệt | GĐ | TR-02, F-AD10, VAL-23, Q-M22 (VAL-24: Bỏ) |
+| EX-20 | Link form thay đổi hoặc form đã đóng nhận phản hồi | Mọi nút "Đặt lịch" trên thẻ Reader và trang gói dẫn tới form lỗi vì dùng chung một link (Q-M22). Chủ dự án sửa `booking_form_url` trên trang cài đặt của trang quản trị (F-AD10) và thử lại các nút sau mỗi thay đổi form; không phải deploy lại | GĐ | TR-02, F-AD10, VAL-23, Q-M22 (VAL-24: Bỏ) |
 | EX-21 | Apps Script lỗi (hết hạn mức, mất quyền) | Chỉ áp dụng nếu khách dùng Apps Script để đưa tên hoặc mã Reader vào tiêu đề email. Không có email gắn tên hoặc mã Reader, nhưng phản hồi vẫn lưu trong sheet. Bật thông báo lỗi của script và kiểm tra sheet định kỳ | GĐ · Khách tự làm (Q-M04) | TR-01, INT-04 |
 | EX-22 | Câu hỏi về sức khoẻ, pháp lý hoặc đầu tư | Reader giới hạn câu trả lời trong phạm vi chiêm nghiệm. Miễn trừ trách nhiệm nằm trong Google Form do khách tự làm (Q-M09); website không có tuyên bố riêng (F-G13 bỏ) | ĐX · Bỏ (Q-M09) | F-G13, Q-M09 |
 | EX-23 | Querent muốn huỷ hoặc hoàn tiền sau khi đã chuyển khoản | Không hoàn tiền khi Reader đã bắt đầu trải bài (XN, Q-M08). Trước khi Reader bắt đầu và cách Querent tự huỷ: khách chưa nói. Website chỉ đăng quy định | XN (Q-M08, 30/11/2026) · Khách tự làm | Q-M08 |

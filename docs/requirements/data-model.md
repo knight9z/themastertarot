@@ -1,13 +1,15 @@
 # Mô hình dữ liệu và validation
 
-**Nguồn:** [website-spec.md](../website-spec.md) · **Trạng thái:** v0.4 · cập nhật 30/11/2026 theo câu trả lời vòng 2 của khách hàng · các mục GĐ, ĐX và câu hỏi mở vẫn chờ khách hàng
+**Nguồn:** [website-spec.md](../website-spec.md) · **Trạng thái:** v0.5 · cập nhật 30/11/2026 theo câu trả lời vòng 2 của khách hàng và kiến trúc đã duyệt ([docs/architecture/](../architecture/)) · các mục GĐ, ĐX và câu hỏi mở vẫn chờ khách hàng
 Nhãn XN / GĐ / ĐX / KT và dấu trạng thái "Khách tự làm", "Bỏ", "Chưa làm": xem [requirements-analysis.md](requirements-analysis.md#cách-đọc-bộ-tài-liệu). `Q-xx` → [open-questions.md](open-questions.md).
 
-Đây là mô hình logic, không phụ thuộc nền tảng. Mô hình áp lên các tập dữ liệu của trang quản trị theo phương án A: website riêng và trang quản trị dựa trên Git. Khách đã chấp nhận các điều kiện của phương án này (Q-A21, 30/11/2026; [requirements-analysis.md](requirements-analysis.md) mục 6). Công cụ cụ thể chưa chọn, để tới bước chọn tech stack. Cách chia thành thực thể là GĐ. Nhãn ở từng trường cho biết **thông tin đó** có trong brief hay không.
+Đây là mô hình logic, không phụ thuộc nền tảng. Từ v0.5, nền tảng là phương án F ([requirements-analysis.md](requirements-analysis.md) mục 6): nội dung lưu trong cơ sở dữ liệu D1, ảnh và audio trong R2. Mô hình vật lý (bảng, khoá, index, ràng buộc) ở [database-design.md](../architecture/database-design.md). Cách chia thành thực thể là GĐ. Nhãn ở từng trường cho biết **thông tin đó** có trong brief hay không.
 
 Từ v0.3, website chỉ giới thiệu thông tin (CON-13). Google Form, Gmail, thanh toán và gửi kết quả do khách tự thiết lập và vận hành (Q-M04). Vì vậy mục 4 và phần "Form đăng ký" ở mục 5 không thuộc phạm vi xây dựng, chỉ giữ để tham khảo và giữ mã.
 
 Từ v0.4, khách dùng một Google Form chung; Querent tự chọn Reader trong form (Q-M22, 30/11/2026). Link form chỉ lưu một chỗ trong cài đặt chung (`booking_form_url`). Reader không còn link đặt lịch riêng và không cần mã.
+
+Từ v0.5, chủ dự án sửa phần link của cài đặt chung (link form, fanpage, Messenger, email liên hệ) trên trang quản trị (F-AD10, theo quyết định của người bảo trì kỹ thuật, 30/11/2026). Audio nhận MP3 và M4A (VAL-16, GĐ).
 
 Tên thực thể, tên trường và giá trị enum giữ bằng tiếng Anh vì sẽ dùng trực tiếp trong code và CMS.
 
@@ -15,13 +17,13 @@ Tên thực thể, tên trường và giá trị enum giữ bằng tiếng Anh v
 
 | Nơi lưu | Dữ liệu | Người quản lý | Loại |
 |---|---|---|---|
-| CMS / kho nội dung | Reader, dòng chảy, công cụ, dịch vụ riêng (chưa làm, Q-A13), nhóm dịch vụ, gói, offering, chủ đề (chỉ là nội dung, Q-A16), hướng dẫn trải bài, thông điệp, cài đặt chung, media | Mỗi Reader tự quản lý hồ sơ của mình (CON-17). Không chặn quyền theo Reader: mỗi Reader tự tạo tài khoản GitHub miễn phí và chỉ sửa phần của mình theo thoả thuận (Q-A21). Chủ dự án sửa nội dung chung: gói, giá, các trang chung, thông điệp vũ trụ (Q-A21); cài đặt chung do người bảo trì sửa trong cấu hình (F-AD10 vẫn ĐX). Người bảo trì kỹ thuật: Việt Anh (Q-M19) | XN (có trang admin; Reader tự quản lý hồ sơ, Q-A05; phân quyền, Q-A21, 30/11/2026) · cách chia GĐ |
+| Cơ sở dữ liệu D1 (nội dung) và R2 (ảnh, audio), qua trang quản trị (phương án F) | Reader, dòng chảy, công cụ, dịch vụ riêng (chưa làm, Q-A13), nhóm dịch vụ, gói, offering, chủ đề (chỉ là nội dung, Q-A16), hướng dẫn trải bài, thông điệp, cài đặt chung, media | Mỗi Reader tự quản lý hồ sơ của mình (CON-17). Không chặn quyền theo Reader: mỗi Reader chỉ sửa phần của mình theo thoả thuận (Q-A21). Chủ dự án sửa nội dung chung: gói, giá, các trang chung, thông điệp vũ trụ (Q-A21), và cài đặt chung trên trang quản trị (F-AD10). Người bảo trì kỹ thuật: Việt Anh (Q-M19) | XN (có trang admin; Reader tự quản lý hồ sơ, Q-A05; phân quyền, Q-A21, 30/11/2026) · cách chia GĐ |
 | Google Form + Sheet liên kết | Đăng ký của Querent | Khách (Reader, UP, chủ tài khoản) | XN (Google Form) · Khách tự làm (Q-M04). Sheet GĐ |
 | Gmail chung | Thông báo, trao đổi, hướng dẫn thanh toán, kết quả | Reader | XN · Khách tự làm (Q-A04, Q-C08) |
 | Google Drive (tài khoản chung) | Kết quả trên 25 MB | Reader | GĐ · Khách tự làm (CON-13) |
 | Tài khoản ngân hàng của UP | Thanh toán | UP | XN · Khách tự làm (CON-13) |
 
-Website chỉ đọc dữ liệu từ CMS. Mỗi lần sửa trên trang quản trị mất vài phút mới hiện lên website (XN, Q-A21, 30/11/2026). Website không thu và không lưu dữ liệu cá nhân của Querent (CON-13).
+Trang công khai chỉ đọc dữ liệu nội dung; chỉ trang quản trị ghi. Khách đã chấp nhận mỗi lần sửa mất vài phút mới hiện lên website (XN, Q-A21, 30/11/2026); với phương án F, sửa xong hiện ngay. Website không thu và không lưu dữ liệu cá nhân của Querent (CON-13).
 
 Querent không có tài khoản (GĐ, A-02). Querent chỉ tồn tại dưới dạng tên và email trong đăng ký trên Google Form của khách.
 
@@ -71,7 +73,7 @@ Từ v0.4, chủ đề chỉ là nội dung (Q-A16, 30/11/2026): bảng nối `P
 
 ### Reader
 
-Hiện có 3 Reader nhận trải bài: Mèo, Lan Uyên, Jane (CON-14). Mọi Reader hiển thị trên website đều nhận trải bài; Minh Thư không xuất hiện trên website (Q-C01). Thêm hoặc bớt Reader bằng cách thêm hoặc xoá bản ghi trong CMS, không sửa code (CON-14). Mỗi Reader tự sửa hồ sơ của mình trên trang quản trị (CON-17). Không chặn quyền theo Reader: mỗi Reader chỉ sửa hồ sơ của mình theo thoả thuận (XN, Q-A21, 30/11/2026); rủi ro sửa nhầm hồ sơ của nhau là rủi ro khách đã chấp nhận (TR-18). Reader không có link đặt lịch riêng: nút "Đặt lịch" trên thẻ Reader và trang gói mở link form chung trong cài đặt chung (Q-M22).
+Hiện có 3 Reader nhận trải bài: Mèo, Lan Uyên, Jane (CON-14). Mọi Reader hiển thị trên website đều nhận trải bài; Minh Thư không xuất hiện trên website (Q-C01). Thêm hoặc bớt Reader bằng cách thêm hoặc xoá bản ghi trên trang quản trị, không sửa code (CON-14). Mỗi Reader tự sửa hồ sơ của mình trên trang quản trị (CON-17). Không chặn quyền theo Reader: mỗi Reader chỉ sửa hồ sơ của mình theo thoả thuận (XN, Q-A21, 30/11/2026); rủi ro sửa nhầm hồ sơ của nhau là rủi ro khách đã chấp nhận (TR-18). Reader không có link đặt lịch riêng: nút "Đặt lịch" trên thẻ Reader và trang gói mở link form chung trong cài đặt chung (Q-M22).
 
 | Trường | Kiểu | Bắt buộc | i18n | Loại | Ghi chú |
 |---|---|---|---|---|---|
@@ -212,7 +214,7 @@ Thông điệp chỉ có chữ (XN, Q-A08, 30/11/2026). Ba Reader viết nhiều
 
 ### Cài đặt chung (một bản ghi duy nhất)
 
-Người bảo trì kỹ thuật (Việt Anh, Q-M19) sửa cài đặt chung trong cấu hình; cho chủ dự án tự sửa trên trang quản trị là ĐX (F-AD10).
+Chủ dự án sửa phần link (`booking_form_url`, `fanpage_url`, `messenger_url`, `contact_email`) trên trang quản trị; chỉ chủ dự án sửa được (F-AD10, theo quyết định của người bảo trì kỹ thuật, 30/11/2026). Phần nội dung (tagline, mission...) chủ dự án sửa như nội dung chung. `site_name` là cấu hình kỹ thuật, người bảo trì sửa. Cách lưu: [database-design.md](../architecture/database-design.md) mục 5.14 và 5.18.
 
 | Trường | i18n | Loại | Ghi chú |
 |---|---|---|---|
@@ -227,7 +229,7 @@ Người bảo trì kỹ thuật (Việt Anh, Q-M19) sửa cài đặt chung tro
 | scope_disclaimer | ✓ | XN | "Không xem về tình cảm". Website ghi rõ ranh giới: xem về gia đình, bạn bè, đồng nghiệp; không xem về người yêu và hẹn hò (XN, Q-A01, 30/11/2026). Quan hệ vợ chồng: khách chưa nói rõ. Tuyên bố không phải tư vấn chuyên môn trên website (F-G13): ĐX · Bỏ (Q-M09), khách đưa vào Google Form |
 | contact_email | | XN | Email chung |
 | fanpage_url, messenger_url | | XN | Một fanpage, một link m.me (XN, Q-A03, 30/11/2026). Chỉ có nút mở Messenger của fanpage, không có chatbot trên website (Q-A02) |
-| booking_form_url | | XN (Q-M22, 30/11/2026) | Bắt buộc. Link Google Form chung; Querent tự chọn Reader trong form. Mọi nút "Đặt lịch" (thẻ Reader, trang gói) mở link này; link chỉ lưu ở đây (Q-M22). Nút ở trang Quy trình và Trang chủ dẫn tới danh sách Reader ở trang Về chúng tôi (Q-M22). Người sửa: người bảo trì kỹ thuật (Việt Anh, Q-M19), trong cấu hình. Trang cài đặt để admin tự sửa là ĐX (F-AD10). VAL-23 |
+| booking_form_url | | XN (Q-M22, 30/11/2026) | Bắt buộc. Link Google Form chung; Querent tự chọn Reader trong form. Mọi nút "Đặt lịch" (thẻ Reader, trang gói) mở link này; link chỉ lưu ở đây (Q-M22). Nút ở trang Quy trình và Trang chủ dẫn tới danh sách Reader ở trang Về chúng tôi (Q-M22). Người sửa: chủ dự án, trên trang quản trị (F-AD10). VAL-23 |
 | form_entry_ids (reader, gói, chủ đề) | | GĐ · Bỏ (Q-M22, 30/11/2026) | Form chung không điền sẵn Reader, gói hay chủ đề (Q-M22), nên không cần entry ID. F-B02 (điền sẵn) bỏ theo. Trước đây: chỉ cần nếu điền sẵn (F-B02, INT-03) |
 | share_image | | ĐX | Ảnh Open Graph (F-G10) |
 
@@ -296,7 +298,7 @@ Website không kiểm tra dữ liệu đăng ký và không kiểm tra số tự
 | VAL-13 | Reader đang hiển thị | Phải có đủ: display_name, lineage, thumbnail, short_bio, full_bio, intro_audio, ít nhất một ảnh bộ bài. Mọi Reader hiển thị đều nhận trải bài (Q-C01). Reader không có link đặt lịch riêng; nút "Đặt lịch" dùng `booking_form_url` trong cài đặt chung (VAL-23, Q-M22) | XN | BR-13 |
 | VAL-14 | package.price_vnd | Số nguyên dương, đơn vị VND. Để trống = "Liên hệ" | GĐ | §III.7 |
 | VAL-15 | Danh sách chủ đề | Không bao giờ có chủ đề tình cảm. CLAUDE.md yêu cầu có test cho quy tắc này | XN | BR-01 |
-| VAL-16 | Media | Ảnh JPG, PNG hoặc WebP; audio MP3 (GĐ). Giới hạn dung lượng theo NFR-13 (ĐX) | GĐ · dung lượng ĐX | §III.4 |
+| VAL-16 | Media | Ảnh JPG, PNG hoặc WebP; audio MP3 hoặc M4A (GĐ). M4A thêm ở v0.5 vì ghi âm trên điện thoại thường ra M4A (kiến trúc TD-13). Giới hạn dung lượng theo NFR-13 (ĐX, Q-M24) | GĐ · dung lượng ĐX | §III.4 |
 | VAL-17 | Thông điệp vũ trụ | Luôn có ít nhất một thông điệp đang bật, để F-U01 luôn hiện được thông điệp. Mỗi ngày Querent nhận một thông điệp (XN, Q-A08, 30/11/2026); chung cho mọi người hay riêng mỗi thiết bị: GĐ (Q-A22). CLAUDE.md yêu cầu có test: luôn trả về một thông điệp hợp lệ từ danh sách, và trong cùng một ngày trả về cùng một thông điệp (Q-A22) | GĐ · mỗi ngày một thông điệp XN (Q-A08) | BR-15, Q-A08 |
 | VAL-18 | topic.tarot_card_count | Trường đã bỏ: chủ đề chỉ là nội dung, số lá nằm trong nội dung hướng dẫn Tarot (Q-A16). Trước đây: nếu có thì là số nguyên từ 1 đến 78, chỉ để hiển thị trong hướng dẫn | GĐ · Bỏ (Q-A16, 30/11/2026) | BR-03 |
 | VAL-19 | Trường i18n | Tiếng Việt bắt buộc. Tiếng Anh không bắt buộc cho đến Giai đoạn 2 | GĐ | §III.3 |

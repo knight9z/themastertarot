@@ -4,9 +4,9 @@ Hướng dẫn cho Claude Code (claude.ai/code) khi làm việc trong repository
 
 ## Tình trạng dự án
 
-Chưa triển khai. Chưa chọn tech stack, chưa có lệnh build/lint/test, thư mục chưa là git repository. **Ở giai đoạn này không viết code ứng dụng**, chỉ làm tài liệu.
+Chưa triển khai. Đã chọn tech stack và kiến trúc (v1.0, đã duyệt 30/11/2026, xem mục "Kiến trúc" bên dưới). Chưa có code, chưa có lệnh build/lint/test. Bước tiếp theo là lập kế hoạch triển khai. **Chỉ viết code ứng dụng theo kế hoạch triển khai đã được người dùng duyệt.**
 
-Nguồn yêu cầu gốc (source of truth): brief của khách hàng tại [docs/website-spec.md](docs/website-spec.md). Bộ phân tích dựa trên brief nằm trong [docs/requirements/](docs/requirements/), bản v0.4 cập nhật ngày 30/11/2026 theo câu trả lời vòng 2 của khách hàng. Các mục GĐ, ĐX và câu hỏi mở vẫn chờ khách hàng:
+Nguồn yêu cầu gốc (source of truth): brief của khách hàng tại [docs/website-spec.md](docs/website-spec.md). Bộ phân tích dựa trên brief nằm trong [docs/requirements/](docs/requirements/), bản v0.5 cập nhật ngày 30/11/2026 theo câu trả lời vòng 2 của khách hàng và kiến trúc đã duyệt. Các mục GĐ, ĐX và câu hỏi mở vẫn chờ khách hàng:
 
 - [requirements-analysis.md](docs/requirements/requirements-analysis.md): bối cảnh, mục tiêu, phạm vi, ràng buộc, yêu cầu phi chức năng, tích hợp và API, phương án giải pháp (mục 6), rủi ro kỹ thuật, giả định, ma trận truy vết brief
 - [user-roles.md](docs/requirements/user-roles.md): nhóm người dùng, người có tên trong brief, phân quyền
@@ -15,13 +15,37 @@ Nguồn yêu cầu gốc (source of truth): brief của khách hàng tại [docs
 - [data-model.md](docs/requirements/data-model.md): mô hình dữ liệu và quy tắc validation
 - [open-questions.md](docs/requirements/open-questions.md): câu hỏi còn mở
 
-Mỗi mục trong các tài liệu trên có mã (BO-, CON-, NFR-, INT-, TR-, A-, F-, UF-, BR-, EX-, VAL-, Q-). Giữ nguyên các mã này vì các tài liệu tham chiếu chéo lẫn nhau. Mục mới thì cấp mã mới, không tái sử dụng mã đã có.
+Thiết kế kỹ thuật nằm trong [docs/architecture/](docs/architecture/) (v1.0, đã duyệt 30/11/2026):
 
-Mỗi mục cũng mang một nhãn: **XN** (có trong brief hoặc khách hàng đã chốt), **GĐ** (giả định, chờ xác nhận), **ĐX** (đề xuất ngoài brief, không triển khai khi chưa được duyệt). Khi khách hàng duyệt một mục ĐX hoặc xác nhận một mục GĐ, đổi nhãn thành XN.
+- [system-architecture.md](docs/architecture/system-architecture.md): thành phần, module, cấu trúc thư mục, các luồng chính, bảo mật, hiệu năng, sao lưu, kiểm thử, rủi ro kiến trúc
+- [database-design.md](docs/architecture/database-design.md): ERD, bảng, khoá, index, ràng buộc
+- [api-specification.md](docs/architecture/api-specification.md): định tuyến trang, API công khai, API quản trị, mã lỗi
+- [technical-decisions.md](docs/architecture/technical-decisions.md): các quyết định kỹ thuật, lý do và phương án thay thế
+
+Mỗi mục trong các tài liệu trên có mã (BO-, CON-, NFR-, INT-, TR-, A-, F-, UF-, BR-, EX-, VAL-, Q-; tài liệu kiến trúc dùng thêm TD- cho quyết định kỹ thuật và AR- cho rủi ro kiến trúc). Giữ nguyên các mã này vì các tài liệu tham chiếu chéo lẫn nhau. Mục mới thì cấp mã mới, không tái sử dụng mã đã có.
+
+Mỗi mục cũng mang một nhãn: **XN** (có trong brief hoặc khách hàng đã chốt), **GĐ** (giả định, chờ xác nhận), **ĐX** (đề xuất ngoài brief, không triển khai khi chưa được duyệt). Khi khách hàng duyệt một mục ĐX hoặc xác nhận một mục GĐ, đổi nhãn thành XN. Quyết định của người bảo trì kỹ thuật làm thay đổi điều kiện khách đã chấp nhận (vd. phương án F, F-AD10) ghi nguồn "theo quyết định của người bảo trì kỹ thuật"; khi khách xác nhận thì đổi nhãn thành XN.
 
 Có thêm ba dấu đặt cạnh nhãn: **Khách tự làm** (yêu cầu vẫn đúng nhưng khách tự thực hiện ngoài website, không thuộc phạm vi xây dựng), **Bỏ** (khách quyết không làm hoặc không còn áp dụng) và **Chưa làm** (yêu cầu vẫn đúng nhưng không làm ở lần xây dựng này, khách sẽ quyết sau). Mục mang các dấu này vẫn giữ mã để truy vết; không xoá.
 
-Khi đã chọn stack, bổ sung vào file này: lệnh build/lint/test/chạy một test đơn lẻ, kiến trúc tổng quan và coding conventions của framework.
+## Kiến trúc
+
+Chi tiết và lý do: [docs/architecture/](docs/architecture/).
+
+- **Stack:**
+  - Ứng dụng: Astro 6 (render phía server) với adapter `@astrojs/cloudflare`, TypeScript `strict`.
+  - Runtime: Cloudflare Workers (workerd, cờ `nodejs_compat`). Đây **không phải Node.js**: trước khi thêm thư viện phải kiểm tra thư viện chạy được trên Workers (không `fs`, không module native). Node.js chỉ dùng cho công cụ build và test.
+  - Dữ liệu: D1 (nội dung), R2 (ảnh, audio).
+  - Đăng nhập và cache: Cloudflare Access (đăng nhập trang quản trị bằng email và mã OTP), Workers Cache (cache HTML công khai).
+  - Thư viện: Preact chỉ cho island của trang quản trị; trang công khai không dùng framework phía trình duyệt. Drizzle ORM và migration của wrangler; zod; `markdown-it` với HTML thô tắt.
+  - Test: Vitest với `@cloudflare/vitest-pool-workers`.
+- **Một Worker** phục vụ: trang công khai, `/admin*`, `/api/admin/*`, `/api/blessing/today`, `/api/health`. Trang công khai đọc D1 trực tiếp lúc render, không qua API.
+- **Phân lớp:** `src/pages` (trang, endpoint) → service → repository (Drizzle). `src/shared/` chứa zod schema và hàm thuần dùng chung cho trình duyệt và server; island không bao giờ import từ `src/server/`.
+- **Ghi dữ liệu:** mỗi thao tác là một `batch` D1, có ghi `audit_log` và xoá cache tag `site-html`. Mọi `PUT` kiểm tra đụng độ bằng `expected_updated_at`.
+- **Phân quyền:** không chặn quyền theo Reader (Q-A21). Ngoại lệ duy nhất là cài đặt chung (`site_settings`): chỉ vai trò `owner` sửa được.
+- **Cấu hình:** cài đặt chung (link Google Form chung, fanpage, Messenger, email liên hệ) nằm trong bảng `site_settings` của D1. Cấu hình kỹ thuật (`SITE_NAME`, `MEDIA_BASE_URL`, `BLESSING_MODE`, thông tin Access) là biến môi trường trong `wrangler.jsonc`.
+- **Conventions:** ESLint (`typescript-eslint`, `eslint-plugin-astro`), Prettier (`prettier-plugin-astro`), `astro check`, npm. Bảng và cột D1 dùng snake_case tiếng Anh. Chuỗi hiển thị nằm trong `src/i18n/*.json`.
+- **Lệnh build, lint, test, chạy một test đơn lẻ:** bổ sung vào đây khi dựng khung dự án.
 
 ## Quy tắc làm việc
 
@@ -53,20 +77,20 @@ Sửa lỗi chính tả, sửa link hỏng, chỉnh câu chữ nhỏ thì làm n
 
 - Tuân thủ clean code và coding conventions chính thức của framework được chọn; dùng linter/formatter mặc định của hệ sinh thái đó.
 - Ưu tiên giải pháp đơn giản, dễ bảo trì và dễ mở rộng. Không thêm lớp trừu tượng hay thư viện khi chưa cần.
-- Nội dung do admin quản lý (ảnh, mô tả, audio, giá của Reader và gói) phải đọc từ nguồn nội dung/CMS, không viết cứng trong template.
+- Nội dung do admin quản lý (ảnh, mô tả, audio, giá của Reader và gói, cài đặt chung) phải đọc từ D1/R2, không viết cứng trong template.
 - Cấu trúc nội dung cho i18n ngay từ đầu (tiếng Việt trước, tiếng Anh sau) để thêm tiếng Anh không phải sửa cấu trúc.
 
 ### Test
 
 Viết test cho các chức năng quan trọng, tối thiểu:
 
-- Nút "Đặt lịch" trên thẻ Reader và trang gói mở đúng link Google Form chung lấy từ cấu hình (VAL-23); nút ở Trang chủ và trang Quy trình dẫn tới danh sách Reader (Q-M22).
+- Nút "Đặt lịch" trên thẻ Reader và trang gói mở đúng link Google Form chung lấy từ cài đặt chung (`site_settings.booking_form_url`, VAL-23); nút ở Trang chủ và trang Quy trình dẫn tới danh sách Reader (Q-M22).
 - Thông điệp vũ trụ: luôn trả về một thông điệp hợp lệ từ danh sách; trong cùng một ngày trả về cùng một thông điệp (Q-A22).
 - Danh sách chủ đề không bao giờ chứa chủ đề tình cảm.
 
 ### Bảo mật
 
-- Không hardcode thông tin nhạy cảm: mật khẩu, token, API key, thông tin tài khoản Gmail, thông tin tài khoản ngân hàng, OAuth secret của CMS.
+- Không hardcode thông tin nhạy cảm: mật khẩu, token (kể cả API token Cloudflare dùng cho CI), API key, thông tin tài khoản Gmail, thông tin tài khoản ngân hàng.
 - Dùng biến môi trường hoặc secret của nền tảng hosting. Không commit file `.env` hay file chứa credential; chỉ commit file mẫu (vd. `.env.example`) không có giá trị thật.
 
 ### Cập nhật tài liệu
@@ -88,10 +112,14 @@ Website/landing page cho **The Masters Tarot**, nhóm nhỏ Tarot Reader nhận 
 
 - **Mobile-first.** Làm bản mobile trước; bản desktop có thể có hoặc không.
 - **Tiếng Việt trước, tiếng Anh sau.**
-- **Website chỉ giới thiệu thông tin**, không có backend riêng. Nút "Đặt lịch" trên thẻ Reader và trang gói mở cùng một Google Form chung (Querent tự chọn Reader trong form), không nhúng form, không điền sẵn; link lưu một chỗ trong cài đặt chung. Nút ở Trang chủ và trang Quy trình dẫn tới danh sách Reader (Q-M22).
+- **Website chỉ giới thiệu thông tin.** Backend chỉ phục vụ nội dung và trang quản trị; không xử lý đăng ký, thanh toán hay dữ liệu Querent (CON-13). Nút "Đặt lịch" trên thẻ Reader và trang gói mở cùng một Google Form chung (Querent tự chọn Reader trong form), không nhúng form, không điền sẵn; link lưu một chỗ trong cài đặt chung. Nút ở Trang chủ và trang Quy trình dẫn tới danh sách Reader (Q-M22).
 - **Khách tự làm phần đăng ký và vận hành**, không thuộc codebase này: Google Form, Gmail chung (tên/mã Reader trong tiêu đề email thông báo để gắn label theo từng Reader), đồng ý và quyền riêng tư, thanh toán, gửi kết quả.
 - **Ưu tiên nền tảng miễn phí**, kể cả không phí duy trì hằng tháng. Ngoại lệ đã chốt: có mua tên miền riêng; phí tên miền và việc đứng tên các tài khoản do khách tự lo (Q-M10). Nếu buộc phải dùng nền tảng có phí khác, trình bày các phương án để khách hàng chọn, không tự quyết.
-- **Có trang admin cho người không biết kỹ thuật** để thay ảnh, mô tả, file audio và giá. Mỗi Reader tự sửa hồ sơ của mình bằng tài khoản GitHub riêng; không chặn quyền theo Reader, chỉ theo thoả thuận. Tài khoản GitHub của Reader phải được chủ kho nội dung cấp quyền sửa. Chủ dự án sửa phần chung: gói, giá, các trang chung, thông điệp vũ trụ (Q-A21). Cài đặt chung (link form, fanpage, Messenger) do người bảo trì sửa trong cấu hình; cho chủ dự án tự sửa trên trang quản trị là ĐX (F-AD10).
+- **Có trang admin cho người không biết kỹ thuật** để thay ảnh, mô tả, file audio và giá; dùng tốt trên điện thoại.
+  - Đăng nhập bằng email và mã OTP (Cloudflare Access), không mật khẩu, không cần GitHub. Người bảo trì cấp quyền bằng email.
+  - Mỗi Reader tự sửa hồ sơ của mình; không chặn quyền theo Reader, chỉ theo thoả thuận (Q-A21).
+  - Chủ dự án sửa phần chung: gói, giá, các trang chung, thông điệp vũ trụ (Q-A21), và cài đặt chung (link form, fanpage, Messenger, email liên hệ) trên trang quản trị. Chỉ chủ dự án sửa được cài đặt chung (F-AD10).
+  - Sửa xong hiện lên website ngay.
 - **Số Reader mở rộng được.** Hiện có 3 Reader; thêm hoặc bớt Reader không cần sửa code.
 - **Media:** text, ảnh, file audio (có nút play), link video. Chưa làm chatbot trên website, chỉ có nút mở Messenger của fanpage (một fanpage, một link m.me; Q-A02, Q-A03); nền tảng vẫn phải chèn được chatbot về sau (CON-03).
 - **Theme:** tím pastel, vàng kim, trắng. Chữ nội dung màu đen; giao diện dễ nhìn. Nhóm làm website đề xuất màu, font, phong cách ảnh và logo dạng chữ (không làm logo đồ hoạ), khách góp ý sau (Q-M15).
@@ -100,7 +128,7 @@ Website/landing page cho **The Masters Tarot**, nhóm nhỏ Tarot Reader nhận 
 - **Không xem về tình cảm.** Không bao giờ đưa vào làm chủ đề. Gia đình, bạn bè, đồng nghiệp thì được xem; người yêu và hẹn hò thì không; website ghi rõ ranh giới này. Quan hệ vợ chồng: còn mở (Q-A01).
 - **Mục tiêu:** đủ thông tin để Querent tự quyết định mà không phải nhắn hỏi Reader.
 
-Phương án nền tảng: xem [requirements-analysis.md mục 6](docs/requirements/requirements-analysis.md). Khách đã chấp nhận các điều kiện của **phương án A** (website riêng + trang quản trị dựa trên Git; Q-M19, Q-A21). Công cụ cụ thể (trình tạo site, CMS, nơi đặt website) chưa chọn: đó là bước chọn tech stack, cần trình bày kế hoạch và chờ xác nhận. Người bảo trì kỹ thuật: Việt Anh (Q-M19). Pháp lý và thuế do khách tự lo (Q-M20).
+Phương án nền tảng: xem [requirements-analysis.md mục 6](docs/requirements/requirements-analysis.md). Khách đã chấp nhận các điều kiện của phương án A (website riêng + trang quản trị dựa trên Git; Q-M19, Q-A21). Ở bước chọn tech stack (30/11/2026), người bảo trì kỹ thuật thay A bằng **phương án F** (website và trang quản trị riêng trên Cloudflare), vì Reader không rành kỹ thuật và không có tài khoản GitHub. Tên miền phải dùng DNS của Cloudflare (Q-M23). Người bảo trì kỹ thuật: Việt Anh (Q-M19). Pháp lý và thuế do khách tự lo (Q-M20).
 
 ### Cấu trúc thông tin
 
@@ -122,9 +150,9 @@ Mục "CÁCH THỨC ĐĂNG KÝ CHO QUERENT" (5 bước) trong brief là nội du
 - **Reader**: tên, dòng chảy, bộ bài/công cụ, sở trường, đối tượng phù hợp, thumbnail, audio giới thiệu, file hướng dẫn kết nối, ảnh bộ bài, mô tả dài. Dịch vụ riêng: chưa làm (Q-A13). Không có link đặt lịch riêng hay mã Reader (Q-M22).
 - **Package**: tên, giá, số câu hỏi/phạm vi, định dạng kết quả (audio/PDF), các Reader nhận gói.
 - **Topic**: phát triển bản thân, công việc, kinh doanh, gia đình, các mối quan hệ, tài chính. Dùng cho mọi gói; chỉ là nội dung, không có logic riêng (Q-A16). Không bao giờ có chủ đề tình cảm.
-- **Cài đặt chung**: link Google Form chung (bắt buộc), link fanpage, link Messenger.
+- **Cài đặt chung**: link Google Form chung (bắt buộc), link fanpage, link Messenger, email liên hệ. Chủ dự án sửa trên trang quản trị (F-AD10).
 
-Chi tiết: [data-model.md](docs/requirements/data-model.md).
+Chi tiết: [data-model.md](docs/requirements/data-model.md) (mô hình logic), [database-design.md](docs/architecture/database-design.md) (bảng D1).
 
 ### Quy tắc tự bốc bài Tarot
 
@@ -155,3 +183,5 @@ Không còn câu P1 nào mở; có thể bắt đầu giai đoạn thiết kế.
 - Ai chuẩn bị các nội dung còn thiếu, khi nào xong (Q-M06); ai làm infographic (Q-M05).
 - Thông điệp vũ trụ trong ngày giống nhau cho mọi người hay riêng từng người (Q-A22).
 - Quan hệ vợ chồng có được xem không (Q-A01).
+- Tài khoản Cloudflare đứng tên ai, tên miền trỏ nameserver về Cloudflare (Q-M23); duyệt nén ảnh và giới hạn dung lượng media (Q-M24). Cả hai nên chốt trước khi Reader bắt đầu nhập nội dung.
+- Có bật chặn quyền theo Reader không (Q-A23, F-AD13).
