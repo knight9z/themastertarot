@@ -1,0 +1,79 @@
+# Nhóm người dùng và phân quyền
+
+**Nguồn:** [website-spec.md](../website-spec.md) · **Trạng thái:** v0.4 · cập nhật 30/11/2026 theo câu trả lời vòng 2 của khách hàng · các mục GĐ, ĐX và câu hỏi mở vẫn chờ khách hàng
+Nhãn XN / GĐ / ĐX và dấu trạng thái "Khách tự làm", "Bỏ", "Chưa làm": xem [requirements-analysis.md](requirements-analysis.md#cách-đọc-bộ-tài-liệu). `Q-xx` → [open-questions.md](open-questions.md).
+Trong file này, "Khách tự làm" là việc khách hàng của dự án (nhóm The Masters Tarot) tự thực hiện ngoài website, không phải việc của khách truy cập.
+
+## 1. Nhóm người dùng
+
+| Vai trò | Là ai | Trách nhiệm | Hệ thống sử dụng | Loại | Nguồn |
+|---|---|---|---|---|---|
+| Khách truy cập | Công chúng, chủ yếu dùng điện thoại, vào từ link chia sẻ trên Zalo hoặc Facebook | Xem trang, nghe audio Reader, mỗi ngày nhận một thông điệp vũ trụ (Q-A08), hỏi thêm qua Messenger của fanpage (website chỉ có nút mở Messenger, Q-A02; một fanpage, một link m.me, Q-A03) | Website, Messenger | GĐ. Brief không tách khách truy cập khỏi Querent; tách ra để mô tả quyền | §I.1, §III.1, dòng 2 |
+| Querent | Người xem bài, tức khách truy cập có đăng ký | Trên website: xem gói, chủ đề và Reader để chọn (chủ đề chỉ là nội dung, Q-A16); nghe file hướng dẫn của Reader; đọc hướng dẫn trải bài; bấm "Đặt lịch" để mở Google Form chung (Q-M22). Ngoài website: điền form, tự chọn Reader trong form (Q-M22); bốc bài nếu tự bốc, gửi số hoặc thông tin ngày sinh cho Reader (Q-A07, Q-C09, Q-C10); trao đổi và xác nhận qua email; chuyển khoản; nhận kết quả; gửi phản hồi hoặc câu hỏi bổ sung | Website, Google Form, email cá nhân | XN. Phần ngoài website · Khách tự làm (Q-M04, CON-13) | §IV.4, Cách thức đăng ký cho Querent, Dành cho Reader |
+| Reader | Mèo, Lan Uyên, Jane (Q-C01). Thêm hoặc bớt Reader không cần sửa code (CON-14) | Tự viết, chuẩn bị nội dung giới thiệu và tự cập nhật hồ sơ của mình trên trang admin (Q-A05, CON-17): mỗi Reader tự tạo một tài khoản GitHub miễn phí, chỉ sửa phần của mình theo thoả thuận, không bị chặn kỹ thuật; mỗi lần sửa mất vài phút mới hiện lên website (Q-A21). Cùng viết các thông điệp vũ trụ (Q-M07). Đề xuất dịch vụ riêng: chưa làm (Q-A13). Ngoài website: làm việc với Querent về bốc bài, số và thông tin ngày sinh (Q-A07, Q-C09, Q-C10); xác nhận hoặc làm rõ yêu cầu qua email; trải bài và ghi âm phần luận giải; gửi kết quả; đồng hành sau trải nghiệm | Trang admin (hồ sơ của mình), đăng nhập bằng tài khoản GitHub (Q-A21). Ngoài website: Gmail chung, label riêng (Q-C08) | XN (Q-C01, Q-A05, Q-A21, Q-M07, 30/11/2026). Dịch vụ riêng · Chưa làm (Q-A13). Phần ngoài website · Khách tự làm (Q-M04, Q-C08) | §I.2, §IV.2.3, §IV.3, Dành cho Reader |
+| Mentor ("X-Factor") | Minh Thư | Trụ năng lượng, support và trao truyền kinh nghiệm Tarot cho các Reader. Không xuất hiện trên website, không nhận trải bài | Không cần | XN (vai trò trong nhóm) · hiển thị trên website: Bỏ (Q-C01, 30/11/2026; khách xác nhận lại ở vòng 2) | §I.2.4 |
+| Admin nội dung | Chủ dự án, với phần chung (Q-A21). Mỗi Reader, với hồ sơ của mình (Q-A05, Q-A21) | Thay ảnh, nội dung mô tả, file audio và giá (XN). Reader sửa hồ sơ của mình theo thoả thuận, không bị chặn kỹ thuật (XN, Q-A05, Q-A21, CON-17). Chủ dự án sửa phần chung: gói, giá, các trang chung (gồm danh sách chủ đề và hướng dẫn trải bài), thông điệp vũ trụ (XN, Q-A21). Chủ đề chỉ là nội dung, sửa như nội dung chung (Q-A16). Link Google Form chung nằm ở cài đặt chung; người bảo trì kỹ thuật sửa trong cấu hình; cho admin sửa trên trang quản trị là ĐX (F-AD10) (Q-M22) | Trang admin | XN (có trang admin: §III.7; Reader tự sửa hồ sơ: Q-A05; chủ dự án sửa phần chung: Q-A21, 30/11/2026) | §III.7 |
+| Phụ trách tài chính | UP | Đứng tên tài khoản nhận phí và chịu trách nhiệm; phụ trách thanh toán chuyển khoản; viết hướng dẫn bản đồ sao (Q-M05) | Tài khoản ngân hàng, email chung (ngoài website) | XN. Viết hướng dẫn bản đồ sao: XN (Q-M05, 30/11/2026). Thanh toán · Khách tự làm (Q-M04, CON-13) | §I.3, §IV.4, Dành cho Reader §2 |
+| Tác giả hướng dẫn trải bài | Mèo (Kinh Dịch; brief ghi Hiền Minh, Q-C02), UP (bản đồ sao) | Viết hướng dẫn trải bài online. Ai thiết kế infographic, khi nào xong: còn mở (Q-M05) | Gửi nội dung cho chủ dự án, người sửa phần chung (Q-A21) | XN. Hiền Minh là Mèo: XN (Q-C02, 30/11/2026; khách xác nhận lại ở vòng 2). Mèo viết hướng dẫn Kinh Dịch, UP viết hướng dẫn bản đồ sao: XN (Q-M05, 30/11/2026) | §IV.4 (dòng 96–97) |
+| Tác giả thông điệp vũ trụ | Mèo, Lan Uyên, Jane (Q-M07) | Viết các thông điệp vũ trụ, chỉ có chữ (Q-A08). Số lượng khách chưa nói ("nhiều bộ text") | Gửi nội dung cho chủ dự án, người sửa phần chung (Q-A21) | XN (Q-M07, Q-A08, 30/11/2026) | §IV.5 |
+| Vận hành fanpage | Đức | Infographic hướng dẫn trên fanpage và kịch bản trả lời tự động Messenger | Facebook (ngoài website) | XN | Ghi chú Fanpage (dòng 4) |
+| Chủ tài khoản | Khách tự quyết (Q-M10) | Đứng tên các tài khoản của website: tên miền (CON-16), hosting và CMS; trả phí tên miền; khôi phục tài khoản khi cần. Tài khoản Google, Google Form và Gmail do khách tự làm (Q-M04, Q-A04) | Hosting, CMS, tên miền | XN · Khách tự làm (Q-M10, 30/11/2026): khách trả lời "Không cần quan tâm", phí tên miền và ai đứng tên các tài khoản do khách tự lo. Tài khoản Google, form, Gmail · Khách tự làm (Q-M04, Q-A04) | — |
+| Bảo trì kỹ thuật | Việt Anh (Q-M19) | Bảo trì kỹ thuật cho website sau khi ra mắt. Sửa link Google Form chung trong cấu hình khi chưa có trang cài đặt cho admin (F-AD10 là ĐX, Q-M22) | Hosting, CMS, cấu hình website | XN (Q-M19, 30/11/2026) | — |
+
+## 2. Người có tên trong brief
+
+| Tên | Vai trò | Thông tin từ brief và khách hàng | Còn mở |
+|---|---|---|---|
+| Mèo | Reader | Dòng chảy Đạo Trương Quả Lão (Trung Hoa). Dùng bộ Tarot Kinh Dịch và bộ "Budda". Khách chốt (30/11/2026) và xác nhận lại ở vòng 2: "Hiền Minh" trong brief là Mèo, nên Mèo viết hướng dẫn Kinh Dịch (Q-M05) và cùng Jane được nêu là phù hợp với nhóm Leaders, công sở (Q-C02). Kinh Dịch là công cụ Mèo dùng trong các gói Tarot, không phải gói riêng (Q-C11). Nhận Tarot basic, Tarot chuyên sâu, nhóm 2, nhóm 3 (Q-M03). Cùng viết thông điệp vũ trụ (Q-M07) | Q-A11. Q-M05: khi nào xong hướng dẫn Kinh Dịch |
+| Lan Uyên | Reader | Dòng chảy nữ thần Athena (Hy Lạp). Tarot kết hợp chiêm tinh, bản đồ sao. "Athena sẽ phù hợp với nhóm Querent trẻ". Nhận Tarot basic, Bản đồ sao cơ bản, Tarot chuyên sâu, nhóm 2, nhóm 3; là Reader duy nhất nhận Bản đồ sao cơ bản (Q-M03). Cùng viết thông điệp vũ trụ (Q-M07) | Q-A11 |
+| Jane | Reader | Dòng chảy nữ thần Isis, "Mẹ Isis" (Ai Cập). Bộ Tarot Rider kết hợp bộ Isis Oracle. "Isis và Hiền Minh có thể phù hợp với nhóm Leaders, công sở", tức Jane và Mèo (Q-C02). Nhận Tarot basic, Tarot chuyên sâu, nhóm 2, nhóm 3 (Q-M03). Cùng viết thông điệp vũ trụ (Q-M07) | Q-A11 |
+| Minh Thư | Mentor ("X-Factor"), thành viên nhóm | "Trụ Năng Lượng – Tầm nhìn Vô hạn từ Ba, support và trao truyền kinh nghiệm Tarot". Khách chốt (30/11/2026) và xác nhận lại ở vòng 2: không xuất hiện trên website, không nhận trải bài (Q-C01) | — |
+| Hiền Minh | Là Mèo, không phải người riêng (Q-C02, 30/11/2026; khách xác nhận lại ở vòng 2) | Được nhắc là phù hợp với nhóm leader ("Isis và Hiền Minh") và là người viết hướng dẫn Kinh Dịch, nhưng không có trong danh sách Reader. Các chỗ này hiểu là Mèo. Không đưa tên Hiền Minh lên website | — |
+| UP | Phụ trách tài chính, tác giả hướng dẫn bản đồ sao | Đứng tên tài khoản nhận phí và chịu trách nhiệm. Viết hướng dẫn bản đồ sao, khách xác nhận ở vòng 2 (Q-M05). Thanh toán · Khách tự làm (Q-M04) | Q-M05: khi nào xong. Q-M12, Q-M21: ngoài phạm vi website, khách tự vận hành |
+| Đức | Vận hành fanpage | Infographic, kịch bản tự động trên Messenger. Một fanpage, một link m.me (Q-A03, 30/11/2026) | Q-M05 |
+| "Ba", "nhà Ba", "gia đình" | Cộng đồng đứng sau dự án | Phí thu được dùng cho phục vụ của nhà Ba. Không phải vai trò trong hệ thống | Q-A12 |
+
+Nhóm 2: Gọi tên vòng lặp tâm thức. Nhóm 3: Giải mã sứ mệnh và bài học linh hồn. Nhóm 4 "Chữa lành" có trong brief nhưng khách quyết không làm (Q-M03). Giá có khác theo Reader không: khách chưa trả lời, tạm coi đồng giá (GĐ, Q-M01).
+
+## 3. Ma trận phân quyền
+
+Brief nêu ba điểm về quyền: có trang admin (§III.7); mỗi Reader có label riêng trong email chung (§III.8); UP phụ trách thanh toán (Dành cho Reader §2). Ngày 30/11/2026 khách chốt thêm hai điểm. Thứ nhất, mỗi Reader tự quản lý hồ sơ của mình trên trang admin (Q-A05, CON-17). Thứ hai, website chỉ giới thiệu thông tin; form, email, thanh toán và gửi kết quả do khách tự thiết lập và vận hành (Q-M04, CON-13). Ở vòng 2 (30/11/2026) khách chốt tiếp: không chặn quyền theo Reader, dùng trang quản trị miễn phí, chủ dự án sửa phần chung (Q-A21); nút "Đặt lịch" trên thẻ Reader và trang gói mở một Google Form chung, link lưu một chỗ trong cài đặt chung; nút ở Trang chủ và trang Quy trình dẫn tới danh sách Reader (Q-M22); tên miền và việc đứng tên các tài khoản do khách tự lo (Q-M10). Các dòng về form, email và thanh toán giữ lại để tham khảo, gắn dấu "Khách tự làm" hoặc "Bỏ", không thuộc phạm vi xây dựng. Cột "Loại" ghi rõ từng dòng.
+
+| Quyền | Khách / Querent | Reader | Admin nội dung | UP | Chủ tài khoản | Loại |
+|---|---|---|---|---|---|---|
+| Xem trang, nghe audio, nhận thông điệp | ✓ | ✓ | ✓ | ✓ | ✓ | XN |
+| Gửi form đăng ký | ✓ | – | – | – | – | XN · Khách tự làm (Q-M04). Website chỉ có nút "Đặt lịch" dẫn link tới Google Form (Q-C06). Một form chung, Querent tự chọn Reader trong form (Q-M22) |
+| Đọc thông báo và phản hồi đăng ký | – | Của mình | – | ✓ | ✓ | Reader: XN · Khách tự làm (Q-C08, Q-A04). Giới hạn "của mình": GĐ · Khách tự làm (Q-C08). Quyền của UP và chủ tài khoản: ĐX · Bỏ, ngoài phạm vi website (Q-M04); khách tự quyết cách dùng hộp thư chung |
+| Gửi email cho Querent về đăng ký | – | Của mình | – | Chỉ về thanh toán | ✓ | Reader: XN · Khách tự làm (Q-M04). UP: GĐ · Khách tự làm (Q-M21, ngoài phạm vi website). Chủ tài khoản: ĐX · Bỏ, ngoài phạm vi website (Q-M04) |
+| Cập nhật trạng thái đăng ký trong sheet | – | Của mình | – | Các cột thanh toán | ✓ | ĐX (F-B07) · Bỏ, ngoài phạm vi website (Q-M04) |
+| Sửa hồ sơ Reader của mình | – | Của mình | ✓ | – | ✓ | Reader: XN (Q-A05; Q-A21, 30/11/2026), theo thoả thuận, không bị chặn kỹ thuật. Admin nội dung, chủ tài khoản: GĐ, khách chưa nói (Q-A21 chỉ chốt chủ dự án sửa phần chung); về kỹ thuật ai có quyền sửa thì sửa được mọi hồ sơ (TR-18). Trường link đặt lịch `booking_url`: Bỏ (Q-M22), VAL-24 bỏ theo; link form chung nằm ở cài đặt chung |
+| Thay ảnh, mô tả, audio, giá | – | Ảnh, mô tả, audio trong hồ sơ của mình (không gồm giá) | Gói, giá và nội dung chung | – | ✓ | XN (§III.7). Hồ sơ Reader: Reader sửa, XN (Q-A05). Gói và giá: chủ dự án, XN (Q-A21, 30/11/2026) |
+| Sửa gói, chủ đề, hướng dẫn, thông điệp, nội dung trang khác | – | – | ✓ | – | ✓ | XN (Q-A21, 30/11/2026): chủ dự án. Chủ đề chỉ là nội dung (Q-A16). Hướng dẫn do Mèo và UP viết (Q-M05), thông điệp do ba Reader viết (Q-M07); chủ dự án sửa trên trang quản trị (Q-A21) |
+| Sửa cài đặt chung (link Google Form chung) | – | – | Nếu duyệt F-AD10 | – | ✓ | Link form chung lưu một chỗ: XN (Q-M22, 30/11/2026). Sửa trên trang quản trị: ĐX (F-AD10); chưa duyệt thì người bảo trì kỹ thuật (Việt Anh, Q-M19) sửa trong cấu hình |
+| Xác nhận thanh toán | – | – | – | ✓ | – | XN · Khách tự làm (Q-M04, CON-13) |
+| Quản lý Google Form, Apps Script và bộ lọc Gmail | – | – | – | – | ✓ | ĐX · Bỏ, ngoài phạm vi website (Q-M04). Google Form và Gmail do khách tự thiết lập (Q-M04, Q-A04); một form chung (Q-M22) |
+| Quản lý người dùng admin và khôi phục tài khoản | – | – | – | – | ✓ | ĐX (Q-M10, Q-A21). Người đứng tên các tài khoản do khách tự quyết (Q-M10). Mỗi Reader tự tạo tài khoản GitHub miễn phí (Q-A21), và tài khoản đó phải được chủ kho nội dung cấp quyền sửa; ai cấp quyền: chưa rõ |
+| Đứng tên, trả phí các tài khoản tên miền, hosting, CMS | – | – | – | – | ✓ | XN · Khách tự làm (Q-M10, 30/11/2026). Có mua tên miền (CON-16) |
+
+- Cột "Admin nội dung" là chủ dự án, người sửa phần chung (gói, giá, các trang chung, thông điệp vũ trụ), XN (Q-A21, 30/11/2026). Việc Reader sửa hồ sơ của mình ghi ở cột Reader. Người bảo trì kỹ thuật (Việt Anh, Q-M19) không có cột riêng: sửa cấu hình, kể cả link form chung khi F-AD10 chưa được duyệt.
+- "Của mình" ở dòng sửa hồ sơ là hồ sơ của chính Reader đó. Khách chọn không chặn quyền theo Reader và dùng trang quản trị miễn phí (Q-A21, 30/11/2026), tức chấp nhận các điều kiện của phương án A ([requirements-analysis.md](requirements-analysis.md) mục 6): giới hạn này chỉ là thoả thuận, ai có quyền sửa thì sửa được mọi nội dung; lịch sử thay đổi cho biết ai sửa gì và khôi phục được (TR-18, rủi ro khách đã chấp nhận). Mỗi Reader tự tạo một tài khoản GitHub miễn phí; mỗi lần sửa mất vài phút mới hiện lên website. Công cụ cụ thể chưa chọn, để tới bước chọn tech stack.
+- "Của mình" ở các dòng về đăng ký là các đăng ký mà Querent chọn Reader đó trong Google Form chung (Q-M22); website không cần mã Reader (Q-M22). Cách các Reader dùng hộp thư chung do khách tự quyết (Q-C08), xem TR-07.
+
+## 4. Câu hỏi còn mở về vai trò
+
+Các câu đã chốt giữ lại để truy vết.
+
+| ID | Nội dung |
+|---|---|
+| Q-C01 | Có bao nhiêu Reader nhận đăng ký? Minh Thư có nhận không? **Đã chốt (30/11/2026):** Mèo, Lan Uyên, Jane. Minh Thư không xuất hiện trên website, không nhận trải bài. Khách xác nhận lại ở vòng 2 |
+| Q-C02 | Hiền Minh là ai? **Đã chốt (30/11/2026):** Hiền Minh là Mèo. Không đưa tên Hiền Minh lên website. Khách xác nhận lại ở vòng 2 |
+| Q-C08 | Các Reader truy cập hộp thư chung thế nào? **Đã chốt (30/11/2026), ngoài phạm vi website:** khách tự làm |
+| Q-A05 | Ai dùng trang admin? Reader có tự sửa hồ sơ của mình không? **Đã chốt (30/11/2026):** mỗi Reader tự quản lý nội dung của mình. Phần còn lại chuyển sang Q-A21, nay đã chốt |
+| Q-A21 | Có cần chặn để Reader không sửa được hồ sơ của Reader khác không? Ai sửa nội dung chung (gói, giá, các trang chung, thông điệp vũ trụ)? **Đã chốt (30/11/2026, vòng 2):** không chặn quyền theo Reader; dùng trang quản trị miễn phí; mỗi Reader tự tạo tài khoản GitHub miễn phí và chỉ sửa phần của mình theo thoả thuận; mỗi lần sửa mất vài phút mới hiện lên website; chủ dự án sửa phần chung (gói, giá, các trang chung, thông điệp vũ trụ); cài đặt chung do người bảo trì sửa trong cấu hình (F-AD10 vẫn ĐX). Khách chấp nhận các điều kiện của phương án A; TR-18 là rủi ro khách đã chấp nhận. Công cụ cụ thể chưa chọn |
+| Q-M05 | Ai viết hướng dẫn Kinh Dịch và bản đồ sao, ai thiết kế infographic, khi nào xong? **Chốt một phần (30/11/2026, vòng 2):** Mèo viết hướng dẫn Kinh Dịch, UP viết hướng dẫn bản đồ sao. Còn mở (P2): ai thiết kế infographic, khi nào các phần xong |
+| Q-M07 | Ai viết thông điệp vũ trụ, bao nhiêu thông điệp? **Đã chốt (30/11/2026, vòng 2):** ba Reader (Mèo, Lan Uyên, Jane) viết; số lượng khách chưa nói ("nhiều bộ text") |
+| Q-M10 | Ai sở hữu lâu dài các tài khoản? **Đã chốt (30/11/2026, vòng 2), ngoài phạm vi website:** có mua tên miền (CON-16). Phí tên miền và ai đứng tên các tài khoản tên miền, hosting, CMS do khách tự lo (khách trả lời "Không cần quan tâm") |
+| Q-M12 | UP báo cho Reader thế nào khi đã nhận tiền? **Ngoài phạm vi website (30/11/2026):** khách tự vận hành |
+| Q-M19 | Ai bảo trì kỹ thuật cho website? **Đã chốt (30/11/2026, vòng 2):** người bảo trì là Việt Anh; làm website riêng, không dùng Google Sites |
+| Q-M21 | Ai gửi thông tin chuyển khoản cho Querent? **Ngoài phạm vi website (30/11/2026):** khách tự vận hành |
+| Q-M22 | Nút "Đặt lịch" của mỗi Reader, trên trang gói, ở trang Quy trình và Trang chủ dẫn tới đâu? **Đã chốt (30/11/2026, vòng 2):** một Google Form chung, Querent tự chọn Reader trong form. Nút ở thẻ Reader và trang gói mở link này; nút ở trang Quy trình và Trang chủ dẫn tới danh sách Reader ở trang Về chúng tôi. Link lưu một chỗ trong cài đặt chung; Reader không còn trường link đặt lịch và không cần mã Reader |

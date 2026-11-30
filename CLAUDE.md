@@ -1,0 +1,157 @@
+# CLAUDE.md
+
+Hướng dẫn cho Claude Code (claude.ai/code) khi làm việc trong repository này.
+
+## Tình trạng dự án
+
+Chưa triển khai. Chưa chọn tech stack, chưa có lệnh build/lint/test, thư mục chưa là git repository. **Ở giai đoạn này không viết code ứng dụng**, chỉ làm tài liệu.
+
+Nguồn yêu cầu gốc (source of truth): brief của khách hàng tại [docs/website-spec.md](docs/website-spec.md). Bộ phân tích dựa trên brief nằm trong [docs/requirements/](docs/requirements/), bản v0.4 cập nhật ngày 30/11/2026 theo câu trả lời vòng 2 của khách hàng. Các mục GĐ, ĐX và câu hỏi mở vẫn chờ khách hàng:
+
+- [requirements-analysis.md](docs/requirements/requirements-analysis.md): bối cảnh, mục tiêu, phạm vi, ràng buộc, yêu cầu phi chức năng, tích hợp và API, phương án giải pháp (mục 6), rủi ro kỹ thuật, giả định, ma trận truy vết brief
+- [user-roles.md](docs/requirements/user-roles.md): nhóm người dùng, người có tên trong brief, phân quyền
+- [feature-list.md](docs/requirements/feature-list.md): tính năng theo từng trang, đề xuất ngoài brief (mục 11)
+- [user-flows.md](docs/requirements/user-flows.md): luồng người dùng, quy tắc nghiệp vụ, trường hợp ngoại lệ
+- [data-model.md](docs/requirements/data-model.md): mô hình dữ liệu và quy tắc validation
+- [open-questions.md](docs/requirements/open-questions.md): câu hỏi còn mở
+
+Mỗi mục trong các tài liệu trên có mã (BO-, CON-, NFR-, INT-, TR-, A-, F-, UF-, BR-, EX-, VAL-, Q-). Giữ nguyên các mã này vì các tài liệu tham chiếu chéo lẫn nhau. Mục mới thì cấp mã mới, không tái sử dụng mã đã có.
+
+Mỗi mục cũng mang một nhãn: **XN** (có trong brief hoặc khách hàng đã chốt), **GĐ** (giả định, chờ xác nhận), **ĐX** (đề xuất ngoài brief, không triển khai khi chưa được duyệt). Khi khách hàng duyệt một mục ĐX hoặc xác nhận một mục GĐ, đổi nhãn thành XN.
+
+Có thêm ba dấu đặt cạnh nhãn: **Khách tự làm** (yêu cầu vẫn đúng nhưng khách tự thực hiện ngoài website, không thuộc phạm vi xây dựng), **Bỏ** (khách quyết không làm hoặc không còn áp dụng) và **Chưa làm** (yêu cầu vẫn đúng nhưng không làm ở lần xây dựng này, khách sẽ quyết sau). Mục mang các dấu này vẫn giữ mã để truy vết; không xoá.
+
+Khi đã chọn stack, bổ sung vào file này: lệnh build/lint/test/chạy một test đơn lẻ, kiến trúc tổng quan và coding conventions của framework.
+
+## Quy tắc làm việc
+
+### Ngôn ngữ
+
+- Toàn bộ trao đổi với người dùng và tài liệu dự án (docs, mô tả kế hoạch, ghi chú) viết bằng **tiếng Việt**.
+- Tên biến, hàm, class, file code, bảng/collection và trường database viết bằng **tiếng Anh**. Ví dụ: `Reader`, `Package`, `Topic`, `lineage`, `intro_audio`. Tài liệu dùng snake_case cho tên trường; khi đã chọn stack thì theo convention của framework.
+- Nội dung hiển thị cho người dùng cuối không viết cứng trong code mà đặt trong file nội dung/bản dịch (xem i18n ở dưới).
+
+### Phạm vi và nghiệp vụ
+
+- **Không tự ý thay đổi yêu cầu nghiệp vụ đã xác nhận** trong brief và trong `docs/`. Nếu thấy yêu cầu có vấn đề, nêu ra và chờ quyết định.
+- **Không tự ý thêm chức năng ngoài phạm vi.** Ý tưởng mở rộng thì ghi thành đề xuất, không triển khai.
+- Gặp điểm brief chưa rõ: tra [open-questions.md](docs/requirements/open-questions.md) trước. Nếu chưa có, thêm câu hỏi mới (kèm phương án mặc định đề xuất) rồi hỏi, không tự giả định.
+- Khi khách hàng chốt một câu hỏi, thay phương án mặc định trong `open-questions.md` bằng quyết định đó và cập nhật các tài liệu liên quan.
+
+### Kế hoạch trước khi thay đổi lớn
+
+Trước khi thực hiện thay đổi lớn, trình bày kế hoạch (mục tiêu, file bị ảnh hưởng, các bước, rủi ro) và **chờ người dùng xác nhận**. Thay đổi lớn gồm:
+
+- Chọn hoặc đổi tech stack, nền tảng hosting, CMS, thêm dependency mới.
+- Thay đổi kiến trúc, cấu trúc thư mục, mô hình dữ liệu.
+- Sửa nội dung nghiệp vụ trong brief hoặc `docs/`.
+- Xoá, đổi tên hoặc viết lại nhiều file cùng lúc.
+
+Sửa lỗi chính tả, sửa link hỏng, chỉnh câu chữ nhỏ thì làm ngay và báo lại.
+
+### Chất lượng code (áp dụng khi bắt đầu triển khai)
+
+- Tuân thủ clean code và coding conventions chính thức của framework được chọn; dùng linter/formatter mặc định của hệ sinh thái đó.
+- Ưu tiên giải pháp đơn giản, dễ bảo trì và dễ mở rộng. Không thêm lớp trừu tượng hay thư viện khi chưa cần.
+- Nội dung do admin quản lý (ảnh, mô tả, audio, giá của Reader và gói) phải đọc từ nguồn nội dung/CMS, không viết cứng trong template.
+- Cấu trúc nội dung cho i18n ngay từ đầu (tiếng Việt trước, tiếng Anh sau) để thêm tiếng Anh không phải sửa cấu trúc.
+
+### Test
+
+Viết test cho các chức năng quan trọng, tối thiểu:
+
+- Nút "Đặt lịch" trên thẻ Reader và trang gói mở đúng link Google Form chung lấy từ cấu hình (VAL-23); nút ở Trang chủ và trang Quy trình dẫn tới danh sách Reader (Q-M22).
+- Thông điệp vũ trụ: luôn trả về một thông điệp hợp lệ từ danh sách; trong cùng một ngày trả về cùng một thông điệp (Q-A22).
+- Danh sách chủ đề không bao giờ chứa chủ đề tình cảm.
+
+### Bảo mật
+
+- Không hardcode thông tin nhạy cảm: mật khẩu, token, API key, thông tin tài khoản Gmail, thông tin tài khoản ngân hàng, OAuth secret của CMS.
+- Dùng biến môi trường hoặc secret của nền tảng hosting. Không commit file `.env` hay file chứa credential; chỉ commit file mẫu (vd. `.env.example`) không có giá trị thật.
+
+### Cập nhật tài liệu
+
+Khi thay đổi kiến trúc hoặc nghiệp vụ, cập nhật tài liệu tương ứng trong `docs/` và file CLAUDE.md này trong cùng lần thay đổi.
+
+## Bối cảnh dự án
+
+Website/landing page cho **The Masters Tarot**, nhóm nhỏ Tarot Reader nhận trải bài từ xa có thu phí. Brief có nhắc trang https://instabio.cc/tramdonghanh, nhưng khách cho biết đó chỉ để nội bộ biết nội dung, không phải mẫu giao diện (Q-A15).
+
+### Thuật ngữ
+
+- **Querent**: khách hàng xem bài. **Reader**: người trải bài.
+- **Trải bài**: một lần xem/rút bài. **SPDV / gói dịch vụ**: gói dịch vụ.
+- **Dòng chảy (năng lượng)**: dòng huyền học của Reader: Hy Lạp, Ai Cập hoặc Trung Hoa.
+- **UP**: người đứng tên tài khoản nhận phí và chịu trách nhiệm; viết hướng dẫn bản đồ sao.
+
+### Ràng buộc chi phối quyết định kỹ thuật
+
+- **Mobile-first.** Làm bản mobile trước; bản desktop có thể có hoặc không.
+- **Tiếng Việt trước, tiếng Anh sau.**
+- **Website chỉ giới thiệu thông tin**, không có backend riêng. Nút "Đặt lịch" trên thẻ Reader và trang gói mở cùng một Google Form chung (Querent tự chọn Reader trong form), không nhúng form, không điền sẵn; link lưu một chỗ trong cài đặt chung. Nút ở Trang chủ và trang Quy trình dẫn tới danh sách Reader (Q-M22).
+- **Khách tự làm phần đăng ký và vận hành**, không thuộc codebase này: Google Form, Gmail chung (tên/mã Reader trong tiêu đề email thông báo để gắn label theo từng Reader), đồng ý và quyền riêng tư, thanh toán, gửi kết quả.
+- **Ưu tiên nền tảng miễn phí**, kể cả không phí duy trì hằng tháng. Ngoại lệ đã chốt: có mua tên miền riêng; phí tên miền và việc đứng tên các tài khoản do khách tự lo (Q-M10). Nếu buộc phải dùng nền tảng có phí khác, trình bày các phương án để khách hàng chọn, không tự quyết.
+- **Có trang admin cho người không biết kỹ thuật** để thay ảnh, mô tả, file audio và giá. Mỗi Reader tự sửa hồ sơ của mình bằng tài khoản GitHub riêng; không chặn quyền theo Reader, chỉ theo thoả thuận. Tài khoản GitHub của Reader phải được chủ kho nội dung cấp quyền sửa. Chủ dự án sửa phần chung: gói, giá, các trang chung, thông điệp vũ trụ (Q-A21). Cài đặt chung (link form, fanpage, Messenger) do người bảo trì sửa trong cấu hình; cho chủ dự án tự sửa trên trang quản trị là ĐX (F-AD10).
+- **Số Reader mở rộng được.** Hiện có 3 Reader; thêm hoặc bớt Reader không cần sửa code.
+- **Media:** text, ảnh, file audio (có nút play), link video. Chưa làm chatbot trên website, chỉ có nút mở Messenger của fanpage (một fanpage, một link m.me; Q-A02, Q-A03); nền tảng vẫn phải chèn được chatbot về sau (CON-03).
+- **Theme:** tím pastel, vàng kim, trắng. Chữ nội dung màu đen; giao diện dễ nhìn. Nhóm làm website đề xuất màu, font, phong cách ảnh và logo dạng chữ (không làm logo đồ hoạ), khách góp ý sau (Q-M15).
+- **Không có cổng thanh toán.** Thanh toán bằng chuyển khoản, UP xử lý thủ công qua email, ngoài website.
+- **Trao đổi trước khi đặt lịch qua Facebook Messenger**, link về fanpage. Fanpage và kịch bản trả lời tự động do Đức phụ trách, không thuộc codebase này.
+- **Không xem về tình cảm.** Không bao giờ đưa vào làm chủ đề. Gia đình, bạn bè, đồng nghiệp thì được xem; người yêu và hẹn hò thì không; website ghi rõ ranh giới này. Quan hệ vợ chồng: còn mở (Q-A01).
+- **Mục tiêu:** đủ thông tin để Querent tự quyết định mà không phải nhắn hỏi Reader.
+
+Phương án nền tảng: xem [requirements-analysis.md mục 6](docs/requirements/requirements-analysis.md). Khách đã chấp nhận các điều kiện của **phương án A** (website riêng + trang quản trị dựa trên Git; Q-M19, Q-A21). Công cụ cụ thể (trình tạo site, CMS, nơi đặt website) chưa chọn: đó là bước chọn tech stack, cần trình bày kế hoạch và chờ xác nhận. Người bảo trì kỹ thuật: Việt Anh (Q-M19). Pháp lý và thuế do khách tự lo (Q-M20).
+
+### Cấu trúc thông tin
+
+1. **Home**: tổng hợp nội dung các mục 2–5, kèm "Nguyên tắc trải bài" (Q-C03). Mỗi gói hiện một thẻ dẫn sang trang con của gói (Q-C07). Nút đặt lịch ở đây dẫn tới danh sách Reader.
+2. **Who we are / About readers**: sứ mệnh và triết lý trải bài của nhóm, sau đó mỗi Reader một thẻ gồm:
+   - ảnh thumbnail thay được, thể hiện dòng chảy của Reader
+   - mô tả ngắn, nút "chi tiết" để mở nội dung đầy đủ
+   - file audio giới thiệu có nút play (file hướng dẫn kết nối là trường riêng, có thể dùng cùng file; Q-A14)
+   - nút CTA **"Đặt lịch"**, mở Google Form chung
+   - ảnh các bộ bài Reader dùng, trong phần chi tiết
+3. **Các gói dịch vụ**: 3 nhóm gói (nhóm Chữa lành đã bỏ); Kinh Dịch là công cụ của Mèo, không phải gói riêng. Mỗi gói một trang con, có mục ghi khách nhận được gì. Dưới mỗi gói liệt kê các Reader kèm dòng chảy, sở trường/chủ đề, công cụ và đối tượng phù hợp. Dịch vụ riêng của Reader (trải bài trực tiếp, Reiki, Coaching) chưa làm ở lần này (Q-A13).
+4. **Process / Cách thức đăng ký**: chọn gói và chủ đề, chọn Reader bằng trực giác (giữ nguyên văn đoạn hướng dẫn trong brief), nhận kết quả qua email sau 3–5 ngày kể từ ngày hoàn thành thanh toán (Q-A09), dưới dạng audio hoặc PDF tuỳ gói, kèm ảnh trải bài. Trang này đăng quy định: huỷ nếu sau 3 ngày chưa thanh toán, không hoàn tiền khi Reader đã bắt đầu trải bài (Q-M08). Nút đặt lịch ở trang này dẫn tới danh sách Reader. Có hướng dẫn bốc bài online cho Tarot, bản đồ sao và Kinh Dịch trên **một trang, mỗi mục mở rộng được**. Option 1: Reader rút bài cho Querent. Option 2: Querent tự bốc. Website chỉ hiển thị hướng dẫn; Reader tự làm việc với Querent về việc bốc bài, website không nhận hay kiểm tra số.
+5. **Thông điệp vũ trụ**: mỗi ngày người xem nhận một thông điệp blessing, chỉ có chữ, do 3 Reader viết (Q-A08, Q-M07). Mặc định mỗi người bốc ngẫu nhiên và giữ nguyên tới hết ngày; mọi người cùng một thông điệp hay không: Q-A22.
+
+Mục "CÁCH THỨC ĐĂNG KÝ CHO QUERENT" (5 bước) trong brief là nội dung chốt, dùng nguyên văn, trừ một ngoại lệ khách sửa ở vòng 2: bước 1 bỏ chữ "trên website", thành "Chọn gói trải nghiệm, reader và điền form đăng ký." (website-spec.md không sửa). Mục "DÀNH CHO READER" là quy trình nội bộ, không hiển thị trên website (Q-A20).
+
+### Mô hình nội dung
+
+- **Reader**: tên, dòng chảy, bộ bài/công cụ, sở trường, đối tượng phù hợp, thumbnail, audio giới thiệu, file hướng dẫn kết nối, ảnh bộ bài, mô tả dài. Dịch vụ riêng: chưa làm (Q-A13). Không có link đặt lịch riêng hay mã Reader (Q-M22).
+- **Package**: tên, giá, số câu hỏi/phạm vi, định dạng kết quả (audio/PDF), các Reader nhận gói.
+- **Topic**: phát triển bản thân, công việc, kinh doanh, gia đình, các mối quan hệ, tài chính. Dùng cho mọi gói; chỉ là nội dung, không có logic riêng (Q-A16). Không bao giờ có chủ đề tình cảm.
+- **Cài đặt chung**: link Google Form chung (bắt buộc), link fanpage, link Messenger.
+
+Chi tiết: [data-model.md](docs/requirements/data-model.md).
+
+### Quy tắc tự bốc bài Tarot
+
+Đây là nội dung hướng dẫn hiển thị trên website; website không kiểm tra số.
+
+- 78 lá tương ứng các số **0–77**.
+- Công việc – tài chính: 4 số. Mối quan hệ: 5 số. Phát triển bản thân: 7 số.
+- **Không chọn trùng số** trong cùng một chủ đề.
+
+### Reader (theo brief)
+
+| Reader | Dòng chảy | Công cụ | Gói nhận |
+|---|---|---|---|
+| Mèo | Trung Hoa: Đạo Trương Quả Lão | Tarot Kinh Dịch, bộ Buddha; hợp nhóm leader/công sở (cùng Jane) | Tarot basic, Tarot chuyên sâu, Gọi tên vòng lặp tâm thức, Giải mã sứ mệnh và bài học linh hồn |
+| Lan Uyên | Hy Lạp: Athena | Tarot kết hợp chiêm tinh/bản đồ sao; hợp Querent trẻ | Như Mèo, thêm Bản đồ sao cơ bản |
+| Jane | Ai Cập: Isis | Tarot Rider kết hợp Isis Oracle; hợp nhóm leader/công sở | Như Mèo |
+| Minh Thư ("X-Factor") | — | Trụ năng lượng; hỗ trợ và truyền kinh nghiệm cho các Reader | Không nhận trải bài, không hiển thị trên website |
+
+"Hiền Minh" trong brief là Mèo (khách chốt ở vòng 1, xác nhận lại ở vòng 2). Không đưa tên Hiền Minh lên website. Mèo viết hướng dẫn Kinh Dịch, UP viết hướng dẫn bản đồ sao (Q-M05).
+
+### Câu hỏi còn mở chính
+
+Xem đầy đủ trong [open-questions.md](docs/requirements/open-questions.md).
+
+Không còn câu P1 nào mở; có thể bắt đầu giai đoạn thiết kế. Các điểm chính còn chờ:
+
+- Giá và mô tả các gói trừ Tarot basic (99K), số lá cho chủ đề kinh doanh và gia đình: chờ file mô tả gói của khách (Q-M01, Q-M02, Q-C04, Q-A19, Q-A10).
+- Ai chuẩn bị các nội dung còn thiếu, khi nào xong (Q-M06); ai làm infographic (Q-M05).
+- Thông điệp vũ trụ trong ngày giống nhau cho mọi người hay riêng từng người (Q-A22).
+- Quan hệ vợ chồng có được xem không (Q-A01).
