@@ -107,12 +107,15 @@ Chỉ thêm thư viện khi cần (CLAUDE.md). Danh sách đầy đủ cho bản
 | `astro`, `@astrojs/cloudflare` | Framework, adapter Workers | Build, Worker | TD-03 |
 | `@astrojs/preact`, `preact` | Component tương tác trong trang quản trị | Trình duyệt (trang admin) | TD-05 |
 | `drizzle-orm`, `drizzle-kit` (dev) | Truy vấn D1 có kiểu, sinh migration | Worker, công cụ | TD-08 |
-| `zod` (qua `astro/zod`) | Kiểm tra dữ liệu vào | Worker, trình duyệt | TD-18 |
+| `zod` (`zod@^4`, cài trực tiếp; island không phụ thuộc `astro/zod`) | Kiểm tra dữ liệu vào | Worker, trình duyệt | TD-18, D-14 (theo quyết định của người bảo trì kỹ thuật (02/12/2026)) |
 | `markdown-it` | Chuyển Markdown thành HTML, tắt HTML thô | Worker; trình duyệt (tab "Xem trước" của trình soạn Markdown, chỉ trang admin) | TD-10 |
 | `jose` | Xác minh JWT của Cloudflare Access | Worker | TD-11 |
 | `wrangler` (dev) | Chạy thử, migration, deploy | Công cụ | TD-22 |
-| `vitest`, `@cloudflare/vitest-pool-workers` (dev) | Unit test và integration test trên workerd | Công cụ | TD-21 |
+| `vitest`, `@cloudflare/vitest-plugin` (dev; tên mới sau khi npm đổi tên gói, không phải dependency mới) | Unit test và integration test trên workerd | Công cụ | TD-21, D-14 (theo quyết định của người bảo trì kỹ thuật (02/12/2026)) |
+| `@playwright/test` (dev) | Test end-to-end trên khung hình điện thoại, chạy ở local và CI | Công cụ | TD-21, D-02 (theo quyết định của người bảo trì kỹ thuật (02/12/2026)) |
 | `eslint`, `typescript-eslint`, `eslint-plugin-astro`, `prettier`, `prettier-plugin-astro` (dev) | Lint và format | Công cụ | TD-25 |
+
+`typescript`, `@astrojs/check`, `@types/markdown-it` và các plugin ESLint, Prettier là công cụ phát triển, nằm ngoài danh sách thư viện runtime ở trên (D-14, theo quyết định của người bảo trì kỹ thuật (02/12/2026)).
 
 Không dùng thư viện UI, thư viện CSS, thư viện nén ảnh hay thư viện state management. Phiên bản: bản ổn định mới nhất khi bắt đầu triển khai, khoá trong lockfile.
 
@@ -137,7 +140,7 @@ flowchart TD
 - **Trang và endpoint** chỉ đọc tham số, gọi service, rồi trả HTML hoặc JSON. Không chứa quy tắc nghiệp vụ, không gọi Drizzle trực tiếp.
 - **Service** chứa quy tắc: kiểm tra VAL-, ghép các lệnh ghi thành một `batch` D1, ghi `audit_log`, xoá cache HTML. Service của module này chỉ gọi hàm đọc của module khác, không gọi repository của module khác.
 - **Repository** gồm các hàm truy vấn thuần, nhóm theo module. Không dùng class, không dùng DI container (TD-19).
-- **`src/shared/`** chứa thứ dùng được cả ở Worker lẫn trình duyệt: zod schema, enum, hàm thuần như `isRomanceTopic`. Island trong trang quản trị chỉ import từ `shared/`, không bao giờ import từ `server/`.
+- **`src/shared/`** chứa thứ dùng được cả ở Worker lẫn trình duyệt: zod schema, enum, hàm thuần như `isRomanceTopic`. Island trong trang quản trị chỉ được import `src/shared/`, `src/i18n/`, `src/components/admin/**` và thư viện npm chạy ở trình duyệt; không bao giờ import `src/server/`, `src/config/` hay `cloudflare:workers` (TD-05).
 
 ### 4.2. Module
 
@@ -163,8 +166,8 @@ masterTarot/
 ├─ astro.config.mjs          # adapter Cloudflare, i18n, island Preact, security.checkOrigin
 ├─ wrangler.jsonc            # binding D1, R2; biến môi trường; route tên miền
 ├─ drizzle.config.ts
-├─ migrations/               # SQL migration do drizzle-kit sinh, wrangler áp dụng
-├─ seed/                     # dữ liệu khởi tạo theo data-model.md mục 7
+├─ migrations/               # SQL migration do drizzle-kit sinh, wrangler áp dụng; 0001_initial_content.sql là dữ liệu khởi tạo theo data-model.md mục 7 (D-13)
+├─ seed/                     # chỉ script cấp quyền quản trị (mục 5.2); dữ liệu khởi tạo nằm ở migrations/0001_initial_content.sql (D-13, theo quyết định của người bảo trì kỹ thuật (02/12/2026))
 ├─ public/                   # favicon, robots.txt
 ├─ src/
 │  ├─ middleware.ts          # request id, xác thực admin, header bảo mật, header cache
@@ -184,7 +187,7 @@ masterTarot/
 │  │     └─ admin/…                  # API quản trị
 │  ├─ layouts/               # PublicLayout, AdminLayout
 │  ├─ components/
-│  │  ├─ public/             # ReaderCard, PackageCard, BookingButton, ReaderListLink, AudioPlayer, BlessingBlock, VideoEmbed…
+│  │  ├─ public/             # ReaderCard, PackageCard, BookingButton, ReaderListLink, AudioPlayer, BlessingBlock…
 │  │  └─ admin/              # island Preact: EntityForm, MediaPicker, MarkdownEditor, ListEditor…
 │  ├─ server/                # chỉ chạy trên Worker
 │  │  ├─ db/                 # schema Drizzle, tạo client
@@ -192,7 +195,7 @@ masterTarot/
 │  │  └─ lib/                # errors, http, cache, logger
 │  ├─ shared/                # zod schema, enum, hằng số, hàm thuần dùng chung (cả render Markdown, mục 7.3)
 │  ├─ config/                # đọc, kiểm tra biến môi trường
-│  ├─ i18n/                  # ui.vi.json, ui.en.json, admin.vi.json, routes.ts, t(), localize()
+│  ├─ i18n/                  # ui.vi.json, ui.en.json, admin.vi.json, errors.vi.json (thông báo lỗi API, D-15, theo quyết định của người bảo trì kỹ thuật (02/12/2026)), routes.ts, t(), localize()
 │  └─ styles/                # tokens.css (màu, font), global.css
 └─ tests/
    ├─ unit/
@@ -212,8 +215,8 @@ Thiết kế cho điện thoại trước (NFR-01), viết bằng tiếng Việt
 | `/admin/packages`, `/admin/packages/new`, `/admin/packages/[id]` | Gói, giá, Reader nhận gói | F-AD03 |
 | `/admin/catalog` | Dòng chảy, công cụ, nhóm dịch vụ | F-AD02, F-AD03 |
 | `/admin/topics` | Chủ đề | F-AD05, VAL-15 |
-| `/admin/guides/[method]` | Hướng dẫn trải bài, infographic | F-AD06 |
-| `/admin/content` | Nội dung chung | F-AD05 |
+| `/admin/guides`, `/admin/guides/[method]` | Danh sách ba hướng dẫn; sửa hướng dẫn trải bài và infographic. `[method]` ∈ `tarot`, `ban-do-sao`, `kinh-dich` (ánh xạ sang `method` của API: `tarot`, `astrology`, `i_ching`; api-specification.md mục 6.6) | F-AD06 |
+| `/admin/content`, `/admin/content/[key]` | Danh sách các khoá nội dung chung; sửa từng khoá | F-AD05 |
 | `/admin/blessings` | Thông điệp vũ trụ | F-AD07, VAL-17 |
 | `/admin/media` | Thư viện ảnh và audio | F-AD02 |
 | `/admin/settings` | Cài đặt chung: link Google Form chung, fanpage, Messenger, email liên hệ. Chỉ vai trò `owner` thấy và sửa được | F-AD10 |
@@ -222,6 +225,7 @@ Thiết kế cho điện thoại trước (NFR-01), viết bằng tiếng Việt
 - **Không có bản nháp và không có trang xem trước khi xuất bản.** Bấm lưu là nội dung lên web ngay (F-AD09 xem trước là ĐX). Sau khi lưu, trang hiện link "Xem trên website". Tab "Xem trước" trong ô Markdown (mục 7.3) chỉ cho xem chữ sẽ hiện thế nào, không phải F-AD09.
 - Reader và gói có cờ `is_active`. Khi tạo mới, cờ này mặc định tắt, nên tạo một Reader hay gói chưa đủ nội dung không làm nó hiện trên web. Chỉ bật được `is_active` khi dữ liệu đủ theo VAL-13.
 - Đăng xuất qua `/cdn-cgi/access/logout`.
+- Các route `/admin/guides`, `/admin/guides/[method]`, `/admin/content/[key]` và quy ước slug quản trị ghi theo quyết định của người bảo trì kỹ thuật (02/12/2026) (D-04). Route quản trị chỉ ghi ở mục này, không thêm vào api-specification.md mục 4.
 
 ## 5. Luồng chính
 
@@ -408,7 +412,7 @@ Mỗi trường cần dịch lưu dạng JSON `{"vi": "...", "en": "..."}`. `vi`
 
 ### 7.3. Nội dung dài
 
-Nội dung dài lưu dạng **Markdown** (TD-10). Worker chuyển sang HTML bằng `markdown-it` với HTML thô bị tắt và `breaks: true` (TD-10), nên người sửa không chèn được script. Trình soạn thảo trong trang quản trị là ô văn bản kèm vài nút: đậm, nghiêng, danh sách, link, tiêu đề. Trong mỗi ô có hai tab "Soạn" và "Xem trước"; tab "Xem trước" hiện Markdown như trên website (theo quyết định của người bảo trì kỹ thuật (02/12/2026); không phải F-AD09). Để xem trước khớp với website và cùng quy tắc an toàn, hàm render (`markdown-it`, HTML thô tắt, nhúng video theo TD-26) là hàm thuần trong `src/shared/`, dùng chung cho Worker và island; ở tab "Xem trước" video chỉ hiện khung chờ, không tải trình phát.
+Nội dung dài lưu dạng **Markdown** (TD-10). Worker chuyển sang HTML bằng `markdown-it` với HTML thô bị tắt và `breaks: true` (TD-10, D-05; theo quyết định của người bảo trì kỹ thuật (02/12/2026)), nên người sửa không chèn được script. Trình soạn thảo trong trang quản trị là ô văn bản kèm vài nút: đậm, nghiêng, danh sách, link, tiêu đề. Trong mỗi ô có hai tab "Soạn" và "Xem trước"; tab "Xem trước" hiện Markdown như trên website (theo quyết định của người bảo trì kỹ thuật (02/12/2026); không phải F-AD09). Để xem trước khớp với website và cùng quy tắc an toàn, hàm render (`markdown-it`, HTML thô tắt, nhúng video theo TD-26) là hàm thuần trong `src/shared/`, dùng chung cho Worker và island; ở tab "Xem trước" video chỉ hiện khung chờ, không tải trình phát.
 
 **Nhúng video** (F-G07, INT-09): một dòng chỉ chứa link YouTube hoặc Facebook trong Markdown sẽ hiện thành video nhúng: tải lười, dùng `youtube-nocookie.com`, bấm mới tải trình phát. Cách này đáp ứng "nền tảng chèn được link video" mà không thêm trường mới (`video_url` vẫn là ĐX, Q-A18) (TD-26).
 
@@ -416,7 +420,7 @@ Nội dung dài lưu dạng **Markdown** (TD-10). Worker chuyển sang HTML bằ
 
 - Schema viết bằng Drizzle trong `src/server/db/schema.ts`. `drizzle-kit generate` sinh file SQL vào `migrations/`; `wrangler d1 migrations apply` áp dụng lên D1 local, rồi lên production.
 - Migration phải tương thích ngược ("mở rộng trước, thu hẹp sau"). Code cũ phải chạy được với schema mới, vì CI áp migration trước rồi mới deploy code.
-- `seed/` chứa dữ liệu khởi tạo theo [data-model.md](../requirements/data-model.md) mục 7: 3 dòng chảy, 3 Reader, 3 nhóm dịch vụ, 5 gói, offering theo Q-M03, 6 chủ đề, 3 hướng dẫn, các khoá nội dung chung kèm câu nguyên văn 5 bước đăng ký (bước 1 theo câu khách sửa, BR-17). Reader và gói trong seed để `is_active = 0` cho tới khi có đủ nội dung.
+- Dữ liệu khởi tạo nằm trong migration `migrations/0001_initial_content.sql` (D-13, theo quyết định của người bảo trì kỹ thuật (02/12/2026)), không có đường nạp thứ hai; thư mục `seed/` chỉ chứa script cấp quyền quản trị. Dữ liệu này theo [data-model.md](../requirements/data-model.md) mục 7: 3 dòng chảy, 3 Reader, 3 nhóm dịch vụ, 5 gói, offering theo Q-M03, 6 chủ đề, 3 hướng dẫn, các khoá nội dung chung kèm câu nguyên văn 5 bước đăng ký (bước 1 theo câu khách sửa, BR-17). Reader và gói trong dữ liệu khởi tạo để `is_active = 0` cho tới khi có đủ nội dung.
 
 ## 8. Môi trường, build và triển khai
 
@@ -454,7 +458,7 @@ Không phải chuyển dữ liệu, vì cùng database và bucket, và URL media
 | Người ngoài vào trang quản trị | Cloudflare Access ở edge cho `/admin*` và `/api/admin/*`. Worker tự xác minh JWT (chữ ký JWKS, `aud`, `iss`, `exp`) và kiểm tra `admin_users.is_active`. Tắt `workers.dev` và preview URL | NFR-09, F-AD01 |
 | Đoán hoặc lộ mật khẩu | Không có mật khẩu: mã OTP dùng một lần, hết hạn sau 10 phút | NFR-09 |
 | Giả mạo request (CSRF) | `security.checkOrigin` của Astro cho request ghi; API chỉ nhận JSON hoặc multipart; cookie Access là cookie của Cloudflare | |
-| Chèn script (XSS) qua nội dung | Astro tự escape; Markdown render với HTML thô tắt; không nhận SVG; Content-Security-Policy chặt: script chỉ từ chính site, iframe chỉ YouTube và Facebook, ảnh và audio chỉ từ site và `media.<tên-miền>` | |
+| Chèn script (XSS) qua nội dung | Astro tự escape; Markdown render với HTML thô tắt; không nhận SVG; Content-Security-Policy chặt: script chỉ từ chính site, iframe chỉ YouTube và Facebook, ảnh và audio chỉ từ site và `media.<tên-miền>`; `img-src` thêm đúng `https://i.ytimg.com` (máy chủ ảnh chờ YouTube của khung video, TD-26), không dùng `*` (D-16, theo quyết định của người bảo trì kỹ thuật (02/12/2026)) | |
 | File độc hại | Kiểm tra loại file bằng magic bytes, không tin phần mở rộng hay `Content-Type` của trình duyệt; chỉ nhận JPEG, PNG, WebP, MP3, M4A; tên file trên R2 là UUID | VAL-16 |
 | Sửa nhầm hồ sơ của nhau | Không chặn theo Q-A21; mọi thay đổi ghi `audit_log` với email người sửa, bản trước và bản sau; khôi phục được | TR-18 |
 | Rò rỉ bí mật | Worker không giữ bí mật lúc chạy; token CI nằm trong GitHub Secrets; không commit `.env` (chỉ `.env.example`) | CLAUDE.md |
@@ -526,9 +530,9 @@ Mục tiêu khôi phục (RTO) đề xuất: ≤ 1 giờ trong giờ làm việc
 | Loại | Công cụ | Phạm vi |
 |---|---|---|
 | Unit | Vitest | Hàm thuần: `pickBlessing`, `isRomanceTopic`, `localize`, đọc cấu hình, định dạng giá, render Markdown và nhúng video |
-| Integration | Vitest + `@cloudflare/vitest-pool-workers` (chạy trên workerd, D1 và R2 local, áp migration trước mỗi bộ test) | Service và endpoint: xác thực, kiểm tra dữ liệu, mã lỗi, batch, audit, upload |
+| Integration | Vitest + `@cloudflare/vitest-plugin` (D-14, theo quyết định của người bảo trì kỹ thuật (02/12/2026); chạy trên workerd, D1 và R2 local, áp migration trước mỗi bộ test) | Service và endpoint: xác thực, kiểm tra dữ liệu, mã lỗi, batch, audit, upload |
 | Render component | Astro Container API trong Vitest | `BookingButton`, `ReaderListLink`, thẻ Reader, trang gói |
-| End-to-end (sau) | Playwright, khung hình điện thoại | Đề xuất cho sau MVP; không bắt buộc ở bản đầu |
+| End-to-end | `@playwright/test`, khung hình điện thoại | Chạy ở local và CI (D-02, theo quyết định của người bảo trì kỹ thuật (02/12/2026)); trước đây ghi "sau MVP, không bắt buộc" |
 
 **Test bắt buộc theo CLAUDE.md:**
 
@@ -575,6 +579,6 @@ Chưa sửa các tài liệu dưới đây. Khi kiến trúc được duyệt, k
 
 - Tên cụ thể của component, hàm, file trong khuôn khổ cấu trúc ở mục 4.
 - Cách dựng giao diện trang quản trị, miễn là ưu tiên điện thoại, tiếng Việt, mỗi màn hình một việc.
-- Giá trị cụ thể của `s-maxage` và thời gian thử lại khi xoá cache bị giới hạn.
+- Giá trị cụ thể của `s-maxage` (86400 giây). Thời gian thử lại khi xoá cache bị giới hạn: chờ lần lượt 5 giây rồi 15 giây (`[5000, 15000]`), tổng không quá 25 giây để nằm dưới cửa sổ 30 giây của `waitUntil`, ghi log `warn` mỗi lần lỗi (T2.5).
 - Hàm băm trong `pickBlessing`, miễn là tất định và phân bố đều (vd. 4 byte đầu của SHA-256).
 - Màu, font, phong cách ảnh: nhóm làm website đề xuất trong [docs/design/](../design/) (duyệt nội bộ 02/12/2026), khách góp ý (Q-M15). Kiến trúc chỉ yêu cầu đặt chúng thành biến trong `tokens.css`.

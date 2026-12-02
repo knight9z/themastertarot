@@ -94,8 +94,23 @@ Mọi lỗi trả cùng một dạng:
 }
 ```
 
-- `code` là mã máy đọc (mục 7). `message` là câu tiếng Việt, lấy từ `src/i18n/admin.vi.json`, không viết cứng trong code.
+Riêng lỗi 409 `IN_USE` có thêm trường tuỳ chọn `usages` (D-17), thay cho `fields`:
+
+```json
+{
+  "error": {
+    "code": "IN_USE",
+    "message": "Không xoá được vì đang được dùng.",
+    "usages": [
+      { "entity_type": "reader", "entity_id": "meo", "label": "Mèo" }
+    ]
+  }
+}
+```
+
+- `code` là mã máy đọc (mục 7). `message` là câu tiếng Việt, lấy từ `src/i18n/errors.vi.json`, không viết cứng trong code. File này giữ thông báo lỗi API và mẫu thông báo theo trường, cũng phục vụ `/api/blessing/today` công khai; mỗi file i18n một mối quan tâm (D-15, theo quyết định của người bảo trì kỹ thuật (02/12/2026)).
 - `fields` chỉ có ở lỗi kiểm tra dữ liệu. `path` trỏ tới trường theo dạng chấm.
+- `usages` chỉ có ở 409 `IN_USE` (D-17, theo quyết định của người bảo trì kỹ thuật (02/12/2026)): mảng `Usage = { entity_type: 'reader' | 'package' | 'tool' | 'draw_guide', entity_id, label }`, khai báo một lần trong `src/shared/api-types.ts` và dùng chung cho `used_in` của mục 6.9. `fields` vẫn chỉ dành cho lỗi dữ liệu.
 - Lỗi 500 không bao giờ lộ stack hay câu SQL; chi tiết chỉ nằm trong log, tìm theo `request_id`. Mọi response có header `X-Request-Id`.
 
 ### 3.5. Phân trang
@@ -126,7 +141,8 @@ Giới hạn kỹ thuật đề xuất (GĐ), nhằm tránh nội dung quá dài
 
 | Trường | Tối đa |
 |---|---|
-| `display_name`, `name`, `figure`, `title` | 120 ký tự |
+| `display_name` | 80 ký tự (khớp `CHECK` của D1 và bản mẫu; D-03, theo quyết định của người bảo trì kỹ thuật (02/12/2026)) |
+| `name`, `figure`, `title` | 120 ký tự |
 | `short_bio`, `summary`, `follow_up_scope` | 600 ký tự (`follow_up_scope` theo quyết định của người bảo trì kỹ thuật (02/12/2026)) |
 | Mỗi phần tử của `specialties`, `suited_audience` | 120 ký tự; tối đa 20 phần tử |
 | Trường Markdown | 20.000 ký tự |
@@ -260,8 +276,8 @@ Không có API cho `admin_users`: người bảo trì quản lý bằng script (
 
 | Trường | `POST` | `PUT` | Quy tắc |
 |---|---|---|---|
-| `id` | bắt buộc | không gửi (lấy từ URL) | slug 2–64 ký tự `a-z`, `0-9`, `-`. Trùng → 409 `ID_TAKEN`. Trang quản trị gợi ý slug từ tên, bỏ dấu |
-| `display_name` | bắt buộc | bắt buộc | 1–120 ký tự |
+| `id` | bắt buộc | không gửi (lấy từ URL) | slug 2–64 ký tự `a-z`, `0-9`, `-`. Trùng → 409 `ID_TAKEN`. Trang quản trị gợi ý slug từ tên, bỏ dấu. Slug `new` được giữ chỗ vì trùng route `/admin/readers/new`: schema từ chối `id = 'new'` (400 `invalid_format`) và `suggestSlug` không trả `new` (D-20, theo quyết định của người bảo trì kỹ thuật (02/12/2026)) |
+| `display_name` | bắt buộc | bắt buộc | 1–80 ký tự (D-03, theo quyết định của người bảo trì kỹ thuật (02/12/2026)) |
 | `lineage_id` | bắt buộc | bắt buộc | Phải tồn tại |
 | `short_bio`, `full_bio` | tuỳ chọn | tuỳ chọn | `LocText`; `full_bio` là Markdown |
 | `specialties`, `suited_audience` | tuỳ chọn | tuỳ chọn | `LocList` |
@@ -282,7 +298,7 @@ Reader mới được thêm vào cuối danh sách (`sort_order` lớn nhất + 
 
 | Trường | Quy tắc | Mã yêu cầu |
 |---|---|---|
-| `id` | Như Reader; chỉ gửi khi `POST`; là đường dẫn `/dich-vu/<id>` | Q-C07 |
+| `id` | Như Reader (kể cả việc từ chối slug `new` vì trùng `/admin/packages/new`, D-20, theo quyết định của người bảo trì kỹ thuật (02/12/2026)); chỉ gửi khi `POST`; là đường dẫn `/dich-vu/<id>` | Q-C07 |
 | `category_id` | Bắt buộc, phải tồn tại | |
 | `name` | Bắt buộc, `LocText` | |
 | `summary`, `description` | Tuỳ chọn; `description` là Markdown | |
@@ -302,10 +318,12 @@ Reader mới được thêm vào cuối danh sách (`sort_order` lớn nhất + 
 
 | Tài nguyên | Trường | Ràng buộc khi xoá |
 |---|---|---|
-| `lineages` | `id` (POST), `name`, `figure` | 409 `IN_USE` nếu còn Reader |
-| `tools` | `id` (POST), `name`, `type` (`tarot_deck`, `oracle_deck`, `i_ching`, `astrology`, `other`), `photo_ids` | 409 `IN_USE` nếu còn Reader dùng |
-| `categories` | `id` (POST), `name` | 409 `IN_USE` nếu còn gói |
+| `lineages` | `id` (POST), `name`, `figure` | 409 `IN_USE` nếu còn Reader; body lỗi có `usages` liệt kê các Reader đó |
+| `tools` | `id` (POST), `name`, `type` (`tarot_deck`, `oracle_deck`, `i_ching`, `astrology`, `other`), `photo_ids` | 409 `IN_USE` nếu còn Reader dùng; body lỗi có `usages` |
+| `categories` | `id` (POST), `name` | 409 `IN_USE` nếu còn gói; body lỗi có `usages` |
 | `topics` | `id` (POST), `name` | Xoá tự do |
+
+Body lỗi 409 `IN_USE` của các dòng trên có trường `usages` theo mục 3.4 (D-17, theo quyết định của người bảo trì kỹ thuật (02/12/2026)).
 
 `PUT` của cả bốn loại bắt buộc có `expected_updated_at`.
 
@@ -316,6 +334,8 @@ Sửa `photo_ids` của một công cụ mà làm một Reader đang bật khôn
 ### 6.6. Hướng dẫn trải bài và nội dung chung
 
 **`PUT /api/admin/draw-guides/{method}`**, `method` ∈ `tarot`, `astrology`, `i_ching`. Method khác trả 404.
+
+*Ghi chú ánh xạ slug quản trị:* route trang quản trị dùng slug `tarot`, `ban-do-sao`, `kinh-dich` (`/admin/guides/[method]`), ánh xạ sang `method` của API là `tarot`, `astrology`, `i_ching`. Route trang quản trị nằm ở system-architecture.md mục 4.4, không thêm vào mục 4 của tài liệu này (D-04, theo quyết định của người bảo trì kỹ thuật (02/12/2026)).
 
 | Trường | Quy tắc |
 |---|---|
@@ -352,7 +372,7 @@ Lưu thành công thì xoá cache HTML như mọi thao tác ghi, nên mọi nút
 { "ids": ["lan-uyen", "meo", "jane"] }
 ```
 
-`ids` phải chứa **đúng và đủ** mọi id hiện có của collection; thiếu hoặc thừa trả 400. `sort_order` của mỗi bản ghi đặt bằng vị trí trong mảng. Trang quản trị dùng nút lên/xuống, không kéo thả, cho dễ thao tác trên điện thoại. Mỗi bản ghi đổi thứ tự ghi một dòng `audit_log` với `action = update`. Không cần `expected_updated_at`; thứ tự gửi sau cùng được giữ.
+`ids` phải chứa **đúng và đủ** mọi id hiện có của collection; thiếu hoặc thừa trả 400. `sort_order` của mỗi bản ghi đặt bằng vị trí trong mảng, đếm từ 0. Trang quản trị dùng nút lên/xuống, không kéo thả, cho dễ thao tác trên điện thoại. Mỗi id trong `ids` ghi một dòng `audit_log` với `action = update`. Việc sắp thứ tự **không đổi `updated_at`** của bản ghi: đây là ngoại lệ của quy tắc "ứng dụng tự cập nhật `updated_at` khi sửa" ở database-design.md mục 2 (dòng Thời gian), để đổi thứ tự không làm hỏng kiểm tra `expected_updated_at` của form đang mở. Cả thao tác là một lệnh `UPDATE` dùng `json_each` trong `batch` D1 (F45). Không cần `expected_updated_at`; thứ tự gửi sau cùng được giữ.
 
 ### 6.8. Thông điệp vũ trụ
 
@@ -381,14 +401,21 @@ Kiểm tra:
 | Loại thật theo magic bytes: JPEG `FF D8 FF`; PNG `89 50 4E 47`; WebP `RIFF…WEBP`; MP3 bắt đầu bằng `ID3` hoặc frame sync MPEG; M4A có `ftyp` ở byte 4 với brand `M4A `, `isom` hoặc `mp42`. Phải khớp `kind` | 415 `UNSUPPORTED_FILE_TYPE` |
 | Dung lượng: theo NFR-13 (ảnh ≤ 300 KB, audio ≤ 10 MB) nếu F-AD08 được duyệt; nếu chưa, chỉ áp trần kỹ thuật 20 MB mỗi file (TD-14) | 413 `FILE_TOO_LARGE` |
 
-**201**: bản ghi media `{ id, url, kind, content_type, size_bytes, width, height, original_filename, created_at }`.
+**201**: bản ghi media `{ id, url, kind, content_type, size_bytes, width, height, original_filename, uploaded_by, created_at }`.
 
 Ghi R2 với key `images/<uuid>.<ext>` hoặc `audio/<uuid>.<mp3|m4a>`, `Content-Type` đúng loại (`audio/mpeg` hoặc `audio/mp4` với audio), `Cache-Control: public, max-age=31536000, immutable`. Upload xong media chưa gắn vào đâu; người dùng phải lưu form để gắn.
 
-**`GET /api/admin/media?kind=image&page=1&page_size=30`**: danh sách, mới nhất trước, dạng phân trang ở mục 3.5.
+**`GET /api/admin/media?kind=image&page=1&page_size=30`**: danh sách, mới nhất trước, dạng phân trang ở mục 3.5. Mỗi item có thêm hai trường (D-08, theo quyết định của người bảo trì kỹ thuật (02/12/2026)):
+
+| Trường | Mô tả |
+|---|---|
+| `used_in` | Mảng `Usage` (mục 3.4): các nơi đang dùng file này (thumbnail, audio, ảnh bộ bài, ảnh công cụ, infographic). Tính theo tập cho cả trang bằng một câu lệnh `UNION ALL` trong batch đọc, không truy vấn từng file |
+| `uploaded_by` | Email người upload (cột `media.uploaded_by`) |
+
+`uploaded_by` cũng có trong response 201 của `POST` (bản ghi media ở trên).
 
 **`DELETE /api/admin/media/{id}`**:
-- 409 `IN_USE` nếu media còn được dùng: thumbnail, audio, ảnh bộ bài, ảnh công cụ, infographic. `fields` liệt kê nơi đang dùng.
+- 409 `IN_USE` nếu media còn được dùng: thumbnail, audio, ảnh bộ bài, ảnh công cụ, infographic. Body lỗi có `usages` liệt kê nơi đang dùng (D-17, theo quyết định của người bảo trì kỹ thuật (02/12/2026)); `fields` không dùng cho lỗi này.
 - Nếu không còn dùng: xoá dòng D1 (ghi audit), rồi xoá object R2. Xoá R2 lỗi thì ghi log; object mồ côi không ảnh hưởng website.
 
 ## 7. Mã lỗi
@@ -403,7 +430,7 @@ Ghi R2 với key `images/<uuid>.<ext>` hoặc `audio/<uuid>.<mp3|m4a>`, `Content
 | 404 | `NOT_FOUND` | Bản ghi, `method` hay `key` không tồn tại |
 | 409 | `ID_TAKEN` | Slug đã có |
 | 409 | `STALE_WRITE` | `expected_updated_at` không khớp |
-| 409 | `IN_USE` | Xoá bản ghi còn được tham chiếu |
+| 409 | `IN_USE` | Xoá bản ghi còn được tham chiếu; body có `usages` (mục 3.4) |
 | 409 | `ACTIVE_CANNOT_DELETE` | Xoá Reader hay gói đang bật |
 | 409 | `LAST_ACTIVE_BLESSING` | Tắt hoặc xoá thông điệp đang bật cuối cùng |
 | 413 | `PAYLOAD_TOO_LARGE` | Body JSON > 256 KB |

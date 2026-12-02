@@ -196,7 +196,7 @@ Các mục chung cho mọi trang công khai, không nhắc lại ở từng tran
 
 Các mục chung cho mọi trang quản trị:
 - Đi qua Cloudflare Access; `Cache-Control: no-store`; `<meta name="robots" content="noindex">`; `<title>` dạng "{Tên trang} | Quản trị The Masters Tarot".
-- Danh sách và form render phía server lần đầu; khung xương (`ListSkeleton`, `FormSkeleton`) chỉ hiện khi island tải lại dữ liệu (sau "Tải lại", "Thử lại", "Tải lại bản mới nhất"). Lỗi lần tải đầu là trang 500 của quản trị (PG-24).
+- Danh sách và form render phía server lần đầu; khung xương (`ListSkeleton`, `FormSkeleton`) chỉ hiện khi island tải lại dữ liệu (sau "Tải lại", "Thử lại", "Tải lại bản mới nhất"). "Tải lại bản mới nhất" và "Tải lại danh sách" là tắt chặn `beforeunload` rồi `location.reload()`, không thêm API GET từng bản ghi cho quản trị; muốn có `GET /api/admin/{entity}/{id}` sau này phải duyệt (D-19, theo quyết định của người bảo trì kỹ thuật (02/12/2026)). Lỗi lần tải đầu là trang 500 của quản trị (PG-24).
 - Mọi ô Markdown (`MarkdownEditor`, ở PG-12, PG-14, PG-18, PG-19) có hai tab "Soạn" / "Xem trước" ngay trong ô; Xem trước hiện chữ như trên website, cùng quy tắc render an toàn (`markdown-it`, HTML thô tắt), ô trống hiện "Chưa có nội dung để xem trước." (DS-139, CMP-64).
 - Form dùng `EntityForm`: không có bản nháp, không có trang xem trước khi xuất bản (F-AD09 ĐX); bấm Lưu là lên website. Các trạng thái lưu dùng chung:
 
@@ -207,7 +207,7 @@ Các mục chung cho mọi trang quản trị:
 | Đang lưu | Bấm Lưu | Nút "Đang lưu" có vòng quay (`aria-busy`), cả form tắt |
 | Đã lưu | API 200 | Đầu form: "Đã lưu. Nội dung đã lên website." + "Xem trên website" (biến thể khi bản ghi đang ẩn: "chưa hiện trên website"); thanh lưu: "Đã lưu lúc HH:MM" + "Xem trên website". Không kéo người dùng lên đầu form, không lấy focus |
 | Lỗi dữ liệu | API 400 `VALIDATION_FAILED` hoặc kiểm tra phía trình duyệt | Tóm tắt đầu form đếm số chỗ lỗi, mỗi lỗi là link nhảy tới trường; lỗi đỏ ngay dưới ô (`aria-invalid`, `aria-describedby`); tóm tắt nhận focus |
-| Đụng độ | API 409 `STALE_WRITE` | Thông báo vàng: "vừa được lưu ở nơi khác (một người khác hoặc chính bạn ở tab khác)"; ô chỉ đọc "Phần bạn đã sửa" + "Sao chép phần đã sửa"; "Tải lại bản mới nhất" (khung xương rồi điền bản mới); Lưu tắt cho tới khi tải lại (GĐ) |
+| Đụng độ | API 409 `STALE_WRITE` | Thông báo vàng: "vừa được lưu ở nơi khác (một người khác hoặc chính bạn ở tab khác)"; ô chỉ đọc "Phần bạn đã sửa" + "Sao chép phần đã sửa"; "Tải lại bản mới nhất" (tắt chặn `beforeunload` rồi `location.reload()`; trang render lại bản mới, D-19, theo quyết định của người bảo trì kỹ thuật (02/12/2026)); Lưu tắt cho tới khi tải lại (GĐ) |
 | Mất mạng | Request không tới được | Thông báo đỏ, nội dung giữ nguyên, nút "Lưu lại" |
 | Lỗi máy chủ | API 500 | Thông báo đỏ kèm mã `X-Request-Id` để gửi người bảo trì |
 | Hết phiên | API 401 | Thông báo, nội dung giữ nguyên, nút "Đăng nhập lại ở tab mới" rồi quay lại bấm Lưu (GĐ) |
@@ -322,7 +322,7 @@ Các Reader xếp dọc, ngăn bằng hai đường mạ vàng (`GiltList`), kh�
 | Không có Reader | 0 Reader đang bật (chưa có mã EX, GĐ) | Giữ tiêu đề "Các Reader", khối trống "Các Reader đang chuẩn bị hồ sơ." + nút Messenger; không có nút Đặt lịch |
 | Messenger NULL | `messenger_url` NULL (bảng Bản mẫu "Có link Messenger") | Ẩn khối Messenger ở menu và chân trang; khối trống đổi câu "Trong lúc chờ, bạn có thể xem trước các gói dịch vụ." + link "Xem các gói dịch vụ" |
 | Sứ mệnh hoặc triết lý NULL | Q-M06 | Ẩn phần tương ứng; cả hai NULL thì ẩn dải lilac |
-| Chi tiết đóng/mở | Bấm "Chi tiết" hoặc vào bằng anchor `#reader-<id>` | Chevron xoay, thân mở dần (tắt khi giảm chuyển động) |
+| Chi tiết đóng/mở | Bấm "Chi tiết". Anchor `#reader-<id>` chỉ cuộn tới thẻ, không tự mở "Chi tiết" (D-18, theo quyết định của người bảo trì kỹ thuật (02/12/2026); khớp CMP-24: `details-anchor` chỉ mở `<details>` có id trùng hash hoặc chứa phần tử có id đó) | Chevron xoay, thân mở dần (tắt khi giảm chuyển động) |
 | Audio kết nối | Ba trường hợp Q-A14 | Mèo (mẫu): hai file, hai trình phát; Lan Uyên (mẫu): cùng file, một trình phát nhãn gộp; Jane (mẫu): chưa có file, không có trình phát thứ hai |
 | Audio lỗi | File không phát được | Nút xám, dòng báo lỗi trong trình phát |
 | Ảnh bộ bài | VAL-13 bảo đảm Reader đang hiện có ≥ 1 ảnh | Không có trạng thái rỗng |
@@ -726,7 +726,7 @@ Không lưu sau từng lần bấm lên/xuống (GĐ: tránh nhiều dòng nhậ
 
 | # | Khối | Trường | Ghi chú |
 |---|---|---|---|
-| 0 | Đầu trang: link "Danh sách Reader"; h1 "Hồ sơ {tên}" / "Thêm Reader"; "Lưu lần cuối {giờ} bởi {email}" | `audit_log` | Lời nhắc Q-A21 khi Reader mở hồ sơ người khác |
+| 0 | Đầu trang: link "Danh sách Reader"; h1 "Hồ sơ {tên}" / "Thêm Reader"; "Lưu lần cuối {giờ} bởi {tên hiển thị}" (`{email}` trong bản mẫu là dữ liệu ví dụ; thực tế đầu trang hiện tên hiển thị `admin_users.display_name` khi có, chưa có thì hiện email; F38) | `audit_log`, `admin_users` | Lời nhắc Q-A21 khi Reader mở hồ sơ người khác |
 | 1 | Hiển thị trên website: công tắc `ActiveToggle` + `ReadinessChecklist` VAL-13 (ảnh đại diện, mô tả ngắn, giới thiệu chi tiết, ≥ 1 sở trường, audio giới thiệu, ≥ 1 công cụ, ≥ 1 ảnh bộ bài tính cả ảnh công cụ) | `is_active` | Công tắc khoá khi chưa đủ; mục thiếu là link nhảy tới trường (GĐ). Tắt khi đang hiện phải xác nhận |
 | 2 | Thông tin cơ bản: Tên hiển thị (≤ 80); Đường dẫn hồ sơ (chỉ khi tạo, tiền tố `#reader-`, gợi ý từ tên bỏ dấu); Dòng chảy (select + dòng "Website hiện: Trung Hoa, Đạo Trương Quả Lão.", link Danh mục) | `display_name`, `id`, `lineage_id` | 80 theo CHECK database-design (mục 5.3). `ID_TAKEN` báo trùng |
 | 3 | Ảnh đại diện (`MediaPicker`, khung tỉ lệ lá bài; JPG, PNG, WebP) | `thumbnail_id` | |
@@ -756,7 +756,7 @@ Không lưu sau từng lần bấm lên/xuống (GĐ: tránh nhiều dòng nhậ
 | Chế độ thêm mới | `/new` | Có ô đường dẫn; nút "Tạo hồ sơ"; không có khối Xoá |
 | Reader xem hồ sơ người khác | Q-A21 | Lời nhắc, không chặn |
 
-"Chọn từ thư viện" (`GET /api/admin/media`) trong bản mẫu chỉ báo bằng snackbar; hộp chọn từ thư viện chưa thiết kế (mục 5.1).
+"Chọn từ thư viện" (`GET /api/admin/media`) trong bản mẫu chỉ báo bằng snackbar; hộp chọn từ thư viện làm theo hướng đã chốt ở mục 5.1 (D-10), bản mẫu chưa vẽ.
 
 **SEO/meta:** title "Hồ sơ {tên} | Quản trị The Masters Tarot" / "Thêm Reader | …"; noindex.
 
@@ -908,12 +908,12 @@ Không lưu sau từng lần bấm lên/xuống (GĐ: tránh nhiều dòng nhậ
 
 | Mục | Nội dung |
 |---|---|
-| Đường dẫn | `/admin/guides` (GĐ: route mới, chưa có trong api-specification.md mục 4 và system-architecture.md mục 4.4) |
+| Đường dẫn | `/admin/guides` (route đã ghi ở system-architecture.md mục 4.4; D-04, theo quyết định của người bảo trì kỹ thuật (02/12/2026)) |
 | Bản mẫu | [prototype/admin/guides.html](prototype/admin/guides.html) |
 | Mục đích | Chọn một trong ba hướng dẫn để sửa |
 | Tính năng | F-AD06 |
 
-**Khối nội dung theo thứ tự:** h1 "Hướng dẫn trải bài" + câu dẫn; [reader] lời nhắc Q-A21 (riêng Kinh Dịch do Mèo viết); `BlockList` ba hàng (Tarot, bản đồ sao, Kinh Dịch; mô tả ngắn hoặc người viết theo phân công; `state-pill` "Đang hiện" / "Đang trống, website ghi đang cập nhật"), mỗi hàng → `/admin/guides/[method]`; chân trang "Xem trên website" + "Đúng ba hướng dẫn, tạo sẵn; không thêm hay xoá hướng dẫn ở đây."
+**Khối nội dung theo thứ tự:** h1 "Hướng dẫn trải bài" + câu dẫn; [reader] lời nhắc Q-A21 (riêng Kinh Dịch do Mèo viết); `BlockList` ba hàng (Tarot, bản đồ sao, Kinh Dịch; mô tả ngắn hoặc người viết theo phân công; `state-pill` "Đang hiện" / "Đang trống, website ẩn mục này"), mỗi hàng → `/admin/guides/[method]`; chân trang "Xem trên website" + "Đúng ba hướng dẫn, tạo sẵn; không thêm hay xoá hướng dẫn ở đây."
 
 **Bố cục:** một cột ở mọi cỡ; menu trái từ 1024px.
 
@@ -929,7 +929,7 @@ Không lưu sau từng lần bấm lên/xuống (GĐ: tránh nhiều dòng nhậ
 
 | Mục | Nội dung |
 |---|---|
-| Đường dẫn | `/admin/guides/[method]`, `method` = `tarot` / `ban-do-sao` / `kinh-dich` (giống anchor công khai), ánh xạ sang API `tarot` / `astrology` / `i_ching` (GĐ) |
+| Đường dẫn | `/admin/guides/[method]`, `method` = `tarot` / `ban-do-sao` / `kinh-dich` (giống anchor công khai), ánh xạ sang API `tarot` / `astrology` / `i_ching` (D-04, theo quyết định của người bảo trì kỹ thuật (02/12/2026); ghi chú ánh xạ ở api-specification.md mục 6.6) |
 | Bản mẫu | [prototype/admin/guide-edit.html?method=tarot](prototype/admin/guide-edit.html) (`ban-do-sao`, `kinh-dich`, method sai → 404) |
 | Mục đích | Sửa nội dung một hướng dẫn và ảnh infographic |
 | Tính năng | F-AD06, F-D01 đến F-D04, F-D06, Q-M05 |
@@ -938,7 +938,7 @@ Không lưu sau từng lần bấm lên/xuống (GĐ: tránh nhiều dòng nhậ
 
 | # | Khối | Trường | Ghi chú |
 |---|---|---|---|
-| 0 | Link "Hướng dẫn trải bài"; h1 "Hướng dẫn {Tarot / Bản đồ sao / Kinh Dịch}"; ghi chú phân công (Mèo: Kinh Dịch, UP: Bản đồ sao, Tarot lấy từ brief); lần lưu cuối; [reader] lời nhắc Q-A21 (trừ Kinh Dịch); thông báo khi hướng dẫn chưa có nội dung, nêu đúng câu website đang hiện | | |
+| 0 | Link "Hướng dẫn trải bài"; h1 "Hướng dẫn {Tarot / Bản đồ sao / Kinh Dịch}"; ghi chú phân công (Mèo: Kinh Dịch, UP: Bản đồ sao, Tarot lấy từ brief); lần lưu cuối; [reader] lời nhắc Q-A21 (trừ Kinh Dịch); thông báo khi hướng dẫn chưa có nội dung, nói rõ website đang ẩn mục này | | |
 | 1 | Thông tin chung: nơi hiện + trạng thái; Tiêu đề (bắt buộc, ≤ 120); Người viết (tuỳ chọn) | `title`, `author` | |
 | 2 | Phần mở đầu (Markdown) | `body` | |
 | 3 | Cách 1: Reader rút bài cho bạn (Markdown; trống thì ẩn trên web) | `option_reader_draws` | |
@@ -950,7 +950,7 @@ Không lưu sau từng lần bấm lên/xuống (GĐ: tránh nhiều dòng nhậ
 
 **Component:** `AdminLayout`, `EntityForm`, `SaveBar`, `FormNotice`, `TextField`, `MarkdownEditor`, `EnglishFieldDisclosure`, `PhotoRows`, `FormSkeleton`, `Snackbar`.
 
-**Trạng thái:** các trạng thái lưu chung; "đã lưu khi trống" ("Phần này đang trống nên website ghi đang cập nhật"); lỗi dữ liệu (tiêu đề trống, người viết quá dài); upload ảnh (thành công, sai loại như HEIC, quá 20 MB, mất mạng); ảnh mới "lên website khi bạn bấm Lưu"; 404 khi `method` sai.
+**Trạng thái:** các trạng thái lưu chung; "đã lưu khi trống" ("Phần này đang trống nên website ẩn mục này"); lỗi dữ liệu (tiêu đề trống, người viết quá dài); upload ảnh (thành công, sai loại như HEIC, quá 20 MB, mất mạng); ảnh mới "lên website khi bạn bấm Lưu"; 404 khi `method` sai.
 
 **SEO/meta:** title "Hướng dẫn {phương pháp} | Quản trị The Masters Tarot"; noindex.
 
@@ -1212,7 +1212,7 @@ Không có dòng trong ma trận vì mang dấu **Bỏ** hoặc **Chưa làm**: 
 |---|---|---|---|
 | Nút chuyển ngôn ngữ, trang `/en/` | Giai đoạn 2 | Thêm mục ở `SiteHeader`, `NavSheet`; bản đồ đường dẫn tiếng Anh | F-G09, F-AD11 |
 | Tiếng Anh cho trường danh sách (LocList) | Giai đoạn 2 | `ListEditor` cần biến thể hai ngôn ngữ | F-AD11 |
-| Hộp "Chọn từ thư viện" | Bản mẫu chỉ báo snackbar | `MediaPicker` ở PG-12, PG-15, PG-18 | `GET /api/admin/media` |
+| Hộp "Chọn từ thư viện" | Bản mẫu chỉ báo snackbar. Đã chốt hướng làm (D-10, theo quyết định của người bảo trì kỹ thuật (02/12/2026)): hộp đơn giản, danh sách từ `GET /api/admin/media?kind=`, `LoadMore` (T5.8), bấm một file để chọn; dùng lớp CSS thẻ media chung `.mf-*` do T5.9 định nghĩa (T5.16 dùng lại) và `ConfirmDialog`. Bản mẫu chưa vẽ hộp này | `MediaPicker` ở PG-12, PG-15, PG-18 | `GET /api/admin/media` |
 | Link mở file khi audio lỗi | ĐX | `AudioPlayer` trạng thái error | EX-12 |
 | Open Graph, nút đặt lịch dính, chia sẻ thông điệp, nén ảnh, xem trước khi xuất bản, tạm dừng Reader, chặn quyền, mô tả ảnh (alt) | ĐX chưa duyệt | Xem mục 4 | F-G10, F-G12, F-U03, F-AD08, F-AD09, F-AD12, F-AD13, F-AD14 |
 | Lightbox ảnh bộ bài; khôi phục từ nhật ký; bộ lọc "Chưa dùng" ở thư viện | ĐX, không làm | — | |
@@ -1238,7 +1238,7 @@ Khi khách duyệt F-AD08 / NFR-13 (Q-M24): sửa lời nhắc ở `MediaPicker`
 
 Số thứ tự (#) giữ nguyên để các chỗ tham chiếu không đổi; điểm mới đánh số tiếp.
 
-**Đã xử lý ngày 02/12/2026** theo quyết định của người bảo trì kỹ thuật (chi tiết: [design-system.md](design-system.md) mục 17.2):
+**Đã xử lý ngày 02/12/2026** theo quyết định của người bảo trì kỹ thuật (chi tiết: [design-system.md](design-system.md) mục 17.2; các mục #1, #2, #3, #11, #12, #16, #19, #23, #28, #30 theo quyết định D-xx của [kế hoạch triển khai](../implementation/implementation-plan.md) mục 3):
 
 | # | Điểm | Quyết định | Đã sửa ở |
 |---|---|---|---|
@@ -1257,26 +1257,26 @@ Số thứ tự (#) giữ nguyên để các chỗ tham chiếu không đổi; �
 | 24 | `follow_up_scope` chưa có giới hạn độ dài | 600 ký tự như `summary` | api-specification.md mục 3.8, 6.4; database-design.md mục 5.8; bản mẫu PG-14 |
 | 25 | Bảng `media` không có cột mô tả ảnh (alt) | Giữ ĐX, không làm; alt tự sinh theo ngữ cảnh | feature-list.md mục 11 (F-AD14); database-design.md mục 10 |
 | 29 | Seed `tagline` còn in hoa như brief (DS-123) | Viết hoa đầu câu, ba dòng theo ba vế, chữ giữ nguyên | Kế hoạch Task 4 (seed), Task 14 (`h1.tagline` bỏ `<p>` bao ngoài) |
+| 1 | Ràng buộc `packages_active_complete` bắt buộc mô tả và kết quả khi bật gói, nên lúc ra mắt chỉ Tarot basic hiện; Trang chủ và PG-03 đang minh hoạ đủ 5 gói | Giữ ràng buộc `packages_active_complete`; gói nào có đủ mô tả mới bật, lúc ra mắt chỉ Tarot basic hiện (D-11, theo quyết định của người bảo trì kỹ thuật (02/12/2026)). Không đổi mô hình dữ liệu | database-design.md mục 5.8 không đổi |
+| 2 | Slug nhóm 3: bản mẫu `giai-ma-su-menh`, seed kế hoạch Foundation `giai-ma-su-menh-linh-hon` | `giai-ma-su-menh-linh-hon` (D-12, theo quyết định của người bảo trì kỹ thuật (02/12/2026)); bản mẫu đổi theo khi làm | Kế hoạch triển khai T2.3; bản mẫu |
+| 3 | `display_name`: database-design.md CHECK 1–80, api-specification.md mục 3.8 và 6.3 ghi 120 | 80 ký tự ở mọi nơi (D-03, theo quyết định của người bảo trì kỹ thuật (02/12/2026)) | api-specification.md mục 3.8, 6.3 |
+| 11 | `PackageCardView` thiếu `maxQuestions`, `deliverables`, danh sách Reader (id, tên, ảnh), cờ không có Reader; `PackagePageView` chưa có chủ đề và ranh giới (khối 5 của PG-04) | Bổ sung view và truy vấn như phương án (kế hoạch triển khai T4.3, T4.4; component-library.md mục 10); không cần quyết định riêng | Kế hoạch triển khai |
+| 12 | `process_steps` và `reader_choice_guidance` là Markdown; cần quy ước để render thành `.steps` và `figure.intuition`. `option_self_draw` cần quy ước dòng `- {chủ đề}: N số` để vẽ lá | Parser chấp nhận cách viết của dữ liệu khởi tạo: `process_steps` → `.steps` (bỏ tiền tố `Bước N:`, đoạn sau danh sách → `.steps-after`); `reader_choice_guidance` bọc trong `figure.intuition`; dòng `{chủ đề}: N số` → `TopicCountList`, dòng không khớp hiện chữ thường (D-07, theo quyết định của người bảo trì kỹ thuật (02/12/2026)) | component-library.md CMP-38, CMP-39, CMP-44 |
+| 16 | Route quản trị mới hoặc chưa ghi: `/admin/guides` (danh sách), màn hình sửa từng khoá nội dung chung, tham số `[method]` (`ban-do-sao`, `kinh-dich`) khác giá trị API | Ghi `/admin/guides`, `/admin/guides/[method]` (`tarot`, `ban-do-sao`, `kinh-dich`), `/admin/content`, `/admin/content/[key]` ở system-architecture.md mục 4.4; ghi chú ánh xạ slug ở api-specification.md mục 6.6 (D-04, theo quyết định của người bảo trì kỹ thuật (02/12/2026)) | system-architecture.md mục 4.4; api-specification.md mục 6.6 |
+| 19 | `GET /api/admin/media` chưa trả nơi đang dùng | Thêm `used_in` và `uploaded_by` vào `GET /api/admin/media`; `used_in` tính theo tập bằng một truy vấn `UNION ALL` (D-08, theo quyết định của người bảo trì kỹ thuật (02/12/2026)) | api-specification.md mục 6.9; database-design.md mục 7 |
+| 23 | Trang 500 khi D1 lỗi không có link liên hệ | Ẩn link liên hệ như bản mẫu; không đổi kiến trúc (D-09, theo quyết định của người bảo trì kỹ thuật (02/12/2026)) | Không |
+| 28 | Ngắt dòng trong Markdown: kế hoạch Foundation Task 7 đặt `breaks: true` (khớp gợi ý "Viết như tin nhắn bình thường" ở `full_bio`, PG-12), tab Xem trước của bản mẫu làm theo; tài liệu kiến trúc chưa ghi cấu hình này | `breaks: true` ghi vào system-architecture.md mục 7.3 và TD-10 (D-05, theo quyết định của người bảo trì kỹ thuật (02/12/2026)) | system-architecture.md mục 7.3; technical-decisions.md TD-10 |
+| 30 | Test `AudioPlayer` của kế hoạch kiểm tra thuộc tính `controls`; thiết kế (CMP-48) dùng nút tự dựng và `<audio>` ẩn | Nâng cấp dần: server render `<audio controls preload="none">`, script thay bằng nút tự dựng của CMP-48; `kind` bắt buộc; test cả hai trạng thái (D-06, theo quyết định của người bảo trì kỹ thuật (02/12/2026)) | component-library.md CMP-48, CMP-26, mục 12 |
 | — | Dòng phụ dưới nút "Đặt lịch" (DS-126) | Bỏ: chỉ còn nút | Bản mẫu PG-02, PG-04, `public.css`; kế hoạch (ràng buộc chung, test) |
 
 **Còn mở.** Cần người bảo trì hoặc khách chọn, rồi sửa tài liệu cho khớp trong cùng lần thay đổi (CLAUDE.md):
 
 | # | Điểm | Phương án trong thiết kế | Tài liệu cần sửa |
 |---|---|---|---|
-| 1 | Ràng buộc `packages_active_complete` bắt buộc mô tả và kết quả khi bật gói, nên lúc ra mắt chỉ Tarot basic hiện; Trang chủ và PG-03 đang minh hoạ đủ 5 gói | Bản mẫu có cả hai trạng thái. Chọn: ra mắt chỉ với Tarot basic, hay nới ràng buộc (thay đổi mô hình dữ liệu, cần duyệt) | database-design.md mục 5.8 hoặc kế hoạch nội dung |
-| 2 | Slug nhóm 3: bản mẫu `giai-ma-su-menh`, seed kế hoạch Foundation `giai-ma-su-menh-linh-hon` | Chốt một slug | Kế hoạch Foundation hoặc bản mẫu |
-| 3 | `display_name`: database-design.md CHECK 1–80, api-specification.md mục 3.8 và 6.3 ghi 120 | Form dùng 80 | api-specification.md |
-| 11 | `PackageCardView` thiếu `maxQuestions`, `deliverables`, danh sách Reader (id, tên, ảnh), cờ không có Reader; `PackagePageView` chưa có chủ đề và ranh giới (khối 5 của PG-04) | Bổ sung view và truy vấn `offerings` + `readers`, `topics`, `scope_disclaimer` | Kế hoạch Foundation Task 9, 13 |
-| 12 | `process_steps` và `reader_choice_guidance` là Markdown; cần quy ước để render thành `.steps` và `figure.intuition`. `option_self_draw` cần quy ước dòng `- {chủ đề}: N số` để vẽ lá | Danh sách có thứ tự trong Markdown + CSS cho output; dòng không khớp mẫu hiện thành chữ thường (GĐ) | Kế hoạch Foundation (trước Task 14), [component-library.md](component-library.md) |
 | 13 | Định dạng seed `payment_summary` thành danh sách `- **Nhãn:** câu` (ĐX) | Câu quy định giữ nguyên văn Q-M08 | Kế hoạch Foundation (seed) |
 | 14 | F-S05 chưa có khoá `site_content` | Đang là chuỗi i18n; muốn khách tự sửa thì thêm khoá (thay đổi mô hình dữ liệu) | database-design.md mục 5.14 nếu duyệt |
-| 16 | Route quản trị mới hoặc chưa ghi: `/admin/guides` (danh sách), màn hình sửa từng khoá nội dung chung, tham số `[method]` (`ban-do-sao`, `kinh-dich`) khác giá trị API | Như PG-17, PG-18, PG-19 | api-specification.md mục 4 và 6.6, system-architecture.md mục 4.4 |
-| 19 | `GET /api/admin/media` chưa trả nơi đang dùng | ĐX: tính phía server khi render PG-21, hoặc thêm `used_in` | api-specification.md mục 6.9 |
 | 22 | `isRomanceTopic` so khớp chuỗi con | ĐX: so theo ranh giới từ, có test "Self-love", "updating" | Kế hoạch triển khai, VAL-15 |
-| 23 | Trang 500 khi D1 lỗi không có link liên hệ | (a) ẩn (bản mẫu), (b) link dự phòng ở biến môi trường, (c) cache `site_settings` | system-architecture.md nếu chọn (b) hoặc (c) |
 | 26 | Thông điệp vũ trụ khi không có JavaScript dừng ở trạng thái tải | Muốn hiện không cần JS thì render phía server, đổi chính sách cache; phụ thuộc Q-A22 | — |
 | 27 | Nhãn link quay lại trong quản trị chưa cùng kiểu ("Danh sách Reader" so với "Nội dung chung") | Chờ chốt quy ước | [design-system.md](design-system.md) |
-| 28 | Ngắt dòng trong Markdown: kế hoạch Foundation Task 7 đặt `breaks: true` (khớp gợi ý "Viết như tin nhắn bình thường" ở `full_bio`, PG-12), tab Xem trước của bản mẫu làm theo; tài liệu kiến trúc chưa ghi cấu hình này | Ghi `breaks: true` vào system-architecture.md mục 7.3 và TD-10, hoặc đổi kế hoạch và gợi ý dưới ô | system-architecture.md mục 7.3, technical-decisions.md TD-10 |
-| 30 | Test `AudioPlayer` của kế hoạch kiểm tra thuộc tính `controls`; thiết kế (CMP-48) dùng nút tự dựng và `<audio>` ẩn | Chốt một cách | Kế hoạch Foundation Task 11 |
 
 Câu hỏi mở với khách ảnh hưởng nhiều trang: Q-A22, Q-A01, Q-A11, Q-A18, Q-M01, Q-M02, Q-M05, Q-M06, Q-M13, Q-M14, Q-M15, Q-M24, Q-C04, Q-A23.

@@ -8,6 +8,8 @@
 
 **Tech Stack:** Astro 6, `@astrojs/cloudflare` 13, TypeScript strict, Cloudflare Workers (D1, R2), Drizzle ORM + drizzle-kit, zod 4, markdown-it, Vitest 4, `@cloudflare/vitest-plugin`, `node-html-parser` (chỉ dùng trong test), ESLint, Prettier.
 
+> **Kế hoạch tổng:** kế hoạch triển khai là [docs/implementation/implementation-plan.md](../../implementation/implementation-plan.md); chỗ nào khác nhau thì theo kế hoạch tổng. Các ghi chú "Khác kế hoạch tổng" ở từng Task bên dưới do T0.1 thêm (theo quyết định của người bảo trì kỹ thuật, 02/12/2026); phần còn lại của Task giữ nguyên.
+
 **Spec:** [docs/architecture/](../../architecture/) (system-architecture.md, database-design.md, api-specification.md, technical-decisions.md) và [docs/requirements/](../../requirements/) v0.5. Đọc cả hai khi thực hiện.
 
 **Thiết kế giao diện (UI spec):** [docs/design/](../../design/) v1.0, duyệt nội bộ 02/12/2026, chờ khách góp ý (Q-M15): [design-system.md](../../design/design-system.md) (token, font, quy tắc chữ, mã DS-), [component-library.md](../../design/component-library.md) (cấu tạo, dữ liệu, trạng thái từng component, mã CMP-), [page-specifications.md](../../design/page-specifications.md) (khối nội dung từng trang, mã PG-) và bản mẫu HTML trong `docs/design/prototype/` (token ở `prototype/assets/public.css`). Cấu tạo HTML, lớp CSS, câu chữ giao diện và trạng thái của component lấy theo các tài liệu này; phần nào kế hoạch ghi cụ thể hơn (props, test) thì theo kế hoạch. Các phần chỉ thuộc bản mẫu (design-system.md mục 16.4) không mang sang.
@@ -265,6 +267,8 @@ git commit -m "feat: schema D1 cho nội dung website"
 
 ### Task 3: Hàm thuần dùng chung
 
+> **Khác kế hoạch tổng (T0.1):** `isRomanceTopic` so khớp chuỗi con (F16): bỏ câu so khớp theo ranh giới từ và hai ca âm "Glove", "Updating skills" (thêm ca "Self-love" → `true` là chặn thừa, chấp nhận được). `Locale` khai báo một lần ở `src/i18n/routes.ts`, `src/shared/localized.ts` re-export. `READER_LIST_HREF` dựng từ `localizedPath('about', 'vi') + '#reader'` (F12). `src/shared/enums.ts`, `src/server/db/schema.ts` là "Sửa", không "Tạo" (F15).
+
 **Files:**
 - Create: `src/shared/localized.ts`, `src/shared/format.ts`, `src/shared/topics.ts`, `src/shared/dates.ts`, `src/shared/routes.ts`, `tests/unit/localized.test.ts`, `tests/unit/format.test.ts`, `tests/unit/topics.test.ts`, `tests/unit/dates.test.ts`
 - Modify: `src/shared/enums.ts`, `src/server/db/schema.ts` (import `LocText`, `LocList` từ `localized.ts`)
@@ -342,6 +346,8 @@ git commit -m "feat: hàm dùng chung cho đa ngôn ngữ, giá, chủ đề, ng
 ---
 
 ### Task 4: Dữ liệu khởi tạo
+
+> **Khác kế hoạch tổng (T0.1):** Slug gói theo D-12: `giai-ma-su-menh-linh-hon`. Dữ liệu khởi tạo nằm ở migration `migrations/0001_initial_content.sql` (D-13), không có thư mục `seed/` chứa dữ liệu.
 
 Dữ liệu khởi tạo là migration viết tay `0001`, để CI, test và production áp dụng cùng một cách. (system-architecture.md mục 7.4 ghi thư mục `seed/`; kế hoạch này đổi thành migration để chỉ có một đường áp dụng.)
 
@@ -482,6 +488,8 @@ git commit -m "feat: dữ liệu khởi tạo từ brief và các quyết địn
 
 ### Task 5: Chọn thông điệp vũ trụ
 
+> **Khác kế hoạch tổng (T0.1):** `BLESSING_MODES` và `BlessingMode` xuất từ `src/config/config.ts`; `pick.ts` import từ đó. Test `parseConfig` dùng chữ ký `(env, { isDev })`. `mediaUrl(cfg: Pick<AppConfig, 'mediaBaseUrl'>, key)` (F9).
+
 **Files:**
 - Create: `src/server/modules/blessings/pick.ts`, `tests/unit/pick-blessing.test.ts`
 
@@ -546,6 +554,8 @@ git commit -m "feat: chọn thông điệp vũ trụ trong ngày bằng hàm t�
 ---
 
 ### Task 6: Cấu hình, kết nối D1, cài đặt chung, lỗi API
+
+> **Khác kế hoạch tổng (T0.1):** `BLESSING_MODES` / `BlessingMode` và test `parseConfig` `(env, { isDev })`, `mediaUrl(cfg: Pick<AppConfig, 'mediaBaseUrl'>, key)` như Task 5 (F9). `errorResponse(err, requestId)` thay cho `(status, code, fields?)`; test lỗi viết lại thành `errorResponse(new ApiError(400, 'VALIDATION_FAILED', [...]), 'req-1')` (F19). Đổi tên theo T2.7: `settingsQuery` → `siteSettingsQuery`, `toSiteLinks` → `toSiteSettings`; `SiteLinks` = `Omit<SiteSettings, 'updatedAt'>`; fixture `testCfg`, `db()` do T2.5 tạo ở `tests/workers/fixtures.ts`, Task này chỉ thêm `setSettings` (T2.7; F25, K18).
 
 **Files:**
 - Create: `src/config/config.ts`, `src/config/env.ts`, `src/server/modules/settings/repository.ts`, `src/server/lib/errors.ts`, `src/i18n/errors.vi.json`, `tests/unit/config.test.ts`, `tests/unit/errors.test.ts`, `tests/workers/settings.test.ts`, `tests/workers/fixtures.ts`
@@ -623,6 +633,8 @@ git commit -m "feat: cấu hình, đọc cài đặt chung và dạng lỗi API"
 
 ### Task 7: Chuyển Markdown thành HTML
 
+> **Khác kế hoạch tổng (T0.1):** Test `iframe loading=lazy` không còn áp dụng: markup video theo T2.8 (`videoEmbedHtml` trong `src/shared/markdown.ts`, không có iframe phía server, F26).
+
 **Files:**
 - Create: `src/shared/markdown.ts`, `tests/unit/markdown.test.ts` (hàm thuần trong `src/shared/` để island admin dùng lại cho tab Xem trước, system-architecture.md mục 7.3)
 
@@ -673,6 +685,8 @@ git commit -m "feat: chuyển Markdown an toàn và nhúng video"
 ---
 
 ### Task 8: Loader trang Về chúng tôi
+
+> **Khác kế hoạch tổng (T0.1):** Đổi tên theo T2.7 (`siteSettingsQuery`, `toSiteSettings`, `SiteLinks` = `Omit<SiteSettings, 'updatedAt'>`; fixture `testCfg`, `db()`, `setSettings`; F25). `mediaUrl(cfg: Pick<AppConfig, 'mediaBaseUrl'>, key)` (F9).
 
 **Files:**
 - Create: `src/shared/views.ts`, `src/server/pages/about.ts`, `tests/workers/about-loader.test.ts`
@@ -749,6 +763,8 @@ git commit -m "feat: loader trang Về chúng tôi"
 
 ### Task 9: Loader danh mục gói và trang gói
 
+> **Khác kế hoạch tổng (T0.1):** Loader nhận `cfg`: `loadPackagesIndex(db, cfg, locale)`, `toCategoryViews(results, cfg, locale)`; test index truyền `testCfg` (F35). Đổi tên theo T2.7 (F25).
+
 **Files:**
 - Create: `src/server/pages/packages.ts`, `tests/workers/packages-loader.test.ts`
 - Modify: `src/shared/views.ts`, `tests/workers/fixtures.ts`
@@ -818,6 +834,8 @@ git commit -m "feat: loader danh mục gói và trang gói"
 
 ### Task 10: Loader Trang chủ, Quy trình, Hướng dẫn trải bài
 
+> **Khác kế hoạch tổng (T0.1):** Loader nhận `cfg`: `loadHomePage(db, cfg, locale)`, `loadGuidesPage(db, cfg, locale)`; test index truyền `testCfg` (F35). Đổi tên theo T2.7 (F25).
+
 **Files:**
 - Create: `src/server/pages/home.ts`, `src/server/pages/process.ts`, `src/server/pages/guides.ts`, `tests/workers/content-loaders.test.ts`
 - Modify: `src/shared/views.ts`
@@ -879,6 +897,8 @@ git commit -m "feat: loader Trang chủ, Quy trình, Hướng dẫn trải bài"
 ---
 
 ### Task 11: Chuỗi giao diện, layout và component cơ bản
+
+> **Khác kế hoạch tổng (T0.1):** `src/i18n/t.ts`, `tests/unit/i18n.test.ts`, `src/styles/tokens.css`, `src/styles/global.css` và font thuộc T1.3/T1.4, không tạo lại ở Task này. Khoá `reader.thumbnailAlt` (F11). AudioPlayer: bỏ giá trị mặc định `kind = 'intro'` và assertion của nó; test theo D-06 (render phía server có `<audio controls preload="none">`, nút tự dựng do script nâng cấp; F50). `SiteHeader` có 5 mục, mục quy trình mang nhãn "Cách đăng ký" (F52). Đổi tên theo T2.7 (F25).
 
 **Files:**
 - Create: `src/i18n/ui.vi.json`, `src/i18n/t.ts`, `src/styles/tokens.css`, `src/styles/global.css`, `src/assets/fonts/*.woff2`, `src/assets/fonts/OFL.txt`, `src/layouts/PublicLayout.astro`, `src/components/public/SiteHeader.astro`, `src/components/public/SiteFooter.astro`, `src/components/public/BookingButton.astro`, `src/components/public/ReaderListLink.astro`, `src/components/public/PriceTag.astro`, `src/components/public/AudioPlayer.astro`, `tests/unit/i18n.test.ts`, `tests/unit/basic-components.test.ts`
@@ -1015,6 +1035,8 @@ git commit -m "feat: chuỗi giao diện, layout và component cơ bản"
 ---
 
 ### Task 12: Thẻ Reader và trang Về chúng tôi
+
+> **Khác kế hoạch tổng (T0.1):** Step 5 (kiểm tay): kiểm thêm trạng thái 0 Reader (EmptyState, có và không có Messenger) và RuleNote (F54). Anchor `#reader-<id>` chỉ cuộn tới thẻ, không tự mở "Chi tiết" (D-18).
 
 **Files:**
 - Create: `src/components/public/ReaderCard.astro`, `src/components/public/AboutContent.astro`, `src/pages/ve-chung-toi.astro`, `tests/unit/reader-card.test.ts`
@@ -1182,6 +1204,8 @@ git commit -m "feat: trang danh mục gói và trang gói"
 
 ### Task 14: Trang chủ, Quy trình, Hướng dẫn trải bài
 
+> **Khác kế hoạch tổng (T0.1):** Thứ tự khối của `/quy-trinh` theo PG-05: PageIntro → `#cac-buoc` → `#ket-noi` → `#thanh-toan` → `#nhan-ket-qua` → `#bat-dau` StartBlock (luôn hiện) (F56).
+
 **Files:**
 - Create: `src/components/public/HomeContent.astro`, `src/components/public/ReaderSummary.astro`, `src/components/public/ProcessContent.astro`, `src/components/public/GuideSection.astro`, `src/pages/quy-trinh.astro`, `src/pages/huong-dan-trai-bai.astro`, `tests/unit/content-pages.test.ts`
 - Modify: `src/pages/index.astro`
@@ -1249,6 +1273,8 @@ git commit -m "feat: Trang chủ, Quy trình và Hướng dẫn trải bài"
 ---
 
 ### Task 15: API thông điệp vũ trụ, khối thông điệp, health check
+
+> **Khác kế hoạch tổng (T0.1):** Trong `handleBlessingToday(request, { db, mode, now, requestId })`, `now` là hàm `() => Date` (test truyền `now: () => NOW`, route truyền `now: () => new Date()`); `getTodayBlessing` giữ `now: Date` (K12). `BLESSING_MODES` / `BlessingMode` từ `src/config/config.ts`; `errorResponse(err, requestId)` như Task 6 (F9, F19). Fixture đổi thành `addBlessings(items: { text: string; isActive?: boolean }[]): Promise<number[]>` thay cho `addBlessings(texts, opts?)`, vd. `addBlessings([{ text: 'A' }, { text: 'B', isActive: false }])` (T4.1).
 
 **Files:**
 - Create: `src/server/modules/blessings/service.ts`, `src/server/api/blessing-today.ts`, `src/server/api/health.ts`, `src/pages/api/blessing/today.ts`, `src/pages/api/health.ts`, `src/scripts/blessing.ts`, `src/components/public/BlessingBlock.astro`, `src/pages/thong-diep-vu-tru.astro`, `tests/workers/blessing-api.test.ts`, `tests/unit/blessing-client.test.ts`, `tests/unit/blessing-block.test.ts`

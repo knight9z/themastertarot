@@ -157,7 +157,7 @@
     <div class="page">
       <div class="page-head">
         <h1 class="page-title">Hướng dẫn trải bài</h1>
-        <p class="page-lead">Ba hướng dẫn bốc bài trên trang Hướng dẫn trải bài, mỗi hướng dẫn một mục mở rộng. Chọn một hướng dẫn để sửa. Hướng dẫn nào chưa có nội dung thì website ghi là đang cập nhật.</p>
+        <p class="page-lead">Ba hướng dẫn bốc bài trên trang Hướng dẫn trải bài, mỗi hướng dẫn một mục mở rộng. Chọn một hướng dẫn để sửa. Hướng dẫn nào chưa có nội dung thì website ẩn mục đó.</p>
       </div>
       <div class="notice notice--info page-note" data-reader-only hidden>
         <svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>
@@ -220,7 +220,7 @@
   $('#guide-list').innerHTML = GUIDES.map((g) => '<li><a class="blk-link" href="guide-edit.html?method=' + g.method + '"><span class="blk-text">'
     + '<span class="blk-title">' + g.title + '</span>'
     + '<span class="blk-where">' + g.desc + '</span>'
-    + '<span class="state-pill" data-on="' + g.filled + '">' + (g.filled ? 'Đang hiện' : 'Đang trống, website ghi đang cập nhật') + '</span>'
+    + '<span class="state-pill" data-on="' + g.filled + '">' + (g.filled ? 'Đang hiện' : 'Đang trống, website ẩn mục này') + '</span>'
     + '</span><svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></li>').join('');
   const setList = (v) => {
     $('#list-skeleton').hidden = v !== 'loading';

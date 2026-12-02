@@ -4,7 +4,7 @@ Hướng dẫn cho Claude Code (claude.ai/code) khi làm việc trong repository
 
 ## Tình trạng dự án
 
-Chưa triển khai. Đã chọn tech stack và kiến trúc (v1.0, đã duyệt 30/11/2026, xem mục "Kiến trúc" bên dưới). Đã xong thiết kế giao diện (v1.0, duyệt nội bộ 02/12/2026, chờ khách góp ý theo Q-M15). Chưa có code, chưa có lệnh build/lint/test. Bước tiếp theo là lập kế hoạch triển khai. **Chỉ viết code ứng dụng theo kế hoạch triển khai đã được người dùng duyệt.**
+Chưa triển khai. Đã chọn tech stack và kiến trúc (v1.0, đã duyệt 30/11/2026, xem mục "Kiến trúc" bên dưới). Đã xong thiết kế giao diện (v1.0, duyệt nội bộ 02/12/2026, chờ khách góp ý theo Q-M15). Đã có kế hoạch triển khai tại [docs/implementation/implementation-plan.md](docs/implementation/implementation-plan.md) (v1.1, người bảo trì kỹ thuật duyệt 02/12/2026; 20 quyết định D-01 đến D-20 ở mục 3 của kế hoạch đã ghi vào các tài liệu kiến trúc và thiết kế). Chưa có code, chưa có lệnh build/lint/test: chúng được dựng ở milestone M1 của kế hoạch. **Chỉ viết code ứng dụng theo kế hoạch triển khai đã được người dùng duyệt.**
 
 Nguồn yêu cầu gốc (source of truth): brief của khách hàng tại [docs/website-spec.md](docs/website-spec.md). Bộ phân tích dựa trên brief nằm trong [docs/requirements/](docs/requirements/), bản v0.5 cập nhật ngày 30/11/2026 theo câu trả lời vòng 2 của khách hàng và kiến trúc đã duyệt. Các mục GĐ, ĐX và câu hỏi mở vẫn chờ khách hàng:
 
@@ -30,7 +30,7 @@ Thiết kế giao diện nằm trong [docs/design/](docs/design/) (v1.0, duyệt
 - [page-specifications.md](docs/design/page-specifications.md): đặc tả từng trang, trạng thái, nguồn dữ liệu
 - [prototype/](docs/design/prototype/): bản mẫu HTML của các trang
 
-Mỗi mục trong các tài liệu trên có mã (BO-, CON-, NFR-, INT-, TR-, A-, F-, UF-, BR-, EX-, VAL-, Q-; tài liệu kiến trúc dùng thêm TD- cho quyết định kỹ thuật và AR- cho rủi ro kiến trúc; tài liệu thiết kế dùng DS-, CMP-, PG-). Giữ nguyên các mã này vì các tài liệu tham chiếu chéo lẫn nhau. Mục mới thì cấp mã mới, không tái sử dụng mã đã có.
+Mỗi mục trong các tài liệu trên có mã (BO-, CON-, NFR-, INT-, TR-, A-, F-, UF-, BR-, EX-, VAL-, Q-; tài liệu kiến trúc dùng thêm TD- cho quyết định kỹ thuật và AR- cho rủi ro kiến trúc; tài liệu thiết kế dùng DS-, CMP-, PG-; kế hoạch triển khai dùng `T<milestone>.<số>` cho task, D-<số> cho quyết định cần chốt, F<số> và K<số> (không có dấu gạch ngang, khác mã yêu cầu F- của brief) cho điểm sửa của rà soát). Giữ nguyên các mã này vì các tài liệu tham chiếu chéo lẫn nhau. Mục mới thì cấp mã mới, không tái sử dụng mã đã có.
 
 Mỗi mục cũng mang một nhãn: **XN** (có trong brief hoặc khách hàng đã chốt), **GĐ** (giả định, chờ xác nhận), **ĐX** (đề xuất ngoài brief, không triển khai khi chưa được duyệt). Khi khách hàng duyệt một mục ĐX hoặc xác nhận một mục GĐ, đổi nhãn thành XN. Quyết định của người bảo trì kỹ thuật làm thay đổi điều kiện khách đã chấp nhận (vd. phương án F, F-AD10) ghi nguồn "theo quyết định của người bảo trì kỹ thuật"; khi khách xác nhận thì đổi nhãn thành XN.
 
@@ -46,9 +46,9 @@ Chi tiết và lý do: [docs/architecture/](docs/architecture/).
   - Dữ liệu: D1 (nội dung), R2 (ảnh, audio).
   - Đăng nhập và cache: Cloudflare Access (đăng nhập trang quản trị bằng email và mã OTP), Workers Cache (cache HTML công khai).
   - Thư viện: Preact chỉ cho island của trang quản trị; trang công khai không dùng framework phía trình duyệt. Drizzle ORM và migration của wrangler; zod; `markdown-it` với HTML thô tắt.
-  - Test: Vitest với `@cloudflare/vitest-pool-workers`.
+  - Test: Vitest với `@cloudflare/vitest-plugin` (tên mới sau khi npm đổi tên gói; D-14); end-to-end bằng `@playwright/test` (D-02).
 - **Một Worker** phục vụ: trang công khai, `/admin*`, `/api/admin/*`, `/api/blessing/today`, `/api/health`. Trang công khai đọc D1 trực tiếp lúc render, không qua API.
-- **Phân lớp:** `src/pages` (trang, endpoint) → service → repository (Drizzle). `src/shared/` chứa zod schema và hàm thuần dùng chung cho trình duyệt và server; island không bao giờ import từ `src/server/`.
+- **Phân lớp:** `src/pages` (trang, endpoint) → service → repository (Drizzle). `src/shared/` chứa zod schema và hàm thuần dùng chung cho trình duyệt và server; island chỉ được import `src/shared/`, `src/i18n/`, `src/components/admin/**` và thư viện npm chạy ở trình duyệt; không bao giờ import `src/server/`, `src/config/` hay `cloudflare:workers`.
 - **Ghi dữ liệu:** mỗi thao tác là một `batch` D1, có ghi `audit_log` và xoá cache tag `site-html`. Mọi `PUT` kiểm tra đụng độ bằng `expected_updated_at`.
 - **Phân quyền:** không chặn quyền theo Reader (Q-A21). Ngoại lệ duy nhất là cài đặt chung (`site_settings`): chỉ vai trò `owner` sửa được.
 - **Cấu hình:** cài đặt chung (link Google Form chung, fanpage, Messenger, email liên hệ) nằm trong bảng `site_settings` của D1. Cấu hình kỹ thuật (`SITE_NAME`, `MEDIA_BASE_URL`, `BLESSING_MODE`, thông tin Access) là biến môi trường trong `wrangler.jsonc`.

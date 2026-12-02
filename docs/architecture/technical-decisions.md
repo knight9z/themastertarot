@@ -149,7 +149,7 @@ Tiêu chí chung, theo thứ tự ưu tiên:
 | Svelte, Solid | Tốt, nhưng ít người biết hơn React/Preact, khó tìm người bảo trì thay |
 | HTML form thuần + script thuần | Đủ cho form đơn giản, nhưng danh sách động, upload và báo lỗi theo trường sẽ thành nhiều code tự viết |
 
-**Hệ quả:** Island chỉ import từ `src/shared/`, không import từ `src/server/` (system-architecture.md mục 4.1).
+**Hệ quả:** Island chỉ được import `src/shared/`, `src/i18n/`, `src/components/admin/**` và thư viện npm chạy ở trình duyệt; không import `src/server/`, `src/config/` hay `cloudflare:workers` (system-architecture.md mục 4.1).
 
 ## TD-06. CSS thuần với biến và style theo component
 
@@ -236,7 +236,7 @@ Tiêu chí chung, theo thứ tự ưu tiên:
 
 **Quyết định:**
 - Mô tả Reader, mô tả gói, hướng dẫn trải bài và nội dung chung lưu dạng Markdown.
-- Worker chuyển sang HTML bằng `markdown-it`, **tắt HTML thô**, bật `breaks: true` (xuống dòng trong ô soạn thành xuống dòng trên trang, vì người sửa không rành Markdown).
+- Worker chuyển sang HTML bằng `markdown-it`, **tắt HTML thô**, bật `breaks: true` (xuống dòng trong ô soạn thành xuống dòng trên trang, vì người sửa không rành Markdown; D-05, theo quyết định của người bảo trì kỹ thuật (02/12/2026)).
 - Trình soạn trong trang quản trị là ô văn bản kèm các nút đậm, nghiêng, danh sách, link, tiêu đề, cùng hai tab "Soạn" và "Xem trước" trong mỗi ô (theo quyết định của người bảo trì kỹ thuật (02/12/2026)). Tab "Xem trước" dùng chính hàm render của Worker (hàm thuần trong `src/shared/`, cùng cấu hình `markdown-it` tắt HTML thô), nên hiện đúng như trên website. Đây không phải F-AD09 (xem trước khi xuất bản, vẫn là ĐX).
 
 **Lý do:**
@@ -351,7 +351,7 @@ Tiêu chí chung, theo thứ tự ưu tiên:
 
 **Quyết định:**
 - Bật Workers Cache cho Worker. HTML công khai trả `Cache-Control: public, max-age=0, s-maxage=86400` và `Cache-Tag: site-html`.
-- Mọi thao tác ghi thành công trong API quản trị gọi `ctx.cache.purge({ tags: ['site-html'] })` qua `ctx.waitUntil`; bị giới hạn tần suất thì thử lại sau.
+- Mọi thao tác ghi thành công trong API quản trị gọi `ctx.cache.purge({ tags: ['site-html'] })` qua `ctx.waitUntil`; bị giới hạn tần suất thì thử lại: chờ 5 giây rồi 15 giây (`[5000, 15000]`), tổng không quá 25 giây để nằm dưới cửa sổ 30 giây của `waitUntil`; ghi log `warn` mỗi lần lỗi, hết lượt thì thôi, không ném lỗi (T2.5).
 - Trang quản trị, API và `/api/blessing/today` không cache ở edge.
 
 **Lý do:**
@@ -482,13 +482,14 @@ Tiêu chí chung, theo thứ tự ưu tiên:
 
 **Quyết định:**
 - Unit test hàm thuần bằng Vitest.
-- Integration test service và endpoint bằng `@cloudflare/vitest-pool-workers`: chạy trên workerd, D1 và R2 local, áp migration trước mỗi bộ test.
+- Integration test service và endpoint bằng `@cloudflare/vitest-plugin` (tên mới sau khi npm đổi tên gói, không phải dependency mới; D-14, theo quyết định của người bảo trì kỹ thuật (02/12/2026)): chạy trên workerd, D1 và R2 local, áp migration trước mỗi bộ test.
 - Test render component bằng Astro Container API.
+- Test end-to-end bằng `@playwright/test` trên khung hình điện thoại, chạy ở local và CI (D-02, theo quyết định của người bảo trì kỹ thuật (02/12/2026); đây là devDependency mới, đã được duyệt).
 - Danh sách test bắt buộc ở system-architecture.md mục 10.
 
 **Lý do:** Test chạy trên cùng runtime với production. Không cần mock D1.
 
-**Phương án thay thế:** Mock D1 bằng SQLite trong Node (khác hành vi D1, dễ lọt lỗi). Playwright cho mọi thứ (chậm, khó chạy trong CI miễn phí). Playwright với khung hình điện thoại là đề xuất cho sau MVP.
+**Phương án thay thế:** Mock D1 bằng SQLite trong Node (khác hành vi D1, dễ lọt lỗi). Playwright cho mọi thứ (chậm, khó chạy trong CI miễn phí): vì vậy Playwright chỉ dùng cho E2E trên khung hình điện thoại (D-02), không thay unit và integration test.
 
 **Hệ quả:** Không có.
 
@@ -574,7 +575,7 @@ Tiêu chí chung, theo thứ tự ưu tiên:
 
 **Phương án thay thế:** Trường `video_url` riêng cho gói hoặc Reader: đợi Q-A18 và duyệt ĐX.
 
-**Hệ quả:** CSP phải cho phép iframe từ hai tên miền này.
+**Hệ quả:** CSP phải cho phép iframe từ hai tên miền này, và `img-src` phải thêm đúng `https://i.ytimg.com` để hiện ảnh chờ YouTube (`i.ytimg.com/vi/<id>/hqdefault.jpg`); đây là máy chủ ảnh chỉ đọc, không dùng `*` (D-16, theo quyết định của người bảo trì kỹ thuật (02/12/2026)). Nếu phải bỏ, khung 16:9 để trống.
 
 ---
 

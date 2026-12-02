@@ -416,6 +416,7 @@ SQLite không cho `CHECK` tham chiếu bảng khác hay đọc từng phần t�
 - Bảng nhỏ (dưới 1.000 dòng, trừ `audit_log`), nên index chỉ phục vụ: (1) các truy vấn danh sách công khai lọc theo `is_active`; (2) cột khoá ngoại ở bảng nối khi cột đó không đứng đầu khoá chính; (3) `audit_log`.
 - **Không** đánh index các cột trỏ tới `media` (`thumbnail_id`, `reader_deck_photos.media_id`...). Các cột này chỉ được đọc khi xoá media; quét toàn bảng vài trăm dòng tốn không đáng kể. Bớt index thì bớt dòng ghi.
 - Các index công khai là index một phần (`WHERE is_active = 1`), vì trang công khai chỉ đọc bản ghi đang bật.
+- **Nơi dùng của media** (`used_in` của `GET /api/admin/media`, D-08; theo quyết định của người bảo trì kỹ thuật (02/12/2026)): tính theo tập cho cả trang, không truy vấn từng file. Một câu lệnh `UNION ALL` quét các cột trỏ tới `media` (`readers.thumbnail_id`, `readers.intro_audio_id`, `readers.connection_audio_id`, `reader_deck_photos.media_id`, `tool_photos.media_id`, `draw_guide_infographics.media_id`), lọc theo `media_id IN (…)` của các file trong trang, mỗi dòng trả `media_id`, `entity_type`, `entity_id`, `label`; câu lệnh này nằm trong cùng batch đọc với danh sách media. Quét không index vẫn rẻ vì các bảng nhỏ (nguyên tắc trên). `DELETE /api/admin/media/{id}` dùng cùng cách tính nhưng chạy một truy vấn đơn cho đúng file đó.
 
 ## 8. Truy vấn chính
 
@@ -466,7 +467,7 @@ Với khoảng 1.000 lượt xem mỗi ngày, không tính cache, tổng số d�
 - `drizzle-kit generate` sinh file SQL đánh số trong `migrations/`. `wrangler d1 migrations apply` áp dụng. **Không sửa migration đã áp dụng**; mọi thay đổi là một migration mới.
 - SQLite hạn chế `ALTER TABLE`. Thay đổi lớn làm bằng cách dựng lại bảng; trong migration đó bật `PRAGMA defer_foreign_keys = on`.
 - Migration tương thích ngược ("mở rộng trước, thu hẹp sau"), vì CI áp migration trước khi deploy code (system-architecture.md mục 8).
-- Seed (`seed/`) theo data-model.md mục 7. Reader và gói trong seed để `is_active = 0`; bật lên khi đã có đủ nội dung. Seed không chứa chủ đề tình cảm; có test kiểm tra điều này.
+- Dữ liệu khởi tạo là migration `migrations/0001_initial_content.sql` theo data-model.md mục 7 (D-13; theo quyết định của người bảo trì kỹ thuật (02/12/2026)); không có đường nạp dữ liệu thứ hai. Thư mục `seed/` chỉ chứa script cấp quyền quản trị. Reader và gói trong dữ liệu khởi tạo để `is_active = 0`; bật lên khi đã có đủ nội dung. Dữ liệu khởi tạo không chứa chủ đề tình cảm; có test kiểm tra điều này.
 
 ## 12. Dung lượng
 

@@ -197,7 +197,7 @@
         <svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>
         <div class="notice-body">
           <p class="notice-title">Hướng dẫn này chưa có nội dung</p>
-          <p id="empty-guide-text">Trang Hướng dẫn trải bài đang ghi mục này là đang cập nhật. Viết ít nhất một phần bên dưới rồi bấm Lưu để hướng dẫn hiện lên.</p>
+          <p id="empty-guide-text">Trang Hướng dẫn trải bài đang ẩn mục này. Viết ít nhất một phần bên dưới rồi bấm Lưu để hướng dẫn hiện lên.</p>
         </div>
       </div>
 
@@ -426,7 +426,7 @@
   <div class="notice notice--success" tabindex="-1">
     <svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>
     <div class="notice-body">
-      <p class="notice-title">Đã lưu. Hướng dẫn chưa có nội dung nên website ghi mục này là đang cập nhật.</p>
+      <p class="notice-title">Đã lưu. Hướng dẫn chưa có nội dung nên website ẩn mục này.</p>
       <p>Viết ít nhất một phần rồi bấm Lưu khi bạn muốn hướng dẫn hiện lên.</p>
     </div>
   </div>
@@ -602,7 +602,7 @@
     const on = hasContent();
     const st = $('#guide-state');
     st.dataset.on = String(on);
-    st.textContent = on === savedHas ? (on ? 'Đang hiện' : 'Chưa có nội dung, website ghi đang cập nhật') : (on ? 'Sẽ hiện sau khi bấm Lưu' : 'Sẽ thành đang cập nhật sau khi bấm Lưu');
+    st.textContent = on === savedHas ? (on ? 'Đang hiện' : 'Chưa có nội dung, website ẩn mục này') : (on ? 'Sẽ hiện sau khi bấm Lưu' : 'Sẽ bị ẩn sau khi bấm Lưu');
     $('#empty-guide').hidden = savedHas;
   };
   if (g.empty) $('#empty-guide-text').textContent = g.empty;

@@ -89,7 +89,7 @@ Cột "Dùng ở" ghi đường dẫn thật của trang. Mã trang và bản m�
 | CMP-48 | AudioPlayer | Media | `src/components/public/AudioPlayer.astro` + script nhỏ | `/`, `/ve-chung-toi`, `/dich-vu/{id}` |
 | CMP-49 | DeckPhotos | Media | `src/components/public/DeckPhotos.astro` | `/ve-chung-toi` |
 | CMP-50 | GuideInfographics | Media | `src/components/public/GuideInfographics.astro` | `/huong-dan-trai-bai` |
-| CMP-51 | VideoEmbed | Media | `src/components/public/VideoEmbed.astro` | `/dich-vu/{id}` (bản mẫu), mọi khối Prose |
+| CMP-51 | VideoEmbed | Media | `src/shared/markdown.ts` (markup) + `src/scripts/video.ts` (không có file `.astro`; F26) | `/dich-vu/{id}` (bản mẫu), mọi khối Prose |
 | CMP-52 | MediaPicker | Media | `src/components/admin/MediaPicker.tsx` | `/admin/readers/[id]` |
 | CMP-53 | PhotoRows | Media | `src/components/admin/PhotoRows.tsx` | `/admin/readers/[id]`, `/admin/catalog`, `/admin/guides/[method]` |
 | CMP-54 | MediaLibrary | Media | `src/components/admin/MediaLibrary.tsx` | `/admin/media` |
@@ -304,8 +304,8 @@ Cột "Dùng ở" ghi đường dẫn thật của trang. Mã trang và bản m�
 | Bản mẫu | [prototype/_template.html](prototype/_template.html) |
 | Yêu cầu | F-G03, F-G08, Q-A03 |
 
-- **Cấu tạo.** `.site-header > .wrap.header-row`: `.wordmark` (logo chữ, không logo đồ hoạ, Q-M15) trỏ `/`; `nav.nav-desktop` với 6 mục; `button.menu-btn` (icon `i-menu`/`i-close`, chữ "Menu"). `nav.nav-sheet` toàn màn hình dưới header: các `a.nav-item` chữ Fraunces 24 px, cao 60 px, chevron `--gold-700`; chân sheet `.nav-sheet-foot` có nút Messenger.
-- **Dữ liệu.** `current: string` (đường dẫn hiện tại), `messengerUrl: string | null` (`site_settings.messenger_url`). Sáu mục cố định: `/`, `/ve-chung-toi`, `/dich-vu`, `/quy-trinh`, `/huong-dan-trai-bai`, `/thong-diep-vu-tru`.
+- **Cấu tạo.** `.site-header > .wrap.header-row`: `.wordmark` (logo chữ, không logo đồ hoạ, Q-M15) trỏ `/`; `nav.nav-desktop` với 5 mục; `button.menu-btn` (icon `i-menu`/`i-close`, chữ "Menu"). `nav.nav-sheet` toàn màn hình dưới header: các `a.nav-item` chữ Fraunces 24 px, cao 60 px, chevron `--gold-700`; chân sheet `.nav-sheet-foot` có nút Messenger.
+- **Dữ liệu.** `current: string` (đường dẫn hiện tại), `messengerUrl: string | null` (`site_settings.messenger_url`). Năm mục cố định: `/ve-chung-toi` (Về chúng tôi), `/dich-vu` (Gói dịch vụ), `/quy-trinh` (nhãn "Cách đăng ký"), `/huong-dan-trai-bai`, `/thong-diep-vu-tru`; wordmark trỏ về `/` nên Trang chủ không có mục riêng (F52).
 - **Trạng thái.** Đang tải, Trống, Lỗi, Thành công: không áp dụng. Tắt: không áp dụng. Riêng: menu mở/đóng (`aria-expanded`), mục hiện tại (`aria-current="page"` ở đúng trang, `aria-current="true"` ở trang con như `/dich-vu/{id}`) có gạch vàng (menu máy tính) hoặc vạch vàng trái (sheet). `messenger_url` NULL thì ẩn nút Messenger trong sheet.
 - **Responsive.** Dưới 1024 px: nút Menu và sheet; từ 1024 px: menu ngang, nút Menu ẩn. Header cao `--header-h` 56 px, nền trắng 95% có làm mờ nền (ngoại lệ duy nhất cho độ trong).
 - **Truy cập.** Hai `nav` cùng nhãn "Điều hướng chính"; nút Menu có `aria-expanded`, `aria-controls`; Esc đóng sheet; mở sheet thì khoá cuộn `body`. Hiệu ứng mở sheet tắt khi `prefers-reduced-motion`. Link menu ngang trong bản mẫu cao khoảng 39 px; nâng lên 44 px khi làm thật (DS-72).
@@ -558,7 +558,7 @@ Cột "Dùng ở" ghi đường dẫn thật của trang. Mã trang và bản m�
 - **Dữ liệu.** `reader: ReaderView` (dùng `id`, `displayName`, `lineageName`, `lineageFigure`, `tools`, `thumbnail`, `introAudio`).
 - **Trạng thái.** Đang tải, Lỗi, Tắt: không áp dụng (audio có trạng thái riêng, CMP-48). Trống: không có Reader thì thay danh sách bằng EmptyState "Các Reader đang chuẩn bị hồ sơ." như `/ve-chung-toi` (nút Messenger; Messenger NULL thì chỉ còn câu giải thích, không nhắc Messenger). Thành công: như trên.
 - **Responsive.** Lá 92 px bên trái dưới 600 px, 120 px từ 600 px; từ 1024 px ba cột, lá 140 px trên cùng.
-- **Truy cập.** Link "Xem hồ sơ và đặt lịch" có `aria-label` nêu tên Reader, cao 44 px. Nút phát có `aria-label` "Nghe phần giới thiệu của {tên}" ngay trong HTML (cùng chuỗi i18n với CMP-48).
+- **Truy cập.** Link "Xem hồ sơ và đặt lịch" có `aria-label` nêu tên Reader, cao 44 px. Nút phát có `aria-label` "Nghe phần giới thiệu của {tên}" (cùng chuỗi i18n với CMP-48) đặt trên nút tự dựng sau khi script nâng cấp; khi chưa có JavaScript thì dùng `<audio controls>` gốc của trình duyệt (D-06, theo quyết định của người bảo trì kỹ thuật (02/12/2026)).
 - **Lớp CSS.** `.reader-list .reader .reader-body .reader-name .kv .reader-more`.
 
 ### CMP-27. ReaderCard
@@ -632,7 +632,7 @@ Cột "Dùng ở" ghi đường dẫn thật của trang. Mã trang và bản m�
 | Bản mẫu | [prototype/dich-vu.html](prototype/dich-vu.html), [prototype/dich-vu-goi.html](prototype/dich-vu-goi.html) |
 | Yêu cầu | VAL-14, VAL-22, EX-11, BR-02 |
 
-- **Dữ liệu.** `priceVnd: number | null` (`packages.price_vnd`), `messengerUrl: string | null` (kế hoạch). Thêm (mới): `maxQuestions?: number | null`, `size: 'row' | 'page'`. Giá định dạng `formatVnd` ("99.000đ").
+- **Dữ liệu.** `priceVnd: number | null` (`packages.price_vnd`), `messengerUrl: string | null` (kế hoạch). Thêm (mới): `maxQuestions?: number | null`, `size?: 'row' | 'page'`, mặc định `'row'` (F53). Giá định dạng `formatVnd` ("99.000đ").
 - **Biến thể.** Dòng gói (`.price-slot`): giá đậm cỡ thường, đơn vị nhỏ "Tối đa 3 câu hỏi" (`.pkg-unit`, khoá i18n `package.maxQuestions`). Đơn vị chỉ phụ thuộc `max_questions` (VAL-22): ẩn khi NULL, vẫn hiện dưới "Liên hệ" hay "Sắp ra mắt" nếu gói có số câu hỏi. Trang gói (`.price-tag`): số tiền Fraunces 30 px, số đều cột.
 - **Trạng thái.** Đang tải, Lỗi, Tắt: không áp dụng. Trống: `price_vnd` NULL và có `messenger_url` thì "Liên hệ" là link Messenger (dòng gói: `a.link.pkg-contact` có icon `i-chat`; trang gói: `a.price-contact` gồm "Liên hệ" gạch chân vàng + gợi ý "Hỏi giá qua Messenger"); `messenger_url` cũng NULL thì "Liên hệ" là chữ thường `--ink-soft`, không sinh `<a>` (khớp "Review Focus 1" của kế hoạch). Thành công: hiện giá. Riêng: gói không có Reader thì component cha thay PriceTag bằng ComingSoon.
 - **Truy cập.** Link "Liên hệ" cao ≥ 44 px (dòng gói dùng `min-height` + lề âm để không làm dòng cao thêm), mở tab mới, `rel="noopener"`. Không dùng chữ vàng.
@@ -775,7 +775,7 @@ Cột "Dùng ở" ghi đường dẫn thật của trang. Mã trang và bản m�
 - **Trạng thái.** Đang tải, Lỗi, Thành công, Tắt: không áp dụng. Trống: NULL thì ẩn cột bước; trang Quy trình ẩn luôn thẻ số tham chiếu bước ở các Chapter.
 - **Truy cập.** Mỗi bước có chữ ẩn "Bước n:"; thẻ số `aria-hidden`.
 - **Lớp CSS.** `.steps .step .step-no .step-text .steps-after`.
-- **Vấn đề mở.** `process_steps` là một trường Markdown; để render thành `.steps` cần quy ước (danh sách có thứ tự trong Markdown, CSS cho `ol` trong ProcessSteps, bỏ tiền tố "Bước n:" khi render). Cần chốt trước Task 14 của kế hoạch.
+- **Quy ước Markdown (D-07, theo quyết định của người bảo trì kỹ thuật (02/12/2026)).** Parser chấp nhận cách viết của dữ liệu khởi tạo (giữ nguyên văn brief). Danh sách (`1.` hoặc `-`) trong `process_steps` thành khối `.steps`, bỏ tiền tố `Bước N:` ở đầu mục; đoạn sau danh sách thành `.steps-after`; không có danh sách thì hiện văn xuôi (`parseSteps`, T4.4).
 
 ### CMP-39. ReaderChoice
 
@@ -791,7 +791,7 @@ Cột "Dùng ở" ghi đường dẫn thật của trang. Mã trang và bản m�
 - **Dữ liệu.** `readerChoiceGuidanceHtml` (`site_content.reader_choice_guidance`).
 - **Trạng thái.** Đang tải, Lỗi, Thành công, Tắt: không áp dụng. Trống: NULL thì ẩn `figure`, nút vẫn hiện.
 - **Lớp CSS.** `.choose .intuition .choose-links`.
-- **Vấn đề mở.** Markdown của `reader_choice_guidance` (đoạn mở + đoạn in nghiêng) cần CSS cho HTML sinh ra để có dáng `figure.intuition`.
+- **Quy ước Markdown (D-07, theo quyết định của người bảo trì kỹ thuật (02/12/2026)).** Cả khối `reader_choice_guidance` (đoạn mở + đoạn in nghiêng) được bọc trong `figure.intuition`.
 
 ### CMP-40. Chapter
 
@@ -874,7 +874,7 @@ Cột "Dùng ở" ghi đường dẫn thật của trang. Mã trang và bản m�
 | Yêu cầu | F-D03, BR-03, BR-04, BR-05, Q-C04, Q-A16, EX-16 |
 
 - **Cấu tạo.** `p.deck-range` (MiniCard "0", `.deck-range-line` "78 lá", MiniCard "77"; trang trí, `aria-hidden`) → `ul.count-list > li` (`.count-topic`, `.count-cards > i` × N, `.count-n` "4 số") → `p.count-note` → RuleNote "Không chọn trùng số trong cùng một chủ đề." → `figure.draw-example` (ĐX, mặc định không render).
-- **Dữ liệu.** Dựng từ Markdown `draw_guides.option_self_draw` (Tarot): mỗi dòng danh sách dạng `- <chủ đề>: N số` thành một hàng; dòng không khớp mẫu hiện thành chữ thường (GĐ, vì Q-A16 đã bỏ trường số lá có cấu trúc). Số đã biết: Công việc – tài chính 4, Mối quan hệ 5, Phát triển bản thân 7.
+- **Dữ liệu.** Dựng từ Markdown `draw_guides.option_self_draw` (Tarot): mỗi dòng bắt đầu bằng `-`, `*` hoặc `N.` có dạng `{chủ đề}: N số` (cho phép chữ sau `số`) thành một hàng; dòng không khớp mẫu hiện thành chữ thường (`parseTopicCounts`, T4.4; quy ước D-07, theo quyết định của người bảo trì kỹ thuật (02/12/2026); Q-A16 đã bỏ trường số lá có cấu trúc). Số đã biết: Công việc – tài chính 4, Mối quan hệ 5, Phát triển bản thân 7.
 - **Trạng thái.** Đang tải, Lỗi, Tắt: không áp dụng. Trống: chủ đề chưa có số (Kinh doanh, Gia đình, Q-C04) hiện "Đang cập nhật" (`.count-n--pending`), không vẽ lá, kèm câu "Reader sẽ trao đổi với bạn qua email" (EX-16); phương án "chưa đưa vào nội dung" (bỏ hai dòng, như seed hiện tại) cũng có trong bảng Bản mẫu. Thành công: các hàng có lá.
 - **Responsive.** Dưới 600 px mỗi hàng hai tầng (tên + số, rồi hàng lá); từ 600 px một hàng 13rem | lá | số.
 - **Truy cập.** Lá nhỏ là trang trí; con số đọc bằng chữ trong `.count-n`.
@@ -947,14 +947,14 @@ Cột "Dùng ở" ghi đường dẫn thật của trang. Mã trang và bản m�
 
 | | |
 |---|---|
-| File dự kiến | `src/components/public/AudioPlayer.astro` (tên trong kế hoạch) + script nhỏ điều khiển `<audio>` |
+| File dự kiến | `src/components/public/AudioPlayer.astro` (tên trong kế hoạch) + script nhỏ nâng cấp và điều khiển `<audio>` |
 | Mục đích | Nút phát audio giới thiệu và audio hướng dẫn kết nối, có thanh tiến trình và thời gian |
 | Dùng ở | `/` (ReaderSummary), `/ve-chung-toi` (ReaderCard), `/dich-vu/{id}` (PackageReaderBlock) |
 | Bản mẫu | [prototype/ve-chung-toi.html#reader](prototype/ve-chung-toi.html#reader) (Mèo hai file, Lan Uyên một file, Jane chưa có file kết nối) |
 | Yêu cầu | F-G05, F-A05, F-P04, BR-14, Q-A14, EX-12 |
 
-- **Cấu tạo.** `div.audio[data-state][data-kind]` > `button.audio-btn` 44 px (icon `i-play`/`i-pause`) + `.audio-body` (`.audio-label`, `.audio-track > .audio-fill`, `.audio-time`, `.audio-error[role="alert"]`). Bản thật có `<audio preload="none">` ẩn.
-- **Dữ liệu.** `src: string`, `label: string` (kế hoạch). Thêm (kế hoạch Task 11 đã thêm): `kind: 'intro' | 'connect' | 'both'`, `readerName: string` (cho `aria-label`). `src` ghép từ `MEDIA_BASE_URL` + `media.r2_key` của `intro_audio_id` hoặc `connection_audio_id`.
+- **Cấu tạo.** `div.audio[data-state][data-kind]` > `button.audio-btn` 44 px (icon `i-play`/`i-pause`) + `.audio-body` (`.audio-label`, `.audio-track > .audio-fill`, `.audio-time`, `.audio-error[role="alert"]`). Nâng cấp dần (D-06, theo quyết định của người bảo trì kỹ thuật (02/12/2026)): server render `<audio controls preload="none">` dùng được khi không có JavaScript; script thay bằng cấu tạo tự dựng ở trên và ẩn `controls` gốc. Test cả hai trạng thái (chưa nâng cấp có `controls`; đã nâng cấp có nút tự dựng).
+- **Dữ liệu.** `src: string`, `label: string` (kế hoạch). Thêm (kế hoạch Task 11 đã thêm): `kind: 'intro' | 'connect' | 'both'` là prop bắt buộc, không có giá trị mặc định (D-06; bỏ mặc định `'intro'` của kế hoạch Foundation), `readerName: string` (cho `aria-label`). `src` ghép từ `MEDIA_BASE_URL` + `media.r2_key` của `intro_audio_id` hoặc `connection_audio_id`.
 - **Biến thể.** Giới thiệu (`data-kind="intro"`, nền `--lilac-100`, nút đặc mực, nhãn "Nghe giới thiệu"); kết nối (`.audio--connect`, `data-kind="connect"`, nền giấy viền `--lilac-300`, nút viền mực, nhãn "Nghe hướng dẫn kết nối"); gộp (`data-kind="both"`, nhãn "Nghe giới thiệu và hướng dẫn kết nối") khi hai trường cùng một file. Trên `.band` trình phát giới thiệu đổi nền giấy.
 - **Trạng thái.**
   - Đang tải: `data-state="loading"`, vòng quay `--gold-600` quanh nút.
@@ -966,7 +966,7 @@ Cột "Dùng ở" ghi đường dẫn thật của trang. Mã trang và bản m�
 - **Responsive.** Rộng tối đa 22rem; trong ReaderCard và PackageReaderBlock rộng hết cột.
 - **Truy cập.** `aria-label` của nút đổi theo trạng thái và nêu tên Reader ("Nghe phần giới thiệu của Mèo", "Tạm dừng ...", "Nghe hướng dẫn kết nối của Mèo"); dòng lỗi `role="alert"`; thanh tiến trình `aria-hidden`.
 - **Lớp CSS.** `.audio .audio--connect .audio-btn .audio-body .audio-label .audio-track .audio-fill .audio-time .audio-error .i-play .i-pause`.
-- **Vấn đề mở.** EX-12 (kèm link mở file trực tiếp khi không phát được) là ĐX nên dòng lỗi chưa có link. Test của kế hoạch (Task 11) còn kiểm tra thuộc tính `controls`, trong khi component này dùng nút tự dựng và `<audio>` ẩn: cần chốt một cách (mục 12). Nhãn gộp khi trùng file đã có cờ `introIsConnection` (DS-128, kế hoạch Task 8).
+- **Vấn đề mở.** EX-12 (kèm link mở file trực tiếp khi không phát được) là ĐX nên dòng lỗi chưa có link. Việc test kiểm tra `controls` so với nút tự dựng đã chốt theo D-06 (nâng cấp dần, test cả hai trạng thái). Nhãn gộp khi trùng file đã có cờ `introIsConnection` (DS-128, kế hoạch Task 8).
 
 ### CMP-49. DeckPhotos
 
@@ -1008,7 +1008,7 @@ Cột "Dùng ở" ghi đường dẫn thật của trang. Mã trang và bản m�
 
 | | |
 |---|---|
-| File dự kiến | `src/components/public/VideoEmbed.astro` (system-architecture mục 4.3, 7.3; TD-26) |
+| File dự kiến | Không có file `VideoEmbed.astro`: markup do `videoEmbedHtml` trong `src/shared/markdown.ts` sinh (nguồn duy nhất, không có iframe phía server), script `src/scripts/video.ts` tải trình phát khi bấm (system-architecture mục 7.3; TD-26; F26, theo quyết định của người bảo trì kỹ thuật (02/12/2026)) |
 | Mục đích | Một dòng Markdown chỉ chứa link YouTube hoặc Facebook hiện thành video nhúng, tải lười, bấm mới tải trình phát |
 | Dùng ở | Bất kỳ trường Markdown nào render qua Prose: `readers.full_bio` (Chi tiết của Reader), `packages.description` ("Về gói này"), các trường `draw_guides`, khoá `site_content` dạng Markdown |
 | Bản mẫu | [prototype/dich-vu-goi.html?goi=tarot-basic&video=idle](prototype/dich-vu-goi.html?goi=tarot-basic&video=idle) (mục "Về gói này"; bảng Bản mẫu "Video trong Về gói này": chưa bấm, đang tải, đang phát, lỗi) |
@@ -1677,7 +1677,7 @@ Cột "Dùng ở" ghi đường dẫn thật của trang. Mã trang và bản m�
 |---|---|
 | File dự kiến | `src/components/public/EmptyState.astro`, `src/components/admin/EmptyState.tsx` |
 | Mục đích | Chỗ còn trống: viền đứt, một câu giải thích, tuỳ chọn một hành động |
-| Dùng ở | Công khai: không có Reader (`/ve-chung-toi`), không có gói (`/dich-vu`), gói sắp ra mắt (`/dich-vu/{id}`), hướng dẫn đang cập nhật, deliverables chưa có. Quản trị: danh sách trống, bộ lọc không khớp, nhóm chưa có gói, danh sách trong form trống |
+| Dùng ở | Công khai: không có Reader (`/ve-chung-toi`), không có gói (`/dich-vu`), gói sắp ra mắt (`/dich-vu/{id}`), deliverables chưa có. Hướng dẫn trải bài chưa có nội dung thì website ẩn mục, không dùng EmptyState (DS-134, F68). Quản trị: danh sách trống, bộ lọc không khớp, nhóm chưa có gói, danh sách trong form trống |
 | Bản mẫu | [prototype/ve-chung-toi.html](prototype/ve-chung-toi.html) (bảng Bản mẫu, "không có Reader"), [prototype/admin/media.html](prototype/admin/media.html) |
 | Yêu cầu | EX-10, EX-13, EX-16 |
 
@@ -1751,18 +1751,18 @@ Kế hoạch [2026-11-30-public-site-foundation.md](../superpowers/plans/2026-11
 | MoreDetails (CMP-24) | "Chi tiết" / "Thu gọn"; test chữ trong `summary` theo | Đã sửa (Task 11, 12; DS-125) |
 | ReaderListLink (CMP-16) | Nhãn "Chọn Reader và đặt lịch" | Đã sửa (Task 11, 14; DS-122) |
 | BookingButton (CMP-15) | Thêm `readerName`, `packageName?` cho `aria-label`; không có dòng phụ | Đã sửa (Task 11; DS-126 đã bỏ) |
-| AudioPlayer (CMP-48) | Thêm `kind`, `readerName` | Đã thêm props (Task 11). Còn chờ: test kiểm tra `controls`, khác nút tự dựng của thiết kế |
+| AudioPlayer (CMP-48) | Thêm `kind`, `readerName` | Đã thêm props (Task 11). Đã chốt D-06: nâng cấp dần, `kind` bắt buộc, test cả hai trạng thái (theo quyết định của người bảo trì kỹ thuật (02/12/2026)) |
 | HomePageView | Đọc `result_delivery`, `payment_summary`, `topics`, `scope_disclaimer`, `reader_choice_guidance`, `energy_connection`, Reader, hướng dẫn có nội dung | Đã sửa (Task 10, 14) |
 | PackagesIndexView | Đọc `result_delivery`, `payment_summary` như `/quy-trinh` | Đã sửa (Task 9, 13; `TermsBlock`) |
 | TopicList (CMP-37) | `scope_disclaimer` NULL thì hiện câu mặc định | Đã sửa (Task 9, 13) |
 | BlessingBlock (CMP-46) | Trang riêng hiện lá trống, Trang chủ ẩn | Đã sửa (Task 15, `variant`) |
 | GuideView (CMP-43) | Mục chưa có nội dung bị ẩn; thêm `author` | Ẩn mục: đã có (Task 10). Còn chờ: `author` |
 | PackageCard (CMP-29) | Thêm `maxQuestions`, `deliverables`, `readers` (id, tên, ảnh, dòng chảy), `variant`; `loadPackagesIndex` đọc thêm `offerings` và `readers` | Còn chờ |
-| PriceTag (CMP-30) | Thêm `maxQuestions`, `size` | Còn chờ |
+| PriceTag (CMP-30) | Thêm `maxQuestions`, `size` | Còn chờ (T5.3; `size` mặc định `'row'`, F53) |
 | PackageDetail (CMP-33) | Thêm `summary`, `categoryPackageCount`, `topics`, `scopeDisclaimerHtml`; gói không có trả trang 404 biến thể gói | Còn chờ (DS-124 đã áp dụng ở Task 13) |
-| ProcessContent (CMP-38, CMP-39) | Quy ước Markdown để render `process_steps`, `reader_choice_guidance` thành `.steps` và `.intuition` | Cần chốt trước Task 14 |
+| ProcessContent (CMP-38, CMP-39) | Quy ước Markdown để render `process_steps`, `reader_choice_guidance` thành `.steps` và `.intuition` | Đã chốt D-07 (theo quyết định của người bảo trì kỹ thuật (02/12/2026)); `parseSteps`, `parseTopicCounts` ở T4.4 |
 | Prose `.policy` (CMP-21) | Seed `payment_summary` dạng danh sách có nhãn | ĐX |
-| Slug gói nhóm 3 | Bản mẫu `giai-ma-su-menh`, seed `giai-ma-su-menh-linh-hon` | Cần chốt một slug |
+| Slug gói nhóm 3 | Bản mẫu `giai-ma-su-menh`, seed `giai-ma-su-menh-linh-hon` | Đã chốt D-12: `giai-ma-su-menh-linh-hon` (theo quyết định của người bảo trì kỹ thuật (02/12/2026)) |
 | HomeHero (CMP-25) | Câu mở đầu viết hoa đầu câu (DS-123) | Đã sửa: seed `tagline` (Task 4) viết hoa đầu câu, ba dòng; Task 14 đặt trong `h1.tagline`, bỏ `<p>` bao ngoài |
 
 ## 11. Chỉ thuộc bản mẫu, không xây dựng
@@ -1781,17 +1781,17 @@ Kế hoạch [2026-11-30-public-site-foundation.md](../superpowers/plans/2026-11
 
 **Đã xử lý ngày 02/12/2026** (theo quyết định của người bảo trì kỹ thuật; chi tiết ở [design-system.md](design-system.md) mục 17.2): hướng dẫn chưa có nội dung thì ẩn, "Đang cập nhật" đã bỏ (CMP-43, DS-134); thông tin nhanh của Reader nằm ngoài Chi tiết (CMP-27, DS-127); `scope_disclaimer` NULL dùng câu mặc định, đã ghi vào api-specification mục 4 (CMP-37); `follow_up_scope` tối đa 600 ký tự (CMP-35, api-specification mục 3.8); tab "Soạn" / "Xem trước" trong ô Markdown (CMP-64, DS-139, system-architecture mục 7.3); cột mô tả ảnh (alt) giữ là đề xuất F-AD14 (DS-97); dòng phụ dưới nút Đặt lịch đã bỏ (CMP-15, DS-126).
 
-Còn mở, gom lại để người duyệt xử lý một lần. Không tự sửa tài liệu yêu cầu hay kiến trúc khi chưa được duyệt.
+Các mục 1, 3, 5, 6, 7, 8, 9 dưới đây đã xử lý ngày 02/12/2026 theo quyết định của người bảo trì kỹ thuật (02/12/2026) (D-11, D-08, D-03, D-09, D-04, D-05, D-06), ghi "Đã xử lý" tại chỗ; số thứ tự giữ nguyên. Các mục còn lại còn mở, gom lại để người duyệt xử lý một lần. Không tự sửa tài liệu yêu cầu hay kiến trúc khi chưa được duyệt.
 
-1. **Gói chưa có mô tả** (CMP-29, CMP-33): ràng buộc `packages_active_complete` làm lúc ra mắt chỉ có Tarot basic hiện, trong khi Trang chủ và `/dich-vu` minh hoạ đủ 5 gói. Chọn: ra mắt chỉ với Tarot basic, hay nới ràng buộc (thay đổi mô hình dữ liệu, cần duyệt). Liên quan Q-M01, Q-M02.
+1. **Đã xử lý (D-11): giữ ràng buộc, gói nào có đủ mô tả mới bật.** **Gói chưa có mô tả** (CMP-29, CMP-33): ràng buộc `packages_active_complete` làm lúc ra mắt chỉ có Tarot basic hiện, trong khi Trang chủ và `/dich-vu` minh hoạ đủ 5 gói. Chọn: ra mắt chỉ với Tarot basic, hay nới ràng buộc (thay đổi mô hình dữ liệu, cần duyệt). Liên quan Q-M01, Q-M02.
 2. **`isRomanceTopic` so khớp chuỗi con** (CMP-74): "Self-love", "updating" bị chặn nhầm. ĐX: so theo ranh giới từ, có test; và áp cho `specialties` (CMP-65).
-3. **Nơi dùng của media** (CMP-54): `GET /api/admin/media` chưa trả `used_in`. Người bảo trì quyết định tính ở server khi render hay thêm vào API.
+3. **Đã xử lý (D-08): thêm `used_in` và `uploaded_by` vào API, tính theo tập bằng một truy vấn `UNION ALL`.** **Nơi dùng của media** (CMP-54): `GET /api/admin/media` chưa trả `used_in`. Người bảo trì quyết định tính ở server khi render hay thêm vào API.
 4. **Giới hạn dung lượng upload** (CMP-52, CMP-55): tạm 20 MB (TD-14) cho tới khi chốt Q-M24, F-AD08, NFR-13.
-5. **Lệch giới hạn `display_name`**: database-design mục 5.4 là 80, api-specification mục 3.8 và 6.3 là 120. Bản mẫu dùng 80.
-6. **Trang 500 khi D1 lỗi** (CMP-47): không đọc được `site_settings`. Chọn: ẩn link liên hệ (bản mẫu), link Messenger dự phòng trong biến môi trường, hay bản cache của `site_settings`.
-7. **Route `/admin/guides`** (CMP-71): chưa có trong api-specification mục 4 và system-architecture mục 4.4.
-8. **Ngắt dòng trong Markdown** (CMP-64, CMP-21): kế hoạch Foundation Task 7 đặt `markdown-it` với `breaks: true`, nên một lần xuống dòng thành `<br>`, khớp gợi ý ở `full_bio` "Viết như tin nhắn bình thường"; tab Xem trước của bản mẫu làm theo. Còn lại: ghi cấu hình này vào system-architecture mục 7.3 và TD-10.
-9. **Test AudioPlayer** (CMP-48): kế hoạch Task 11 kiểm tra `controls`; thiết kế dùng nút tự dựng và `<audio>` ẩn. Chốt một cách rồi sửa test.
+5. **Đã xử lý (D-03): 80 ký tự.** **Lệch giới hạn `display_name`**: database-design mục 5.4 là 80, api-specification mục 3.8 và 6.3 là 120. Bản mẫu dùng 80.
+6. **Đã xử lý (D-09): ẩn link liên hệ như bản mẫu.** **Trang 500 khi D1 lỗi** (CMP-47): không đọc được `site_settings`. Chọn: ẩn link liên hệ (bản mẫu), link Messenger dự phòng trong biến môi trường, hay bản cache của `site_settings`.
+7. **Đã xử lý (D-04): ghi ở system-architecture mục 4.4 và api-specification mục 6.6.** **Route `/admin/guides`** (CMP-71): chưa có trong api-specification mục 4 và system-architecture mục 4.4.
+8. **Đã xử lý (D-05): `breaks: true` ghi ở system-architecture mục 7.3 và TD-10.** **Ngắt dòng trong Markdown** (CMP-64, CMP-21): kế hoạch Foundation Task 7 đặt `markdown-it` với `breaks: true`, nên một lần xuống dòng thành `<br>`, khớp gợi ý ở `full_bio` "Viết như tin nhắn bình thường"; tab Xem trước của bản mẫu làm theo. Còn lại: ghi cấu hình này vào system-architecture mục 7.3 và TD-10.
+9. **Đã xử lý (D-06): nâng cấp dần, test cả hai trạng thái.** **Test AudioPlayer** (CMP-48): kế hoạch Task 11 kiểm tra `controls`; thiết kế dùng nút tự dựng và `<audio>` ẩn. Chốt một cách rồi sửa test.
 10. **Q-A22** (CMP-46, CMP-77): quyết định có thẻ "Hôm nay" ở trang quản trị thông điệp và có render thông điệp phía server (không cần JS) được không.
 11. **Q-A11** (CMP-27, CMP-36): đối tượng phù hợp hiện công khai theo phương án mặc định; câu hỏi còn mở với khách.
 12. **Số Reader khác 3** (CMP-25): đã thiết kế (tối đa 3 lá đầu theo `sort_order`; 1 lá đứng thẳng; 0 thì bỏ bộ bài). Quy tắc "3 lá đầu" là GĐ.
