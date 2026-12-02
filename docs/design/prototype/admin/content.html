@@ -1,0 +1,604 @@
+<!doctype html>
+<!-- Bản mẫu /admin/content và /admin/content?key=… (sửa một mục). Sinh từ admin/_template.html; khung (thanh trên, menu, snackbar, bảng Bản mẫu) giữ giống mọi trang quản trị. -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF">
+<meta name="robots" content="noindex">
+<title>Nội dung chung (bản mẫu) (bản mẫu) | Quản trị The Masters Tarot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;1,400&family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..600,0..100;1,9..144,300..600,0..100&display=swap">
+<link rel="stylesheet" href="../assets/admin.css">
+<style>
+/* ---- Riêng /admin/content ---- */
+.field-warn { margin-top: var(--sp-1); }
+#list-view .page-note { margin: 0 0 var(--sp-6); }
+</style>
+</head>
+<body>
+
+<!-- Bộ icon (SVG nội tuyến). Ảnh tạm theo dòng chảy dùng làm ảnh xem trước của file đã tải lên. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <pattern id="meander" width="10" height="10" patternUnits="userSpaceOnUse">
+      <path d="M0 9.5H10M8.5 9.5V.5H1.5V6.5H5.5V3.5" fill="none" stroke="#8A6A1F" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 5.5l6.5 6.5L9 18.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="M15 5.5L8.5 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M5.5 9l6.5 6.5L18.5 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4.8 19.5c1.1-3.6 3.8-5.4 7.2-5.4s6.1 1.8 7.2 5.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3.8 12.6V4.8a1 1 0 0 1 1-1h7.8l7.6 7.6a1 1 0 0 1 0 1.4l-6.8 6.8a1 1 0 0 1-1.4 0z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="8.3" cy="8.3" r="1.5" fill="currentColor"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 4l8.5 4.5L12 13 3.5 8.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M3.5 12.5L12 17l8.5-4.5M3.5 16.5L12 21l8.5-4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 7h11M9 12h11M9 17h11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="5" cy="7" r="1.2" fill="currentColor"/><circle cx="5" cy="12" r="1.2" fill="currentColor"/><circle cx="5" cy="17" r="1.2" fill="currentColor"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.5c-1.8-1.4-4.6-2-8-1.8v13c3.4-.2 6.2.4 8 1.8 1.8-1.4 4.6-2 8-1.8v-13c-3.4-.2-6.2.4-8 1.8zM12 6.5v13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-page" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 9h8M8 13h8M8 17h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-quote" viewBox="0 0 24 24"><path d="M5 6.5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-8l-4 3v-3H5a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 10.5h8M8 13.5h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="9" cy="10" r="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M4 17l5-4.5 3.5 3 3-2.5 4.5 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 17.5V6l10-2v11.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="6.5" cy="17.5" r="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="16.5" cy="15.5" r="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4L18 18M6 18l1.6-1.6M16.4 7.6L18 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3L4.5 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.5 4.5V9H9M12 8v4.3l2.8 1.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 4.5H6a1.5 1.5 0 0 0-1.5 1.5v12A1.5 1.5 0 0 0 6 19.5h4M14.5 8l4 4-4 4M18.5 12H9.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4.5h5.5V10M19.5 4.5L11 13M17.5 13.5v4a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 12.3l2.7 2.7L16.2 9.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2.4"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 7.5v5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="16.3" r="1.1" fill="currentColor"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 11v5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="7.8" r="1.1" fill="currentColor"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.8h5V7M6.5 7l.8 12.2a1 1 0 0 0 1 .8h7.4a1 1 0 0 0 1-.8L17.5 7M10 11v5.5M14 11v5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15.5V4.5M7.5 9L12 4.5 16.5 9M4.5 15v3a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5v-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5a.8.8 0 0 0-1.2.7z" fill="currentColor"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6.5" y="5" width="3.8" height="14" rx="1" fill="currentColor"/><rect x="13.7" y="5" width="3.8" height="14" rx="1" fill="currentColor"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3L19.5 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M19.5 4.5V9H15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.8 12S6 5.8 12 5.8 21.2 12 21.2 12 18 18.2 12 18.2 2.8 12 2.8 12z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4.5 10.8L12 4.5l7.5 6.3V19a1 1 0 0 1-1 1h-4v-5.5h-5V20h-4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4.5 19.5l1-4.2L15.8 5a1.8 1.8 0 0 1 2.5 0l.7.7a1.8 1.8 0 0 1 0 2.5L8.7 18.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M13.5 7.3l3.2 3.2" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-reorder" viewBox="0 0 24 24"><path d="M8 19V5M4.5 8.5L8 5l3.5 3.5M16 5v14M12.5 15.5L16 19l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-boundary" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6 6l12 12" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+
+  <symbol id="art-greek" viewBox="0 0 100 120">
+    <rect x="6" y="8" width="88" height="10" fill="url(#meander)"/>
+    <rect x="6" y="102" width="88" height="10" fill="url(#meander)"/>
+    <g fill="none" stroke="#8A6A1F" stroke-width="1.2">
+      <circle cx="50" cy="60" r="30"/>
+      <circle cx="50" cy="60" r="21"/>
+      <path d="M71 60H80M68.19 70.5L75.98 75M60.5 78.19L65 85.98M50 81V90M39.5 78.19L35 85.98M31.81 70.5L24.02 75M29 60H20M31.81 49.5L24.02 45M39.5 41.81L35 34.02M50 39V30M60.5 41.81L65 34.02M68.19 49.5L75.98 45"/>
+    </g>
+    <circle cx="50" cy="60" r="5" fill="#C9A24B" stroke="#8A6A1F" stroke-width="1"/>
+  </symbol>
+  <symbol id="art-egyptian" viewBox="0 0 100 120">
+    <g fill="none" stroke="#8A6A1F" stroke-width="1.6" stroke-linecap="round">
+      <ellipse cx="50" cy="22" rx="4.6" ry="6"/>
+      <path d="M50 28V44M43 31H57"/>
+    </g>
+    <g fill="none" stroke="#8A6A1F" stroke-width="2.6" stroke-linecap="round">
+      <path d="M38 54H8M38 60H11M38 66H15M38 72H20M38 78H26"/>
+      <path d="M62 54H92M62 60H89M62 66H85M62 72H80M62 78H74"/>
+    </g>
+    <circle cx="50" cy="64" r="11" fill="#C9A24B" stroke="#8A6A1F" stroke-width="1.2"/>
+    <path d="M26 100l4-3 4 3 4-3 4 3 4-3 4 3 4-3 4 3 4-3 4 3 4-3 4 3" fill="none" stroke="#8A6A1F" stroke-width="1.4" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="art-chinese" viewBox="0 0 100 120">
+    <circle cx="50" cy="61" r="44" fill="none" stroke="#C9A24B" stroke-width="1"/>
+    <g fill="#8A6A1F">
+      <rect x="25" y="30" width="21" height="6" rx="1"/><rect x="54" y="30" width="21" height="6" rx="1"/>
+      <rect x="25" y="42" width="21" height="6" rx="1"/><rect x="54" y="42" width="21" height="6" rx="1"/>
+      <rect x="25" y="54" width="21" height="6" rx="1"/><rect x="54" y="54" width="21" height="6" rx="1"/>
+      <rect x="25" y="70" width="50" height="6" rx="1"/>
+      <rect x="25" y="82" width="50" height="6" rx="1"/>
+      <rect x="25" y="94" width="50" height="6" rx="1"/>
+    </g>
+  </symbol>
+</svg>
+
+<a class="skip-link" href="#main">Bỏ qua tới nội dung chính</a>
+
+<header class="admin-bar">
+  <div class="admin-bar-row">
+    <a class="brand" href="index.html" aria-label="The Masters Tarot, trang đầu quản trị">
+      <span class="wordmark">The Masters Tarot</span>
+      <span class="brand-tag">Quản trị</span>
+    </a>
+    <p class="bar-user"><span class="user-email" data-ph>chu-du-an@example.com</span><span class="user-role">Chủ dự án</span></p>
+    <a class="btn btn-ghost btn-sm bar-logout" href="/cdn-cgi/access/logout" data-route="/cdn-cgi/access/logout (đăng xuất của Cloudflare Access)">
+      <svg class="icon" aria-hidden="true"><use href="#i-logout"/></svg> Đăng xuất
+    </a>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="admin-nav">
+      <span class="menu-label">Menu</span>
+      <svg class="icon i-menu" aria-hidden="true"><use href="#i-menu"/></svg>
+      <svg class="icon i-close" aria-hidden="true"><use href="#i-close"/></svg>
+    </button>
+  </div>
+</header>
+
+<div class="admin-shell">
+  <nav id="admin-nav" class="admin-nav" aria-label="Các mục quản trị">
+    <ul class="nav-list">
+      <li><a class="nav-link" href="index.html"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg> Trang đầu</a></li>
+      <li data-reader-only hidden><a class="nav-link" href="reader-edit.html?id=meo"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg> Hồ sơ của tôi</a></li>
+    </ul>
+    <div>
+      <p class="nav-group-title">Reader và gói</p>
+      <ul class="nav-list">
+        <li><a class="nav-link" href="readers.html"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg> Reader</a></li>
+        <li><a class="nav-link" href="packages.html"><svg class="icon" aria-hidden="true"><use href="#i-tag"/></svg> Gói dịch vụ</a></li>
+        <li><a class="nav-link" href="catalog.html"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg> Danh mục</a></li>
+      </ul>
+    </div>
+    <div>
+      <p class="nav-group-title">Nội dung trang</p>
+      <ul class="nav-list">
+        <li><a class="nav-link" href="topics.html"><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg> Chủ đề</a></li>
+        <li><a class="nav-link" href="guides.html"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg> Hướng dẫn trải bài</a></li>
+        <li><a class="nav-link" href="content.html" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-page"/></svg> Nội dung chung</a></li>
+        <li><a class="nav-link" href="blessings.html"><svg class="icon" aria-hidden="true"><use href="#i-quote"/></svg> Thông điệp vũ trụ</a></li>
+      </ul>
+    </div>
+    <div>
+      <p class="nav-group-title">Tệp và hệ thống</p>
+      <ul class="nav-list">
+        <li><a class="nav-link" href="media.html"><svg class="icon" aria-hidden="true"><use href="#i-image"/></svg> Thư viện ảnh và audio</a></li>
+        <li data-owner-only><a class="nav-link" href="settings.html"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg> Cài đặt chung</a></li>
+        <li><a class="nav-link" href="history.html"><svg class="icon" aria-hidden="true"><use href="#i-history"/></svg> Nhật ký thay đổi</a></li>
+      </ul>
+    </div>
+    <div class="nav-foot">
+      <p class="nav-user"><span class="user-email" data-ph>chu-du-an@example.com</span><span class="user-role">Chủ dự án</span></p>
+      <a class="nav-link" href="../home.html" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg> Xem website <span class="sr-only">(mở tab mới)</span></a>
+      <a class="nav-link" href="/cdn-cgi/access/logout" data-route="/cdn-cgi/access/logout (đăng xuất của Cloudflare Access)"><svg class="icon" aria-hidden="true"><use href="#i-logout"/></svg> Đăng xuất</a>
+    </div>
+  </nav>
+
+  <main id="main" class="admin-main">
+<div class="page">
+      <!-- ===== Danh sách mục (/admin/content) ===== -->
+      <div id="list-view">
+        <div class="page-head">
+          <h1 class="page-title">Nội dung chung</h1>
+          <p class="page-lead">Các đoạn chữ chung của website. Chọn một mục để sửa. Mục nào để trống thì website ẩn phần đó.</p>
+        </div>
+        <div class="notice notice--info page-note" data-reader-only hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>
+          <div class="notice-body"><p>Theo thoả thuận của nhóm, nội dung chung do chủ dự án sửa.</p></div>
+        </div>
+        <p class="sr-only" role="status" id="list-status"></p>
+
+      <div class="notice notice--error load-error" id="load-error" role="alert" hidden>
+        <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>
+        <div class="notice-body">
+          <p class="notice-title">Chưa tải được danh sách nội dung</p>
+          <p>Kiểm tra wifi hoặc 4G rồi tải lại. Nếu vẫn lỗi, gửi mã này cho người bảo trì kỹ thuật: <strong data-ph>req-2b81d4c0</strong>.</p>
+          <div class="notice-actions"><button type="button" class="btn btn-outline btn-sm" id="btn-reload"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg> Tải lại</button></div>
+        </div>
+      </div>
+        <div class="blk-skel" id="list-skeleton" aria-hidden="true" hidden><span class="skel"></span><span class="skel"></span><span class="skel"></span><span class="skel"></span></div>
+        <div id="blk-groups"></div>
+      </div>
+
+      <!-- ===== Sửa một mục (/admin/content?key=…) ===== -->
+      <div id="edit-view" hidden>
+        <div class="page-head">
+          <a class="back" href="content.html"><svg class="icon" aria-hidden="true"><use href="#i-chevron-left"/></svg> Nội dung chung</a>
+          <h1 class="page-title" id="page-title">Mục nội dung</h1>
+          <p class="meta" id="page-meta" data-ph>Lưu lần cuối 30/11/2026, 16:02 bởi chu-du-an@example.com</p>
+        </div>
+
+        <p class="sr-only" role="status" id="load-status"></p>
+        <div class="skel-page" id="skeleton" aria-hidden="true" hidden>
+          <div class="skel-panel"><span class="skel skel-title"></span><span class="skel skel-input"></span><span class="skel skel-label"></span><span class="skel skel-area" style="height:220px"></span></div>
+        </div>
+
+        <div class="notice notice--error" id="not-found" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>
+          <div class="notice-body">
+            <p class="notice-title">Không tìm thấy mục nội dung này</p>
+            <p>Đường dẫn có thể bị sai. Quay lại danh sách để chọn mục cần sửa.</p>
+            <div class="notice-actions"><a class="btn btn-ink btn-sm" href="content.html">Về danh sách nội dung</a></div>
+          </div>
+        </div>
+
+        <div class="notice notice--info page-note" id="reader-note" data-reader-only hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>
+          <div class="notice-body"><p>Theo thoả thuận của nhóm, nội dung chung do chủ dự án sửa.</p></div>
+        </div>
+
+        <form id="content-form" novalidate>
+          <div class="notices" id="notices"></div>
+          <fieldset id="form-body" class="stack-panels">
+            <legend class="sr-only">Nội dung mục</legend>
+            <section class="panel" aria-labelledby="sec-content">
+              <div class="panel-head">
+                <h2 class="panel-title" id="sec-content">Nội dung</h2>
+                <p class="panel-desc" id="block-desc"></p>
+              </div>
+              <div class="stack">
+                <dl class="where">
+                  <div class="where-row"><dt>Hiện ở</dt><dd id="where-pages"></dd></div>
+                  <div class="where-row"><dt>Trên website</dt><dd><span class="state-pill" id="block-state" data-on="true">Đang hiện</span></dd></div>
+                </dl>
+
+                <div class="notice notice--info" id="verbatim" hidden>
+                  <svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>
+                  <div class="notice-body">
+                    <p class="notice-title">Nội dung nguyên văn đã chốt với khách</p>
+                    <p id="verbatim-text">Giữ đúng từng chữ; chỉ sửa khi khách yêu cầu.</p>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label class="label" for="f-value" id="f-value-label">Nội dung</label>
+                  <div id="md-wrap">
+<div class="md">
+  <div class="md-toolbar" role="toolbar" aria-label="Định dạng nội dung" aria-controls="f-value">
+    <button type="button" class="md-btn" data-md="bold" aria-label="In đậm">B</button>
+    <button type="button" class="md-btn" data-md="italic" aria-label="In nghiêng"><em>I</em></button>
+    <button type="button" class="md-btn" data-md="heading" aria-label="Tiêu đề nhỏ">H</button>
+    <button type="button" class="md-btn" data-md="list" aria-label="Danh sách gạch đầu dòng"><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg></button>
+    <button type="button" class="md-btn" data-md="link" aria-label="Chèn link"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></button>
+  </div>
+  <textarea class="textarea" id="f-value" name="value" rows="10" data-max="20000" aria-describedby="f-value-err f-value-hint"></textarea>
+</div></div>
+                  <div id="plain-wrap" hidden><textarea class="textarea" id="f-value-plain" name="value" rows="3" data-max="20000" aria-describedby="f-value-plain-err f-value-hint"></textarea></div>
+                  <p class="field-error" id="f-value-err" hidden><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg><span></span></p>
+                  <p class="field-error" id="f-value-plain-err" hidden><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg><span></span></p>
+                  <div class="field-foot"><p class="hint" id="f-value-hint">Để trống rồi bấm Lưu thì website ẩn phần này.</p><span class="counter" id="f-counter" data-counter-for="f-value" aria-hidden="true"></span></div>
+                  <p class="hint" id="extra-hint" hidden></p>
+                  <div class="notice notice--warn field-warn" id="empty-warn" role="status" hidden>
+                    <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>
+                    <div class="notice-body"><p id="empty-warn-text"></p></div>
+                  </div>
+                  <details class="en-more">
+                    <summary>Thêm bản tiếng Anh <span class="label opt">(không bắt buộc)</span><svg class="icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
+                    <div class="en-body">
+                      <label class="label" for="f-value-en">Nội dung, tiếng Anh</label>
+                      
+<div class="md">
+  <div class="md-toolbar" role="toolbar" aria-label="Định dạng nội dung tiếng anh" aria-controls="f-value-en">
+    <button type="button" class="md-btn" data-md="bold" aria-label="In đậm">B</button>
+    <button type="button" class="md-btn" data-md="italic" aria-label="In nghiêng"><em>I</em></button>
+    <button type="button" class="md-btn" data-md="heading" aria-label="Tiêu đề nhỏ">H</button>
+    <button type="button" class="md-btn" data-md="list" aria-label="Danh sách gạch đầu dòng"><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg></button>
+    <button type="button" class="md-btn" data-md="link" aria-label="Chèn link"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></button>
+  </div>
+  <textarea class="textarea" id="f-value-en" name="value_en" rows="6" data-max="20000" lang="en" aria-describedby="f-value-en-err"></textarea>
+</div>
+                      <p class="field-error" id="f-value-en-err" hidden><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg><span></span></p>
+                      <div class="field-foot"><p class="hint">Để trống thì bản tiếng Anh của website dùng bản tiếng Việt.</p><span class="counter" data-counter-for="f-value-en" aria-hidden="true"></span></div>
+                    </div>
+                  </details>
+                </div>
+              </div>
+            </section>
+          </fieldset>
+
+          <div class="savebar">
+            <div class="save-state">
+              <p class="save-status" id="save-status" role="status">Chưa có thay đổi</p>
+              <a class="link save-link" id="save-link" href="../home.html" target="_blank" rel="noopener" hidden>Xem trên website<span class="sr-only"> (mở tab mới)</span></a>
+            </div>
+            <button type="submit" class="btn btn-gold" id="btn-save" disabled>Lưu</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </main>
+</div>
+
+<template id="tpl-saved">
+  <div class="notice notice--success" tabindex="-1">
+    <svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>
+    <div class="notice-body">
+      <p class="notice-title">Đã lưu. Nội dung đã lên website.</p>
+      <div class="notice-actions"><a class="link view-link" href="../home.html" target="_blank" rel="noopener">Xem trên website<span class="sr-only"> (mở tab mới)</span></a></div>
+    </div>
+  </div>
+</template>
+<template id="tpl-saved-empty">
+  <div class="notice notice--success" tabindex="-1">
+    <svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>
+    <div class="notice-body">
+      <p class="notice-title">Đã lưu. Phần này đang trống nên website ẩn đi.</p>
+      <p>Viết nội dung rồi bấm Lưu khi bạn muốn phần này hiện lại.</p>
+    </div>
+  </div>
+</template>
+<template id="tpl-invalid">
+  <div class="notice notice--error" tabindex="-1">
+    <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>
+    <div class="notice-body">
+      <p class="notice-title">Chưa lưu được. Có <span class="n"></span> chỗ cần sửa:</p>
+      <ul class="errors"></ul>
+    </div>
+  </div>
+</template>
+<template id="tpl-conflict">
+  <div class="notice notice--warn" tabindex="-1">
+    <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>
+    <div class="notice-body">
+      <p class="notice-title">Mục nội dung này vừa được lưu ở nơi khác</p>
+      <p>Trong lúc bạn sửa, một người khác (hoặc chính bạn ở tab khác) đã lưu bản mới hơn. Để không ghi đè lên bản đó, thay đổi của bạn chưa được lưu.</p>
+      <p>Hãy sao chép phần bạn đã sửa ở dưới, bấm Tải lại bản mới nhất, rồi sửa lại.</p>
+      <details class="copy-box" open>
+        <summary>Phần bạn đã sửa</summary>
+        <div class="copy-list stack-sm"></div>
+      </details>
+      <div class="notice-actions">
+        <button type="button" class="btn btn-ink btn-sm" data-reload><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg> Tải lại bản mới nhất</button>
+        <button type="button" class="btn btn-outline btn-sm" data-copy><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg> Sao chép phần đã sửa</button>
+      </div>
+    </div>
+  </div>
+</template>
+<template id="tpl-network">
+  <div class="notice notice--error" tabindex="-1">
+    <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>
+    <div class="notice-body">
+      <p class="notice-title">Chưa lưu được vì mất kết nối mạng</p>
+      <p>Nội dung bạn nhập vẫn còn nguyên trên trang. Kiểm tra wifi hoặc 4G rồi bấm Lưu lần nữa.</p>
+      <div class="notice-actions"><button type="button" class="btn btn-outline btn-sm" data-retry>Lưu lại</button></div>
+    </div>
+  </div>
+</template>
+<template id="tpl-server">
+  <div class="notice notice--error" tabindex="-1">
+    <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>
+    <div class="notice-body">
+      <p class="notice-title">Chưa lưu được do lỗi hệ thống</p>
+      <p>Nội dung bạn nhập vẫn còn trên trang. Thử lưu lại sau ít phút. Nếu vẫn lỗi, gửi mã này cho người bảo trì kỹ thuật: <strong data-ph>req-7f3a9c2e</strong>.</p>
+      <div class="notice-actions"><button type="button" class="btn btn-outline btn-sm" data-retry>Lưu lại</button></div>
+    </div>
+  </div>
+</template>
+<template id="tpl-session">
+  <div class="notice notice--error" tabindex="-1">
+    <svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg>
+    <div class="notice-body">
+      <p class="notice-title">Phiên đăng nhập đã hết hạn nên chưa lưu được</p>
+      <p>Nội dung bạn nhập vẫn còn trên trang này. Mở trang đăng nhập ở tab mới, nhập mã gửi về email, rồi quay lại tab này bấm Lưu.</p>
+      <div class="notice-actions"><a class="btn btn-outline btn-sm" href="/admin" target="_blank" rel="noopener" data-route="/admin ở tab mới (Cloudflare Access hiện trang nhập email và mã OTP)">Đăng nhập lại ở tab mới</a></div>
+    </div>
+  </div>
+</template>
+
+<div class="toast" role="status" aria-live="polite"></div>
+
+<!-- Công cụ duyệt bản mẫu: không thuộc thiết kế -->
+<div class="proto">
+  <button class="proto-toggle" type="button" aria-expanded="false" aria-controls="proto-panel">Bản mẫu</button>
+  <div id="proto-panel" class="proto-panel" hidden>
+    <p><strong>Bản mẫu /admin/content.</strong> Các bước đăng ký, đoạn chọn Reader, cách nhận kết quả, thanh toán và ranh giới chủ đề lấy từ brief và trang chủ; mục đích phục vụ, triết lý là chữ tạm; nguyên tắc trải bài đang trống (Q-M06). Mở một mục, gõ để thấy trạng thái có thay đổi, bấm Lưu.</p>
+    <label><input type="checkbox" id="pp-ph"> Đánh dấu nội dung tạm <span class="proto-swatch"></span></label>
+    <fieldset>
+      <legend>Vai trò người đăng nhập</legend>
+      <label><input type="radio" name="pp-role" value="owner" checked> Chủ dự án (owner)</label>
+      <label><input type="radio" name="pp-role" value="reader"> Reader (Mèo)</label>
+    </fieldset>
+    <fieldset>
+      <legend>Mở mục</legend>
+      <a href="content.html">Danh sách</a>
+      <a href="content.html?key=tagline">Câu mở đầu</a>
+      <a href="content.html?key=mission">Mục đích phục vụ</a>
+      <a href="content.html?key=reading_principles">Nguyên tắc (trống)</a>
+      <a href="content.html?key=process_steps">Các bước đăng ký</a>
+      <a href="content.html?key=payment_summary">Thanh toán</a>
+      <a href="content.html?key=scope_disclaimer">Ranh giới chủ đề</a>
+      <a href="content.html?key=khong-co">Mã sai (404)</a>
+    </fieldset>
+    <fieldset id="pp-list-states">
+      <legend>Danh sách</legend>
+      <label><input type="radio" name="pp-list" value="ready" checked> Có dữ liệu</label>
+      <label><input type="radio" name="pp-list" value="loading"> Đang tải</label>
+      <label><input type="radio" name="pp-list" value="error"> Lỗi tải trang</label>
+    </fieldset>
+    <fieldset id="pp-form-states">
+      <legend>Trạng thái form (khi mở một mục)</legend>
+      <label><input type="radio" name="pp-form" value="loading"> Đang tải</label>
+      <label><input type="radio" name="pp-form" value="pristine" checked> Chưa sửa</label>
+      <label><input type="radio" name="pp-form" value="dirty"> Có thay đổi</label>
+      <label><input type="radio" name="pp-form" value="saving"> Đang lưu</label>
+      <label><input type="radio" name="pp-form" value="saved"> Đã lưu</label>
+      <label><input type="radio" name="pp-form" value="saved-empty"> Đã lưu, để trống</label>
+      <label><input type="radio" name="pp-form" value="invalid"> Lỗi dữ liệu</label>
+      <label><input type="radio" name="pp-form" value="conflict"> 409 đụng độ</label>
+      <label><input type="radio" name="pp-form" value="network"> Mất mạng</label>
+      <label><input type="radio" name="pp-form" value="server"> Lỗi máy chủ</label>
+      <label><input type="radio" name="pp-form" value="session"> Hết phiên</label>
+      <label><input type="radio" name="pp-form" value="notfound"> 404</label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Khi bấm Lưu</legend>
+      <label><input type="radio" name="pp-save" value="ok" checked> Thành công</label>
+      <label><input type="radio" name="pp-save" value="conflict"> 409 đụng độ</label>
+      <label><input type="radio" name="pp-save" value="network"> Mất mạng</label>
+      <label><input type="radio" name="pp-save" value="server"> Lỗi máy chủ</label>
+      <label><input type="radio" name="pp-save" value="session"> Hết phiên</label>
+    </fieldset>
+    <label><input type="checkbox" id="pp-en" checked> Trường tiếng Anh (F-AD11, P2)</label>
+  </div>
+</div>
+
+<script src="../assets/admin.js"></script>
+<script>
+/* /admin/content: danh sách khoá site_content (database-design.md mục 5.14) và màn hình sửa một khoá.
+   PUT /api/admin/site-content/{key} { value: LocMarkdown | null, expected_updated_at }. value null = website ẩn phần đó. */
+(() => {
+  const { $, $$, showToast, params, initCounters } = window.Admin;
+  const STEPS = '1. Chọn gói trải nghiệm, reader và điền form đăng ký.\n2. Chúng mình sẽ liên hệ với bạn qua email để trao đổi và xác nhận nội dung.\n3. Hoàn tất thanh toán theo hướng dẫn.\n4. Reader chuẩn bị nội dung và ghi âm phần luận giải riêng cho bạn.\n5. Nhận file ghi âm và tài liệu qua email.\n\nBạn có thể nghe lại bất cứ lúc nào và dành thời gian để thực hành những điều đã nhận ra.';
+  const INTUITION = 'Chọn Reader mà bạn được chạm vì bất cứ điều gì:\n\n*Bí quyết là chú ý vào cảm nhận của trực giác và trái tim ngay lập tức thay vì dùng lý trí để cân nhắc lựa chọn. Bởi vì đôi khi điều bạn nghĩ mình cần ban đầu lại chưa thực sự là điều mà bạn tìm kiếm. Vì thế hãy để vũ trụ dẫn dắt bạn từng bước và tin rằng mọi thứ đều chính xác và ích lợi*';
+  const PAGES = { home: ['Trang chủ', '../home.html'], about: ['Về chúng tôi', '../ve-chung-toi.html'], process: ['Quy trình', '../quy-trinh.html'], services: ['Gói dịch vụ', '../dich-vu.html'], package: ['Trang riêng của từng gói', '../dich-vu-goi.html'] };
+  /* Thứ tự nhóm theo trang hiện chính; "where" theo database-design.md mục 5.14 */
+  const BLOCKS = [
+    { key: 'tagline', group: 'home', label: 'Câu mở đầu', where: ['home'], plain: true, ph: false,
+      desc: 'Câu lớn ở đầu trang chủ, lấy từ brief. Câu ngắn thì vừa màn hình điện thoại hơn.',
+      value: 'Bạn đang ở đúng nơi, làm đúng việc bạn cần làm, và gặp đúng người mà bạn cần gặp.', saved: '30/11/2026, 16:02' },
+    { key: 'reading_principles', group: 'home', label: 'Nguyên tắc trải bài', where: ['home'],
+      desc: 'Những nguyên tắc nhóm giữ khi trải bài. Brief đã có tiêu đề này nhưng chưa có nội dung.',
+      value: '', saved: '30/11/2026, 15:40' },
+    { key: 'mission', group: 'about', label: 'Mục đích phục vụ', where: ['about', 'home'], ph: true,
+      desc: 'Đoạn mô tả ngắn về mục tiêu và mục đích phục vụ của nhóm.',
+      value: 'The Masters Tarot là kênh phục vụ mới của gia đình để chạm đến những linh hồn ở bên ngoài.\n\nĐoạn mô tả ngắn về mục tiêu và mục đích phục vụ của nhóm, chờ nhóm gửi.', saved: '30/11/2026, 15:52' },
+    { key: 'philosophy', group: 'about', label: 'Triết lý trải bài', where: ['about'], ph: true,
+      desc: 'Triết lý, phương châm xem bài tại The Masters Tarot.',
+      value: 'Triết lý và phương châm xem bài tại The Masters Tarot, chờ nhóm gửi.', saved: '30/11/2026, 15:52' },
+    { key: 'process_steps', group: 'process', label: 'Các bước đăng ký', where: ['process', 'home'], verbatim: 'Giữ đúng từng chữ; chỉ sửa khi khách yêu cầu. Bước 1 dùng câu khách đã sửa ở vòng 2: “Chọn gói trải nghiệm, reader và điền form đăng ký.”',
+      desc: 'Năm bước đăng ký cho Querent. Mỗi bước một dòng, bắt đầu bằng số thứ tự (1., 2., …); website vẽ số thành lá bài nhỏ. Câu cuối không có số hiện ngay dưới các bước.',
+      value: STEPS, saved: '30/11/2026, 16:05' },
+    { key: 'reader_choice_guidance', group: 'process', label: 'Chọn Reader bằng trực giác', where: ['process', 'home'], verbatim: 'Giữ đúng từng chữ; chỉ sửa khi khách yêu cầu. Đoạn hướng dẫn để in nghiêng như trong brief.',
+      desc: 'Câu dẫn và đoạn in nghiêng hướng dẫn Querent chọn Reader bằng trực giác.',
+      value: INTUITION, saved: '30/11/2026, 16:05' },
+    { key: 'result_delivery', group: 'process', label: 'Cách nhận kết quả', where: ['process', 'home', 'services'],
+      desc: 'Querent nhận kết quả ở dạng nào, qua đâu và sau bao lâu.',
+      value: 'Nhóm trải bài online từ xa. Kết quả là file audio hoặc PDF tuỳ gói, kèm ảnh trải bài, gửi qua email để bạn nghe lại bất kỳ lúc nào.\n\nThời gian gửi kết quả: 3–5 ngày kể từ ngày bạn hoàn thành thanh toán.', saved: '30/11/2026, 16:08' },
+    { key: 'energy_connection', group: 'process', label: 'Kết nối năng lượng trước khi bốc bài', where: ['process', 'home', 'package'],
+      desc: 'Bước nghe audio hướng dẫn của Reader trước khi bốc bài. Trang Quy trình tự thêm link tới danh sách Reader, nơi có audio hướng dẫn kết nối của từng người.',
+      value: 'Sau khi chọn được Reader, bạn hãy kết nối năng lượng với Reader bằng cách nghe file hướng dẫn của Reader đó, suy nghĩ về vấn đề mà bạn muốn xem, rồi bốc bài theo hướng dẫn.', saved: '30/11/2026, 16:08' },
+    { key: 'payment_summary', group: 'process', label: 'Thanh toán, huỷ và hoàn tiền', where: ['process', 'home', 'services'],
+      desc: 'Phương thức thanh toán và quy định huỷ, hoàn tiền.',
+      extra: 'Không ghi số tài khoản ngân hàng ở đây: thông tin chuyển khoản chỉ gửi riêng qua email.',
+      value: 'Thanh toán bằng chuyển khoản ngân hàng, theo hướng dẫn gửi qua email.\n\n- Đăng ký bị huỷ nếu sau 3 ngày chưa thanh toán.\n- Không hoàn tiền khi Reader đã bắt đầu trải bài.', saved: '30/11/2026, 16:10' },
+    { key: 'scope_disclaimer', group: 'services', label: 'Ranh giới chủ đề', where: ['services', 'home', 'package'], fallback: true,
+      desc: 'Đoạn đặt ngay dưới danh sách chủ đề, ghi rõ nhóm không xem về tình cảm. Cùng một đoạn hiện ở trang Gói dịch vụ, phần gói của Trang chủ và trang riêng của từng gói.',
+      emptyWarn: 'Website luôn ghi rõ nhóm không xem về tình cảm. Để trống thì website dùng câu mặc định: “Không xem về tình cảm. Chúng mình xem về quan hệ gia đình, bạn bè, đồng nghiệp. Không xem về người yêu và hẹn hò.”',
+      value: '**Không xem về tình cảm.** Chúng mình xem về quan hệ gia đình, bạn bè, đồng nghiệp. Không xem về người yêu và hẹn hò.', saved: '30/11/2026, 16:12' },
+  ];
+  const GROUPS = [['home', 'Trang chủ'], ['about', 'Về chúng tôi'], ['process', 'Quy trình'], ['services', 'Gói dịch vụ']];
+  const whereText = (b) => b.where.map((w) => PAGES[w][0]).join(', ');
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const key = params.get('key');
+
+  /* ================= Danh sách ================= */
+  const renderList = () => {
+    $('#blk-groups').innerHTML = GROUPS.map(([g, title]) => {
+      const rows = BLOCKS.filter((b) => b.group === g).map((b) => {
+        const on = !!b.value.trim();
+        return '<li><a class="blk-link" href="content.html?key=' + b.key + '"><span class="blk-text">'
+          + '<span class="blk-title">' + b.label + (b.verbatim ? ' <span class="tag">Nguyên văn</span>' : '') + '</span>'
+          + '<span class="blk-where">Hiện ở: ' + whereText(b) + '</span>'
+          + '<span class="state-pill" data-on="' + on + '">' + (on ? 'Đang hiện' : (b.fallback ? 'Đang trống, website dùng câu mặc định' : 'Đang trống, website ẩn phần này')) + '</span>'
+          + '</span><svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></li>';
+      }).join('');
+      return '<section class="blk-group" aria-labelledby="g-' + g + '"><h2 class="sec-group-title" id="g-' + g + '">' + title + '</h2><ul class="sec-list">' + rows + '</ul></section>';
+    }).join('');
+  };
+  const setList = (v) => {
+    $('#list-skeleton').hidden = v !== 'loading';
+    $('#blk-groups').hidden = v !== 'ready';
+    $('#load-error').hidden = v !== 'error';
+    $('#list-status').textContent = v === 'loading' ? 'Đang tải danh sách nội dung' : '';
+  };
+  $$('input[name="pp-list"]').forEach((r) => r.addEventListener('change', () => setList(r.value)));
+  $('#btn-reload').addEventListener('click', () => { setList('loading'); setTimeout(() => { $('input[name="pp-list"][value="ready"]').checked = true; setList('ready'); }, 900); });
+
+  if (!key) {
+    $('#edit-view').remove(); /* một <h1> mỗi trang: bỏ khung sửa khỏi DOM */
+    renderList();
+    $('#pp-form-states').hidden = true;
+    return;
+  }
+
+  /* ================= Sửa một mục ================= */
+  $('#list-view').remove();
+  $('#edit-view').hidden = false;
+  document.body.classList.add('has-savebar');
+  $('#pp-list-states').hidden = true;
+  const b = BLOCKS.find((x) => x.key === key);
+  const form = $('#content-form');
+  if (!b) {
+    form.hidden = true; $('#not-found').hidden = false; $('#reader-note').remove();
+    $('#page-title').textContent = 'Không tìm thấy mục nội dung'; $('#page-meta').hidden = true;
+    $('input[name="pp-form"][value="notfound"]').checked = true;
+    document.title = 'Không tìm thấy mục nội dung (bản mẫu) | Quản trị The Masters Tarot';
+    return;
+  }
+  const ta = () => (b.plain ? $('#f-value-plain') : $('#f-value'));
+  const taEn = $('#f-value-en');
+  const view = PAGES[b.where[0]][1];
+  document.title = b.label + ' (bản mẫu) | Quản trị The Masters Tarot';
+  $('#page-title').textContent = b.label;
+  $('#page-meta').textContent = 'Lưu lần cuối ' + b.saved + ' bởi chu-du-an@example.com';
+  $('#block-desc').textContent = b.desc;
+  $('#where-pages').innerHTML = b.where.map((w) => '<a class="link" href="' + PAGES[w][1] + '" target="_blank" rel="noopener">' + PAGES[w][0] + '<span class="sr-only"> (mở tab mới)</span></a>').join(', ');
+  $('#save-link').href = view;
+  if (b.verbatim) { $('#verbatim').hidden = false; $('#verbatim-text').textContent = b.verbatim; }
+  if (b.extra) { $('#extra-hint').hidden = false; $('#extra-hint').textContent = b.extra; }
+  /* Ranh giới chủ đề (F-G11): NULL thì website dùng câu mặc định trong i18n, không bao giờ mất ranh giới */
+  if (b.fallback) $('#f-value-hint').textContent = 'Để trống rồi bấm Lưu thì website dùng câu mặc định.';
+  if (b.plain) {
+    $('#md-wrap').hidden = true; $('#plain-wrap').hidden = false;
+    $('#f-value-label').htmlFor = 'f-value-plain';
+    $('#f-counter').dataset.counterFor = 'f-value-plain';
+    $('#f-value').disabled = true;
+  }
+  if (b.ph) ta().closest('.field').setAttribute('data-ph', '');
+
+  const fill = () => { ta().value = b.value; taEn.value = ''; renderState(); };
+  const renderState = () => {
+    const on = !!ta().value.trim();
+    const st = $('#block-state');
+    const savedOn = !!b.value.trim();
+    st.dataset.on = String(on);
+    const emptyNow = b.fallback ? 'Đang trống, website dùng câu mặc định' : 'Đang trống, website ẩn phần này';
+    const emptyNext = b.fallback ? 'Sẽ dùng câu mặc định sau khi bấm Lưu' : 'Sẽ ẩn sau khi bấm Lưu';
+    st.textContent = on === savedOn ? (on ? 'Đang hiện' : emptyNow) : (on ? 'Sẽ hiện sau khi bấm Lưu' : emptyNext);
+    $('#empty-warn').hidden = !(b.emptyWarn && !on);
+    $('#empty-warn-text').textContent = b.emptyWarn || '';
+  };
+  form.addEventListener('input', renderState);
+
+  const ef = EntityForm({
+    form, body: $('#form-body'), notices: $('#notices'),
+    fields: [['Nội dung', () => ta().value], ['Nội dung, tiếng Anh', () => taEn.value]],
+    validate: () => validate(),
+    isEmpty: () => !ta().value.trim(),
+    fill,
+    onSaved: () => {
+      b.value = ta().value; renderState();
+      const v = $('#notices .view-link'); if (v) v.href = view;
+    },
+  });
+  function validate() {
+      const errs = [];
+      const n = [...ta().value].length;
+      if (n > 20000) errs.push(['#' + ta().id, 'Nội dung', 'Dài ' + new Intl.NumberFormat('vi-VN').format(n) + ' ký tự, tối đa 20.000. Hãy rút gọn.']);
+      if ([...taEn.value].length > 20000) errs.push(['#f-value-en', 'Nội dung, tiếng Anh', 'Dài quá 20.000 ký tự.']);
+      return errs;
+  }
+  fill(); initCounters(form); ef.reset();
+
+  /* ---------- Bảng Bản mẫu ---------- */
+  const jump = (v) => {
+    $('#skeleton').hidden = true; form.hidden = false; $('#not-found').hidden = true; $('#page-meta').hidden = false;
+    $('#page-title').textContent = b.label;
+    if (v === 'loading') { ef.setLoading(true); return; }
+    if (v === 'notfound') { form.hidden = true; $('#not-found').hidden = false; $('#page-title').textContent = 'Không tìm thấy mục nội dung'; $('#page-meta').hidden = true; return; }
+    ef.setLoading(false);
+    fill(); ef.reset();
+    if (v === 'pristine') return;
+    if (v === 'saved-empty') { ta().value = ''; renderState(); ef.markDirty(); ef.finishOk(); return; }
+    if (b.value.trim()) ta().value = b.value + (b.plain ? '' : '\n\nCâu này vừa được thêm khi sửa.');
+    else ta().value = 'Nguyên tắc thứ nhất của nhóm, chờ nhóm gửi.';
+    if (b.plain) ta().value = 'Bạn đang ở đúng nơi.';
+    initCounters(form); renderState(); ef.markDirty();
+    if (v === 'dirty') return;
+    if (v === 'saving') { ef.setView('saving'); return; }
+    if (v === 'saved') { ef.finishOk(); return; }
+    if (v === 'invalid') { const base = (b.value || 'Nội dung rất dài.') + ' '; ta().value = base.repeat(Math.ceil(20100 / base.length)); initCounters(form); renderState(); ef.showErrors(validate()); return; }
+    ef.fail(v);
+  };
+  $$('input[name="pp-form"]').forEach((r) => r.addEventListener('change', () => jump(r.value)));
+  $('#pp-en').addEventListener('change', (e) => { $('.en-more').hidden = !e.target.checked; });
+})();
+</script>
+</body>
+</html>

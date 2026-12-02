@@ -1,0 +1,735 @@
+<!doctype html>
+<!-- Bản mẫu /admin/media. Sinh từ admin/_template.html; khung (thanh trên, menu, snackbar, bảng Bản mẫu) giữ giống mọi trang quản trị. -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF">
+<meta name="robots" content="noindex">
+<title>Thư viện ảnh và audio (bản mẫu) | Quản trị The Masters Tarot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;1,400&family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..600,0..100;1,9..144,300..600,0..100&display=swap">
+<link rel="stylesheet" href="../assets/admin.css">
+<style>
+/* ---- Riêng /admin/media ---- */
+.up-pick { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }
+@media (max-width: 599px) { .up-pick .btn { width: 100%; } }
+
+/* Hàng file đang tải lên */
+.up-list { display: grid; gap: var(--sp-2); }
+.up-list:empty { display: none; }
+.up-row {
+  display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: var(--sp-1) var(--sp-3); align-items: start;
+  padding: var(--sp-3); border: 1px solid var(--lilac-200); border-radius: var(--r-panel); background: var(--paper);
+}
+.up-act { grid-column: 2; justify-self: start; margin-left: calc(var(--sp-3) * -1); }
+@media (min-width: 600px) {
+  .up-row { grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; }
+  .up-act { grid-column: 3; grid-row: 1; margin-left: 0; }
+}
+.up-icon { width: 40px; height: 40px; display: grid; place-items: center; border-radius: var(--r-field); background: var(--lilac-100); }
+.up-icon .icon { width: 20px; height: 20px; color: var(--gold-700); }
+.up-body { display: grid; gap: var(--sp-1); min-width: 0; }
+.up-name { font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; }
+.up-text { font-size: var(--fs-14); line-height: 1.4; color: var(--ink-soft); }
+.up-row .progress { width: 100%; flex: none; }
+.up-row[data-state="done"] { border-color: var(--success-700); }
+.up-row[data-state="done"] .up-icon { background: var(--success-50); }
+.up-row[data-state="done"] .up-icon .icon { color: var(--success-700); }
+.up-row[data-state="done"] .up-text { color: var(--success-700); font-weight: 500; }
+.up-row[data-state="error"] { border-color: var(--danger-700); background: var(--danger-50); }
+.up-row[data-state="error"] .up-icon { background: var(--paper); }
+.up-row[data-state="error"] .up-icon .icon { color: var(--danger-700); }
+.up-row[data-state="error"] .up-text { color: var(--danger-700); font-weight: 500; }
+.up-row:not([data-state="uploading"]) .progress { display: none; }
+
+
+/* Danh sách file: hàng trên điện thoại */
+.mf-list { display: grid; background: var(--paper); border: 1px solid var(--lilac-200); border-radius: var(--r-panel); }
+.mf-list:empty { display: none; }
+.mf {
+  display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: var(--sp-3) var(--sp-4); align-content: start;
+  padding: var(--sp-4); min-width: 0;
+}
+.mf + .mf { border-top: 1px solid var(--lilac-100); }
+.mf-thumb {
+  position: relative; width: 72px; aspect-ratio: 1; display: grid; place-items: center; overflow: hidden;
+  border-radius: var(--r-field); background: var(--lilac-200);
+}
+.mf-thumb > svg:not(.icon) { width: 62%; height: auto; }
+.mf[data-kind="audio"] .mf-thumb { background: var(--lilac-100); }
+.mf-thumb .mf-kind { position: absolute; left: 4px; top: 4px; width: 16px; height: 16px; color: var(--gold-700); }
+.mf-body { display: grid; gap: 2px; min-width: 0; align-content: start; }
+.mf-name { font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.mf-meta { font-size: var(--fs-14); line-height: 1.45; color: var(--ink-soft); }
+.mf-use { margin-top: var(--sp-2); display: grid; gap: 2px; font-size: var(--fs-14); line-height: 1.45; }
+.mf-use-title { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+.mf-use-title::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--success-700); }
+.mf-use[data-used="false"] .mf-use-title { font-weight: 500; color: var(--ink-soft); }
+.mf-use[data-used="false"] .mf-use-title::before { background: var(--paper); border: 1.5px solid var(--ink-soft); }
+.mf-use ul { display: grid; gap: 0; padding-left: 14px; }
+.mf-use a { display: inline-flex; align-items: center; min-height: 44px; text-underline-offset: 4px; }
+.mf-msg { grid-column: 1 / -1; }
+.mf-msg:empty { display: none; }
+.mf-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.mf-actions .btn-danger { margin-left: auto; }
+.mf-lock { grid-column: 1 / -1; display: flex; gap: var(--sp-2); align-items: flex-start; }
+.mf-lock .icon { width: 18px; height: 18px; margin-top: 2px; color: var(--gold-700); }
+.mf.is-new { box-shadow: inset 3px 0 0 var(--gold-500); }
+.mf-skel .mf-body { gap: var(--sp-2); align-content: center; }
+
+/* Lưới từ 768 px: mỗi file một ô, ảnh xem trước ở trên */
+@media (min-width: 768px) {
+  .mf-list {
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--sp-4);
+    background: none; border: 0; border-radius: 0;
+  }
+  .mf, .mf + .mf {
+    grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; gap: var(--sp-3);
+    padding: var(--sp-3); border: 1px solid var(--lilac-200); border-radius: var(--r-panel); background: var(--paper);
+  }
+  .mf-thumb { width: 100%; aspect-ratio: 4 / 3; border-radius: 6px; }
+  .mf-thumb > svg:not(.icon) { width: 38%; }
+  .mf-thumb .mf-kind { left: 8px; top: 8px; width: 18px; height: 18px; }
+  .mf[data-kind="audio"] .mf-thumb .media-play { width: 52px; height: 52px; }
+  .mf-msg, .mf-actions, .mf-lock { grid-column: auto; }
+  .mf-actions { align-self: end; }
+  .mf.is-new { box-shadow: inset 0 3px 0 var(--gold-500); }
+  .mf-skel .mf { min-height: 240px; }
+}
+
+/* Hộp xác nhận xoá */
+.dlg-file { font-weight: 600; overflow-wrap: anywhere; }
+@media (min-width: 768px) { .mf-msg .notice { grid-template-columns: minmax(0, 1fr); padding: var(--sp-3); font-size: var(--fs-14); line-height: 1.5; } .mf-msg .notice > .icon { display: none; } }
+</style>
+</head>
+<body>
+
+<!-- Bộ icon (SVG nội tuyến). Ảnh tạm theo dòng chảy dùng làm ảnh xem trước của file đã tải lên. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <pattern id="meander" width="10" height="10" patternUnits="userSpaceOnUse">
+      <path d="M0 9.5H10M8.5 9.5V.5H1.5V6.5H5.5V3.5" fill="none" stroke="#8A6A1F" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 5.5l6.5 6.5L9 18.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="M15 5.5L8.5 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M5.5 9l6.5 6.5L18.5 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4.8 19.5c1.1-3.6 3.8-5.4 7.2-5.4s6.1 1.8 7.2 5.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3.8 12.6V4.8a1 1 0 0 1 1-1h7.8l7.6 7.6a1 1 0 0 1 0 1.4l-6.8 6.8a1 1 0 0 1-1.4 0z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="8.3" cy="8.3" r="1.5" fill="currentColor"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 4l8.5 4.5L12 13 3.5 8.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M3.5 12.5L12 17l8.5-4.5M3.5 16.5L12 21l8.5-4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 7h11M9 12h11M9 17h11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="5" cy="7" r="1.2" fill="currentColor"/><circle cx="5" cy="12" r="1.2" fill="currentColor"/><circle cx="5" cy="17" r="1.2" fill="currentColor"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.5c-1.8-1.4-4.6-2-8-1.8v13c3.4-.2 6.2.4 8 1.8 1.8-1.4 4.6-2 8-1.8v-13c-3.4-.2-6.2.4-8 1.8zM12 6.5v13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-page" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 9h8M8 13h8M8 17h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-quote" viewBox="0 0 24 24"><path d="M5 6.5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-8l-4 3v-3H5a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 10.5h8M8 13.5h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="9" cy="10" r="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M4 17l5-4.5 3.5 3 3-2.5 4.5 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 17.5V6l10-2v11.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="6.5" cy="17.5" r="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="16.5" cy="15.5" r="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4L18 18M6 18l1.6-1.6M16.4 7.6L18 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3L4.5 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.5 4.5V9H9M12 8v4.3l2.8 1.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 4.5H6a1.5 1.5 0 0 0-1.5 1.5v12A1.5 1.5 0 0 0 6 19.5h4M14.5 8l4 4-4 4M18.5 12H9.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4.5h5.5V10M19.5 4.5L11 13M17.5 13.5v4a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 12.3l2.7 2.7L16.2 9.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2.4"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 7.5v5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="16.3" r="1.1" fill="currentColor"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 11v5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="7.8" r="1.1" fill="currentColor"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.8h5V7M6.5 7l.8 12.2a1 1 0 0 0 1 .8h7.4a1 1 0 0 0 1-.8L17.5 7M10 11v5.5M14 11v5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15.5V4.5M7.5 9L12 4.5 16.5 9M4.5 15v3a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5v-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5a.8.8 0 0 0-1.2.7z" fill="currentColor"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6.5" y="5" width="3.8" height="14" rx="1" fill="currentColor"/><rect x="13.7" y="5" width="3.8" height="14" rx="1" fill="currentColor"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3L19.5 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M19.5 4.5V9H15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.8 12S6 5.8 12 5.8 21.2 12 21.2 12 18 18.2 12 18.2 2.8 12 2.8 12z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4.5 10.8L12 4.5l7.5 6.3V19a1 1 0 0 1-1 1h-4v-5.5h-5V20h-4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4.5 19.5l1-4.2L15.8 5a1.8 1.8 0 0 1 2.5 0l.7.7a1.8 1.8 0 0 1 0 2.5L8.7 18.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M13.5 7.3l3.2 3.2" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-reorder" viewBox="0 0 24 24"><path d="M8 19V5M4.5 8.5L8 5l3.5 3.5M16 5v14M12.5 15.5L16 19l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-boundary" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6 6l12 12" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+
+  <symbol id="art-greek" viewBox="0 0 100 120">
+    <rect x="6" y="8" width="88" height="10" fill="url(#meander)"/>
+    <rect x="6" y="102" width="88" height="10" fill="url(#meander)"/>
+    <g fill="none" stroke="#8A6A1F" stroke-width="1.2">
+      <circle cx="50" cy="60" r="30"/>
+      <circle cx="50" cy="60" r="21"/>
+      <path d="M71 60H80M68.19 70.5L75.98 75M60.5 78.19L65 85.98M50 81V90M39.5 78.19L35 85.98M31.81 70.5L24.02 75M29 60H20M31.81 49.5L24.02 45M39.5 41.81L35 34.02M50 39V30M60.5 41.81L65 34.02M68.19 49.5L75.98 45"/>
+    </g>
+    <circle cx="50" cy="60" r="5" fill="#C9A24B" stroke="#8A6A1F" stroke-width="1"/>
+  </symbol>
+  <symbol id="art-egyptian" viewBox="0 0 100 120">
+    <g fill="none" stroke="#8A6A1F" stroke-width="1.6" stroke-linecap="round">
+      <ellipse cx="50" cy="22" rx="4.6" ry="6"/>
+      <path d="M50 28V44M43 31H57"/>
+    </g>
+    <g fill="none" stroke="#8A6A1F" stroke-width="2.6" stroke-linecap="round">
+      <path d="M38 54H8M38 60H11M38 66H15M38 72H20M38 78H26"/>
+      <path d="M62 54H92M62 60H89M62 66H85M62 72H80M62 78H74"/>
+    </g>
+    <circle cx="50" cy="64" r="11" fill="#C9A24B" stroke="#8A6A1F" stroke-width="1.2"/>
+    <path d="M26 100l4-3 4 3 4-3 4 3 4-3 4 3 4-3 4 3 4-3 4 3 4-3 4 3" fill="none" stroke="#8A6A1F" stroke-width="1.4" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="art-chinese" viewBox="0 0 100 120">
+    <circle cx="50" cy="61" r="44" fill="none" stroke="#C9A24B" stroke-width="1"/>
+    <g fill="#8A6A1F">
+      <rect x="25" y="30" width="21" height="6" rx="1"/><rect x="54" y="30" width="21" height="6" rx="1"/>
+      <rect x="25" y="42" width="21" height="6" rx="1"/><rect x="54" y="42" width="21" height="6" rx="1"/>
+      <rect x="25" y="54" width="21" height="6" rx="1"/><rect x="54" y="54" width="21" height="6" rx="1"/>
+      <rect x="25" y="70" width="50" height="6" rx="1"/>
+      <rect x="25" y="82" width="50" height="6" rx="1"/>
+      <rect x="25" y="94" width="50" height="6" rx="1"/>
+    </g>
+  </symbol>
+</svg>
+
+<a class="skip-link" href="#main">Bỏ qua tới nội dung chính</a>
+
+<header class="admin-bar">
+  <div class="admin-bar-row">
+    <a class="brand" href="index.html" aria-label="The Masters Tarot, trang đầu quản trị">
+      <span class="wordmark">The Masters Tarot</span>
+      <span class="brand-tag">Quản trị</span>
+    </a>
+    <p class="bar-user"><span class="user-email" data-ph>chu-du-an@example.com</span><span class="user-role">Chủ dự án</span></p>
+    <a class="btn btn-ghost btn-sm bar-logout" href="/cdn-cgi/access/logout" data-route="/cdn-cgi/access/logout (đăng xuất của Cloudflare Access)">
+      <svg class="icon" aria-hidden="true"><use href="#i-logout"/></svg> Đăng xuất
+    </a>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="admin-nav">
+      <span class="menu-label">Menu</span>
+      <svg class="icon i-menu" aria-hidden="true"><use href="#i-menu"/></svg>
+      <svg class="icon i-close" aria-hidden="true"><use href="#i-close"/></svg>
+    </button>
+  </div>
+</header>
+
+<div class="admin-shell">
+  <nav id="admin-nav" class="admin-nav" aria-label="Các mục quản trị">
+    <ul class="nav-list">
+      <li><a class="nav-link" href="index.html"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg> Trang đầu</a></li>
+      <li data-reader-only hidden><a class="nav-link" href="reader-edit.html?id=meo"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg> Hồ sơ của tôi</a></li>
+    </ul>
+    <div>
+      <p class="nav-group-title">Reader và gói</p>
+      <ul class="nav-list">
+        <li><a class="nav-link" href="readers.html"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg> Reader</a></li>
+        <li><a class="nav-link" href="packages.html"><svg class="icon" aria-hidden="true"><use href="#i-tag"/></svg> Gói dịch vụ</a></li>
+        <li><a class="nav-link" href="catalog.html"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg> Danh mục</a></li>
+      </ul>
+    </div>
+    <div>
+      <p class="nav-group-title">Nội dung trang</p>
+      <ul class="nav-list">
+        <li><a class="nav-link" href="topics.html"><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg> Chủ đề</a></li>
+        <li><a class="nav-link" href="guides.html"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg> Hướng dẫn trải bài</a></li>
+        <li><a class="nav-link" href="content.html"><svg class="icon" aria-hidden="true"><use href="#i-page"/></svg> Nội dung chung</a></li>
+        <li><a class="nav-link" href="blessings.html"><svg class="icon" aria-hidden="true"><use href="#i-quote"/></svg> Thông điệp vũ trụ</a></li>
+      </ul>
+    </div>
+    <div>
+      <p class="nav-group-title">Tệp và hệ thống</p>
+      <ul class="nav-list">
+        <li><a class="nav-link" href="media.html" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-image"/></svg> Thư viện ảnh và audio</a></li>
+        <li data-owner-only><a class="nav-link" href="settings.html"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg> Cài đặt chung</a></li>
+        <li><a class="nav-link" href="history.html"><svg class="icon" aria-hidden="true"><use href="#i-history"/></svg> Nhật ký thay đổi</a></li>
+      </ul>
+    </div>
+    <div class="nav-foot">
+      <p class="nav-user"><span class="user-email" data-ph>chu-du-an@example.com</span><span class="user-role">Chủ dự án</span></p>
+      <a class="nav-link" href="../home.html" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg> Xem website <span class="sr-only">(mở tab mới)</span></a>
+      <a class="nav-link" href="/cdn-cgi/access/logout" data-route="/cdn-cgi/access/logout (đăng xuất của Cloudflare Access)"><svg class="icon" aria-hidden="true"><use href="#i-logout"/></svg> Đăng xuất</a>
+    </div>
+  </nav>
+
+  <main id="main" class="admin-main">
+    <div class="page page--wide">
+      <div class="page-head">
+        <h1 class="page-title">Thư viện ảnh và audio</h1>
+        <p class="page-lead">Mọi ảnh và file audio đã tải lên. Ở đây bạn tải file lên trước, xem file đang dùng ở đâu và xoá file không còn dùng. Gắn file vào hồ sơ, công cụ hay hướng dẫn ở trang sửa tương ứng.</p>
+      </div>
+
+      <!-- 1. Tải file lên (POST /api/admin/media, multipart) -->
+      <section class="panel" aria-labelledby="up-title">
+        <div class="panel-head">
+          <h2 class="panel-title" id="up-title">Tải file lên</h2>
+          <p class="panel-desc">Ảnh: JPG, PNG hoặc WebP. Audio: MP3 hoặc M4A. Chọn được nhiều file một lúc.</p>
+          <p class="panel-desc" data-ph>Hiện mỗi file tối đa 20 MB. Giới hạn dung lượng chính thức sẽ chốt sau và có thể nhỏ hơn.</p>
+        </div>
+        <div class="stack-sm">
+          <div class="up-pick">
+            <input class="file-input" id="up-input" type="file" multiple tabindex="-1" aria-hidden="true" accept="image/jpeg,image/png,image/webp,audio/mpeg,audio/mp4,audio/x-m4a,.mp3,.m4a">
+            <button type="button" class="btn btn-outline" id="btn-pick"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg> Chọn ảnh hoặc audio</button>
+          </div>
+          <ul class="up-list" id="up-list" aria-label="File đang tải lên"></ul>
+          <p class="hint up-after" id="up-after" hidden>File vừa tải lên chưa gắn vào đâu. Để dùng, mở trang sửa hồ sơ Reader, công cụ ở Danh mục hoặc hướng dẫn trải bài, rồi bấm Chọn từ thư viện.</p>
+        </div>
+      </section>
+
+      <!-- 2. Danh sách file: lưới từ 768 px, hàng trên điện thoại -->
+      <section class="list-sec" aria-labelledby="lib-title">
+        <div class="list-head">
+          <h2 class="list-title" id="lib-title">Các file</h2>
+          <fieldset class="seg" id="lib-filter">
+            <legend class="sr-only">Lọc theo loại file</legend>
+            <label><input type="radio" name="lib-kind" value="all" checked><span>Tất cả <b class="seg-n" data-n="all"></b></span></label>
+            <label><input type="radio" name="lib-kind" value="image"><span>Ảnh <b class="seg-n" data-n="image"></b></span></label>
+            <label><input type="radio" name="lib-kind" value="audio"><span>Audio <b class="seg-n" data-n="audio"></b></span></label>
+          </fieldset>
+        </div>
+        <p class="hint list-order">File mới tải lên nằm trước. Chỉ xoá được file không còn dùng ở đâu.</p>
+
+        <p class="sr-only" role="status" id="lib-status"></p>
+        <div class="notices" id="lib-notices"></div>
+
+        <!-- Đang tải: khung xương -->
+        <ul class="mf-list mf-skel" id="lib-skeleton" aria-hidden="true" hidden>
+          <li class="mf"><span class="skel mf-thumb"></span><div class="mf-body"><span class="skel skel-line"></span><span class="skel skel-line skel-line--short"></span></div></li>
+          <li class="mf"><span class="skel mf-thumb"></span><div class="mf-body"><span class="skel skel-line"></span><span class="skel skel-line skel-line--short"></span></div></li>
+          <li class="mf"><span class="skel mf-thumb"></span><div class="mf-body"><span class="skel skel-line"></span><span class="skel skel-line skel-line--short"></span></div></li>
+          <li class="mf"><span class="skel mf-thumb"></span><div class="mf-body"><span class="skel skel-line"></span><span class="skel skel-line skel-line--short"></span></div></li>
+        </ul>
+
+        <!-- Trống: chưa có file nào -->
+        <div class="list-blank" id="lib-empty" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-image"/></svg>
+          <p class="list-blank-title">Chưa có ảnh hay audio nào</p>
+          <p>Bấm Chọn ảnh hoặc audio ở trên để tải file đầu tiên. Bạn cũng có thể tải file ngay trong trang sửa hồ sơ Reader.</p>
+        </div>
+
+        <!-- Trống theo bộ lọc -->
+        <div class="list-blank" id="lib-empty-filter" hidden>
+          <p class="list-blank-title">Chưa có file audio nào</p>
+          <p>Đổi bộ lọc để xem các loại file khác. <button type="button" class="btn-text" data-filter-all>Xem tất cả</button></p>
+        </div>
+
+        <ul class="mf-list" id="lib-list"></ul>
+
+        <div class="more-row" id="lib-more">
+          <p class="meta" id="lib-more-count"></p>
+          <button type="button" class="btn btn-outline btn-sm" id="btn-more">Xem thêm file</button>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<!-- Hộp xác nhận xoá file -->
+<dialog class="dlg" id="dlg-delete" aria-labelledby="dlg-delete-title">
+  <div class="dlg-body">
+    <h2 class="dlg-title" id="dlg-delete-title">Xoá vĩnh viễn file này?</h2>
+    <p class="dlg-file" id="dlg-file">anh-thu.png</p>
+    <ul class="dlg-list">
+      <li>File không còn dùng ở đâu trên website.</li>
+      <li>File bị xoá khỏi kho lưu trữ, không khôi phục được.</li>
+      <li>Nhật ký thay đổi ghi lại việc xoá.</li>
+    </ul>
+    <div class="dlg-actions">
+      <button type="button" class="btn btn-outline" data-close-dialog="cancel">Giữ file</button>
+      <button type="button" class="btn btn-danger-solid" data-close-dialog="confirm"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg> Xoá vĩnh viễn</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Mẫu một file trong thư viện -->
+<template id="tpl-file">
+  <li class="mf">
+    <div class="mf-thumb" data-ph></div>
+    <div class="mf-body">
+      <p class="mf-name"></p>
+      <p class="mf-meta mf-spec"></p>
+      <p class="mf-meta mf-up"></p>
+      <div class="mf-use"></div>
+    </div>
+    <div class="mf-msg"></div>
+    <p class="hint mf-lock" hidden><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg><span>Gỡ file khỏi nơi đang dùng thì mới xoá được.</span></p>
+    <div class="mf-actions">
+      <a class="btn btn-ghost btn-sm mf-open" href="#" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-external"/></svg> Mở file</a>
+      <button type="button" class="btn btn-danger btn-sm" data-del><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg> Xoá</button>
+    </div>
+  </li>
+</template>
+
+<!-- Mẫu một file đang tải lên -->
+<template id="tpl-up">
+  <li class="up-row" data-state="uploading">
+    <span class="up-icon"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg></span>
+    <div class="up-body">
+      <p class="up-name"></p>
+      <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="progress-fill"></div></div>
+      <p class="up-text" role="status">Đang tải lên 0%</p>
+    </div>
+    <button type="button" class="btn btn-ghost btn-sm up-act">Huỷ</button>
+  </li>
+</template>
+
+<!-- Mẫu thông báo -->
+<template id="tpl-inuse">
+  <div class="notice notice--warn" tabindex="-1">
+    <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>
+    <div class="notice-body">
+      <p class="notice-title">Chưa xoá được: file vừa được dùng ở nơi khác</p>
+      <p>Trong lúc bạn mở trang, file này đã được gắn vào <strong class="where"></strong>. Nếu vẫn muốn xoá, hãy gỡ file khỏi đó trước.</p>
+    </div>
+  </div>
+</template>
+<template id="tpl-network">
+  <div class="notice notice--error" tabindex="-1">
+    <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>
+    <div class="notice-body">
+      <p class="notice-title">Chưa xoá được vì mất kết nối mạng</p>
+      <p>File vẫn còn nguyên. Kiểm tra wifi hoặc 4G rồi thử lại.</p>
+      <div class="notice-actions"><button type="button" class="btn btn-outline btn-sm" data-retry>Thử lại</button></div>
+    </div>
+  </div>
+</template>
+<template id="tpl-server">
+  <div class="notice notice--error" tabindex="-1">
+    <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>
+    <div class="notice-body">
+      <p class="notice-title">Chưa xoá được do lỗi hệ thống</p>
+      <p>Thử lại sau ít phút. Nếu vẫn lỗi, gửi mã này cho người bảo trì kỹ thuật: <strong data-ph>req-5c09e14b</strong>.</p>
+      <div class="notice-actions"><button type="button" class="btn btn-outline btn-sm" data-retry>Thử lại</button></div>
+    </div>
+  </div>
+</template>
+<template id="tpl-session">
+  <div class="notice notice--error" tabindex="-1">
+    <svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg>
+    <div class="notice-body">
+      <p class="notice-title">Phiên đăng nhập đã hết hạn nên chưa xoá được</p>
+      <p>Mở trang đăng nhập ở tab mới, nhập mã gửi về email, rồi quay lại tab này thử lại.</p>
+      <div class="notice-actions"><a class="btn btn-outline btn-sm" href="/admin" target="_blank" rel="noopener" data-route="/admin ở tab mới (Cloudflare Access hiện trang nhập email và mã OTP)">Đăng nhập lại ở tab mới</a></div>
+    </div>
+  </div>
+</template>
+<template id="tpl-load-error">
+  <div class="notice notice--error" tabindex="-1">
+    <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>
+    <div class="notice-body">
+      <p class="notice-title">Chưa tải được danh sách file</p>
+      <p>Kiểm tra kết nối mạng rồi tải lại. Nếu vẫn lỗi, gửi mã này cho người bảo trì kỹ thuật: <strong data-ph>req-91aa3f70</strong>.</p>
+      <div class="notice-actions"><button type="button" class="btn btn-ink btn-sm" data-reload-list><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg> Tải lại</button></div>
+    </div>
+  </div>
+</template>
+
+<div class="toast" role="status" aria-live="polite"></div>
+
+<!-- Công cụ duyệt bản mẫu: không thuộc thiết kế -->
+<div class="proto">
+  <button class="proto-toggle" type="button" aria-expanded="false" aria-controls="proto-panel">Bản mẫu</button>
+  <div id="proto-panel" class="proto-panel" hidden>
+    <p><strong>Bản mẫu /admin/media.</strong> Tên file, kích thước, ngày và người tải lên là nội dung tạm; ảnh xem trước dùng hình tạm theo dòng chảy. Nút Chọn ảnh hoặc audio chạy theo kết quả chọn bên dưới (không mở hộp chọn file thật). Giới hạn 20 MB là trần kỹ thuật tạm, chờ Q-M24.</p>
+    <label><input type="checkbox" id="pp-ph"> Đánh dấu nội dung tạm <span class="proto-swatch"></span></label>
+    <fieldset>
+      <legend>Vai trò người đăng nhập</legend>
+      <label><input type="radio" name="pp-role" value="owner" checked> Chủ dự án (owner)</label>
+      <label><input type="radio" name="pp-role" value="reader"> Reader (Mèo)</label>
+    </fieldset>
+    <fieldset>
+      <legend>Thư viện</legend>
+      <label><input type="radio" name="pp-lib" value="normal" checked> 17 file</label>
+      <label><input type="radio" name="pp-lib" value="images"> Chỉ có ảnh</label>
+      <label><input type="radio" name="pp-lib" value="loading"> Đang tải</label>
+      <label><input type="radio" name="pp-lib" value="empty"> Trống</label>
+      <label><input type="radio" name="pp-lib" value="error"> Lỗi tải</label>
+    </fieldset>
+    <fieldset>
+      <legend>Kết quả tải file lên</legend>
+      <label><input type="radio" name="pp-up" value="ok" checked> Thành công (2 file)</label>
+      <label><input type="radio" name="pp-up" value="type"> Sai loại file</label>
+      <label><input type="radio" name="pp-up" value="size"> Quá 20 MB</label>
+      <label><input type="radio" name="pp-up" value="network"> Mất mạng giữa chừng</label>
+      <button type="button" id="pp-up-go">Tải lên</button>
+    </fieldset>
+    <fieldset>
+      <legend>Khi xoá file</legend>
+      <label><input type="radio" name="pp-del" value="ok" checked> Thành công</label>
+      <label><input type="radio" name="pp-del" value="inuse"> 409 vừa được dùng</label>
+      <label><input type="radio" name="pp-del" value="network"> Mất mạng</label>
+      <label><input type="radio" name="pp-del" value="server"> Lỗi máy chủ</label>
+      <label><input type="radio" name="pp-del" value="session"> Hết phiên</label>
+      <button type="button" id="pp-del-go">Mở hộp xoá</button>
+    </fieldset>
+  </div>
+</div>
+
+<script src="../assets/admin.js"></script>
+<script>
+/* Thư viện ảnh và audio /admin/media (island MediaLibrary).
+   Danh sách: GET /api/admin/media (mới nhất trước, phân trang). "Đang dùng ở" do trang tính phía server
+   từ các cột trỏ tới media (thumbnail, audio, ảnh bộ bài, ảnh công cụ, infographic).
+   Tên file, ngày và người tải lên là nội dung tạm. */
+(() => {
+  const { $, $$, showToast } = window.Admin;
+  const PAGE = 12; /* bản mẫu 12 file mỗi lần để thấy nút Xem thêm; trang thật 30 (api mục 3.5) */
+  const U = (label, href) => ({ label, href });
+  const FILES = [
+    { id: 'f17', kind: 'image', name: 'anh-thu.png', spec: 'PNG, 800 × 800, 96 KB', up: '01/12/2026', by: 'chu-du-an@example.com', art: 'greek', uses: [] },
+    { id: 'f16', kind: 'audio', name: 'jane-gioi-thieu-ban-cu.m4a', spec: 'M4A, 1:05, 0,9 MB', up: '01/12/2026', by: 'jane@example.com', uses: [] },
+    { id: 'f15', kind: 'audio', name: 'jane-gioi-thieu.m4a', spec: 'M4A, 1:16, 1,1 MB', up: '01/12/2026', by: 'jane@example.com', uses: [U('Audio giới thiệu của Jane', 'reader-edit.html?id=jane')] },
+    { id: 'f14', kind: 'image', name: 'jane-dai-dien.webp', spec: 'WebP, 1200 × 1800, 212 KB', up: '01/12/2026', by: 'jane@example.com', art: 'egyptian', uses: [U('Ảnh đại diện của Jane', 'reader-edit.html?id=jane')] },
+    { id: 'f13', kind: 'image', name: 'isis-oracle.webp', spec: 'WebP, 1600 × 1200, 188 KB', up: '01/12/2026', by: 'jane@example.com', art: 'egyptian', uses: [U('Ảnh công cụ Isis Oracle', 'catalog.html')] },
+    { id: 'f12', kind: 'image', name: 'tarot-rider.webp', spec: 'WebP, 1600 × 1200, 201 KB', up: '01/12/2026', by: 'jane@example.com', art: 'egyptian', uses: [U('Ảnh công cụ Tarot Rider', 'catalog.html')] },
+    { id: 'f11', kind: 'audio', name: 'lan-uyen-ket-noi.mp3', spec: 'MP3, 2:10, 2,1 MB', up: '30/11/2026', by: 'lan-uyen@example.com', uses: [U('Audio hướng dẫn kết nối của Lan Uyên', 'reader-edit.html?id=lan-uyen')] },
+    { id: 'f10', kind: 'audio', name: 'lan-uyen-gioi-thieu.mp3', spec: 'MP3, 1:42, 1,6 MB', up: '30/11/2026', by: 'lan-uyen@example.com', uses: [U('Audio giới thiệu của Lan Uyên', 'reader-edit.html?id=lan-uyen')] },
+    { id: 'f9', kind: 'image', name: 'ban-do-sao-mau.jpg', spec: 'JPG, 1600 × 1600, 264 KB', up: '30/11/2026', by: 'lan-uyen@example.com', art: 'greek', uses: [U('Ảnh bộ bài của Lan Uyên', 'reader-edit.html?id=lan-uyen')] },
+    { id: 'f8', kind: 'image', name: 'bo-tarot-cua-lan-uyen.jpg', spec: 'JPG, 1600 × 1200, 245 KB', up: '30/11/2026', by: 'lan-uyen@example.com', art: 'greek', uses: [U('Ảnh bộ bài của Lan Uyên', 'reader-edit.html?id=lan-uyen')] },
+    { id: 'f7', kind: 'image', name: 'lan-uyen-dai-dien.jpg', spec: 'JPG, 1080 × 1620, 280 KB', up: '30/11/2026', by: 'lan-uyen@example.com', art: 'greek', uses: [U('Ảnh đại diện của Lan Uyên', 'reader-edit.html?id=lan-uyen')] },
+    { id: 'f6', kind: 'image', name: 'meo-dai-dien-cu.jpg', spec: 'JPG, 3024 × 4032, 3,4 MB', up: '30/11/2026', by: 'meo@example.com', art: 'chinese', uses: [] },
+    { id: 'f5', kind: 'audio', name: 'meo-gioi-thieu.m4a', spec: 'M4A, 1:24, 1,3 MB', up: '30/11/2026', by: 'meo@example.com', uses: [U('Audio giới thiệu của Mèo', 'reader-edit.html?id=meo'), U('Audio hướng dẫn kết nối của Mèo', 'reader-edit.html?id=meo')] },
+    { id: 'f4', kind: 'image', name: 'meo-dai-dien.webp', spec: 'WebP, 1200 × 1800, 236 KB', up: '30/11/2026', by: 'meo@example.com', art: 'chinese', uses: [U('Ảnh đại diện của Mèo', 'reader-edit.html?id=meo')] },
+    { id: 'f3', kind: 'image', name: 'bo-buddha.webp', spec: 'WebP, 1600 × 1200, 176 KB', up: '30/11/2026', by: 'meo@example.com', art: 'chinese', uses: [U('Ảnh công cụ Bộ Buddha', 'catalog.html')] },
+    { id: 'f2', kind: 'image', name: 'tarot-kinh-dich-2.webp', spec: 'WebP, 1600 × 1200, 190 KB', up: '30/11/2026', by: 'meo@example.com', art: 'chinese', uses: [U('Ảnh công cụ Tarot Kinh Dịch', 'catalog.html')] },
+    { id: 'f1', kind: 'image', name: 'tarot-kinh-dich-1.webp', spec: 'WebP, 1600 × 1200, 207 KB', up: '30/11/2026', by: 'meo@example.com', art: 'chinese', uses: [U('Ảnh công cụ Tarot Kinh Dịch', 'catalog.html')] },
+  ];
+
+  let files = [];
+  let shown = PAGE;
+  let kind = 'all';
+  let seq = 100;
+  const list = $('#lib-list');
+  const clone = (id) => $(`#${id}`).content.firstElementChild.cloneNode(true);
+  const outcome = (name) => ($(`input[name="${name}"]:checked`) || {}).value || 'ok';
+  const visible = () => files.filter((f) => kind === 'all' || f.kind === kind);
+  const KIND_LABEL = { image: 'Ảnh', audio: 'Audio' };
+
+  /* ---------- Vẽ một file ---------- */
+  const fileEl = (f) => {
+    const li = clone('tpl-file');
+    li.id = `m-${f.id}`;
+    li.dataset.kind = f.kind;
+    li.dataset.id = f.id;
+    const th = $('.mf-thumb', li);
+    if (f.kind === 'image') {
+      th.innerHTML = `<svg class="mf-kind icon" aria-hidden="true"><use href="#i-image"/></svg><svg viewBox="0 0 100 120" role="img" aria-label="Xem trước ${f.name}"><use href="#art-${f.art}"/></svg>`;
+    } else {
+      th.innerHTML = `<svg class="mf-kind icon" aria-hidden="true"><use href="#i-music"/></svg><button type="button" class="media-play" aria-pressed="false" aria-label="Nghe thử ${f.name}"><svg class="icon i-play" aria-hidden="true"><use href="#i-play"/></svg><svg class="icon i-pause" aria-hidden="true"><use href="#i-pause"/></svg></button>`;
+    }
+    $('.mf-name', li).textContent = f.name;
+    $('.mf-spec', li).textContent = f.spec;
+    $('.mf-up', li).textContent = `Tải lên ${f.up} bởi ${f.by}`;
+    paintUse(li, f);
+    const open = $('.mf-open', li);
+    open.dataset.route = `file gốc trên tên miền media (MEDIA_BASE_URL + ${f.kind === 'image' ? 'images' : 'audio'}/<uuid>), mở ở tab mới`;
+    open.setAttribute('aria-label', `Mở file ${f.name} ở tab mới`);
+    $('[data-del]', li).setAttribute('aria-label', `Xoá file ${f.name}`);
+    return li;
+  };
+  const paintUse = (li, f) => {
+    const use = $('.mf-use', li);
+    const used = f.uses.length > 0;
+    use.dataset.used = String(used);
+    use.innerHTML = used
+      ? `<p class="mf-use-title">Đang dùng ở ${f.uses.length} chỗ</p><ul>${f.uses.map((u) => `<li><a class="link" href="${u.href}">${u.label}</a></li>`).join('')}</ul>`
+      : '<p class="mf-use-title">Chưa dùng ở đâu</p>';
+    const del = $('[data-del]', li);
+    const lock = $('.mf-lock', li);
+    del.disabled = used;
+    lock.hidden = !used;
+    lock.id = `lock-${f.id}`;
+    if (used) del.setAttribute('aria-describedby', lock.id); else del.removeAttribute('aria-describedby');
+  };
+  const renderCounts = () => {
+    $('[data-n="all"]').textContent = files.length;
+    $('[data-n="image"]').textContent = files.filter((f) => f.kind === 'image').length;
+    $('[data-n="audio"]').textContent = files.filter((f) => f.kind === 'audio').length;
+  };
+  const render = () => {
+    const v = visible();
+    list.replaceChildren(...v.slice(0, shown).map(fileEl));
+    renderCounts();
+    $('#lib-empty').hidden = files.length > 0;
+    const fe = $('#lib-empty-filter');
+    fe.hidden = !(files.length > 0 && v.length === 0);
+    $('.list-blank-title', fe).textContent = kind === 'audio' ? 'Chưa có file audio nào' : 'Chưa có ảnh nào';
+    $('#lib-more').hidden = v.length <= shown;
+    $('#lib-more-count').textContent = `Đang hiện ${Math.min(shown, v.length)}/${v.length} file`;
+    $('#lib-filter').hidden = files.length === 0;
+    $('.list-order').hidden = files.length === 0;
+  };
+
+  /* ---------- Trạng thái thư viện (bảng Bản mẫu) ---------- */
+  const setLib = (state) => {
+    $('#lib-notices').replaceChildren();
+    const loading = state === 'loading';
+    $('#lib-skeleton').hidden = !loading;
+    list.setAttribute('aria-busy', String(loading));
+    $('#lib-status').textContent = loading ? 'Đang tải danh sách file' : '';
+    if (loading || state === 'error') {
+      list.replaceChildren();
+      ['#lib-more', '#lib-empty', '#lib-empty-filter'].forEach((s) => { $(s).hidden = true; });
+      if (state === 'error') $('#lib-notices').append(clone('tpl-load-error'));
+      return;
+    }
+    files = state === 'empty' ? [] : state === 'images' ? FILES.filter((f) => f.kind === 'image').map((f) => ({ ...f })) : FILES.map((f) => ({ ...f, uses: [...f.uses] }));
+    shown = PAGE;
+    render();
+  };
+  const reloadLib = () => {
+    setLib('loading');
+    setTimeout(() => {
+      const r = $('input[name="pp-lib"]:checked');
+      setLib(r && !['loading', 'error'].includes(r.value) ? r.value : 'normal');
+      $('#lib-status').textContent = 'Đã tải lại danh sách file';
+    }, 700);
+  };
+  $$('input[name="pp-lib"]').forEach((r) => r.addEventListener('change', () => setLib(r.value)));
+  $('#lib-notices').addEventListener('click', (e) => { if (e.target.closest('[data-reload-list]')) reloadLib(); });
+
+  $$('input[name="lib-kind"]').forEach((r) => r.addEventListener('change', () => { kind = r.value; shown = PAGE; render(); }));
+  $('[data-filter-all]').addEventListener('click', () => { const a = $('input[name="lib-kind"][value="all"]'); a.checked = true; a.dispatchEvent(new Event('change')); a.focus(); });
+
+  $('#btn-more').addEventListener('click', (e) => {
+    const b = e.currentTarget;
+    b.setAttribute('aria-busy', 'true'); b.disabled = true; b.textContent = 'Đang tải';
+    setTimeout(() => {
+      const first = shown;
+      shown += PAGE; render();
+      b.removeAttribute('aria-busy'); b.disabled = false; b.textContent = 'Xem thêm file';
+      const next = $$('.mf', list)[first];
+      if (next) $('.mf-open', next).focus();
+    }, 600);
+  });
+
+  /* ---------- Xoá (DELETE /api/admin/media/{id}; 409 IN_USE nếu vừa được gắn) ---------- */
+  const dlg = $('#dlg-delete');
+  let pending = null;
+  const doDelete = (li, f) => {
+    const del = $('[data-del]', li);
+    $('.mf-msg', li).replaceChildren();
+    del.setAttribute('aria-busy', 'true'); del.disabled = true; $('.mf-open', li).setAttribute('aria-disabled', 'true');
+    setTimeout(() => {
+      del.removeAttribute('aria-busy'); del.disabled = false; $('.mf-open', li).removeAttribute('aria-disabled');
+      const o = outcome('pp-del');
+      if (o === 'ok') {
+        const rows = $$('.mf', list);
+        const idx = rows.indexOf(li);
+        files = files.filter((x) => x !== f);
+        render();
+        const after = $$('.mf', list);
+        const next = after[Math.min(idx, after.length - 1)];
+        (next ? $('.mf-open', next) : $('#lib-title')).focus();
+        showToast(`Đã xoá file ${f.name}.`);
+        return;
+      }
+      let n;
+      if (o === 'inuse') {
+        f.uses = [U('Ảnh đại diện của Jane', 'reader-edit.html?id=jane')];
+        paintUse(li, f);
+        n = clone('tpl-inuse');
+        $('.where', n).textContent = f.uses[0].label;
+      } else {
+        n = clone(`tpl-${o}`);
+        const r = $('[data-retry]', n);
+        if (r) r.addEventListener('click', () => doDelete(li, f));
+      }
+      $('.mf-msg', li).replaceChildren(n);
+      n.focus();
+    }, 650);
+  };
+  dlg.addEventListener('close', () => {
+    if (!pending) return;
+    const { li, f } = pending;
+    pending = null;
+    if (dlg.returnValue === 'confirm') doDelete(li, f);
+    else $('[data-del]', li).focus();
+  });
+  $('#lib-title').tabIndex = -1;
+  list.addEventListener('click', (e) => {
+    const del = e.target.closest('[data-del]');
+    if (!del || del.disabled) return;
+    const li = del.closest('.mf');
+    const f = files.find((x) => x.id === li.dataset.id);
+    pending = { li, f };
+    $('#dlg-file').textContent = f.name;
+    dlg.showModal();
+    $('[data-close-dialog="cancel"]', dlg).focus();
+  });
+
+  /* ---------- Tải lên: kiểm tra loại và dung lượng ở trình duyệt trước, máy chủ kiểm tra lại ---------- */
+  const upList = $('#up-list');
+  const MB = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 });
+  const DEMO = {
+    ok: [{ name: 'jane-ket-noi.m4a', kind: 'audio', spec: 'M4A, 2:02, 1,8 MB' }, { name: 'bo-bai-isis-moi.webp', kind: 'image', spec: 'WebP, 1600 × 1200, 230 KB', art: 'egyptian' }],
+    type: [{ name: 'ghi-am-moi.wav', kind: 'audio', err: 'Loại file chưa được nhận. Audio nhận MP3 hoặc M4A; ảnh nhận JPG, PNG hoặc WebP.' }],
+    size: [{ name: 'anh-bo-bai-goc.jpg', kind: 'image', size: 24.6, err: '' }],
+    network: [{ name: 'lan-uyen-gioi-thieu-moi.mp3', kind: 'audio', spec: 'MP3, 1:50, 1,7 MB', net: true }],
+  };
+  const upload = (spec) => {
+    const row = clone('tpl-up');
+    const fill = $('.progress-fill', row);
+    const bar = $('.progress', row);
+    const text = $('.up-text', row);
+    const act = $('.up-act', row);
+    $('.up-name', row).textContent = spec.name;
+    bar.setAttribute('aria-label', `Tiến độ tải ${spec.name}`);
+    $('.up-icon use', row).setAttribute('href', spec.kind === 'image' ? '#i-image' : '#i-music');
+    act.setAttribute('aria-label', `Huỷ tải ${spec.name}`);
+    upList.prepend(row);
+    let timer;
+    const fail = (msg) => {
+      clearInterval(timer);
+      row.dataset.state = 'error';
+      $('.up-icon use', row).setAttribute('href', '#i-alert');
+      text.textContent = msg;
+      act.textContent = 'Bỏ';
+      act.setAttribute('aria-label', `Bỏ dòng báo lỗi của ${spec.name}`);
+      act.onclick = () => { row.remove(); $('#btn-pick').focus(); };
+    };
+    if (spec.err) { fail(spec.err); return; }
+    if (spec.size) { fail(`File nặng ${MB.format(spec.size)} MB, quá giới hạn 20 MB. Giảm dung lượng file rồi tải lại.`); return; }
+    let pct = 0;
+    act.onclick = () => { clearInterval(timer); row.remove(); showToast(`Đã huỷ tải ${spec.name}.`); $('#btn-pick').focus(); };
+    timer = setInterval(() => {
+      pct = Math.min(100, pct + 9 + Math.round(Math.random() * 12));
+      if (spec.net && pct >= 55) {
+        fail('Mất kết nối mạng giữa chừng, file chưa được tải lên. Kiểm tra mạng rồi bấm Thử lại.');
+        act.textContent = 'Thử lại';
+        act.setAttribute('aria-label', `Tải lại ${spec.name}`);
+        act.onclick = () => { row.remove(); upload({ ...spec, net: false }); };
+        return;
+      }
+      fill.style.width = `${pct}%`;
+      bar.setAttribute('aria-valuenow', pct);
+      text.textContent = `Đang tải lên ${pct}%`;
+      if (pct >= 100) {
+        clearInterval(timer);
+        row.dataset.state = 'done';
+        $('.up-icon use', row).setAttribute('href', '#i-check');
+        text.textContent = 'Đã tải lên. File đã có trong thư viện.';
+        act.textContent = 'Ẩn';
+        act.setAttribute('aria-label', `Ẩn dòng ${spec.name}`);
+        act.onclick = () => { row.remove(); $('#btn-pick').focus(); };
+        const f = { id: `f${seq++}`, kind: spec.kind, name: spec.name, spec: spec.spec, up: 'hôm nay', by: window.Admin.USERS[window.Admin.getRole()].email, art: spec.art || 'greek', uses: [] };
+        files.unshift(f);
+        if (kind !== 'all' && kind !== f.kind) { kind = 'all'; $('input[name="lib-kind"][value="all"]').checked = true; }
+        render();
+        const el = $(`#m-${f.id}`); if (el) el.classList.add('is-new');
+        $('#up-after').hidden = false;
+      }
+    }, 260);
+  };
+  const startDemo = () => {
+    const o = outcome('pp-up');
+    (DEMO[o] || DEMO.ok).forEach(upload);
+  };
+  $('#btn-pick').addEventListener('click', startDemo);
+  const ppUp = $('#pp-up-go');
+  if (ppUp) ppUp.addEventListener('click', startDemo);
+  const ppDel = $('#pp-del-go');
+  if (ppDel) ppDel.addEventListener('click', () => {
+    const b = $$('[data-del]', list).find((x) => !x.disabled);
+    if (b) { b.scrollIntoView({ block: 'center' }); b.click(); }
+  });
+
+  setLib('normal');
+})();
+</script>
+</body>
+</html>

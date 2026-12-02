@@ -1,7 +1,7 @@
 # Kiến trúc hệ thống
 
 **Dự án:** The Masters Tarot, website giới thiệu dịch vụ trải bài
-**Trạng thái:** v1.0 · đã duyệt 30/11/2026 (người bảo trì kỹ thuật)
+**Trạng thái:** v1.0 · đã duyệt 30/11/2026 (người bảo trì kỹ thuật) · cập nhật 02/12/2026 theo thiết kế giao diện duyệt nội bộ ([docs/design/](../design/))
 **Nguồn yêu cầu:** bộ tài liệu v0.4 trong [docs/requirements/](../requirements/)
 **Tài liệu cùng bộ:** [database-design.md](database-design.md) · [api-specification.md](api-specification.md) · [technical-decisions.md](technical-decisions.md)
 
@@ -108,7 +108,7 @@ Chỉ thêm thư viện khi cần (CLAUDE.md). Danh sách đầy đủ cho bản
 | `@astrojs/preact`, `preact` | Component tương tác trong trang quản trị | Trình duyệt (trang admin) | TD-05 |
 | `drizzle-orm`, `drizzle-kit` (dev) | Truy vấn D1 có kiểu, sinh migration | Worker, công cụ | TD-08 |
 | `zod` (qua `astro/zod`) | Kiểm tra dữ liệu vào | Worker, trình duyệt | TD-18 |
-| `markdown-it` | Chuyển Markdown thành HTML, tắt HTML thô | Worker | TD-10 |
+| `markdown-it` | Chuyển Markdown thành HTML, tắt HTML thô | Worker; trình duyệt (tab "Xem trước" của trình soạn Markdown, chỉ trang admin) | TD-10 |
 | `jose` | Xác minh JWT của Cloudflare Access | Worker | TD-11 |
 | `wrangler` (dev) | Chạy thử, migration, deploy | Công cụ | TD-22 |
 | `vitest`, `@cloudflare/vitest-pool-workers` (dev) | Unit test và integration test trên workerd | Công cụ | TD-21 |
@@ -189,8 +189,8 @@ masterTarot/
 │  ├─ server/                # chỉ chạy trên Worker
 │  │  ├─ db/                 # schema Drizzle, tạo client
 │  │  ├─ modules/<module>/   # repository.ts, service.ts
-│  │  └─ lib/                # errors, http, cache, markdown, logger
-│  ├─ shared/                # zod schema, enum, hằng số, hàm thuần dùng chung
+│  │  └─ lib/                # errors, http, cache, logger
+│  ├─ shared/                # zod schema, enum, hằng số, hàm thuần dùng chung (cả render Markdown, mục 7.3)
 │  ├─ config/                # đọc, kiểm tra biến môi trường
 │  ├─ i18n/                  # ui.vi.json, ui.en.json, admin.vi.json, routes.ts, t(), localize()
 │  └─ styles/                # tokens.css (màu, font), global.css
@@ -219,7 +219,7 @@ Thiết kế cho điện thoại trước (NFR-01), viết bằng tiếng Việt
 | `/admin/settings` | Cài đặt chung: link Google Form chung, fanpage, Messenger, email liên hệ. Chỉ vai trò `owner` thấy và sửa được | F-AD10 |
 | `/admin/history` | Nhật ký thay đổi, chỉ xem | TR-18 |
 
-- **Không có bản nháp và không có xem trước.** Bấm lưu là nội dung lên web ngay (F-AD09 xem trước là ĐX). Sau khi lưu, trang hiện link "Xem trên website".
+- **Không có bản nháp và không có trang xem trước khi xuất bản.** Bấm lưu là nội dung lên web ngay (F-AD09 xem trước là ĐX). Sau khi lưu, trang hiện link "Xem trên website". Tab "Xem trước" trong ô Markdown (mục 7.3) chỉ cho xem chữ sẽ hiện thế nào, không phải F-AD09.
 - Reader và gói có cờ `is_active`. Khi tạo mới, cờ này mặc định tắt, nên tạo một Reader hay gói chưa đủ nội dung không làm nó hiện trên web. Chỉ bật được `is_active` khi dữ liệu đủ theo VAL-13.
 - Đăng xuất qua `/cdn-cgi/access/logout`.
 
@@ -299,7 +299,7 @@ sequenceDiagram
 ```
 
 - Mọi thay đổi của một thao tác nằm trong **một `batch` D1**. D1 chạy batch như một giao dịch: lỗi một lệnh thì cả batch huỷ.
-- Kiểm tra đụng độ dựa trên `updated_at`. Hai người cùng sửa một bản ghi thì người lưu sau nhận thông báo "nội dung đã thay đổi, tải lại trang", thay vì âm thầm ghi đè. Việc đọc trước rồi ghi sau để lại một khe tranh chấp rất nhỏ; với khoảng 5 người sửa, mức này chấp nhận được.
+- Kiểm tra đụng độ dựa trên `updated_at`. Hai người cùng sửa một bản ghi thì người lưu sau nhận thông báo nội dung vừa được lưu ở nơi khác, thay vì âm thầm ghi đè. Phần đã sửa được giữ trong ô chỉ đọc để sao chép; nút Lưu khoá cho tới khi bấm "Tải lại bản mới nhất" (api-specification.md mục 3.3, DS-137). Việc đọc trước rồi ghi sau để lại một khe tranh chấp rất nhỏ; với khoảng 5 người sửa, mức này chấp nhận được.
 - Xoá cache bị giới hạn tần suất (TD-15). Nếu bị giới hạn, Worker thử lại sau. HTML công khai có hạn cache 1 ngày làm lưới an toàn cuối cùng.
 
 ### 5.4. Upload ảnh và audio
@@ -354,14 +354,14 @@ sequenceDiagram
   Khi khách trả lời Q-A22, chỉ cần đổi biến này, không sửa code.
 - Nếu trình duyệt chặn localStorage (một số trình duyệt trong ứng dụng), script dùng chế độ không seed. Nhờ vậy thông điệp vẫn giữ nguyên trong ngày, chỉ không còn riêng cho từng người.
 - "Ngày" tính theo múi giờ `Asia/Ho_Chi_Minh` (GĐ).
-- Danh sách trống thì API trả `blessing: null` và trang ẩn khối thông điệp (EX-13). Trang quản trị không cho tắt thông điệp cuối cùng (VAL-17).
+- Danh sách trống thì API trả `blessing: null`. Trang chủ ẩn khối thông điệp; trang `/thong-diep-vu-tru` vẫn hiện lá thông điệp trống kèm lời nhắn (EX-13, theo quyết định của người bảo trì kỹ thuật (02/12/2026)). Trang quản trị không cho tắt thông điệp cuối cùng (VAL-17).
 
 ### 5.6. Nút "Đặt lịch" và link ra ngoài
 
 | Nơi đặt nút | Đích | Nguồn đích |
 |---|---|---|
 | Thẻ Reader (F-A06), trang gói (F-S03) | Google Form chung | `site_settings.booking_form_url` trong D1; chủ dự án sửa ở `/admin/settings` (INT-03, VAL-23, F-AD10) |
-| Trang chủ (F-H04), trang Quy trình (F-P01) | `/ve-chung-toi#reader` (danh sách Reader) | Định tuyến nội bộ (Q-M22) |
+| Trang chủ (F-H04), trang Quy trình (F-P01) | `/ve-chung-toi#reader` (danh sách Reader). Nhãn "Chọn Reader và đặt lịch" (DS-122) | Định tuyến nội bộ (Q-M22) |
 | Gói không có Reader nào nhận (EX-10) | Không hiện nút; hiện "Sắp ra mắt" | — |
 | Gói chưa có giá (EX-11) | Hiện "Liên hệ", dẫn tới Messenger | `site_settings.messenger_url` |
 
@@ -408,7 +408,7 @@ Mỗi trường cần dịch lưu dạng JSON `{"vi": "...", "en": "..."}`. `vi`
 
 ### 7.3. Nội dung dài
 
-Nội dung dài lưu dạng **Markdown** (TD-10). Worker chuyển sang HTML bằng `markdown-it` với HTML thô bị tắt, nên người sửa không chèn được script. Trình soạn thảo trong trang quản trị là ô văn bản kèm vài nút: đậm, nghiêng, danh sách, link, tiêu đề, cùng một khung xem trước.
+Nội dung dài lưu dạng **Markdown** (TD-10). Worker chuyển sang HTML bằng `markdown-it` với HTML thô bị tắt và `breaks: true` (TD-10), nên người sửa không chèn được script. Trình soạn thảo trong trang quản trị là ô văn bản kèm vài nút: đậm, nghiêng, danh sách, link, tiêu đề. Trong mỗi ô có hai tab "Soạn" và "Xem trước"; tab "Xem trước" hiện Markdown như trên website (theo quyết định của người bảo trì kỹ thuật (02/12/2026); không phải F-AD09). Để xem trước khớp với website và cùng quy tắc an toàn, hàm render (`markdown-it`, HTML thô tắt, nhúng video theo TD-26) là hàm thuần trong `src/shared/`, dùng chung cho Worker và island; ở tab "Xem trước" video chỉ hiện khung chờ, không tải trình phát.
 
 **Nhúng video** (F-G07, INT-09): một dòng chỉ chứa link YouTube hoặc Facebook trong Markdown sẽ hiện thành video nhúng: tải lười, dùng `youtube-nocookie.com`, bấm mới tải trình phát. Cách này đáp ứng "nền tảng chèn được link video" mà không thêm trường mới (`video_url` vẫn là ĐX, Q-A18) (TD-26).
 
@@ -472,7 +472,7 @@ Mục tiêu theo NFR-02 (ĐX): LCP Trang chủ ≤ 2,5 giây trên điện tho�
 | Cache HTML ở edge | Workers Cache; lần xem sau không chạy Worker (TD-15) |
 | Ít JavaScript ở trang công khai | Không dùng framework phía trình duyệt. "Chi tiết" dùng `<details>`; audio dùng `<audio preload="none">` nên chỉ tải khi bấm (INT-10); thông điệp vũ trụ một script nhỏ. Ngân sách: JS ≤ 20 KB, CSS ≤ 30 KB sau nén cho mỗi trang công khai |
 | Ảnh | `loading="lazy"` trừ ảnh đầu trang; luôn có `width`/`height` để tránh nhảy bố cục. Nén ở trình duyệt khi F-AD08 được duyệt |
-| Font | Một font chữ nội dung có đủ dấu tiếng Việt, chỉ lấy tập ký tự Latin và Vietnamese, `font-display: swap`, tự host trong Static Assets |
+| Font | Một font nội dung và một font tiêu đề (DS-22, theo quyết định của người bảo trì kỹ thuật (02/12/2026)), đều có đủ dấu tiếng Việt, tự host trong Static Assets, woff2, chỉ lấy tập ký tự Latin và Vietnamese, chỉ các độ đậm đang dùng, `font-display: swap`. Tiền tải (`preload`) font nội dung. Font tiêu đề làm mỗi trang nặng thêm, ước tính vài chục KB sau nén cho mỗi file (con số ước tính, chưa đo); đo lại khi dựng khung, nếu vượt NFR-02 thì đổi sang các bản tĩnh (DS-22) |
 | Truy vấn | Một batch D1 mỗi trang. Đặt D1 gần Việt Nam (location hint `apac`) |
 | Media | Phục vụ thẳng từ R2 qua tên miền riêng, cache vĩnh viễn, không chạy Worker. Audio hỗ trợ Range nên tua được |
 | CPU 10 ms | Cache HTML giữ phần lớn request khỏi phải render. Theo dõi CPU trong Workers Observability (AR-02) |
@@ -577,4 +577,4 @@ Chưa sửa các tài liệu dưới đây. Khi kiến trúc được duyệt, k
 - Cách dựng giao diện trang quản trị, miễn là ưu tiên điện thoại, tiếng Việt, mỗi màn hình một việc.
 - Giá trị cụ thể của `s-maxage` và thời gian thử lại khi xoá cache bị giới hạn.
 - Hàm băm trong `pickBlessing`, miễn là tất định và phân bố đều (vd. 4 byte đầu của SHA-256).
-- Màu, font, phong cách ảnh: nhóm làm website đề xuất riêng, khách góp ý (Q-M15). Kiến trúc chỉ yêu cầu đặt chúng thành biến trong `tokens.css`.
+- Màu, font, phong cách ảnh: nhóm làm website đề xuất trong [docs/design/](../design/) (duyệt nội bộ 02/12/2026), khách góp ý (Q-M15). Kiến trúc chỉ yêu cầu đặt chúng thành biến trong `tokens.css`.

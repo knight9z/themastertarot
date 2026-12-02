@@ -272,7 +272,7 @@ Cách xử lý dưới đây là của người phân tích. Cột "Loại" là 
 | EX-10 | Gói chưa có Reader nào nhận | Trang gói hiện "Sắp ra mắt", không có nút đặt lịch. Hiện mọi gói đều có Reader nhận (Q-M03) | GĐ | Q-M03 |
 | EX-11 | Gói chưa có giá | Hiện "Liên hệ" và dẫn tới Messenger | GĐ | Q-M01 |
 | EX-12 | Audio không phát được (mạng yếu, trình duyệt trong ứng dụng chặn) | Hiện thông báo ngắn kèm link mở file trực tiếp | ĐX | F-G05 |
-| EX-13 | Danh sách thông điệp vũ trụ trống hoặc tất cả đều tắt | Ẩn khối thông điệp. Admin không được tắt thông điệp cuối cùng (VAL-17) | GĐ | F-U01 |
+| EX-13 | Danh sách thông điệp vũ trụ trống hoặc tất cả đều tắt | Trang chủ ẩn khối thông điệp. Ngoại lệ: trang Thông điệp vũ trụ (`/thong-diep-vu-tru`) không ẩn mà hiện lá thông điệp trống kèm lời nhắn, để trang không bị rỗng (theo quyết định của người bảo trì kỹ thuật (02/12/2026), DS-133). Admin không được tắt thông điệp cuối cùng (VAL-17) | GĐ | F-U01, DS-133 |
 | EX-14 | Querent chọn Option 1 nhưng vẫn muốn nhập số, hoặc chọn Option 2 mà không nhập số | Reader tự làm việc với Querent để thống nhất cách bốc (Q-C09, Q-A07). Website không có phần nhập số. Form có rẽ nhánh hay không là việc của khách | GĐ · Khách tự làm (Q-A07) | F-B03, VAL-07, VAL-08 |
 | EX-15 | Số ngoài 0–77, sai số lượng theo chủ đề, hoặc có số trùng | Website không kiểm tra số. Reader tự làm việc với Querent để chọn lại (Q-C09, Q-A07) | GĐ (quy tắc XN) · Khách tự làm (Q-A07) | BR-03 đến BR-05, VAL-08 |
 | EX-16 | Querent tự bốc cho chủ đề chưa có số lá (kinh doanh, gia đình) | Hướng dẫn trên website chưa ghi số lá cho hai chủ đề này. Reader tự làm việc với Querent (Q-C09). Bổ sung hướng dẫn khi có file mô tả gói | GĐ (Q-C04) · Khách tự làm (Q-C09) | Q-C04 |

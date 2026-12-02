@@ -4,7 +4,7 @@ Hướng dẫn cho Claude Code (claude.ai/code) khi làm việc trong repository
 
 ## Tình trạng dự án
 
-Chưa triển khai. Đã chọn tech stack và kiến trúc (v1.0, đã duyệt 30/11/2026, xem mục "Kiến trúc" bên dưới). Chưa có code, chưa có lệnh build/lint/test. Bước tiếp theo là lập kế hoạch triển khai. **Chỉ viết code ứng dụng theo kế hoạch triển khai đã được người dùng duyệt.**
+Chưa triển khai. Đã chọn tech stack và kiến trúc (v1.0, đã duyệt 30/11/2026, xem mục "Kiến trúc" bên dưới). Đã xong thiết kế giao diện (v1.0, duyệt nội bộ 02/12/2026, chờ khách góp ý theo Q-M15). Chưa có code, chưa có lệnh build/lint/test. Bước tiếp theo là lập kế hoạch triển khai. **Chỉ viết code ứng dụng theo kế hoạch triển khai đã được người dùng duyệt.**
 
 Nguồn yêu cầu gốc (source of truth): brief của khách hàng tại [docs/website-spec.md](docs/website-spec.md). Bộ phân tích dựa trên brief nằm trong [docs/requirements/](docs/requirements/), bản v0.5 cập nhật ngày 30/11/2026 theo câu trả lời vòng 2 của khách hàng và kiến trúc đã duyệt. Các mục GĐ, ĐX và câu hỏi mở vẫn chờ khách hàng:
 
@@ -22,7 +22,15 @@ Thiết kế kỹ thuật nằm trong [docs/architecture/](docs/architecture/) (
 - [api-specification.md](docs/architecture/api-specification.md): định tuyến trang, API công khai, API quản trị, mã lỗi
 - [technical-decisions.md](docs/architecture/technical-decisions.md): các quyết định kỹ thuật, lý do và phương án thay thế
 
-Mỗi mục trong các tài liệu trên có mã (BO-, CON-, NFR-, INT-, TR-, A-, F-, UF-, BR-, EX-, VAL-, Q-; tài liệu kiến trúc dùng thêm TD- cho quyết định kỹ thuật và AR- cho rủi ro kiến trúc). Giữ nguyên các mã này vì các tài liệu tham chiếu chéo lẫn nhau. Mục mới thì cấp mã mới, không tái sử dụng mã đã có.
+Thiết kế giao diện nằm trong [docs/design/](docs/design/) (v1.0, duyệt nội bộ 02/12/2026, chờ khách góp ý Q-M15). Quyết định thiết kế đã duyệt mang nhãn "GĐ · đã duyệt nội bộ 02/12/2026", chưa phải XN:
+
+- [design-summary.md](docs/design/design-summary.md): bản tóm tắt cho khách
+- [design-system.md](docs/design/design-system.md): màu, font, khoảng cách, nguyên tắc giao diện, quyết định thiết kế (mục 17)
+- [component-library.md](docs/design/component-library.md): component của trang công khai và trang quản trị
+- [page-specifications.md](docs/design/page-specifications.md): đặc tả từng trang, trạng thái, nguồn dữ liệu
+- [prototype/](docs/design/prototype/): bản mẫu HTML của các trang
+
+Mỗi mục trong các tài liệu trên có mã (BO-, CON-, NFR-, INT-, TR-, A-, F-, UF-, BR-, EX-, VAL-, Q-; tài liệu kiến trúc dùng thêm TD- cho quyết định kỹ thuật và AR- cho rủi ro kiến trúc; tài liệu thiết kế dùng DS-, CMP-, PG-). Giữ nguyên các mã này vì các tài liệu tham chiếu chéo lẫn nhau. Mục mới thì cấp mã mới, không tái sử dụng mã đã có.
 
 Mỗi mục cũng mang một nhãn: **XN** (có trong brief hoặc khách hàng đã chốt), **GĐ** (giả định, chờ xác nhận), **ĐX** (đề xuất ngoài brief, không triển khai khi chưa được duyệt). Khi khách hàng duyệt một mục ĐX hoặc xác nhận một mục GĐ, đổi nhãn thành XN. Quyết định của người bảo trì kỹ thuật làm thay đổi điều kiện khách đã chấp nhận (vd. phương án F, F-AD10) ghi nguồn "theo quyết định của người bảo trì kỹ thuật"; khi khách xác nhận thì đổi nhãn thành XN.
 

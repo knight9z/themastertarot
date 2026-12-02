@@ -1,6 +1,6 @@
 # Thiết kế cơ sở dữ liệu
 
-**Trạng thái:** v1.0 · đã duyệt 30/11/2026 (người bảo trì kỹ thuật)
+**Trạng thái:** v1.0 · đã duyệt 30/11/2026 (người bảo trì kỹ thuật) · cập nhật 02/12/2026 theo thiết kế giao diện duyệt nội bộ ([docs/design/](../design/))
 **Cơ sở dữ liệu:** Cloudflare D1 (SQLite). Lý do chọn và các phương án thay thế: [technical-decisions.md](technical-decisions.md) TD-07 đến TD-09.
 **Mô hình logic gốc:** [data-model.md](../requirements/data-model.md) v0.4. Tài liệu này là mô hình vật lý của mô hình đó; tên thực thể, tên trường và nhãn XN / GĐ / ĐX / KT lấy theo data-model.md.
 
@@ -236,7 +236,7 @@ PK: `(reader_id, media_id)`.
 | deliverables | TEXT | không | `'[]'` | `json_valid(deliverables) AND json_type(deliverables) = 'array'` | XN (Q-C05) | Mảng các giá trị `audio`, `pdf`, `spread_photo`, `summary`, `meditation` (ứng dụng kiểm tra giá trị) |
 | turnaround_days_min | INTEGER | không | 3 | | XN (Q-A09) | |
 | turnaround_days_max | INTEGER | không | 5 | | XN (Q-A09) | |
-| follow_up_scope | TEXT | có | | `follow_up_scope IS NULL OR loc_text(follow_up_scope)` | XN | Q-M14 |
+| follow_up_scope | TEXT | có | | `follow_up_scope IS NULL OR loc_text(follow_up_scope)` | XN | Q-M14. Tối đa 600 ký tự, ứng dụng kiểm tra (api-specification.md mục 3.8) |
 | is_active | INTEGER | không | 0 | `bool(is_active)` | GĐ | |
 | sort_order | INTEGER | không | 0 | | KT | |
 | created_at, updated_at | TEXT | không | now | | KT | |
@@ -304,7 +304,7 @@ Index `idx_blessings_active` trên `(id) WHERE is_active = 1`: lấy danh sách 
 | Cột | Kiểu | Null | Mặc định | Ràng buộc | Loại | Ghi chú |
 |---|---|---|---|---|---|---|
 | key | TEXT | không | | PK, giá trị trong bảng dưới | KT | |
-| value | TEXT | có | | `value IS NULL OR loc_text(value)` | theo khoá | Markdown. NULL = chưa có nội dung, trang công khai ẩn phần đó (Q-M06) |
+| value | TEXT | có | | `value IS NULL OR loc_text(value)` | theo khoá | Markdown. NULL = chưa có nội dung, trang công khai ẩn phần đó (Q-M06). Ngoại lệ: `scope_disclaimer` NULL thì trang công khai hiện câu ranh giới mặc định trong i18n, không ẩn (theo quyết định của người bảo trì kỹ thuật (02/12/2026)) |
 | updated_at | TEXT | không | now | | KT | |
 
 Các khoá (ràng buộc `key IN (...)`). Mọi khoá được tạo sẵn bằng seed; không có API tạo hay xoá khoá.
@@ -316,11 +316,11 @@ Các khoá (ràng buộc `key IN (...)`). Mọi khoá được tạo sẵn bằn
 | `philosophy` | philosophy | XN | Về chúng tôi (F-A02) |
 | `reading_principles` | reading_principles | XN | Trang chủ (F-H06) |
 | `process_steps` | process_steps | XN | Quy trình, Trang chủ (F-P01, F-H04). Seed theo nguyên văn, bước 1 theo câu khách sửa (BR-17) |
-| `reader_choice_guidance` | reader_choice_guidance | XN | Quy trình (F-P02), nguyên văn |
-| `result_delivery` | — (mới) | GĐ | Quy trình (F-P03): trải bài từ xa, kết quả audio hoặc PDF kèm ảnh trải bài, 3–5 ngày kể từ ngày hoàn thành thanh toán. Thêm vì data-model.md chưa có trường chứa nội dung XN này |
-| `energy_connection` | — (mới) | GĐ | Quy trình (F-P04). Lý do như trên |
-| `payment_summary` | payment_summary | GĐ | Quy trình (F-P05), gồm quy định huỷ và hoàn tiền (Q-M08) |
-| `scope_disclaimer` | scope_disclaimer | XN | Gói dịch vụ, nơi liệt kê chủ đề (F-G11, Q-A01) |
+| `reader_choice_guidance` | reader_choice_guidance | XN | Quy trình, Trang chủ (F-P02), nguyên văn |
+| `result_delivery` | — (mới) | GĐ | Quy trình, Trang chủ, Danh mục gói (F-P03; theo quyết định của người bảo trì kỹ thuật (02/12/2026)): trải bài từ xa, kết quả audio hoặc PDF kèm ảnh trải bài, 3–5 ngày kể từ ngày hoàn thành thanh toán. Thêm vì data-model.md chưa có trường chứa nội dung XN này |
+| `energy_connection` | — (mới) | GĐ | Quy trình, Trang chủ, trang gói (F-P04). Lý do như trên |
+| `payment_summary` | payment_summary | GĐ | Quy trình, Trang chủ, Danh mục gói (F-P05; theo quyết định của người bảo trì kỹ thuật (02/12/2026)), gồm quy định huỷ và hoàn tiền (Q-M08). Một khoá cho cả ba trang |
+| `scope_disclaimer` | scope_disclaimer | XN | Nơi liệt kê chủ đề: Danh mục gói, Trang chủ, trang gói (F-G11, Q-A01). NULL thì hiện câu mặc định trong i18n |
 
 ### 5.15. `media`
 
@@ -423,10 +423,10 @@ Mỗi trang công khai gom truy vấn vào một `batch` D1 (một lượt đi v
 
 | Nơi dùng | Dữ liệu đọc | Số dòng đọc ước tính |
 |---|---|---|
-| Trang chủ | `site_content` (tagline, mission, reading_principles, process_steps); `categories`; `packages` đang bật | ~30 |
+| Trang chủ | `site_content` (tagline, mission, reading_principles, process_steps, reader_choice_guidance, energy_connection, result_delivery, payment_summary, scope_disclaimer); `readers` đang bật; `lineages`; `reader_tools` + `tools`; `media` (thumbnail, audio giới thiệu); `categories`; `packages` đang bật; `offerings` đang bật; `topics`; `draw_guides` | ~60 |
 | Về chúng tôi | `site_content` (mission, philosophy); `readers` đang bật; `lineages`; `reader_tools` + `tools`; `tool_photos`; `reader_deck_photos`; `media` liên quan (ảnh, hai audio) | ~70 |
-| Danh mục gói | `categories`; `packages` đang bật; `topics`; `site_content` (scope_disclaimer) | ~30 |
-| Trang gói | `packages` theo id; `offerings` đang bật → `readers` đang bật; `lineages`; `tools`; `media` (thumbnail, hai audio) | ~40 |
+| Danh mục gói | `categories`; `packages` đang bật; `topics`; `site_content` (scope_disclaimer, result_delivery, payment_summary) | ~30 |
+| Trang gói | `packages` theo id; `offerings` đang bật → `readers` đang bật; `lineages`; `tools`; `media` (thumbnail, hai audio); `topics`; `site_content` (scope_disclaimer, energy_connection) | ~50 |
 | Quy trình | `site_content` (process_steps, reader_choice_guidance, result_delivery, energy_connection, payment_summary) | ~5 |
 | Hướng dẫn trải bài | `draw_guides`; `draw_guide_infographics` + `media` | ~15 |
 | `/api/blessing/today` | id các thông điệp đang bật; một dòng nội dung | ≤ 1.000 |
@@ -457,7 +457,7 @@ Với khoảng 1.000 lượt xem mỗi ngày, không tính cache, tổng số d�
 | `site_name` | XN | Biến môi trường `SITE_NAME`. Logo dạng chữ (Q-M15), hầu như không đổi. Các link và email liên hệ nằm ở bảng `site_settings` (mục 5.18) |
 | `form_entry_ids` | Bỏ (Q-M22) | |
 | `share_image` | ĐX (F-G10) | |
-| `media.alt_text` | ĐX (NFR-04) | Alt ảnh tự sinh từ ngữ cảnh cho tới khi được duyệt |
+| `media.alt_text` | ĐX (NFR-04, F-AD14) | Alt ảnh tự sinh từ ngữ cảnh cho tới khi được duyệt |
 | Đăng ký, thanh toán, kết quả | Khách tự làm (CON-13) | Không bao giờ nằm trong D1 |
 
 ## 11. Migration và dữ liệu khởi tạo

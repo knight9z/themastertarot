@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF">
+<title>Hướng dẫn trải bài (bản mẫu) | The Masters Tarot</title>
+<meta name="description" content="Bản mẫu giao diện trang Hướng dẫn trải bài The Masters Tarot: Tarot, bản đồ sao, Kinh Dịch. Không phải code ứng dụng.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;1,400&family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..600,0..100;1,9..144,300..600,0..100&display=swap">
+<link rel="stylesheet" href="assets/public.css">
+<style>
+/* ---------- Trang Hướng dẫn trải bài (riêng trang này) ----------
+   GuideSection: mỗi phương pháp một <details class="xp" id="tarot|ban-do-sao|kinh-dich">.
+   Dùng lại .xp, .option, .count-list, .rule-note, .steps của public.css;
+   phần dưới chỉ thêm những gì trang này cần. */
+
+.guide { padding-top: var(--sp-7); }
+.guide-layout { display: grid; gap: var(--sp-8); }
+@media (min-width: 1024px) {
+  .guide-layout { grid-template-columns: minmax(0, 7fr) minmax(18rem, 4fr); gap: var(--sp-8); align-items: start; }
+  .guide-aside { position: sticky; top: calc(var(--header-h) + var(--sp-5)); }
+  .guide-layout[data-aside="off"] { grid-template-columns: minmax(0, 48rem); }
+}
+
+/* Dòng tiêu đề của mỗi phương pháp: lá bài nhỏ + tên (.xp-lead, .xp-card, .xp-name trong public.css) */
+.guide .xp summary { min-height: 84px; }
+.guide .xp-title { font-size: clamp(var(--fs-24), 1.2rem + 1.1vw, var(--fs-30)); font-weight: 400; }
+.guide .xp-body { gap: var(--sp-6); padding-top: var(--sp-2); }
+@media (prefers-reduced-motion: no-preference) {
+  .guide .xp[open] .xp-body { animation: reveal .3s ease-out; }
+}
+.guide-author { margin-top: calc(var(--sp-2) * -1); }
+
+/* Hai cách bốc bài: MiniCard đánh số (public.css), ngăn bằng chữ "hoặc" (hai lựa chọn, không phải hai bước) */
+.opt { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: var(--sp-4); }
+.opt-body { display: grid; gap: var(--sp-4); align-content: start; min-width: 0; }
+.opt-title { padding-top: 15px; font-family: var(--font-body); font-size: var(--fs-18); font-weight: 600; line-height: 1.4; }
+.opt-or { display: flex; align-items: center; gap: var(--sp-3); font-size: var(--fs-14); color: var(--ink-soft); }
+.opt-or::before, .opt-or::after { content: ""; flex: 1; height: 1px; background: var(--lilac-300); }
+
+/* 78 lá ứng với số 0–77 */
+.deck-range { display: flex; align-items: center; gap: var(--sp-3); max-width: 22rem; }
+.deck-range-line { flex: 1; display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-14); color: var(--ink-soft); white-space: nowrap; }
+.deck-range-line::before, .deck-range-line::after { content: ""; flex: 1; border-top: 1px dashed var(--gold-500); }
+
+/* Số lá theo chủ đề: dùng .count-list; thêm dòng chưa có số lá */
+.guide .count-list { margin-top: 0; }
+.count-n--pending { font-weight: 500; color: var(--ink-soft); }
+.count-note { font-size: var(--fs-14); color: var(--ink-soft); }
+
+/* Ví dụ minh hoạ */
+.draw-example { display: grid; gap: var(--sp-3); margin: 0; }
+.draw-example figcaption { font-size: var(--fs-14); color: var(--ink-soft); }
+.draw-example-cards { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.draw-example .mini-card { box-shadow: var(--shadow-lying); }
+
+/* Infographic hướng dẫn (F-D04): không cắt ảnh vì ảnh có chữ; bấm mở ảnh gốc ở tab mới */
+.ginfo-block { display: grid; gap: var(--sp-3); }
+.ginfo-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); max-width: 24rem; margin-top: var(--sp-2); }
+@media (min-width: 600px) { .ginfo-list { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 34rem; } }
+.ginfo {
+  position: relative; display: block; aspect-ratio: 4 / 5; overflow: hidden;
+  background: var(--lilac-50); border: 1px solid var(--lilac-200); border-radius: var(--r-panel);
+  text-decoration: none;
+}
+.ginfo:hover { border-color: var(--gold-500); }
+.ginfo img, .ginfo-ph { display: block; width: 100%; height: 100%; object-fit: contain; }
+.ginfo-ph svg { width: 100%; height: 100%; }
+.ginfo-skel, .ginfo-error { display: none; }
+.ginfo[data-state="loading"] .ginfo-ph, .ginfo[data-state="error"] .ginfo-ph { display: none; }
+.ginfo[data-state="loading"] .ginfo-skel { display: block; position: absolute; inset: 0; background: var(--lilac-100); }
+.ginfo[data-state="error"] .ginfo-error {
+  display: grid; place-content: center; justify-items: center; gap: var(--sp-2);
+  height: 100%; padding: var(--sp-5); text-align: center; font-size: var(--fs-14); line-height: 1.45;
+}
+.ginfo-error .icon { width: 22px; height: 22px; color: var(--gold-700); }
+@media (prefers-reduced-motion: no-preference) {
+  .ginfo[data-state="loading"] .ginfo-skel { animation: pulse 1.4s ease-in-out infinite; }
+}
+
+/* Ảnh hướng dẫn "Chưa có": ẩn cả khối */
+[data-ginfo].is-off { display: none; }
+
+/* Cột bên: trước và sau khi bốc bài + đường về Cách đăng ký */
+.guide-aside { display: grid; gap: var(--sp-5); padding: var(--sp-6) var(--sp-5); background: var(--lilac-50); border-radius: var(--r-panel); }
+.guide-aside-title { font-size: var(--fs-24); font-weight: 420; }
+.guide-aside .step-text { padding-top: 15px; font-size: var(--fs-16); }
+.guide-aside .step-text .link { display: inline-block; margin-top: var(--sp-1); }
+.guide-aside-note { font-size: var(--fs-14); color: var(--ink-soft); }
+.guide-aside-actions { display: grid; gap: var(--sp-4); justify-items: start; padding-top: var(--sp-5); border-top: 1px solid var(--lilac-200); }
+.guide-aside-actions .btn-block { justify-self: stretch; }
+@media (min-width: 600px) { .guide-aside-actions .btn-block { justify-self: start; } }
+@media (min-width: 600px) and (max-width: 1023px) { .guide-aside { padding: var(--sp-7) var(--sp-6); } }
+</style>
+</head>
+<body>
+
+<!-- Bộ icon và ảnh dòng chảy tạm (SVG nội tuyến) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <pattern id="meander" width="10" height="10" patternUnits="userSpaceOnUse">
+      <path d="M0 9.5H10M8.5 9.5V.5H1.5V6.5H5.5V3.5" fill="none" stroke="#8A6A1F" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5a.8.8 0 0 0-1.2.7z" fill="currentColor"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6.5" y="5" width="3.8" height="14" rx="1" fill="currentColor"/><rect x="13.7" y="5" width="3.8" height="14" rx="1" fill="currentColor"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 5.5l6.5 6.5L9 18.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M5.5 9l6.5 6.5L18.5 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20 11.5a8 8 0 0 1-11.7 7.1L4 20l1.4-4.2A8 8 0 1 1 20 11.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8.5 12.5l2.4-2.3 2.2 1.8 2.4-2.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-page" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 9h8M8 13h8M8 17h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4.5 7l7.5 6 7.5-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4.5h5.5V10M19.5 4.5L11 13M17.5 13.5v4a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-boundary" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6 6l12 12" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 11v5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="7.8" r="1.1" fill="currentColor"/></symbol>
+
+  <!-- Ảnh tạm theo dòng chảy. Reader sẽ thay bằng ảnh thật trên trang quản trị. -->
+  <symbol id="art-greek" viewBox="0 0 100 120">
+    <rect x="6" y="8" width="88" height="10" fill="url(#meander)"/>
+    <rect x="6" y="102" width="88" height="10" fill="url(#meander)"/>
+    <g fill="none" stroke="#8A6A1F" stroke-width="1.2">
+      <circle cx="50" cy="60" r="30"/>
+      <circle cx="50" cy="60" r="21"/>
+      <path d="M71 60H80M68.19 70.5L75.98 75M60.5 78.19L65 85.98M50 81V90M39.5 78.19L35 85.98M31.81 70.5L24.02 75M29 60H20M31.81 49.5L24.02 45M39.5 41.81L35 34.02M50 39V30M60.5 41.81L65 34.02M68.19 49.5L75.98 45"/>
+    </g>
+    <circle cx="50" cy="60" r="5" fill="#C9A24B" stroke="#8A6A1F" stroke-width="1"/>
+  </symbol>
+  <symbol id="art-egyptian" viewBox="0 0 100 120">
+    <g fill="none" stroke="#8A6A1F" stroke-width="1.6" stroke-linecap="round">
+      <ellipse cx="50" cy="22" rx="4.6" ry="6"/>
+      <path d="M50 28V44M43 31H57"/>
+    </g>
+    <g fill="none" stroke="#8A6A1F" stroke-width="2.6" stroke-linecap="round">
+      <path d="M38 54H8M38 60H11M38 66H15M38 72H20M38 78H26"/>
+      <path d="M62 54H92M62 60H89M62 66H85M62 72H80M62 78H74"/>
+    </g>
+    <circle cx="50" cy="64" r="11" fill="#C9A24B" stroke="#8A6A1F" stroke-width="1.2"/>
+    <path d="M26 100l4-3 4 3 4-3 4 3 4-3 4 3 4-3 4 3 4-3 4 3 4-3 4 3" fill="none" stroke="#8A6A1F" stroke-width="1.4" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="art-chinese" viewBox="0 0 100 120">
+    <circle cx="50" cy="61" r="44" fill="none" stroke="#C9A24B" stroke-width="1"/>
+    <g fill="#8A6A1F">
+      <rect x="25" y="30" width="21" height="6" rx="1"/><rect x="54" y="30" width="21" height="6" rx="1"/>
+      <rect x="25" y="42" width="21" height="6" rx="1"/><rect x="54" y="42" width="21" height="6" rx="1"/>
+      <rect x="25" y="54" width="21" height="6" rx="1"/><rect x="54" y="54" width="21" height="6" rx="1"/>
+      <rect x="25" y="70" width="50" height="6" rx="1"/>
+      <rect x="25" y="82" width="50" height="6" rx="1"/>
+      <rect x="25" y="94" width="50" height="6" rx="1"/>
+    </g>
+  </symbol>
+
+  <!-- Riêng trang Hướng dẫn trải bài: lá bài nhỏ cho mục Tarot, ảnh infographic tạm -->
+  <symbol id="art-tarot" viewBox="0 0 100 120">
+    <g fill="#FFFFFF" stroke="#8A6A1F" stroke-width="2.4" stroke-linejoin="round">
+      <rect x="20" y="28" width="40" height="64" rx="4" transform="rotate(-14 40 92)"/>
+      <rect x="40" y="28" width="40" height="64" rx="4" transform="rotate(14 60 92)"/>
+      <rect x="30" y="22" width="40" height="66" rx="4"/>
+    </g>
+    <circle cx="50" cy="55" r="8" fill="#C9A24B" stroke="#8A6A1F" stroke-width="1.6"/>
+  </symbol>
+  <symbol id="art-infographic" viewBox="0 0 160 200">
+    <rect x="18" y="18" width="92" height="9" rx="2" fill="#554E61"/>
+    <rect x="18" y="33" width="64" height="5" rx="2" fill="#C9B6EA"/>
+    <g fill="#FFFFFF" stroke="#C9A24B" stroke-width="1.4">
+      <rect x="18" y="52" width="24" height="40" rx="3"/><rect x="48" y="52" width="24" height="40" rx="3"/>
+      <rect x="78" y="52" width="24" height="40" rx="3"/><rect x="108" y="52" width="24" height="40" rx="3"/>
+    </g>
+    <g fill="#8A6A1F"><circle cx="30" cy="72" r="3"/><circle cx="60" cy="72" r="3"/><circle cx="90" cy="72" r="3"/><circle cx="120" cy="72" r="3"/></g>
+    <g fill="#FFFFFF" stroke="#8A6A1F" stroke-width="1.2"><circle cx="26" cy="116" r="8"/><circle cx="26" cy="142" r="8"/><circle cx="26" cy="168" r="8"/></g>
+    <g fill="#C9B6EA"><rect x="42" y="112" width="96" height="5" rx="2"/><rect x="42" y="121" width="70" height="4" rx="2"/>
+      <rect x="42" y="138" width="88" height="5" rx="2"/><rect x="42" y="147" width="58" height="4" rx="2"/>
+      <rect x="42" y="164" width="92" height="5" rx="2"/><rect x="42" y="173" width="64" height="4" rx="2"/></g>
+  </symbol>
+</svg>
+
+<a class="skip-link" href="#main">Bỏ qua tới nội dung chính</a>
+
+<header class="site-header">
+  <div class="wrap header-row">
+    <a class="wordmark" href="/" aria-label="The Masters Tarot, Trang chủ">The Masters Tarot</a>
+    <nav class="nav-desktop" aria-label="Điều hướng chính">
+      <ul>
+        <li><a href="/ve-chung-toi">Về chúng tôi</a></li>
+        <li><a href="/dich-vu">Gói dịch vụ</a></li>
+        <li><a href="/quy-trinh">Cách đăng ký</a></li>
+        <li><a aria-current="page" href="/huong-dan-trai-bai">Hướng dẫn trải bài</a></li>
+        <li><a href="/thong-diep-vu-tru">Thông điệp vũ trụ</a></li>
+      </ul>
+    </nav>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav-sheet">
+      <span class="menu-label">Menu</span>
+      <svg class="icon i-menu" aria-hidden="true"><use href="#i-menu"/></svg>
+      <svg class="icon i-close" aria-hidden="true"><use href="#i-close"/></svg>
+    </button>
+  </div>
+</header>
+
+<nav id="nav-sheet" class="nav-sheet" aria-label="Điều hướng chính" hidden>
+  <ul>
+    <li><a class="nav-item" href="/ve-chung-toi">Về chúng tôi <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></li>
+    <li><a class="nav-item" href="/dich-vu">Gói dịch vụ <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></li>
+    <li><a class="nav-item" href="/quy-trinh">Cách đăng ký <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></li>
+    <li><a class="nav-item" aria-current="page" href="/huong-dan-trai-bai">Hướng dẫn trải bài <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></li>
+    <li><a class="nav-item" href="/thong-diep-vu-tru">Thông điệp vũ trụ <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></li>
+  </ul>
+  <div class="nav-sheet-foot">
+    <p class="meta">Còn câu hỏi trước khi đặt lịch?</p>
+    <a class="btn btn-outline btn-block" href="https://m.me/" target="_blank" rel="noopener" data-route="m.me/&lt;fanpage&gt; (link Messenger trong cài đặt chung)">
+      <svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg> Nhắn qua Messenger<span class="sr-only"> (mở ở tab mới)</span>
+    </a>
+  </div>
+</nav>
+
+<main id="main">
+
+  <!-- PageIntro -->
+  <section class="page-intro" aria-labelledby="page-title">
+    <div class="wrap">
+      <h1 id="page-title" class="page-title">Hướng dẫn trải bài</h1>
+      <p class="page-lead">Sau khi chọn được Reader, bạn hãy kết nối năng lượng với Reader bằng cách nghe file hướng dẫn của Reader đó, suy nghĩ về vấn đề mà bạn muốn xem, rồi bốc bài theo hướng dẫn dưới đây.</p>
+      <!-- Link nhảy tới từng mục: chỉ hiện mục đang hiển thị trên trang -->
+      <nav aria-label="Các phương pháp trên trang này" hidden>
+        <p class="page-intro-links">
+          <a class="link" href="#tarot" data-jump="tarot">Tarot</a>
+          <a class="link" href="#ban-do-sao" data-jump="ban-do-sao" hidden>Bản đồ sao</a>
+          <a class="link" href="#kinh-dich" data-jump="kinh-dich" hidden>Kinh Dịch</a>
+        </p>
+      </nav>
+    </div>
+  </section>
+
+  <!-- Hướng dẫn theo phương pháp (F-D01 đến F-D04, F-D06): bảng draw_guides, đúng 3 dòng.
+       Mỗi phương pháp một <details> có id làm anchor. Mở trang bằng #tarot, #ban-do-sao, #kinh-dich thì mục đó tự mở. -->
+  <section class="section guide" aria-labelledby="methods-title">
+    <div class="wrap guide-layout" data-aside="off">
+      <div>
+        <h2 id="methods-title" class="sr-only">Hướng dẫn theo từng phương pháp</h2>
+        <div class="xp-list">
+
+          <!-- GuideSection: Tarot (method = tarot). option_reader_draws, option_self_draw, infographics. -->
+          <details class="xp" id="tarot" data-guide="tarot">
+            <summary>
+              <span class="xp-lead">
+                <span class="xp-card" aria-hidden="true"><span><svg viewBox="0 0 100 120"><use href="#art-tarot"/></svg></span></span>
+                <span class="xp-name"><span class="xp-title">Tarot</span></span>
+              </span>
+              <span class="xp-side"><svg class="icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
+            </summary>
+            <div class="xp-body">
+
+              <!-- Cách 1: option_reader_draws (Markdown) -->
+              <div class="opt">
+                <span class="mini-card" aria-hidden="true">1</span>
+                <div class="opt-body">
+                  <h3 class="opt-title"><span class="sr-only">Cách 1: </span>Reader rút bài cho bạn</h3>
+                  <div class="prose">
+                    <p>Reader rút bài khi trải bài cho bạn. Hãy báo lựa chọn này trong form đăng ký hoặc khi trao đổi với Reader qua email.</p>
+                  </div>
+                </div>
+              </div>
+
+              <p class="opt-or" aria-hidden="true">hoặc</p>
+
+              <!-- Cách 2: option_self_draw (Markdown). Danh sách "<chủ đề>: N số" được vẽ thành N lá bài nhỏ. -->
+              <div class="opt">
+                <span class="mini-card" aria-hidden="true">2</span>
+                <div class="opt-body">
+                  <h3 class="opt-title"><span class="sr-only">Cách 2: </span>Bạn tự bốc bài</h3>
+                  <div class="prose">
+                    <p>Bộ bài có 78 lá tương ứng với các con số từ 0 đến 77. Bạn chọn con số bất kỳ nào xuất hiện trong đầu, lá bài bạn chọn sẽ tương ứng với con số đó.</p>
+                  </div>
+                  <p class="deck-range" aria-hidden="true">
+                    <span class="mini-card">0</span>
+                    <span class="deck-range-line">78 lá</span>
+                    <span class="mini-card">77</span>
+                  </p>
+
+                  <p>Số con số cần chọn theo chủ đề:</p>
+                  <ul class="count-list">
+                    <li><span class="count-topic">Công việc – tài chính</span><span class="count-cards" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="count-n">4 số</span></li>
+                    <li><span class="count-topic">Mối quan hệ</span><span class="count-cards" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="count-n">5 số</span></li>
+                    <li><span class="count-topic">Phát triển bản thân</span><span class="count-cards" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="count-n">7 số</span></li>
+                    <!-- Kinh doanh, gia đình: chưa có số lá (Q-C04). Không tự đặt số. -->
+                    <li data-pending-count data-ph><span class="count-topic">Kinh doanh</span><span class="count-cards" aria-hidden="true"></span><span class="count-n count-n--pending">Đang cập nhật</span></li>
+                    <li data-pending-count data-ph><span class="count-topic">Gia đình</span><span class="count-cards" aria-hidden="true"></span><span class="count-n count-n--pending">Đang cập nhật</span></li>
+                  </ul>
+                  <p class="count-note" data-pending-count data-ph>Số lá cho kinh doanh và gia đình đang được cập nhật. Nếu bạn muốn xem hai chủ đề này, Reader sẽ trao đổi với bạn qua email.</p>
+
+                  <p class="rule-note"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><span>Không chọn hai con số trùng nhau cho cùng một chủ đề xem.</span></p>
+
+                  <!-- DrawExample: ĐX, chưa duyệt. Mặc định không có. -->
+                  <figure class="draw-example" data-ph data-dx="example" hidden>
+                    <figcaption>Ví dụ: chủ đề Mối quan hệ, bạn chọn 5 số khác nhau.</figcaption>
+                    <p class="draw-example-cards"><span class="mini-card">7</span><span class="mini-card">22</span><span class="mini-card">35</span><span class="mini-card">51</span><span class="mini-card">68</span></p>
+                  </figure>
+                </div>
+              </div>
+
+              <!-- Infographic (F-D04): draw_guide_infographics, theo sort_order. Không có ảnh thì ẩn cả khối.
+                   Bản thật: <img src="{MEDIA_BASE_URL}/{r2_key}" width height loading="lazy" decoding="async" alt="Ảnh hướng dẫn bốc bài Tarot, ảnh 1"> -->
+              <div class="ginfo-block" data-ginfo>
+                <h3 class="sub-title">Ảnh hướng dẫn</h3>
+                <p class="meta">Bấm vào ảnh để mở cỡ lớn ở tab mới.</p>
+                <ul class="ginfo-list">
+                  <li>
+                    <a class="ginfo" data-state="ok" href="https://media.example/images/infographic-tarot-1.webp" target="_blank" rel="noopener" data-route="ảnh gốc infographic Tarot 1 trên R2 (MEDIA_BASE_URL), tab mới">
+                      <span class="ginfo-ph" data-ph><svg viewBox="0 0 160 200" aria-hidden="true"><use href="#art-infographic"/></svg></span>
+                      <span class="ginfo-skel" aria-hidden="true"></span>
+                      <span class="ginfo-error"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>Chưa tải được ảnh. Bấm để mở ảnh ở tab mới.</span>
+                      <span class="deck-photo-open" aria-hidden="true"><svg class="icon"><use href="#i-external"/></svg></span>
+                      <span class="sr-only">Ảnh hướng dẫn bốc bài Tarot, ảnh 1 (mở ở tab mới)</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a class="ginfo" data-state="ok" href="https://media.example/images/infographic-tarot-2.webp" target="_blank" rel="noopener" data-route="ảnh gốc infographic Tarot 2 trên R2 (MEDIA_BASE_URL), tab mới">
+                      <span class="ginfo-ph" data-ph><svg viewBox="0 0 160 200" aria-hidden="true"><use href="#art-infographic"/></svg></span>
+                      <span class="ginfo-skel" aria-hidden="true"></span>
+                      <span class="ginfo-error"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>Chưa tải được ảnh. Bấm để mở ảnh ở tab mới.</span>
+                      <span class="deck-photo-open" aria-hidden="true"><svg class="icon"><use href="#i-external"/></svg></span>
+                      <span class="sr-only">Ảnh hướng dẫn bốc bài Tarot, ảnh 2 (mở ở tab mới)</span>
+                    </a>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </details>
+
+          <!-- GuideSection: Bản đồ sao (method = astrology, UP viết, Q-M05). Nội dung NULL thì không render mục này
+               (database-design.md 5.11; phương án "Đang cập nhật" DS-134 đã bỏ 02/12/2026). Bên dưới là bố cục khi đã có nội dung. -->
+          <details class="xp" id="ban-do-sao" data-guide="astrology" hidden>
+            <summary>
+              <span class="xp-lead">
+                <span class="xp-card" aria-hidden="true"><span><svg viewBox="0 0 100 120"><use href="#art-greek"/></svg></span></span>
+                <span class="xp-name"><span class="xp-title">Bản đồ sao</span></span>
+              </span>
+              <span class="xp-side"><svg class="icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
+            </summary>
+            <div class="xp-body">
+              <!-- Author, option_reader_draws, body (option_self_draw để trống thì không có Cách 2) -->
+              <p class="meta guide-author" data-ph>Hướng dẫn do UP viết.</p>
+              <div class="opt">
+                <span class="mini-card" aria-hidden="true">1</span>
+                <div class="opt-body">
+                  <h3 class="opt-title"><span class="sr-only">Cách 1: </span>Reader rút bài cho bạn</h3>
+                  <div class="prose" data-ph>
+                    <p>Phần hướng dẫn bản đồ sao do UP viết, chờ nội dung (Q-M05).</p>
+                    <p>Nội dung nhập dạng Markdown trên trang quản trị, nên có thể gồm nhiều đoạn, <strong>chữ đậm</strong> hoặc danh sách ngắn.</p>
+                  </div>
+                </div>
+              </div>
+              <div class="prose" data-ph>
+                <h3>Thông tin cần chuẩn bị</h3>
+                <p>Phần nội dung chung của hướng dẫn (trường body), ví dụ một tiêu đề nhỏ và danh sách những gì bạn gửi cho Reader. Chờ UP viết.</p>
+              </div>
+            </div>
+          </details>
+
+          <!-- GuideSection: Kinh Dịch (method = i_ching, Mèo viết, Q-M05). Nội dung NULL thì không render mục này
+               (database-design.md 5.11). Bên dưới là bố cục khi đã có đủ nội dung. -->
+          <details class="xp" id="kinh-dich" data-guide="i_ching" hidden>
+            <summary>
+              <span class="xp-lead">
+                <span class="xp-card" aria-hidden="true"><span><svg viewBox="0 0 100 120"><use href="#art-chinese"/></svg></span></span>
+                <span class="xp-name"><span class="xp-title">Kinh Dịch</span></span>
+              </span>
+              <span class="xp-side"><svg class="icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
+            </summary>
+            <div class="xp-body">
+              <!-- Author, hai cách, body, infographic -->
+              <p class="meta guide-author">Hướng dẫn do Mèo viết.</p>
+              <div class="opt">
+                <span class="mini-card" aria-hidden="true">1</span>
+                <div class="opt-body">
+                  <h3 class="opt-title"><span class="sr-only">Cách 1: </span>Reader rút bài cho bạn</h3>
+                  <div class="prose" data-ph><p>Đoạn hướng dẫn khi Reader gieo quẻ cho bạn. Mèo viết phần này (Q-M05).</p></div>
+                </div>
+              </div>
+              <p class="opt-or" aria-hidden="true">hoặc</p>
+              <div class="opt">
+                <span class="mini-card" aria-hidden="true">2</span>
+                <div class="opt-body">
+                  <h3 class="opt-title"><span class="sr-only">Cách 2: </span>Bạn tự bốc bài</h3>
+                  <div class="prose" data-ph>
+                    <p>Đoạn hướng dẫn khi bạn tự bốc. Nội dung nhập dạng Markdown, có thể là các bước đánh số:</p>
+                    <ol><li>Bước thứ nhất theo hướng dẫn của Mèo.</li><li>Bước thứ hai theo hướng dẫn của Mèo.</li></ol>
+                  </div>
+                </div>
+              </div>
+              <div class="ginfo-block" data-ginfo>
+                <h3 class="sub-title">Ảnh hướng dẫn</h3>
+                <p class="meta">Bấm vào ảnh để mở cỡ lớn ở tab mới.</p>
+                <ul class="ginfo-list">
+                  <li>
+                    <a class="ginfo" data-state="ok" href="https://media.example/images/infographic-kinh-dich-1.webp" target="_blank" rel="noopener" data-route="ảnh gốc infographic Kinh Dịch 1 trên R2 (MEDIA_BASE_URL), tab mới">
+                      <span class="ginfo-ph" data-ph><svg viewBox="0 0 160 200" aria-hidden="true"><use href="#art-infographic"/></svg></span>
+                      <span class="ginfo-skel" aria-hidden="true"></span>
+                      <span class="ginfo-error"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>Chưa tải được ảnh. Bấm để mở ảnh ở tab mới.</span>
+                      <span class="deck-photo-open" aria-hidden="true"><svg class="icon"><use href="#i-external"/></svg></span>
+                      <span class="sr-only">Ảnh hướng dẫn Kinh Dịch, ảnh 1 (mở ở tab mới)</span>
+                    </a>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </details>
+        </div>
+      </div>
+
+      <!-- Trước và sau khi bốc bài (BR-14, UF-03 bước 5) + đường về Cách đăng ký -->
+      <!-- GuideAside: ĐX, chưa duyệt. Mặc định không có. -->
+      <aside class="guide-aside" aria-labelledby="aside-title" data-dx="aside" hidden>
+        <h2 id="aside-title" class="guide-aside-title">Trước và sau khi bốc bài</h2>
+        <ol class="steps">
+          <li class="step"><span class="step-no" aria-hidden="true">1</span><p class="step-text"><span class="sr-only">Bước 1: </span>Nghe file hướng dẫn kết nối của Reader bạn chọn.<br><a class="link" href="/ve-chung-toi#reader">Nghe ở trang Về chúng tôi</a></p></li>
+          <li class="step"><span class="step-no" aria-hidden="true">2</span><p class="step-text"><span class="sr-only">Bước 2: </span>Suy nghĩ về vấn đề bạn muốn xem, rồi bốc bài theo hướng dẫn trên trang này.</p></li>
+          <li class="step"><span class="step-no" aria-hidden="true">3</span><p class="step-text" data-ph><span class="sr-only">Bước 3: </span>Gửi các con số cho Reader trong form đăng ký, hoặc khi Reader liên hệ với bạn qua email.</p></li>
+        </ol>
+        <p class="guide-aside-note">Website chỉ hiển thị hướng dẫn, không nhận và không kiểm tra các con số. Với bản đồ sao và Kinh Dịch, Reader sẽ trao đổi với bạn về những gì cần gửi.</p>
+        <div class="guide-aside-actions">
+          <a class="btn btn-gold btn-block" href="/quy-trinh">Xem cách đăng ký</a>
+          <a class="link" href="/ve-chung-toi#reader">Chọn Reader và đặt lịch</a>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div class="footer-brand">
+      <p class="wordmark wordmark--lg">The Masters Tarot</p>
+      <p class="meta">Trải bài Tarot và bản đồ sao từ xa.</p>
+    </div>
+    <div class="footer-ask">
+      <p>Chưa tìm thấy câu trả lời bạn cần?</p>
+      <a class="btn btn-outline" href="https://m.me/" target="_blank" rel="noopener" data-route="m.me/&lt;fanpage&gt; (link Messenger trong cài đặt chung)">
+        <svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg> Nhắn qua Messenger<span class="sr-only"> (mở ở tab mới)</span>
+      </a>
+    </div>
+    <nav class="footer-nav" aria-label="Chân trang">
+      <ul>
+        <li><a href="/ve-chung-toi">Về chúng tôi</a></li>
+        <li><a href="/dich-vu">Gói dịch vụ</a></li>
+        <li><a href="/quy-trinh">Cách đăng ký</a></li>
+        <li><a aria-current="page" href="/huong-dan-trai-bai">Hướng dẫn trải bài</a></li>
+        <li><a href="/thong-diep-vu-tru">Thông điệp vũ trụ</a></li>
+      </ul>
+    </nav>
+    <ul class="footer-contact">
+      <li><a href="https://facebook.com/" target="_blank" rel="noopener" data-route="link fanpage trong cài đặt chung"><svg class="icon" aria-hidden="true"><use href="#i-page"/></svg> Fanpage<span class="sr-only"> (mở ở tab mới)</span></a></li>
+      <li><a href="mailto:" data-route="mailto: email chung trong cài đặt chung" data-ph><svg class="icon" aria-hidden="true"><use href="#i-mail"/></svg> Email chung (đang cập nhật)</a></li>
+    </ul>
+    <p class="footer-fine meta">© 2026 The Masters Tarot</p>
+  </div>
+</footer>
+
+<div class="toast" role="status" aria-live="polite"></div>
+
+<!-- Công cụ duyệt bản mẫu: không thuộc thiết kế -->
+<div class="proto">
+  <button class="proto-toggle" type="button" aria-expanded="false" aria-controls="proto-panel">Bản mẫu</button>
+  <div id="proto-panel" class="proto-panel" hidden>
+    <p><strong>Bản mẫu Hướng dẫn trải bài.</strong> Quy tắc Tarot lấy từ brief; ảnh hướng dẫn, ví dụ và các đoạn chưa có trong brief là nội dung tạm. Bản đồ sao và Kinh Dịch chưa có nội dung (Q-M05). Có thể mở trang kèm tham số, ví dụ <code>?astro=filled&amp;iching=filled&amp;info=error#kinh-dich</code>; đề xuất: <code>?example=1&amp;aside=1</code>.</p>
+    <label><input type="checkbox" id="pp-ph"> Đánh dấu nội dung tạm <span class="proto-swatch"></span></label>
+    <fieldset>
+      <legend>Mở trang bằng link có anchor</legend>
+      <label><input type="radio" name="pp-open" value="none" checked> Không</label>
+      <label><input type="radio" name="pp-open" value="tarot"> #tarot</label>
+      <label><input type="radio" name="pp-open" value="ban-do-sao"> #ban-do-sao</label>
+      <label><input type="radio" name="pp-open" value="kinh-dich"> #kinh-dich</label>
+      <label><input type="radio" name="pp-open" value="all"> Mở cả ba</label>
+    </fieldset>
+    <fieldset>
+      <legend>Bản đồ sao</legend>
+      <label><input type="radio" name="pp-astro" value="hidden" checked> Chưa có nội dung (ẩn mục)</label>
+      <label><input type="radio" name="pp-astro" value="filled"> Có nội dung</label>
+    </fieldset>
+    <fieldset>
+      <legend>Kinh Dịch</legend>
+      <label><input type="radio" name="pp-iching" value="hidden" checked> Chưa có nội dung (ẩn mục)</label>
+      <label><input type="radio" name="pp-iching" value="filled"> Có nội dung</label>
+    </fieldset>
+    <fieldset>
+      <legend>Ảnh hướng dẫn</legend>
+      <label><input type="radio" name="pp-info" value="ok" checked> Có ảnh</label>
+      <label><input type="radio" name="pp-info" value="loading"> Đang tải</label>
+      <label><input type="radio" name="pp-info" value="error"> Lỗi tải</label>
+      <label><input type="radio" name="pp-info" value="none"> Chưa có</label>
+    </fieldset>
+    <fieldset>
+      <legend>Số lá kinh doanh, gia đình</legend>
+      <label><input type="radio" name="pp-count" value="pending" checked> Đang cập nhật</label>
+      <label><input type="radio" name="pp-count" value="hidden"> Chưa đưa vào nội dung</label>
+    </fieldset>
+    <fieldset>
+      <legend>Đề xuất (ĐX, chưa duyệt)</legend>
+      <label><input type="checkbox" id="pp-dx-example"> Ví dụ bốc số ở Tarot (ĐX)</label>
+      <label><input type="checkbox" id="pp-dx-aside"> Khối "Trước và sau khi bốc bài" (ĐX)</label>
+    </fieldset>
+    <p>Mặc định là thiết kế cơ sở theo tài liệu đã duyệt: mục chưa có nội dung bị ẩn (database-design.md 5.11), không có ví dụ bốc số và không có khối "Trước và sau khi bốc bài". Hai phần trong nhóm "Đề xuất" chỉ để người duyệt xem, chưa phải thiết kế đã chốt. Phương án hiện "Đang cập nhật" cho mục chưa có nội dung (DS-134) đã bỏ ngày 02/12/2026.</p>
+  </div>
+</div>
+
+<script src="assets/public.js"></script>
+<script>
+/* Mở mục theo anchor (#tarot, #ban-do-sao, #kinh-dich) do public.js làm cho mọi <details> có id.
+   Script dưới đây chỉ phục vụ các trạng thái của bản mẫu. */
+(() => {
+  const { $, $$, openFromHash } = window.Proto;
+
+  /* ---------- Bản mẫu: các trạng thái riêng của trang ---------- */
+  /* Nội dung NULL: không render mục (database-design.md 5.11) */
+  const setGuide = (anchor, v) => {
+    const hide = v !== 'filled';
+    document.getElementById(anchor).hidden = hide;
+    $(`[data-jump="${anchor}"]`).hidden = hide;
+    /* Chỉ còn một mục thì bỏ hàng link nhảy */
+    $('.page-intro nav').hidden = $$('details.xp[data-guide]:not([hidden])').length < 2;
+  };
+  const setInfo = (state) => {
+    $$('[data-ginfo]').forEach((b) => { b.classList.toggle('is-off', state === 'none'); });
+    $$('.ginfo').forEach((a) => {
+      a.dataset.state = state === 'none' ? 'ok' : state;
+      a.toggleAttribute('aria-busy', state === 'loading');
+    });
+  };
+  const setCount = (state) => $$('[data-pending-count]').forEach((el) => { el.hidden = state === 'hidden'; });
+  const setOpen = (v) => {
+    if (v === 'all') { $$('details.xp').forEach((d) => { d.open = true; }); return; }
+    $$('details.xp').forEach((d) => { d.open = false; });
+    if (v === 'none') { history.replaceState(null, '', location.pathname + location.search); scrollTo(0, 0); return; }
+    if (location.hash === '#' + v) openFromHash(true); else location.hash = v;
+  };
+
+  const setDx = (key, on) => {
+    $(`[data-dx="${key}"]`).hidden = !on;
+    if (key === 'aside') $('.guide-layout').dataset.aside = on ? 'on' : 'off';
+  };
+  [['#pp-dx-example', 'example'], ['#pp-dx-aside', 'aside']].forEach(([sel, key]) => {
+    $(sel).addEventListener('change', (e) => setDx(key, e.target.checked));
+  });
+
+  const handlers = { 'pp-astro': (v) => setGuide('ban-do-sao', v), 'pp-iching': (v) => setGuide('kinh-dich', v), 'pp-info': setInfo, 'pp-count': setCount, 'pp-open': setOpen };
+  Object.entries(handlers).forEach(([name, fn]) => {
+    $$(`input[name="${name}"]`).forEach((r) => r.addEventListener('change', () => { if (r.checked) fn(r.value); }));
+  });
+
+  /* Tham số URL để chụp từng trạng thái: ?astro=&iching=&info=&count=&open= */
+  const q = new URLSearchParams(location.search);
+  if (q.get('example') === '1') { $('#pp-dx-example').checked = true; setDx('example', true); }
+  if (q.get('aside') === '1') { $('#pp-dx-aside').checked = true; setDx('aside', true); }
+  [['astro', 'pp-astro'], ['iching', 'pp-iching'], ['info', 'pp-info'], ['count', 'pp-count'], ['open', 'pp-open']].forEach(([key, name]) => {
+    const v = q.get(key);
+    const r = v && $(`input[name="${name}"][value="${v}"]`);
+    if (!r) return;
+    r.checked = true;
+    handlers[name](v);
+  });
+})();
+</script>
+</body>
+</html>

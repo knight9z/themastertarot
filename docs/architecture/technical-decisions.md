@@ -1,6 +1,6 @@
 # Quyết định kỹ thuật
 
-**Trạng thái:** v1.0 · đã duyệt 30/11/2026 (người bảo trì kỹ thuật)
+**Trạng thái:** v1.0 · đã duyệt 30/11/2026 (người bảo trì kỹ thuật) · cập nhật 02/12/2026 theo thiết kế giao diện duyệt nội bộ ([docs/design/](../design/))
 **Liên quan:** [system-architecture.md](system-architecture.md) · [database-design.md](database-design.md) · [api-specification.md](api-specification.md)
 
 Mỗi quyết định có mã `TD-` (mã mới, không trùng mã trong `docs/requirements/`). Cách ghi:
@@ -236,8 +236,8 @@ Tiêu chí chung, theo thứ tự ưu tiên:
 
 **Quyết định:**
 - Mô tả Reader, mô tả gói, hướng dẫn trải bài và nội dung chung lưu dạng Markdown.
-- Worker chuyển sang HTML bằng `markdown-it`, **tắt HTML thô**.
-- Trình soạn trong trang quản trị là ô văn bản kèm các nút đậm, nghiêng, danh sách, link, tiêu đề, cùng một khung xem trước.
+- Worker chuyển sang HTML bằng `markdown-it`, **tắt HTML thô**, bật `breaks: true` (xuống dòng trong ô soạn thành xuống dòng trên trang, vì người sửa không rành Markdown).
+- Trình soạn trong trang quản trị là ô văn bản kèm các nút đậm, nghiêng, danh sách, link, tiêu đề, cùng hai tab "Soạn" và "Xem trước" trong mỗi ô (theo quyết định của người bảo trì kỹ thuật (02/12/2026)). Tab "Xem trước" dùng chính hàm render của Worker (hàm thuần trong `src/shared/`, cùng cấu hình `markdown-it` tắt HTML thô), nên hiện đúng như trên website. Đây không phải F-AD09 (xem trước khi xuất bản, vẫn là ĐX).
 
 **Lý do:**
 - An toàn mặc định: người sửa không chèn được script, nên không cần thư viện lọc HTML.

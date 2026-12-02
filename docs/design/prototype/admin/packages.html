@@ -1,0 +1,576 @@
+<!doctype html>
+<!-- Bản mẫu /admin/packages. Sinh từ admin/_template.html; khung (thanh trên, menu, snackbar, bảng Bản mẫu) giữ giống mọi trang quản trị. -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF">
+<meta name="robots" content="noindex">
+<title>Gói dịch vụ (bản mẫu) | Quản trị The Masters Tarot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;1,400&family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..600,0..100;1,9..144,300..600,0..100&display=swap">
+<link rel="stylesheet" href="../assets/admin.css">
+</head>
+<body>
+
+<!-- Bộ icon (SVG nội tuyến). Ảnh tạm theo dòng chảy dùng làm ảnh xem trước của file đã tải lên. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <pattern id="meander" width="10" height="10" patternUnits="userSpaceOnUse">
+      <path d="M0 9.5H10M8.5 9.5V.5H1.5V6.5H5.5V3.5" fill="none" stroke="#8A6A1F" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 5.5l6.5 6.5L9 18.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="M15 5.5L8.5 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M5.5 9l6.5 6.5L18.5 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4.8 19.5c1.1-3.6 3.8-5.4 7.2-5.4s6.1 1.8 7.2 5.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3.8 12.6V4.8a1 1 0 0 1 1-1h7.8l7.6 7.6a1 1 0 0 1 0 1.4l-6.8 6.8a1 1 0 0 1-1.4 0z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="8.3" cy="8.3" r="1.5" fill="currentColor"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 4l8.5 4.5L12 13 3.5 8.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M3.5 12.5L12 17l8.5-4.5M3.5 16.5L12 21l8.5-4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 7h11M9 12h11M9 17h11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="5" cy="7" r="1.2" fill="currentColor"/><circle cx="5" cy="12" r="1.2" fill="currentColor"/><circle cx="5" cy="17" r="1.2" fill="currentColor"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.5c-1.8-1.4-4.6-2-8-1.8v13c3.4-.2 6.2.4 8 1.8 1.8-1.4 4.6-2 8-1.8v-13c-3.4-.2-6.2.4-8 1.8zM12 6.5v13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-page" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 9h8M8 13h8M8 17h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-quote" viewBox="0 0 24 24"><path d="M5 6.5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-8l-4 3v-3H5a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 10.5h8M8 13.5h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="9" cy="10" r="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M4 17l5-4.5 3.5 3 3-2.5 4.5 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 17.5V6l10-2v11.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="6.5" cy="17.5" r="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="16.5" cy="15.5" r="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4L18 18M6 18l1.6-1.6M16.4 7.6L18 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3L4.5 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.5 4.5V9H9M12 8v4.3l2.8 1.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 4.5H6a1.5 1.5 0 0 0-1.5 1.5v12A1.5 1.5 0 0 0 6 19.5h4M14.5 8l4 4-4 4M18.5 12H9.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4.5h5.5V10M19.5 4.5L11 13M17.5 13.5v4a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 12.3l2.7 2.7L16.2 9.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2.4"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 7.5v5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="16.3" r="1.1" fill="currentColor"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 11v5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="7.8" r="1.1" fill="currentColor"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.8h5V7M6.5 7l.8 12.2a1 1 0 0 0 1 .8h7.4a1 1 0 0 0 1-.8L17.5 7M10 11v5.5M14 11v5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15.5V4.5M7.5 9L12 4.5 16.5 9M4.5 15v3a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5v-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5a.8.8 0 0 0-1.2.7z" fill="currentColor"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6.5" y="5" width="3.8" height="14" rx="1" fill="currentColor"/><rect x="13.7" y="5" width="3.8" height="14" rx="1" fill="currentColor"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3L19.5 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M19.5 4.5V9H15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.8 12S6 5.8 12 5.8 21.2 12 21.2 12 18 18.2 12 18.2 2.8 12 2.8 12z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4.5 10.8L12 4.5l7.5 6.3V19a1 1 0 0 1-1 1h-4v-5.5h-5V20h-4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4.5 19.5l1-4.2L15.8 5a1.8 1.8 0 0 1 2.5 0l.7.7a1.8 1.8 0 0 1 0 2.5L8.7 18.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M13.5 7.3l3.2 3.2" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-reorder" viewBox="0 0 24 24"><path d="M8 19V5M4.5 8.5L8 5l3.5 3.5M16 5v14M12.5 15.5L16 19l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-boundary" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6 6l12 12" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+
+  <symbol id="art-greek" viewBox="0 0 100 120">
+    <rect x="6" y="8" width="88" height="10" fill="url(#meander)"/>
+    <rect x="6" y="102" width="88" height="10" fill="url(#meander)"/>
+    <g fill="none" stroke="#8A6A1F" stroke-width="1.2">
+      <circle cx="50" cy="60" r="30"/>
+      <circle cx="50" cy="60" r="21"/>
+      <path d="M71 60H80M68.19 70.5L75.98 75M60.5 78.19L65 85.98M50 81V90M39.5 78.19L35 85.98M31.81 70.5L24.02 75M29 60H20M31.81 49.5L24.02 45M39.5 41.81L35 34.02M50 39V30M60.5 41.81L65 34.02M68.19 49.5L75.98 45"/>
+    </g>
+    <circle cx="50" cy="60" r="5" fill="#C9A24B" stroke="#8A6A1F" stroke-width="1"/>
+  </symbol>
+  <symbol id="art-egyptian" viewBox="0 0 100 120">
+    <g fill="none" stroke="#8A6A1F" stroke-width="1.6" stroke-linecap="round">
+      <ellipse cx="50" cy="22" rx="4.6" ry="6"/>
+      <path d="M50 28V44M43 31H57"/>
+    </g>
+    <g fill="none" stroke="#8A6A1F" stroke-width="2.6" stroke-linecap="round">
+      <path d="M38 54H8M38 60H11M38 66H15M38 72H20M38 78H26"/>
+      <path d="M62 54H92M62 60H89M62 66H85M62 72H80M62 78H74"/>
+    </g>
+    <circle cx="50" cy="64" r="11" fill="#C9A24B" stroke="#8A6A1F" stroke-width="1.2"/>
+    <path d="M26 100l4-3 4 3 4-3 4 3 4-3 4 3 4-3 4 3 4-3 4 3 4-3 4 3" fill="none" stroke="#8A6A1F" stroke-width="1.4" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="art-chinese" viewBox="0 0 100 120">
+    <circle cx="50" cy="61" r="44" fill="none" stroke="#C9A24B" stroke-width="1"/>
+    <g fill="#8A6A1F">
+      <rect x="25" y="30" width="21" height="6" rx="1"/><rect x="54" y="30" width="21" height="6" rx="1"/>
+      <rect x="25" y="42" width="21" height="6" rx="1"/><rect x="54" y="42" width="21" height="6" rx="1"/>
+      <rect x="25" y="54" width="21" height="6" rx="1"/><rect x="54" y="54" width="21" height="6" rx="1"/>
+      <rect x="25" y="70" width="50" height="6" rx="1"/>
+      <rect x="25" y="82" width="50" height="6" rx="1"/>
+      <rect x="25" y="94" width="50" height="6" rx="1"/>
+    </g>
+  </symbol>
+</svg>
+
+<a class="skip-link" href="#main">Bỏ qua tới nội dung chính</a>
+
+<header class="admin-bar">
+  <div class="admin-bar-row">
+    <a class="brand" href="index.html" aria-label="The Masters Tarot, trang đầu quản trị">
+      <span class="wordmark">The Masters Tarot</span>
+      <span class="brand-tag">Quản trị</span>
+    </a>
+    <p class="bar-user"><span class="user-email" data-ph>chu-du-an@example.com</span><span class="user-role">Chủ dự án</span></p>
+    <a class="btn btn-ghost btn-sm bar-logout" href="/cdn-cgi/access/logout" data-route="/cdn-cgi/access/logout (đăng xuất của Cloudflare Access)">
+      <svg class="icon" aria-hidden="true"><use href="#i-logout"/></svg> Đăng xuất
+    </a>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="admin-nav">
+      <span class="menu-label">Menu</span>
+      <svg class="icon i-menu" aria-hidden="true"><use href="#i-menu"/></svg>
+      <svg class="icon i-close" aria-hidden="true"><use href="#i-close"/></svg>
+    </button>
+  </div>
+</header>
+
+<div class="admin-shell">
+  <nav id="admin-nav" class="admin-nav" aria-label="Các mục quản trị">
+    <ul class="nav-list">
+      <li><a class="nav-link" href="index.html"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg> Trang đầu</a></li>
+      <li data-reader-only hidden><a class="nav-link" href="reader-edit.html?id=meo"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg> Hồ sơ của tôi</a></li>
+    </ul>
+    <div>
+      <p class="nav-group-title">Reader và gói</p>
+      <ul class="nav-list">
+        <li><a class="nav-link" href="readers.html"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg> Reader</a></li>
+        <li><a class="nav-link" href="packages.html" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-tag"/></svg> Gói dịch vụ</a></li>
+        <li><a class="nav-link" href="catalog.html"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg> Danh mục</a></li>
+      </ul>
+    </div>
+    <div>
+      <p class="nav-group-title">Nội dung trang</p>
+      <ul class="nav-list">
+        <li><a class="nav-link" href="topics.html"><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg> Chủ đề</a></li>
+        <li><a class="nav-link" href="guides.html"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg> Hướng dẫn trải bài</a></li>
+        <li><a class="nav-link" href="content.html"><svg class="icon" aria-hidden="true"><use href="#i-page"/></svg> Nội dung chung</a></li>
+        <li><a class="nav-link" href="blessings.html"><svg class="icon" aria-hidden="true"><use href="#i-quote"/></svg> Thông điệp vũ trụ</a></li>
+      </ul>
+    </div>
+    <div>
+      <p class="nav-group-title">Tệp và hệ thống</p>
+      <ul class="nav-list">
+        <li><a class="nav-link" href="media.html"><svg class="icon" aria-hidden="true"><use href="#i-image"/></svg> Thư viện ảnh và audio</a></li>
+        <li data-owner-only><a class="nav-link" href="settings.html"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg> Cài đặt chung</a></li>
+        <li><a class="nav-link" href="history.html"><svg class="icon" aria-hidden="true"><use href="#i-history"/></svg> Nhật ký thay đổi</a></li>
+      </ul>
+    </div>
+    <div class="nav-foot">
+      <p class="nav-user"><span class="user-email" data-ph>chu-du-an@example.com</span><span class="user-role">Chủ dự án</span></p>
+      <a class="nav-link" href="../home.html" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg> Xem website <span class="sr-only">(mở tab mới)</span></a>
+      <a class="nav-link" href="/cdn-cgi/access/logout" data-route="/cdn-cgi/access/logout (đăng xuất của Cloudflare Access)"><svg class="icon" aria-hidden="true"><use href="#i-logout"/></svg> Đăng xuất</a>
+    </div>
+  </nav>
+
+  <main id="main" class="admin-main">
+<div class="page">
+      <div class="page-head">
+        <h1 class="page-title">Gói dịch vụ</h1>
+        <p class="page-lead">Gói xếp theo nhóm dịch vụ, đúng thứ tự hiện ở Trang chủ và trang Gói dịch vụ. Bấm vào một gói để sửa giá, mô tả và Reader nhận gói.</p>
+      </div>
+
+      <!-- Thoả thuận Q-A21: không chặn quyền, chỉ nhắc -->
+      <div class="notice notice--info page-note" data-reader-only hidden>
+        <svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>
+        <div class="notice-body"><p>Theo thoả thuận của nhóm, gói và giá do chủ dự án sửa.</p></div>
+      </div>
+
+      <p class="sr-only" role="status" aria-live="polite" id="live"></p>
+
+      <div class="notices" id="notices"></div>
+
+      <div class="list-toolbar" id="toolbar">
+        <a class="btn btn-ink btn-sm" href="package-edit.html?new=1"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg> Thêm gói</a>
+        <button type="button" class="btn btn-outline btn-sm" id="btn-reorder"><svg class="icon" aria-hidden="true"><use href="#i-reorder"/></svg> Đổi thứ tự</button>
+        <p class="list-summary" id="summary"></p>
+      </div>
+
+      <!-- Chế độ đổi thứ tự (PUT /api/admin/sort-order/packages) -->
+      <div class="notice notice--info page-note" id="reorder-bar" hidden>
+        <svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>
+        <div class="notice-body">
+          <p class="notice-title">Đổi thứ tự gói</p>
+          <p>Bấm nút lên, xuống để đổi chỗ trong cùng nhóm, rồi bấm Lưu thứ tự. Thứ tự các nhóm sửa ở Danh mục.</p>
+          <div class="notice-actions"><button type="button" class="btn btn-outline btn-sm" id="btn-cancel">Huỷ, giữ thứ tự cũ</button></div>
+        </div>
+      </div>
+
+      <!-- Đang tải -->
+      <div id="skeleton" aria-hidden="true" hidden>
+        <span class="skel skel-label" style="width:60%;margin-bottom:12px"></span>
+        <div class="skel-list">
+          <div class="skel-ent skel-ent--pkg"><span class="skel-lines"><span class="skel skel-line" style="width:45%"></span><span class="skel skel-line" style="width:70%"></span><span class="skel skel-line" style="width:30%"></span></span><span class="skel skel-price"></span></div>
+          <div class="skel-ent skel-ent--pkg"><span class="skel-lines"><span class="skel skel-line" style="width:55%"></span><span class="skel skel-line" style="width:40%"></span><span class="skel skel-line" style="width:30%"></span></span><span class="skel skel-price"></span></div>
+          <div class="skel-ent skel-ent--pkg"><span class="skel-lines"><span class="skel skel-line" style="width:40%"></span><span class="skel skel-line" style="width:70%"></span><span class="skel skel-line" style="width:30%"></span></span><span class="skel skel-price"></span></div>
+        </div>
+      </div>
+
+      <!-- Không tải được danh sách -->
+      <div class="notice notice--error" id="load-error" tabindex="-1" hidden>
+        <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>
+        <div class="notice-body">
+          <p class="notice-title">Chưa tải được danh sách gói</p>
+          <p>Có thể do mạng chập chờn hoặc lỗi hệ thống. Thử lại sau ít phút. Nếu vẫn lỗi, gửi mã này cho người bảo trì kỹ thuật: <strong data-ph>req-61c3e9b0</strong>.</p>
+          <div class="notice-actions"><button type="button" class="btn btn-outline btn-sm" id="btn-retry-load"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg> Thử lại</button></div>
+        </div>
+      </div>
+
+      <!-- Có nhóm nhưng chưa có gói -->
+      <section class="list-blank" id="empty" aria-labelledby="empty-title" hidden>
+        <svg class="icon" aria-hidden="true"><use href="#i-tag"/></svg>
+        <h2 class="list-blank-title" id="empty-title">Chưa có gói nào</h2>
+        <p>Thêm gói đầu tiên. Gói mới ở trạng thái ẩn cho tới khi có mô tả, kết quả nhận được và bạn bật Hiện trên website.</p>
+        <div class="notice-actions"><a class="btn btn-ink btn-sm" href="package-edit.html?new=1"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg> Thêm gói</a></div>
+      </section>
+
+      <!-- Chưa có nhóm dịch vụ: chưa thêm gói được (category_id bắt buộc) -->
+      <section class="list-blank" id="empty-cat" aria-labelledby="empty-cat-title" hidden>
+        <svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg>
+        <h2 class="list-blank-title" id="empty-cat-title">Chưa có nhóm dịch vụ</h2>
+        <p>Mỗi gói phải thuộc một nhóm, vd. Câu hỏi cho các vấn đề hiện tại hoặc dự báo tình hình trong tương lai. Tạo nhóm ở Danh mục trước, rồi quay lại thêm gói.</p>
+        <div class="notice-actions"><a class="btn btn-ink btn-sm" href="catalog.html"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg> Mở Danh mục</a></div>
+      </section>
+
+      <div id="groups"></div>
+
+      <div class="page-foot" id="foot">
+        <a class="btn btn-outline btn-sm" href="../dich-vu.html" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg> Xem trên website<span class="sr-only"> (mở tab mới)</span></a>
+        <p class="hint">Gói chưa có giá hiện chữ Liên hệ kèm link Messenger. Tên và thứ tự nhóm sửa ở <a class="link" href="catalog.html">Danh mục</a>.</p>
+      </div>
+
+      <div class="savebar" id="savebar" hidden>
+        <div class="save-state">
+          <p class="save-status" id="save-status" role="status">Chưa đổi thứ tự</p>
+        </div>
+        <button type="button" class="btn btn-gold" id="btn-save" disabled>Lưu thứ tự</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Icon riêng của trang danh sách (đề nghị đưa vào bộ icon dùng chung) -->
+<!-- Mẫu thông báo khi lưu thứ tự -->
+<template id="tpl-saved">
+  <div class="notice notice--success" tabindex="-1">
+    <svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>
+    <div class="notice-body">
+      <p class="notice-title">Đã lưu thứ tự. Trang chủ và trang Gói dịch vụ đã cập nhật.</p>
+      <div class="notice-actions"><a class="link" href="../dich-vu.html" target="_blank" rel="noopener">Xem trên website<span class="sr-only"> (mở tab mới)</span></a></div>
+    </div>
+  </div>
+</template>
+<template id="tpl-changed">
+  <div class="notice notice--warn" tabindex="-1">
+    <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>
+    <div class="notice-body">
+      <p class="notice-title">Danh sách gói vừa thay đổi ở nơi khác</p>
+      <p>Trong lúc bạn sắp xếp, có gói vừa được thêm hoặc xoá, nên thứ tự của bạn chưa được lưu. Tải lại danh sách mới nhất rồi sắp xếp lại.</p>
+      <div class="notice-actions"><button type="button" class="btn btn-ink btn-sm" data-reload><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg> Tải lại danh sách</button></div>
+    </div>
+  </div>
+</template>
+<template id="tpl-network">
+  <div class="notice notice--error" tabindex="-1">
+    <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>
+    <div class="notice-body">
+      <p class="notice-title">Chưa lưu được thứ tự vì mất kết nối mạng</p>
+      <p>Thứ tự bạn vừa xếp vẫn còn trên trang. Kiểm tra wifi hoặc 4G rồi bấm Lưu thứ tự lần nữa.</p>
+      <div class="notice-actions"><button type="button" class="btn btn-outline btn-sm" data-retry>Lưu lại</button></div>
+    </div>
+  </div>
+</template>
+<template id="tpl-server">
+  <div class="notice notice--error" tabindex="-1">
+    <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>
+    <div class="notice-body">
+      <p class="notice-title">Chưa lưu được thứ tự do lỗi hệ thống</p>
+      <p>Thứ tự bạn vừa xếp vẫn còn trên trang. Thử lại sau ít phút. Nếu vẫn lỗi, gửi mã này cho người bảo trì kỹ thuật: <strong data-ph>req-9d4f2a17</strong>.</p>
+      <div class="notice-actions"><button type="button" class="btn btn-outline btn-sm" data-retry>Lưu lại</button></div>
+    </div>
+  </div>
+</template>
+<template id="tpl-session">
+  <div class="notice notice--error" tabindex="-1">
+    <svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg>
+    <div class="notice-body">
+      <p class="notice-title">Phiên đăng nhập đã hết hạn nên chưa lưu được</p>
+      <p>Thứ tự bạn vừa xếp vẫn còn trên trang này. Mở trang đăng nhập ở tab mới, nhập mã gửi về email, rồi quay lại tab này bấm Lưu thứ tự.</p>
+      <div class="notice-actions"><a class="btn btn-outline btn-sm" href="/admin" target="_blank" rel="noopener" data-route="/admin ở tab mới (Cloudflare Access hiện trang nhập email và mã OTP)">Đăng nhập lại ở tab mới</a></div>
+    </div>
+  </div>
+</template>
+
+<div class="toast" role="status" aria-live="polite"></div>
+
+<!-- Công cụ duyệt bản mẫu: không thuộc thiết kế -->
+<div class="proto">
+  <button class="proto-toggle" type="button" aria-expanded="false" aria-controls="proto-panel">Bản mẫu</button>
+  <div id="proto-panel" class="proto-panel" hidden>
+    <p><strong>Bản mẫu /admin/packages.</strong> Chỉ giá Tarot basic (99.000đ), số câu hỏi và kết quả nhận được của nó có trong brief; mọi giá, mô tả khác đang chờ file mô tả gói của khách (Q-M01, Q-M02). Bấm Đổi thứ tự để thử nút lên, xuống trong từng nhóm.</p>
+    <label><input type="checkbox" id="pp-ph"> Đánh dấu nội dung tạm <span class="proto-swatch"></span></label>
+    <fieldset>
+      <legend>Vai trò người đăng nhập</legend>
+      <label><input type="radio" name="pp-role" value="owner" checked> Chủ dự án (owner)</label>
+      <label><input type="radio" name="pp-role" value="reader"> Reader (Mèo)</label>
+    </fieldset>
+    <fieldset>
+      <legend>Dữ liệu</legend>
+      <label><input type="radio" name="pp-data" value="now" checked> Như hiện nay (chỉ Tarot basic đủ nội dung)</label>
+      <label><input type="radio" name="pp-data" value="full"> Khách đã gửi đủ mô tả (5 gói đang hiện)</label>
+      <label><input type="radio" name="pp-data" value="noreader"> Một gói chưa có Reader nhận (EX-10)</label>
+      <label><input type="radio" name="pp-data" value="emptygroup"> Một nhóm chưa có gói</label>
+      <label><input type="radio" name="pp-data" value="none"> Chưa có gói</label>
+      <label><input type="radio" name="pp-data" value="nocat"> Chưa có nhóm dịch vụ</label>
+    </fieldset>
+    <fieldset>
+      <legend>Trạng thái trang</legend>
+      <label><input type="radio" name="pp-view" value="list" checked> Danh sách</label>
+      <label><input type="radio" name="pp-view" value="loading"> Đang tải</label>
+      <label><input type="radio" name="pp-view" value="error"> Lỗi tải danh sách</label>
+      <label><input type="radio" name="pp-view" value="reorder"> Đang đổi thứ tự</label>
+      <label><input type="radio" name="pp-view" value="saving"> Đang lưu thứ tự</label>
+      <label><input type="radio" name="pp-view" value="saved"> Đã lưu thứ tự</label>
+    </fieldset>
+    <fieldset>
+      <legend>Khi bấm Lưu thứ tự</legend>
+      <label><input type="radio" name="pp-save" value="ok" checked> Thành công</label>
+      <label><input type="radio" name="pp-save" value="changed"> Danh sách đã đổi (400)</label>
+      <label><input type="radio" name="pp-save" value="network"> Mất mạng</label>
+      <label><input type="radio" name="pp-save" value="server"> Lỗi máy chủ</label>
+      <label><input type="radio" name="pp-save" value="session"> Hết phiên</label>
+    </fieldset>
+  </div>
+</div>
+
+<script src="../assets/admin.js"></script>
+<script>
+/* Danh sách gói (/admin/packages). Bản thật: trang Astro đọc D1 phía server (categories, packages, offerings);
+   chỉ phần đổi thứ tự là island. PUT /api/admin/sort-order/packages gửi đủ mọi id gói,
+   nối theo thứ tự nhóm; nút lên, xuống chỉ đổi chỗ trong cùng nhóm. */
+(() => {
+  const { $, $$, showToast } = window.Admin;
+
+  const CATS = [
+    { id: 'hien-tai-tuong-lai', name: 'Câu hỏi cho các vấn đề hiện tại hoặc dự báo tình hình trong tương lai' },
+    { id: 'vong-lap-tam-thuc', name: 'Gọi tên vòng lặp tâm thức và hỗ trợ tháo gỡ, bẻ khoá vòng lặp' },
+    { id: 'su-menh-linh-hon', name: 'Giải mã sứ mệnh và bài học linh hồn' },
+  ];
+  const ALL3 = ['Mèo', 'Lan Uyên', 'Jane'];
+  /* missing: số mục còn thiếu để bật hiển thị (summary, description, ≥1 deliverables) */
+  const BASE = {
+    'tarot-basic': { cat: 'hien-tai-tuong-lai', name: 'Tarot basic', price: 99000, readers: ALL3, active: true, missing: 0 },
+    'ban-do-sao-co-ban': { cat: 'hien-tai-tuong-lai', name: 'Bản đồ sao cơ bản', price: null, readers: ['Lan Uyên'], active: false, missing: 3 },
+    'tarot-chuyen-sau': { cat: 'hien-tai-tuong-lai', name: 'Tarot chuyên sâu', price: null, readers: ALL3, active: false, missing: 3 },
+    'goi-ten-vong-lap-tam-thuc': { cat: 'vong-lap-tam-thuc', name: 'Gọi tên vòng lặp tâm thức', price: null, readers: ALL3, active: false, missing: 2 },
+    'giai-ma-su-menh': { cat: 'su-menh-linh-hon', name: 'Giải mã sứ mệnh và bài học linh hồn', price: null, readers: ALL3, active: false, missing: 3 },
+  };
+  const ORDER = Object.keys(BASE);
+  const clone = () => JSON.parse(JSON.stringify(BASE));
+  const variants = {
+    now: () => ({ cats: CATS, pk: clone(), ids: [...ORDER] }),
+    full: () => { const pk = clone(); Object.values(pk).forEach((p) => { p.active = true; p.missing = 0; }); return { cats: CATS, pk, ids: [...ORDER] }; },
+    noreader: () => { const v = variants.full(); v.pk['tarot-chuyen-sau'].readers = []; return v; },
+    emptygroup: () => { const v = variants.full(); v.ids = v.ids.filter((id) => id !== 'giai-ma-su-menh'); return v; },
+    none: () => ({ cats: CATS, pk: {}, ids: [] }),
+    nocat: () => ({ cats: [], pk: {}, ids: [] }),
+  };
+
+  const groups = $('#groups');
+  const notices = $('#notices');
+  const saveBtn = $('#btn-save');
+  const status = $('#save-status');
+  const live = $('#live');
+  let data = variants.now();
+  let saved = [...data.ids];
+  let order = [...saved];
+  let mode = 'list';
+  let lastMoved = null;
+  const nf = new Intl.NumberFormat('vi-VN');
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  /* ---------- Vẽ ---------- */
+  const row = (id, i, n) => {
+    const p = data.pk[id];
+    const reorder = mode !== 'list';
+    const price = p.price
+      ? `<span class="ent-price">${nf.format(p.price)}đ</span>`
+      : '<span class="ent-price" data-empty>Chưa có giá<span class="sr-only">, website hiện Liên hệ</span></span>';
+    const readers = p.readers.length ? `Reader: ${p.readers.join(', ')}` : 'Chưa có Reader nhận gói';
+    const tags = [
+      p.missing ? `<span class="tag tag--warn">Còn thiếu ${p.missing} mục</span>` : '',
+      p.active && !p.readers.length ? '<span class="tag tag--warn">Website hiện Sắp ra mắt</span>' : '',
+    ].join('');
+    const body = `<span class="ent-body"><span class="ent-name"><span class="ent-name-text">${esc(p.name)}</span></span><span class="ent-sub">${readers}</span><span class="ent-meta"><span class="state-pill" data-on="${p.active}">${p.active ? 'Đang hiện' : 'Đang ẩn'}</span>${tags}</span></span>`;
+    if (!reorder) {
+      return `<li class="ent-row" data-id="${id}"><a class="ent-link ent-link--pkg" href="package-edit.html?id=${id}">${body}${price}<svg class="icon ent-chev" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></li>`;
+    }
+    const dis = mode === 'saving';
+    const up = `<button type="button" class="icon-btn" data-move="up" data-id="${id}" aria-label="Đưa ${esc(p.name)} lên vị trí ${i} trong nhóm"${i === 0 || dis ? ' disabled' : ''}><svg class="icon" aria-hidden="true"><use href="#i-arrow-up"/></svg></button>`;
+    const down = `<button type="button" class="icon-btn" data-move="down" data-id="${id}" aria-label="Đưa ${esc(p.name)} xuống vị trí ${i + 2} trong nhóm"${i === n - 1 || dis ? ' disabled' : ''}><svg class="icon" aria-hidden="true"><use href="#i-arrow-down"/></svg></button>`;
+    return `<li class="ent-row${lastMoved === id ? ' is-moved' : ''}" data-id="${id}"><div class="ent-link ent-link--pkg"><span class="ent-pos"><span class="sr-only">Vị trí </span>${i + 1}</span>${body}<span class="ent-move">${up}${down}</span></div></li>`;
+  };
+  const inCat = (ids, c) => ids.filter((id) => data.pk[id].cat === c);
+
+  const render = () => {
+    const ids = mode === 'list' ? saved : order;
+    const hasCats = data.cats.length > 0;
+    const n = ids.length;
+    groups.innerHTML = n ? data.cats.map((c, gi) => {
+      const g = inCat(ids, c.id);
+      const head = `<div class="ent-group-head"><h2 class="ent-group-title" id="grp-${gi}">${esc(c.name)}</h2></div>`;
+      if (!g.length) {
+        return `<section class="ent-group" aria-labelledby="grp-${gi}">${head}<div class="ent-group-empty"><span>Nhóm này chưa có gói nên không hiện trên website.</span>${mode === 'list' ? `<a class="link" href="package-edit.html?new=1&amp;category=${c.id}">Thêm gói vào nhóm này</a>` : ''}</div></section>`;
+      }
+      return `<section class="ent-group" aria-labelledby="grp-${gi}">${head}<ul class="ent-list" data-mode="${mode === 'list' ? 'list' : 'reorder'}" aria-labelledby="grp-${gi}">${g.map((id, i) => row(id, i, g.length)).join('')}</ul></section>`;
+    }).join('') : '';
+    groups.hidden = n === 0;
+    $('#empty').hidden = !(hasCats && n === 0);
+    $('#empty-cat').hidden = hasCats;
+    $('#foot').hidden = n === 0 || mode !== 'list';
+    if (mode === 'list') $('#toolbar').hidden = n === 0;
+    const canReorder = data.cats.some((c) => inCat(ids, c.id).length > 1);
+    const rb = $('#btn-reorder');
+    rb.disabled = !canReorder;
+    const act = ids.filter((id) => data.pk[id].active).length;
+    $('#summary').textContent = `${act === n ? `${n} gói, tất cả đang hiện trên website.` : `${n} gói: ${act} đang hiện, ${n - act} đang ẩn.`}${canReorder ? '' : ' Mỗi nhóm cần ít nhất hai gói để đổi thứ tự.'}`;
+    rb.setAttribute('aria-describedby', 'summary');
+  };
+
+  /* ---------- Đổi thứ tự (giống trang Reader) ---------- */
+  const changed = () => order.join() !== saved.join();
+  const setStatus = (tone, text) => { status.dataset.tone = tone; status.textContent = text; };
+  const syncSave = () => {
+    saveBtn.disabled = mode === 'saving' || !changed();
+    if (mode === 'reorder') setStatus(changed() ? 'dirty' : '', changed() ? 'Thứ tự mới chưa lưu' : 'Chưa đổi thứ tự');
+  };
+  const setMode = (m) => {
+    mode = m;
+    const r = m !== 'list';
+    $('#toolbar').hidden = r;
+    $('#reorder-bar').hidden = !r;
+    $('#savebar').hidden = !r;
+    document.body.classList.toggle('has-savebar', r);
+    $('#btn-cancel').disabled = m === 'saving';
+    saveBtn.toggleAttribute('aria-busy', m === 'saving');
+    saveBtn.textContent = m === 'saving' ? 'Đang lưu' : 'Lưu thứ tự';
+    if (m === 'saving') setStatus('', 'Đang lưu thứ tự…');
+    render();
+    syncSave();
+  };
+  const notice = (tpl) => {
+    const el = $(`#${tpl}`).content.firstElementChild.cloneNode(true);
+    notices.replaceChildren(el);
+    notices.dataset.kind = tpl;
+    return el;
+  };
+  const enterReorder = () => {
+    notices.replaceChildren();
+    order = [...saved];
+    lastMoved = null;
+    setMode('reorder');
+    const first = $('[data-move]:not(:disabled)', groups);
+    if (first) first.focus();
+  };
+  const exitReorder = () => { lastMoved = null; setMode('list'); };
+  $('#btn-reorder').addEventListener('click', enterReorder);
+  $('#btn-cancel').addEventListener('click', () => {
+    const had = changed();
+    order = [...saved];
+    notices.replaceChildren();
+    exitReorder();
+    $('#btn-reorder').focus();
+    if (had) showToast('Đã huỷ. Thứ tự trên website giữ như cũ.');
+  });
+  groups.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-move]');
+    if (!b || b.disabled) return;
+    const id = b.dataset.id;
+    const g = inCat(order, data.pk[id].cat);
+    const gi = g.indexOf(id);
+    const other = g[b.dataset.move === 'up' ? gi - 1 : gi + 1];
+    const i = order.indexOf(id); const j = order.indexOf(other);
+    [order[i], order[j]] = [order[j], order[i]];
+    lastMoved = id;
+    if (notices.dataset.kind !== 'tpl-changed') notices.replaceChildren();
+    render(); syncSave();
+    const pos = inCat(order, data.pk[id].cat).indexOf(id) + 1;
+    live.textContent = `Đã đưa ${data.pk[id].name} tới vị trí ${pos} trong nhóm.`;
+    const same = $(`[data-move="${b.dataset.move}"][data-id="${id}"]`, groups);
+    (same && !same.disabled ? same : $(`[data-move][data-id="${id}"]:not(:disabled)`, groups)).focus();
+  });
+
+  let timer;
+  const outcome = () => ($('input[name="pp-save"]:checked') || {}).value || 'ok';
+  const save = () => {
+    if (!changed()) return;
+    notices.replaceChildren();
+    setMode('saving');
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      const o = outcome();
+      if (o === 'ok') { saved = [...order]; exitReorder(); notice('tpl-saved').focus(); return; }
+      setMode('reorder');
+      const el = notice(`tpl-${o}`);
+      setStatus('error', { changed: 'Chưa lưu: danh sách đã thay đổi', network: 'Chưa lưu được: mất mạng', server: 'Chưa lưu được: lỗi hệ thống', session: 'Chưa lưu được: hết phiên' }[o]);
+      if (o === 'changed') { saveBtn.disabled = true; $('#reorder-bar').hidden = true; }
+      el.focus();
+    }, 1000);
+  };
+  saveBtn.addEventListener('click', save);
+
+  const setLoading = (on) => {
+    $('#skeleton').hidden = !on;
+    if (on) {
+      $$('#toolbar, #groups, #foot, #empty, #empty-cat, #reorder-bar, #savebar').forEach((el) => { el.hidden = true; });
+      document.body.classList.remove('has-savebar');
+      live.textContent = 'Đang tải danh sách gói';
+    }
+  };
+  const reload = (after) => {
+    notices.replaceChildren();
+    delete notices.dataset.kind;
+    $('#load-error').hidden = true;
+    setLoading(true);
+    clearTimeout(timer);
+    timer = setTimeout(() => { setLoading(false); if (after) after(); exitReorder(); live.textContent = 'Đã tải danh sách gói'; }, 900);
+  };
+  notices.addEventListener('click', (e) => {
+    if (e.target.closest('[data-retry]')) save();
+    if (e.target.closest('[data-reload]')) reload(() => showToast('Đã tải danh sách mới nhất.'));
+  });
+  $('#btn-retry-load').addEventListener('click', () => reload());
+  addEventListener('beforeunload', (e) => { if (mode !== 'list' && changed()) e.preventDefault(); });
+
+  /* ---------- Bảng Bản mẫu ---------- */
+  const jump = (v) => {
+    clearTimeout(timer);
+    notices.replaceChildren();
+    delete notices.dataset.kind;
+    $('#load-error').hidden = true;
+    $('#skeleton').hidden = true;
+    lastMoved = null;
+    order = [...saved];
+    setMode('list');
+    if (v === 'loading') { setLoading(true); return; }
+    if (v === 'error') {
+      $$('#toolbar, #groups, #foot, #empty, #empty-cat').forEach((el) => { el.hidden = true; });
+      $('#load-error').hidden = false;
+      return;
+    }
+    if (v === 'list') return;
+    if ($('#btn-reorder').disabled) { showToast('Cần một nhóm có ít nhất hai gói. Chọn dữ liệu khác ở trên.'); return; }
+    enterReorder();
+    if (v === 'reorder') return;
+    /* Mô phỏng: đưa Tarot chuyên sâu lên trước Bản đồ sao cơ bản */
+    const i = order.indexOf('tarot-chuyen-sau'); const j = order.indexOf('ban-do-sao-co-ban');
+    [order[i], order[j]] = [order[j], order[i]];
+    lastMoved = 'tarot-chuyen-sau';
+    render(); syncSave();
+    if (v === 'saving') { setMode('saving'); return; }
+    if (v === 'saved') { saved = [...order]; exitReorder(); notice('tpl-saved'); }
+  };
+  $$('input[name="pp-view"]').forEach((r) => r.addEventListener('change', () => jump(r.value)));
+  $$('input[name="pp-data"]').forEach((r) => r.addEventListener('change', () => {
+    data = variants[r.value]();
+    saved = [...data.ids];
+    const cur = $('input[name="pp-view"]:checked');
+    jump(cur ? cur.value : 'list');
+  }));
+
+  render();
+})();
+</script>
+</body>
+</html>

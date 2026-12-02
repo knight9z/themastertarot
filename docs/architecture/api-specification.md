@@ -1,6 +1,6 @@
 # Đặc tả API và định tuyến
 
-**Trạng thái:** v1.0 · đã duyệt 30/11/2026 (người bảo trì kỹ thuật)
+**Trạng thái:** v1.0 · đã duyệt 30/11/2026 (người bảo trì kỹ thuật) · cập nhật 02/12/2026 theo thiết kế giao diện duyệt nội bộ ([docs/design/](../design/))
 **Liên quan:** [system-architecture.md](system-architecture.md) (luồng, bảo mật) · [database-design.md](database-design.md) (bảng, ràng buộc) · [technical-decisions.md](technical-decisions.md)
 
 ## 1. Tổng quan
@@ -75,7 +75,7 @@ Không dùng `PATCH`: form quản trị luôn gửi đủ bản ghi, nên `PUT` 
 
 ### 3.3. Kiểm tra đụng độ
 
-Mọi `PUT` bắt buộc có `expected_updated_at`, là giá trị `updated_at` lúc mở form. Nếu bản ghi trong D1 đã có `updated_at` khác, API trả 409 `STALE_WRITE` và không ghi. Trang quản trị báo "Nội dung này vừa được người khác sửa. Tải lại trang để xem bản mới" (system-architecture.md mục 5.3).
+Mọi `PUT` bắt buộc có `expected_updated_at`, là giá trị `updated_at` lúc mở form. Nếu bản ghi trong D1 đã có `updated_at` khác, API trả 409 `STALE_WRITE` và không ghi. Trang quản trị báo nội dung vừa được lưu ở nơi khác (một người khác, hoặc chính người dùng ở tab khác), giữ phần người dùng đã sửa trong ô chỉ đọc để sao chép, và khoá nút Lưu cho tới khi người dùng bấm "Tải lại bản mới nhất" (theo quyết định của người bảo trì kỹ thuật (02/12/2026), DS-137; system-architecture.md mục 5.3).
 
 ### 3.4. Lỗi
 
@@ -127,7 +127,7 @@ Giới hạn kỹ thuật đề xuất (GĐ), nhằm tránh nội dung quá dài
 | Trường | Tối đa |
 |---|---|
 | `display_name`, `name`, `figure`, `title` | 120 ký tự |
-| `short_bio`, `summary` | 600 ký tự |
+| `short_bio`, `summary`, `follow_up_scope` | 600 ký tự (`follow_up_scope` theo quyết định của người bảo trì kỹ thuật (02/12/2026)) |
 | Mỗi phần tử của `specialties`, `suited_audience` | 120 ký tự; tối đa 20 phần tử |
 | Trường Markdown | 20.000 ký tự |
 | Thông điệp vũ trụ | 1.000 ký tự |
@@ -139,21 +139,22 @@ Giới hạn kỹ thuật đề xuất (GĐ), nhằm tránh nội dung quá dài
 
 | Đường dẫn | Trang | Dữ liệu chính | Tính năng | Trả 404 khi |
 |---|---|---|---|---|
-| `/` | Trang chủ | tagline, mission, reading_principles, process_steps; nhóm và gói đang bật; khối thông điệp | F-H01 đến F-H06 | — |
+| `/` | Trang chủ | tagline, mission, reading_principles, process_steps, reader_choice_guidance, energy_connection, result_delivery, payment_summary, scope_disclaimer; Reader đang bật ở dạng rút gọn (thumbnail, tên, dòng chảy, công cụ, audio giới thiệu; DS-121); nhóm và gói đang bật, kèm Reader nhận gói; chủ đề; hướng dẫn có nội dung (bản gọn); khối thông điệp | F-H01 đến F-H06 | — |
 | `/ve-chung-toi` | Về chúng tôi | mission, philosophy; Reader đang bật, đủ dòng chảy, công cụ, ảnh bộ bài (ảnh công cụ và ảnh riêng), audio giới thiệu, audio hướng dẫn kết nối. Danh sách có anchor `#reader`; mỗi thẻ có anchor `#reader-<id>` | F-A01 đến F-A06, F-P04 | — |
-| `/dich-vu` | Danh mục gói | Nhóm, gói đang bật, chủ đề, scope_disclaimer | F-S01, F-G11 | — |
-| `/dich-vu/{id}` | Trang gói | Gói; các Reader nhận gói (offering đang bật, Reader đang bật), mỗi Reader kèm dòng chảy, sở trường, công cụ, đối tượng phù hợp, audio giới thiệu, audio hướng dẫn kết nối | F-S02, F-S03, F-P04 | Gói không tồn tại hoặc `is_active = 0` |
+| `/dich-vu` | Danh mục gói | Nhóm, gói đang bật, chủ đề, scope_disclaimer, result_delivery, payment_summary | F-S01, F-G11, F-P03, F-P05 | — |
+| `/dich-vu/{id}` | Trang gói | Gói; các Reader nhận gói (offering đang bật, Reader đang bật), mỗi Reader kèm dòng chảy, sở trường, công cụ, đối tượng phù hợp, audio giới thiệu, audio hướng dẫn kết nối; chủ đề, scope_disclaimer, energy_connection | F-S02, F-S03, F-P04, F-G11 | Gói không tồn tại hoặc `is_active = 0` |
 | `/quy-trinh` | Quy trình | process_steps, reader_choice_guidance, result_delivery, energy_connection, payment_summary. Bước kết nối năng lượng dẫn tới danh sách Reader, nơi có audio hướng dẫn của từng người; link tới trang hướng dẫn | F-P01 đến F-P05 | — |
 | `/huong-dan-trai-bai` | Hướng dẫn trải bài | Hướng dẫn có nội dung; mỗi phương pháp một khối `<details>`, anchor `#tarot`, `#ban-do-sao`, `#kinh-dich` | F-D01 đến F-D04, F-D06 | — |
-| `/thong-diep-vu-tru` | Thông điệp vũ trụ | Khối thông điệp (mục 5.1) | F-U01 | — |
+| `/thong-diep-vu-tru` | Thông điệp vũ trụ | Khối thông điệp (mục 5.1). Danh sách trống thì vẫn hiện lá thông điệp trống kèm lời nhắn, không ẩn khối (EX-13) | F-U01 | — |
 | `/robots.txt` | Tệp tĩnh | | | |
 
 Quy tắc hiển thị chung:
-- Chỉ hiện bản ghi có `is_active = 1`. Nội dung chung có giá trị `NULL` thì ẩn phần đó.
-- Nút "Đặt lịch" trên thẻ Reader và trang gói có `href` = `site_settings.booking_form_url`. Nút ở Trang chủ và Quy trình có `href` = `/ve-chung-toi#reader` (system-architecture.md mục 5.6, Q-M22).
+- Chỉ hiện bản ghi có `is_active = 1`. Nội dung chung có giá trị `NULL` thì ẩn phần đó. Ngoại lệ: `scope_disclaimer` `NULL` thì hiện câu ranh giới mặc định trong `src/i18n/*.json`, vì ranh giới tình cảm không bao giờ được ẩn (F-G11, Q-A01; theo quyết định của người bảo trì kỹ thuật (02/12/2026)).
+- `result_delivery` và `payment_summary` hiện ở Trang chủ, `/dich-vu` và `/quy-trinh` từ cùng một khoá, nên quy định huỷ và hoàn tiền chỉ sửa một chỗ (Q-M08; theo quyết định của người bảo trì kỹ thuật (02/12/2026)).
+- Nút "Đặt lịch" trên thẻ Reader và trang gói có `href` = `site_settings.booking_form_url`. Nút ở Trang chủ và Quy trình mang nhãn "Chọn Reader và đặt lịch" (DS-122) và có `href` = `/ve-chung-toi#reader` (system-architecture.md mục 5.6, Q-M22).
 - Gói không có Reader nào đang nhận: hiện "Sắp ra mắt", không có nút (EX-10). Gói `price_vnd = null`: hiện "Liên hệ" kèm link Messenger (EX-11).
 - Chủ đề được lọc lại bằng `isRomanceTopic` trước khi hiển thị (VAL-15).
-- Audio hướng dẫn kết nối (F-P04, BR-14) hiện cạnh audio giới thiệu, ở phần chi tiết của thẻ Reader và ở khối Reader trên trang gói, với nhãn riêng ("Nghe hướng dẫn kết nối"). Reader chưa có file này thì không hiện. Hai trường trỏ cùng một file (Q-A14) thì chỉ hiện một trình phát.
+- Audio hướng dẫn kết nối (F-P04, BR-14) hiện cạnh audio giới thiệu, ở phần chi tiết của thẻ Reader và ở khối Reader trên trang gói, với nhãn riêng ("Nghe hướng dẫn kết nối"). Reader chưa có file này thì không hiện. Hai trường trỏ cùng một file (Q-A14) thì chỉ hiện một trình phát, nhãn "Nghe giới thiệu và hướng dẫn kết nối" (DS-128).
 - Ảnh bộ bài trong phần chi tiết của Reader gồm ảnh các công cụ Reader dùng, rồi tới ảnh riêng của Reader (database-design.md mục 5.4).
 
 ## 5. API công khai
@@ -175,7 +176,7 @@ Xử lý: lấy "ngày hôm nay" theo `Asia/Ho_Chi_Minh` dạng `YYYY-MM-DD`; l�
 { "date": "2026-11-30", "blessing": { "id": 12, "text": "Hôm nay, hãy tin vào dòng chảy của chính mình." } }
 ```
 
-Không có thông điệp nào đang bật thì `"blessing": null`; trang ẩn khối thông điệp (EX-13).
+Không có thông điệp nào đang bật thì `"blessing": null`. Trang chủ ẩn khối thông điệp; trang `/thong-diep-vu-tru` vẫn hiện lá thông điệp trống kèm lời nhắn (EX-13, DS-133; theo quyết định của người bảo trì kỹ thuật (02/12/2026)).
 
 **400** `VALIDATION_FAILED` nếu `seed` sai dạng.
 
@@ -290,7 +291,7 @@ Reader mới được thêm vào cuối danh sách (`sort_order` lớn nhất + 
 | `max_questions` | Số nguyên > 0 hoặc `null` | VAL-22 |
 | `deliverables` | Mảng giá trị trong `audio`, `pdf`, `spread_photo`, `summary`, `meditation`, không trùng | Q-C05 |
 | `turnaround_days_min`, `turnaround_days_max` | Số nguyên ≥ 1, min ≤ max; mặc định 3 và 5 | VAL-21, Q-A09 |
-| `follow_up_scope` | Tuỳ chọn, `LocText` | Q-M14 |
+| `follow_up_scope` | Tuỳ chọn, `LocText`, ≤ 600 ký tự (mục 3.8) | Q-M14 |
 | `offerings` | Mảng `{ "reader_id": "meo", "is_active": true }`; mỗi `reader_id` tồn tại, không trùng | VAL-20, Q-M03 |
 | `is_active` | Muốn `true` thì phải có `summary`, `description` và ≥ 1 `deliverables` | data-model.md |
 | `expected_updated_at` | Bắt buộc với `PUT` | |
@@ -328,7 +329,7 @@ Sửa `photo_ids` của một công cụ mà làm một Reader đang bật khôn
 
 | Trường | Quy tắc |
 |---|---|
-| `value` | `LocMarkdown` hoặc `null` (ẩn phần đó trên web) |
+| `value` | `LocMarkdown` hoặc `null` (ẩn phần đó trên web; riêng `scope_disclaimer` thì web hiện câu mặc định, mục 4) |
 | `expected_updated_at` | Bắt buộc |
 
 **`PUT /api/admin/site-settings`**: chỉ vai trò `owner` (mục 2.2). Sửa dòng duy nhất của `site_settings` (database-design.md mục 5.18). Trả 200 kèm bản ghi đầy đủ.

@@ -239,7 +239,7 @@ Chủ dự án sửa phần link (`booking_form_url`, `fanpage_url`, `messenger_
 |---|---|---|
 | file | XN | Ảnh hoặc audio |
 | type | GĐ | `image`, `audio` |
-| alt_text (i18n) | ĐX | Mô tả ảnh cho trình đọc màn hình (NFR-04) |
+| alt_text (i18n) | ĐX | Mô tả ảnh cho trình đọc màn hình (NFR-04). Chưa làm khi khách chưa duyệt (F-AD14) |
 | size_bytes | KT | Để kiểm tra dung lượng (VAL-16) |
 
 ## 4. Dữ liệu vận hành (Google Form + Sheet): Khách tự làm (Q-M04)
