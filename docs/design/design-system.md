@@ -540,7 +540,7 @@ Ngoài framework (trang công khai không dùng framework, TD-05), chỉ có và
 
 ## 17. Quyết định thiết kế
 
-Ngày 02/12/2026 người bảo trì kỹ thuật (Việt Anh) đã xét các quyết định dưới đây. Khách chưa xem thiết kế và còn góp ý màu, font, logo chữ (Q-M15), nên quyết định được duyệt mang nhãn **GĐ · đã duyệt nội bộ 02/12/2026**, chưa phải XN. Quyết định không được duyệt giữ mã và mang dấu **Bỏ**. Sáu mục DS-129 đến DS-132, DS-135 và DS-138 không có trong đợt duyệt này nên vẫn là GĐ, chờ người bảo trì kỹ thuật xác nhận. Bản tóm tắt cho khách: [design-summary.md](design-summary.md).
+Ngày 02/12/2026 người bảo trì kỹ thuật (Việt Anh) đã xét các quyết định dưới đây. Khách chưa xem thiết kế và còn góp ý màu, font, logo chữ (Q-M15), nên quyết định được duyệt mang nhãn **GĐ · đã duyệt nội bộ 02/12/2026**, chưa phải XN. Quyết định không được duyệt giữ mã và mang dấu **Bỏ**. Sáu mục DS-129 đến DS-132, DS-135 và DS-138 được duyệt ở lượt hỏi bổ sung cùng ngày. Bản tóm tắt cho khách: [design-summary.md](design-summary.md).
 
 ### 17.1. Quyết định chung
 
@@ -557,16 +557,16 @@ Quyết định riêng của từng trang và thành phần nằm ở [page-spec
 | DS-126 | Dưới nút Đặt lịch có dòng phụ "Form đăng ký dùng chung cho cả nhóm. Bạn chọn <tên> ngay trong form." (trang gói: chọn Reader và gói). **Không duyệt:** ở thẻ Reader và trang gói chỉ có nút "Đặt lịch", không có dòng phụ. Bản mẫu đã bỏ dòng này và lớp `.booking-note` | Đề xuất để tránh chọn nhầm trong form; không được duyệt | GĐ · Bỏ (02/12/2026) | Q-M22, CMP-15 |
 | DS-127 | Công cụ, Sở trường, Phù hợp với hiện ngay trên thẻ Reader (không giấu trong "Chi tiết"), thứ tự thống nhất ở mọi trang. Kế hoạch Task 12 đã chuyển ba trường ra ngoài `<details>`. "Phù hợp với" vẫn theo phương án mặc định của Q-A11 (còn mở với khách) | Querent tự quyết định không cần hỏi | GĐ · đã duyệt nội bộ 02/12/2026 | F-A03, F-S03, Q-A11 |
 | DS-128 | Audio giới thiệu và audio hướng dẫn kết nối cùng một file (Q-A14): một trình phát, nhãn "Nghe giới thiệu và hướng dẫn kết nối". Kế hoạch đã thêm cờ `introIsConnection` vào `ReaderView` (Task 8, 12, 13) | Querent được dẫn tới đây để tìm hướng dẫn kết nối | GĐ · đã duyệt nội bộ 02/12/2026 | F-P04, Q-A14 |
-| DS-129 | Ảnh bộ bài và infographic: bấm mở ảnh gốc ở tab mới, không có lightbox (lightbox là ĐX) | Không cần JS | GĐ (chưa có trong đợt duyệt 02/12/2026) | F-A04, F-D04 |
-| DS-130 | Một kiểu nhãn "Sắp ra mắt" (viên nền giấy viền vàng, chữ mực) ở mọi nơi; gói chưa có Reader không có nút Đặt lịch | EX-10 | GĐ (chưa có trong đợt duyệt 02/12/2026) | EX-10 |
-| DS-131 | Một kiểu "hàng link đi tiếp" (NextLinks) cho mọi chỗ dẫn sang trang khác: tiêu đề Fraunces, một dòng mô tả, chevron vàng | Nhất quán với dòng gói | GĐ (chưa có trong đợt duyệt 02/12/2026) | — |
-| DS-132 | Trang 404 có biến thể cho đường dẫn gói; trang 500 hiện mã sự cố (X-Request-Id) để gửi qua Messenger. Trang lỗi không có nút vàng | Querent biết đi đâu tiếp; người bảo trì tìm được log | GĐ (chưa có trong đợt duyệt 02/12/2026) | api-specification §3 |
+| DS-129 | Ảnh bộ bài và infographic: bấm mở ảnh gốc ở tab mới, không có lightbox (lightbox là ĐX) | Không cần JS | GĐ · đã duyệt nội bộ 02/12/2026 | F-A04, F-D04 |
+| DS-130 | Một kiểu nhãn "Sắp ra mắt" (viên nền giấy viền vàng, chữ mực) ở mọi nơi; gói chưa có Reader không có nút Đặt lịch | EX-10 | GĐ · đã duyệt nội bộ 02/12/2026 | EX-10 |
+| DS-131 | Một kiểu "hàng link đi tiếp" (NextLinks) cho mọi chỗ dẫn sang trang khác: tiêu đề Fraunces, một dòng mô tả, chevron vàng | Nhất quán với dòng gói | GĐ · đã duyệt nội bộ 02/12/2026 | — |
+| DS-132 | Trang 404 có biến thể cho đường dẫn gói; trang 500 hiện mã sự cố (X-Request-Id) để gửi qua Messenger. Trang lỗi không có nút vàng | Querent biết đi đâu tiếp; người bảo trì tìm được log | GĐ · đã duyệt nội bộ 02/12/2026 | api-specification §3 |
 | DS-133 | Thông điệp vũ trụ: trên trang riêng, danh sách trống hiện lá bài trống kèm lời nhắn thay vì ẩn khối (Trang chủ vẫn ẩn, EX-13); số La Mã của ngày ở đầu lá là trang trí. Đã ghi ngoại lệ vào EX-13 và api-specification §4, §5.1 | Ẩn khối sẽ để trang rỗng | GĐ · đã duyệt nội bộ 02/12/2026 | EX-13, Q-A22, Q-M15 |
 | DS-134 | Hướng dẫn Bản đồ sao và Kinh Dịch chưa có nội dung: hiện mục "Đang cập nhật" thay vì ẩn. **Không duyệt:** mục chưa có nội dung bị ẩn cùng link nhảy tới mục đó (database-design §5.11), ở cả `/huong-dan-trai-bai` lẫn bản gọn ở Trang chủ. Bản mẫu đã gỡ lựa chọn này khỏi bảng Bản mẫu | Đề xuất để anchor `#ban-do-sao`, `#kinh-dich` luôn tới được; không được duyệt, giữ đúng database-design §5.11 | ĐX · Bỏ (02/12/2026) | F-D06, Q-M05 |
-| DS-135 | Quản trị: vàng chỉ cho nút Lưu; nút chính khác dùng `.btn-ink`; thêm các token riêng của quản trị (mục 4.1) | DS-111 | GĐ (chưa có trong đợt duyệt 02/12/2026) | — |
+| DS-135 | Quản trị: vàng chỉ cho nút Lưu; nút chính khác dùng `.btn-ink`; thêm các token riêng của quản trị (mục 4.1) | DS-111 | GĐ · đã duyệt nội bộ 02/12/2026 | — |
 | DS-136 | Quản trị: công tắc "Hiện trên website" bị khoá khi hồ sơ hoặc gói chưa đủ nội dung, kèm danh sách mục còn thiếu là link nhảy tới ô; API vẫn kiểm tra lại | Reader cần biết vì sao chưa bật được | GĐ · đã duyệt nội bộ 02/12/2026 | VAL-13, packages_active_complete |
 | DS-137 | Quản trị: màn 409 giữ phần đã sửa trong ô chỉ đọc để sao chép, khoá Lưu tới khi bấm "Tải lại bản mới nhất". Đã sửa api-specification §3.3 và system-architecture §5.3 theo | DS-84 | GĐ · đã duyệt nội bộ 02/12/2026 | api-specification §3.3 |
-| DS-138 | Đầu trang công khai nền trắng 95% có làm mờ nhẹ phía sau (DS-08) | Chữ cuộn dưới không lẫn với menu | GĐ (chưa có trong đợt duyệt 02/12/2026) | — |
+| DS-138 | Đầu trang công khai nền trắng 95% có làm mờ nhẹ phía sau (DS-08) | Chữ cuộn dưới không lẫn với menu | GĐ · đã duyệt nội bộ 02/12/2026 | — |
 | DS-139 | Quản trị: mỗi ô Markdown có hai tab "Soạn" / "Xem trước" ngay trong ô. Tab Xem trước hiện chữ như trên website, dùng cùng hàm render và cùng quy tắc an toàn (`markdown-it`, HTML thô tắt); dòng link video chỉ hiện khung chờ. Đây không phải trang xem trước khi xuất bản (F-AD09 vẫn là ĐX); Lưu vẫn là lên web ngay | Reader không rành Markdown cần thấy chữ sẽ hiện thế nào trước khi lưu | GĐ · đã duyệt nội bộ 02/12/2026 | TD-10, system-architecture §7.3, CMP-64 |
 
 Quyết định ở các mục khác cũng được xét ngày 02/12/2026:
