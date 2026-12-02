@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Trạng thái:** v1.1 · đã duyệt 02/12/2026 (v1.0); sửa theo rà soát trước triển khai 02/12/2026. Các điểm sửa ở v1.1 (F1–F80) ghi ở mục 9; quyết định mới D-13 đến D-20 ở mục 3 là phán quyết của controller khi rà soát, người bảo trì kỹ thuật đã duyệt 02/12/2026.
+**Trạng thái:** v1.1 · đã duyệt 02/12/2026 (v1.0); sửa theo rà soát trước triển khai 02/12/2026. Các điểm sửa ở v1.1 (F1–F80) ghi ở mục 9; quyết định mới D-13 đến D-20 ở mục 3 là phán quyết của controller khi rà soát, người bảo trì kỹ thuật đã duyệt 02/12/2026. Bổ sung sau kiểm tra kế hoạch v1.1 (02/12/2026, K1–K21) ghi ở mục 9.2.
 
 **Goal:** Xây website giới thiệu The Masters Tarot (7 trang công khai, trang quản trị cho người không rành kỹ thuật, API thông điệp vũ trụ) chạy trên một Cloudflare Worker, đáp ứng mọi yêu cầu XN và GĐ trong `docs/`.
 
@@ -58,11 +58,11 @@ flowchart LR
     M7a --> M7c[M7 T7.2 CD, T7.3 sao lưu]
     M3 --> M7b1[M7 T7.1b cấp quyền, kiểm tra admin: cần T3.4, T3.5, T5.7]
     M7a --> M7b1
-    M4a --> M7b1
+    M5b -->|T5.7| M7b1
     M6 --> M7b[M7 T7.4, T7.5 ra mắt]
 ```
 
-M4a gồm T4.1–T4.5; M4b gồm T4.6–T4.14. M4b phụ thuộc M4a vì test của T4.9–T4.12 dùng loader T4.2, T4.3 và `lastSaved` của T4.5 (F43). Sau M2: phần công khai (M4a → M5a) và M3 chạy song song được; phần quản trị (M4b → M5b) chờ cả M3 lẫn M4a. T7.1a làm sớm ngay sau M2 (và khi Q-M23 đã chốt); T7.1b làm khi đã có T3.4, T3.5, T5.7, để Reader nhập nội dung qua `workers.dev` (system-architecture.md mục 8). T7.2 cần T4.1 (`/api/health`).
+M4a gồm T4.1–T4.5; M4b gồm T4.6–T4.14. M4b phụ thuộc M4a vì test của T4.9–T4.12 dùng loader T4.2, T4.3 và `lastSaved` của T4.5 (F43). Sau M2: phần công khai (M4a → M5a) và M3 chạy song song được; phần quản trị (M4b → M5b) chờ cả M3 lẫn M4a. T7.1a làm sớm ngay sau M2 (và khi Q-M23 đã chốt); T7.1b làm khi đã có T7.1a, T3.4, T3.5 và T5.7 (T5.7 thuộc M5b và cần T4.9 của M4b cho thẻ "Hồ sơ của tôi", nên T7.1b đi sau đoạn M4b → T5.7, không bắt đầu ngay sau M4a), để Reader nhập nội dung qua `workers.dev` (system-architecture.md mục 8). T7.2 cần T4.1 (`/api/health`).
 
 ---
 
@@ -77,7 +77,7 @@ Mọi task ngầm phải tuân thủ mục này.
 - **Component công khai** trong `src/components/public/` chỉ nhận dữ liệu qua props; không đọc D1, không đọc env.
 - **Chuỗi hiển thị:** mọi chuỗi cho người dùng cuối nằm trong `src/i18n/ui.vi.json` (trang công khai), `admin.vi.json` (nhãn quản trị), `errors.vi.json` (thông báo lỗi API và mẫu thông báo theo trường, D-15), gọi qua `t()`, `ta()`, `te()`. Không viết cứng tiếng Việt trong component, route, service.
 - **Nội dung do admin quản lý** (ảnh, mô tả, audio, giá, link) đọc từ D1/R2, không viết cứng trong template.
-- **Đặt tên:** bảng và cột D1 snake_case tiếng Anh, đúng database-design.md; thuộc tính TypeScript camelCase, **trừ** kiểu dữ liệu truyền qua API (wire type) trong `src/shared/api-types.ts`, viết snake_case đúng JSON; JSON của API snake_case.
+- **Đặt tên:** bảng và cột D1 snake_case tiếng Anh, đúng database-design.md; thuộc tính TypeScript camelCase, **trừ** kiểu dữ liệu truyền qua API (wire type) trong `src/shared/api-types.ts`, viết snake_case đúng JSON; JSON của API snake_case. Ngoại lệ duy nhất trong `api-types.ts`: `AdminUser` (T2.4) là kiểu người dùng dùng chung cho server và props của island, không phải JSON của API, nên viết camelCase (`displayName`, `readerId`); JSON của `GET /api/admin/me` vẫn snake_case qua `handleMe` (T3.3). Kiểu chỉ dùng phía server (vd. `AuditRow`, `AuditPage` của T4.5) viết camelCase, nằm trong service, không dùng `Paged` (`Paged` là wire type). Dữ liệu ban đầu mà trang Astro truyền cho island (`…EditView`, `…Record`, `CatalogAdminView`, `BlessingAdminPage`, `LastSaved`) là wire type snake_case trong `api-types.ts`, vì island không được import `src/server/`.
 - **Request id:** middleware tính request id một lần (`requestIdFrom`, T2.6), lưu `locals.requestId`, dùng cho header `X-Request-Id`, log và mã sự cố trên trang lỗi. Route truyền `locals.requestId` cho `errorResponse`; không tự sinh id khác.
 - **Đọc trang công khai:** mỗi loader một `db.batch(...)`. Chỉ hiện bản ghi `is_active = 1`. Nội dung `NULL` thì ẩn cả phần đó, kể cả tiêu đề. Ngoại lệ: `scope_disclaimer` NULL hiện câu ranh giới mặc định trong i18n (F-G11); `/thong-diep-vu-tru` không có thông điệp thì hiện lá bài trống (EX-13, DS-133). Hướng dẫn có `option_reader_draws` NULL thì ẩn mục, không hiện "Đang cập nhật" (DS-134 bỏ).
 - **Ghi dữ liệu:** mỗi thao tác ghi đi qua `commitWrite` (T2.5): đúng một `db.batch`, gồm một dòng `audit_log` với bản đầy đủ trước và sau (ngoại lệ: `sort-order` ghi một dòng cho mỗi id, F45); xong thì `waitUntil(purgeSiteHtml)`. Ngoài `write.ts`, `db.batch` chỉ dùng trong hàm chỉ đọc (loader, `list…ForAdmin`, `get…ForEdit`, `listMedia`, `getTodayBlessing`). Mọi `PUT` (trừ `sort-order`) bắt buộc `expected_updated_at`, sai thì 409 `STALE_WRITE` và không ghi.
@@ -96,7 +96,7 @@ Mọi task ngầm phải tuân thủ mục này.
 
 Các điểm kỹ thuật mà tài liệu thiết kế còn để mở (page-specifications.md mục 5.3, component-library.md mục 12), cộng hai điểm phát sinh từ yêu cầu lập kế hoạch. Mỗi điểm có phương án đề xuất. **Duyệt kế hoạch = duyệt phương án đề xuất**, trừ điểm bạn chọn khác. T0.1 ghi các quyết định vào `docs/` trong cùng lần thay đổi.
 
-D-01 đến D-12 được duyệt cùng kế hoạch v1.0 (02/12/2026). D-13 đến D-20 phát sinh khi rà soát trước triển khai; nguồn: **phán quyết của controller khi rà soát trước triển khai (02/12/2026), người bảo trì xác nhận sau**. Người bảo trì kỹ thuật đã duyệt D-13 đến D-20 ngày 02/12/2026 (trao đổi trực tiếp), nên khi ghi vào `docs/` (T0.1) cả 20 quyết định mang nguồn "theo quyết định của người bảo trì kỹ thuật (02/12/2026)". Các quyết định này đảo ngược được; cột "Phương án đề xuất" ghi cả chi phí nếu phải đổi.
+D-01 đến D-12 được duyệt cùng kế hoạch v1.0 (02/12/2026). D-13 đến D-20 phát sinh khi rà soát trước triển khai; nguồn: **phán quyết của controller khi rà soát trước triển khai (02/12/2026), người bảo trì kỹ thuật đã duyệt 02/12/2026**. Người bảo trì kỹ thuật đã duyệt D-13 đến D-20 ngày 02/12/2026 (trao đổi trực tiếp), nên khi ghi vào `docs/` (T0.1) cả 20 quyết định mang nguồn "theo quyết định của người bảo trì kỹ thuật (02/12/2026)". Các quyết định này đảo ngược được; cột "Phương án đề xuất" ghi cả chi phí nếu phải đổi.
 
 | Mã | Điểm cần chốt | Phương án đề xuất | Chặn task | Tài liệu cần sửa |
 |---|---|---|---|---|
@@ -112,14 +112,14 @@ D-01 đến D-12 được duyệt cùng kế hoạch v1.0 (02/12/2026). D-13 đ�
 | D-10 | Hộp "Chọn từ thư viện" của `MediaPicker` chưa thiết kế | Làm hộp đơn giản: danh sách từ `GET /api/admin/media?kind=`, `LoadMore` (T5.8), bấm một file để chọn; dùng lớp CSS thẻ media chung `.mf-*` do T5.9 định nghĩa (T5.16 dùng lại) và `ConfirmDialog` | T5.9 | page-specifications.md mục 5.1 |
 | D-11 | Ràng buộc `packages_active_complete` làm lúc ra mắt chỉ Tarot basic hiện | Giữ ràng buộc; gói nào có đủ mô tả mới bật. Không đổi mô hình dữ liệu | T4.10 | page-specifications.md mục 5.3 #1; component-library.md mục 12 mục 1 |
 | D-12 | Slug gói nhóm 3: bản mẫu `giai-ma-su-menh`, KH1 `giai-ma-su-menh-linh-hon` | `giai-ma-su-menh-linh-hon` (KH1) | T2.3 | page-specifications.md mục 5.3 #2 |
-| D-13 | Chỗ để dữ liệu khởi tạo: system-architecture.md mục 7.4 và database-design.md mục 11 ghi thư mục `seed/`; KH1 và kế hoạch dùng migration `0001` | Dữ liệu khởi tạo là migration `migrations/0001_initial_content.sql`; `seed/` chỉ chứa script cấp quyền quản trị (T3.4). Khớp KH1, tránh hai đường nạp dữ liệu. Nguồn: phán quyết của controller khi rà soát trước triển khai (02/12/2026), người bảo trì xác nhận sau. Đổi lại: chuyển SQL sang `seed/` | T2.3 | system-architecture.md mục 4.3 (cây thư mục), 7.4; database-design.md mục 11 |
-| D-14 | Tên gói test và dependency thực tế: kiến trúc ghi `@cloudflare/vitest-pool-workers` (npm đã đổi tên), zod qua `astro/zod`, chưa ghi công cụ phát triển | Ghi `@cloudflare/vitest-plugin` (tên mới, không phải dependency mới); `zod@^4` cài trực tiếp (island không phụ thuộc `astro/zod`); `@playwright/test` (D-02); `typescript`, `@astrojs/check`, `@types/markdown-it`, plugin ESLint/Prettier là công cụ, ngoài danh sách thư viện runtime. Nguồn: phán quyết của controller khi rà soát trước triển khai (02/12/2026), người bảo trì xác nhận sau. Đổi lại: chỉ sửa tài liệu | T1.1 | system-architecture.md mục 3.1, 10; technical-decisions.md TD-21; CLAUDE.md (dòng "Test") |
-| D-15 | Chỗ để thông báo lỗi API: api-specification.md mục 3.4 ghi `admin.vi.json`; KH1 và kế hoạch dùng `errors.vi.json` (cũng phục vụ `/api/blessing/today` công khai) | Thông báo lỗi API và mẫu thông báo theo trường nằm trong `src/i18n/errors.vi.json`; mỗi file một mối quan tâm. Nguồn: phán quyết của controller khi rà soát trước triển khai (02/12/2026), người bảo trì xác nhận sau. Đổi lại: đổi tên file | T1.3, T2.4 | api-specification.md mục 3.4; system-architecture.md (dòng `i18n/` trong cây thư mục mục 4.3) |
-| D-16 | CSP `img-src` chặn ảnh chờ YouTube của CMP-51 (`i.ytimg.com/vi/<id>/hqdefault.jpg`) | Thêm đúng `https://i.ytimg.com` vào `img-src` (máy chủ ảnh chỉ đọc); không dùng `*`. Nguồn: phán quyết của controller khi rà soát trước triển khai (02/12/2026), người bảo trì xác nhận sau. Đổi lại: bỏ ảnh chờ, để khung 16:9 trống (sửa CMP-51, TD-26) | T2.6, T2.8 | system-architecture.md mục 9.1; technical-decisions.md TD-26 (Hệ quả) |
-| D-17 | Body lỗi 409 `IN_USE` chưa có chỗ liệt kê nơi đang dùng (`fields` chỉ dành cho lỗi dữ liệu) | Thêm trường tuỳ chọn `usages: Usage[]` vào body lỗi, chỉ cho 409 `IN_USE`; `Usage = { entity_type: 'reader' \| 'package' \| 'tool' \| 'draw_guide'; entity_id; label }` trong `src/shared/api-types.ts`, dùng chung cho `used_in` của D-08. `fields` giữ cho lỗi dữ liệu; mục 7 không đổi. Nguồn: phán quyết của controller khi rà soát trước triển khai (02/12/2026), người bảo trì xác nhận sau. Đổi lại: đổi dạng API | T2.4, T4.6, T4.7, T5.8, T5.12, T5.16 | api-specification.md mục 3.4, 6.5, 6.9 |
-| D-18 | Anchor `#reader-<id>`: PG-02 ghi mở "Chi tiết", nhưng thẻ nằm ngoài `<details>` và component-library.md mục 9 chỉ mở `<details>` theo id của chính nó | `#reader-<id>` chỉ cuộn tới thẻ, không tự mở "Chi tiết"; `details-anchor` chỉ mở `<details>` có id trùng hash hoặc chứa phần tử có id đó. Khớp CMP-24 mục 9. Nguồn: phán quyết của controller khi rà soát trước triển khai (02/12/2026), người bảo trì xác nhận sau. Đổi lại: thêm id cho `details.more` sau | T5.1, T5.2 | page-specifications.md PG-02 (dòng anchor) |
-| D-19 | "Tải lại bản mới nhất" sau 409 cần đọc lại bản ghi, nhưng không có API GET từng bản ghi cho quản trị (đúng thiết kế) | "Tải lại bản mới nhất" / "Tải lại danh sách" = tắt chặn `beforeunload` rồi `location.reload()`; không thêm API GET. Muốn có `GET /api/admin/{entity}/{id}` sau này phải duyệt. Nguồn: phán quyết của controller khi rà soát trước triển khai (02/12/2026), người bảo trì xác nhận sau. Đổi lại: thêm endpoint GET | T5.8 | page-specifications.md mục 5.1 (dòng "Đụng độ" và ghi chú khung xương) |
-| D-20 | Slug `new` của Reader hoặc gói trùng route `/admin/readers/new`, `/admin/packages/new` | Giữ chỗ slug `new`: schema tạo Reader và gói từ chối `id = 'new'` (400 `invalid_format`); `suggestSlug` không trả `new`. Nguồn: phán quyết của controller khi rà soát trước triển khai (02/12/2026), người bảo trì xác nhận sau. Đổi lại: không tốn gì | T2.2, T4.9, T4.10, T5.10, T5.11 | api-specification.md mục 6.3, 6.4 |
+| D-13 | Chỗ để dữ liệu khởi tạo: system-architecture.md mục 7.4 và database-design.md mục 11 ghi thư mục `seed/`; KH1 và kế hoạch dùng migration `0001` | Dữ liệu khởi tạo là migration `migrations/0001_initial_content.sql`; `seed/` chỉ chứa script cấp quyền quản trị (T3.4). Khớp KH1, tránh hai đường nạp dữ liệu. Nguồn: phán quyết của controller khi rà soát trước triển khai (02/12/2026), người bảo trì kỹ thuật đã duyệt 02/12/2026. Đổi lại: chuyển SQL sang `seed/` | T2.3 | system-architecture.md mục 4.3 (cây thư mục), 7.4; database-design.md mục 11 |
+| D-14 | Tên gói test và dependency thực tế: kiến trúc ghi `@cloudflare/vitest-pool-workers` (npm đã đổi tên), zod qua `astro/zod`, chưa ghi công cụ phát triển | Ghi `@cloudflare/vitest-plugin` (tên mới, không phải dependency mới); `zod@^4` cài trực tiếp (island không phụ thuộc `astro/zod`); `@playwright/test` (D-02); `typescript`, `@astrojs/check`, `@types/markdown-it`, plugin ESLint/Prettier là công cụ, ngoài danh sách thư viện runtime. Nguồn: phán quyết của controller khi rà soát trước triển khai (02/12/2026), người bảo trì kỹ thuật đã duyệt 02/12/2026. Đổi lại: chỉ sửa tài liệu | T1.1 | system-architecture.md mục 3.1, 10; technical-decisions.md TD-21; CLAUDE.md (dòng "Test") |
+| D-15 | Chỗ để thông báo lỗi API: api-specification.md mục 3.4 ghi `admin.vi.json`; KH1 và kế hoạch dùng `errors.vi.json` (cũng phục vụ `/api/blessing/today` công khai) | Thông báo lỗi API và mẫu thông báo theo trường nằm trong `src/i18n/errors.vi.json`; mỗi file một mối quan tâm. Nguồn: phán quyết của controller khi rà soát trước triển khai (02/12/2026), người bảo trì kỹ thuật đã duyệt 02/12/2026. Đổi lại: đổi tên file | T1.3, T2.4 | api-specification.md mục 3.4; system-architecture.md (dòng `i18n/` trong cây thư mục mục 4.3) |
+| D-16 | CSP `img-src` chặn ảnh chờ YouTube của CMP-51 (`i.ytimg.com/vi/<id>/hqdefault.jpg`) | Thêm đúng `https://i.ytimg.com` vào `img-src` (máy chủ ảnh chỉ đọc); không dùng `*`. Nguồn: phán quyết của controller khi rà soát trước triển khai (02/12/2026), người bảo trì kỹ thuật đã duyệt 02/12/2026. Đổi lại: bỏ ảnh chờ, để khung 16:9 trống (sửa CMP-51, TD-26) | T2.6, T2.8 | system-architecture.md mục 9.1; technical-decisions.md TD-26 (Hệ quả) |
+| D-17 | Body lỗi 409 `IN_USE` chưa có chỗ liệt kê nơi đang dùng (`fields` chỉ dành cho lỗi dữ liệu) | Thêm trường tuỳ chọn `usages: Usage[]` vào body lỗi, chỉ cho 409 `IN_USE`; `Usage = { entity_type: 'reader' \| 'package' \| 'tool' \| 'draw_guide'; entity_id; label }` trong `src/shared/api-types.ts`, dùng chung cho `used_in` của D-08. `fields` giữ cho lỗi dữ liệu; mục 7 không đổi. Nguồn: phán quyết của controller khi rà soát trước triển khai (02/12/2026), người bảo trì kỹ thuật đã duyệt 02/12/2026. Đổi lại: đổi dạng API | T2.4, T4.6, T4.7, T5.8, T5.12, T5.16 | api-specification.md mục 3.4, 6.5, 6.9 |
+| D-18 | Anchor `#reader-<id>`: PG-02 ghi mở "Chi tiết", nhưng thẻ nằm ngoài `<details>` và component-library.md mục 9 chỉ mở `<details>` theo id của chính nó | `#reader-<id>` chỉ cuộn tới thẻ, không tự mở "Chi tiết"; `details-anchor` chỉ mở `<details>` có id trùng hash hoặc chứa phần tử có id đó. Khớp CMP-24 mục 9. Nguồn: phán quyết của controller khi rà soát trước triển khai (02/12/2026), người bảo trì kỹ thuật đã duyệt 02/12/2026. Đổi lại: thêm id cho `details.more` sau | T5.1, T5.2 | page-specifications.md PG-02 (dòng anchor) |
+| D-19 | "Tải lại bản mới nhất" sau 409 cần đọc lại bản ghi, nhưng không có API GET từng bản ghi cho quản trị (đúng thiết kế) | "Tải lại bản mới nhất" / "Tải lại danh sách" = tắt chặn `beforeunload` rồi `location.reload()`; không thêm API GET. Muốn có `GET /api/admin/{entity}/{id}` sau này phải duyệt. Nguồn: phán quyết của controller khi rà soát trước triển khai (02/12/2026), người bảo trì kỹ thuật đã duyệt 02/12/2026. Đổi lại: thêm endpoint GET | T5.8 | page-specifications.md mục 5.1 (dòng "Đụng độ" và ghi chú khung xương) |
+| D-20 | Slug `new` của Reader hoặc gói trùng route `/admin/readers/new`, `/admin/packages/new` | Giữ chỗ slug `new`: schema tạo Reader và gói từ chối `id = 'new'` (400 `invalid_format`); `suggestSlug` không trả `new`. Nguồn: phán quyết của controller khi rà soát trước triển khai (02/12/2026), người bảo trì kỹ thuật đã duyệt 02/12/2026. Đổi lại: không tốn gì | T2.2, T4.9, T4.10, T5.10, T5.11 | api-specification.md mục 6.3, 6.4 |
 
 Các điểm còn mở **không** chặn kế hoạch (giữ nguyên theo tài liệu): `isRomanceTopic` so khớp chuỗi con theo api-specification.md mục 6.5 (so theo ranh giới từ là ĐX, #22); thông điệp vũ trụ cần JavaScript (#26, phụ thuộc Q-A22); nhãn link quay lại trong quản trị lấy theo bản mẫu từng trang (#27).
 
@@ -142,8 +142,9 @@ Bổ sung cho cấu trúc ở KH1 mục "Cấu trúc file" (phần công khai gi
 ```
 .dev.vars.example                    # DEV_ADMIN_EMAIL, không có giá trị thật
 playwright.config.ts                 # chỉ khi D-02 được duyệt (T6.2)
-vitest.flows.config.ts               # project test "flows": chạy Worker đã build (T6.1, F7)
-wrangler.flows.jsonc                 # main/assets → bản build, cùng binding D1/R2 và migration (T6.1)
+vitest.flows.config.ts               # project test "flows": chạy Worker đã build (T1.1 tạo, F7; T6.1 thêm test)
+wrangler.flows.jsonc                 # main/assets → bản build, cùng binding D1/R2 và migration; vars như production
+                                     # (T1.1 tạo; T1.2, T6.1 sửa)
 migrations/0001_initial_content.sql  # dữ liệu khởi tạo (T2.3, D-13)
 seed/admin-user.mjs                  # CLI cấp/thu quyền quản trị (T3.4); seed/ chỉ chứa script này (D-13)
 seed/admin-user-sql.mjs              # hàm thuần sinh SQL, có unit test
@@ -172,8 +173,12 @@ src/
     audit-diff.ts                    # diffFields() (T5.18)
     last-saved.ts                    # toLastSavedView() (T5.7)
     api-types.ts                     # ERROR_CODES, FIELD_ERROR_CODES (T1.3); FieldError, Usage (D-17), ApiErrorBody, Paged, AdminUser (T2.4);
-                                     # MediaRecord, MediaRef (T4.6); ReaderRecord, ReaderEditView (T4.9);
-                                     # SiteSettingsRecord (T4.13) — wire type snake_case
+                                     # LastSaved (T4.5); MediaRecord, MediaRef (T4.6);
+                                     # LineageRecord, ToolRecord, CategoryRecord, CatalogAdminView (T4.7); TopicRecord (T4.8);
+                                     # ReaderRecord, ReaderEditView (T4.9); PackageRecord, PackageEditView (T4.10);
+                                     # DrawGuideRecord, GuideEditView, SiteContentRecord, SiteContentEditView (T4.12);
+                                     # SiteSettingsRecord (T4.13); BlessingAdminItem, BlessingAdminPage (T4.14)
+                                     # — wire type snake_case; riêng AdminUser camelCase (ngoại lệ ở mục 2)
     schemas/                         # zod schema ghi, dùng chung cho Worker và island
       reader.ts, package.ts, catalog.ts, topic.ts, guide.ts,
       site-content.ts, site-settings.ts, blessing.ts, sort-order.ts
@@ -200,7 +205,9 @@ src/
   components/
     public/                          # (KH1 Task 11 và T5.1) layout, component dùng chung; không có VideoEmbed.astro
     admin/                           # island .tsx và component .astro của quản trị
+      CspProbe.tsx                   # tạm: island kiểm CSP (T2.6 tạo, T5.7 xoá)
       AccessGate.astro               # T3.5
+      AdminEmptyState.tsx            # trạng thái trống của danh sách quản trị (T5.8); khác public/EmptyState.astro (T5.1)
       lib/api.ts                     # adminFetch()
       lib/form-state.ts, lib/use-entity-form.ts
       lib/snackbar.ts                # showSnackbar() (T5.7)
@@ -214,6 +221,7 @@ src/
   layouts/AdminLayout.astro
   styles/admin.css                   # T3.5 tạo (token quản trị, .gate*); T5.7 trở đi bổ sung
   pages/
+    csp-probe.astro                  # tạm: trang gắn CspProbe client:load, noindex (T2.6 tạo, T5.7 xoá)
     admin/gate.astro                 # trang chặn 401/403/500 do middleware chuyển tới (T3.5)
     admin/index.astro, readers/{index,new,[id]}.astro, packages/{index,new,[id]}.astro,
           catalog.astro, topics.astro, guides/{index,[method]}.astro,
@@ -227,8 +235,10 @@ tests/
   unit/…                             # Node: hàm thuần, component Astro, island Preact (render tĩnh)
   unit/fixtures/Counter.tsx          # island tối giản cho smoke test Preact (T1.1)
   workers/…                          # workerd + D1/R2 local: service, handler, hàm gate thuần
-  workers/fixtures.ts                # testCfg, db(), setSettings, addAdminUser, addBlessings, addActiveReader, addActivePackage
+  workers/fixtures.ts                # T2.5 tạo (testCfg, db()); T2.7 setSettings; T3.2 addAdminUser; T4.1 addBlessings;
+                                     # T4.2 addActiveReader; T4.3 addActivePackage
   flows/…                            # Worker đã build chạy qua SELF: luồng UF, route thật, trang lỗi (T6.1, F7)
+  flows/csp.test.ts                  # chính sách CSP thực thi trên HTML đã build (T2.6)
   flows/helpers/access.ts            # khoá RS256, JWKS giả, signAccess() (T6.1)
   e2e/…                              # Playwright (D-02)
 ```
@@ -250,7 +260,7 @@ tests/
   - `docs/architecture/technical-decisions.md`: TD-05 dòng "Hệ quả" (luật import của island, F5); TD-10 (D-05); TD-15 (giá trị thử lại xoá cache, F20); TD-21 (D-02, D-14); TD-26 "Hệ quả" (D-16).
   - `docs/design/component-library.md`: CMP-11 (5 mục điều hướng, F52); CMP-26 (`aria-label` trên nút đã nâng cấp, D-06); CMP-30 (`size` mặc định `'row'`, F53); CMP-38, CMP-39, CMP-44 (quy ước D-07); CMP-48 mục Cấu tạo (D-06); CMP-51 "File dự kiến" (markup từ `src/shared/markdown.ts`, script `src/scripts/video.ts`, không có `VideoEmbed.astro`, F26); CMP-87 dòng "hướng dẫn đang cập nhật" (F68); mục 10; mục 12 (mục 1, 3, 5–9 → "Đã xử lý").
   - `docs/design/page-specifications.md`: mục 5.1 (D-10, D-19); 5.3 (D-11 cho #1, D-12 cho #2, các dòng khác ở AC); PG-02 dòng anchor `#reader-<id>` (D-18); PG-12 ghi chú `{email}` là dữ liệu ví dụ, đầu trang hiện tên hiển thị khi có (F38); PG-17, PG-18 (dòng "Đang trống, website ghi đang cập nhật" → "Đang trống, website ẩn mục này"; "đã lưu khi trống" → phần này đang trống nên website ẩn mục, F68).
-  - `docs/design/prototype/admin/guides.html`, `docs/design/prototype/admin/guide-edit.html`: cùng câu chữ của F68.
+  - `docs/design/prototype/admin/guides.html`, `docs/design/prototype/admin/guide-edit.html`: cùng câu chữ của F68, đủ năm chỗ đang tả hành vi cũ của DS-134: `guides.html` dòng 160 (câu dẫn "…thì website ghi là đang cập nhật" → "…thì website ẩn mục đó") và dòng 223 (nhãn "Đang trống, website ghi đang cập nhật" → "Đang trống, website ẩn mục này"); `guide-edit.html` dòng 200 (thông báo trống "Trang Hướng dẫn trải bài đang ghi mục này là đang cập nhật…" → trang đang ẩn mục này), dòng 429 (thông báo "đã lưu khi trống" → "…nên website ẩn mục này") và dòng 605 (hai nhãn trạng thái trong script → "website ẩn mục này", "Sẽ bị ẩn sau khi bấm Lưu"). Số dòng theo bản tại commit 92f565f.
   - `docs/superpowers/plans/2026-11-30-public-site-foundation.md` (KH1): ghi chú ở các Task theo bước 3.
   - `CLAUDE.md`: mục "Tình trạng dự án" (đã có kế hoạch triển khai; thêm tiền tố mã `T` và `D-`); dòng "Test" ở mục "Kiến trúc" ghi `@cloudflare/vitest-plugin` (D-14); dòng island ở "Phân lớp" theo F5.
   - `docs/implementation/implementation-plan.md`: dòng Trạng thái đã cập nhật ở v1.1, không cần sửa thêm.
@@ -263,7 +273,8 @@ tests/
      - Task 4: slug theo D-12; dữ liệu nằm ở migration `0001` (D-13).
      - Task 5, 6, 15: `BLESSING_MODES` và `BlessingMode` xuất từ `src/config/config.ts`, `pick.ts` import từ đó; test `parseConfig` dùng chữ ký `(env, { isDev })`; `mediaUrl(cfg: Pick<AppConfig,'mediaBaseUrl'>, key)` (F9).
      - Task 6, 15: `errorResponse(err, requestId)` thay cho `(status, code, fields?)`; test lỗi viết lại thành `errorResponse(new ApiError(400,'VALIDATION_FAILED',[…]), 'req-1')`; `handleBlessingToday(request, { db, mode, now, requestId })` (F19).
-     - Task 6, 8–11: đổi tên theo T2.7: `settingsQuery` → `siteSettingsQuery`, `toSiteLinks` → `toSiteSettings`; `SiteLinks` = `Omit<SiteSettings,'updatedAt'>`; fixture `testCfg`, `db()`, `setSettings` (F25).
+     - Task 15: trong `handleBlessingToday`, `now` là hàm `() => Date` (test truyền `now: () => NOW`, route truyền `now: () => new Date()`); `getTodayBlessing` giữ `now: Date`. Fixture đổi thành `addBlessings(items: { text: string; isActive?: boolean }[]): Promise<number[]>` (thay `addBlessings(texts, opts?)`; vd. `addBlessings([{ text: 'A' }, { text: 'B', isActive: false }])`) (T4.1).
+     - Task 6, 8–11: đổi tên theo T2.7: `settingsQuery` → `siteSettingsQuery`, `toSiteLinks` → `toSiteSettings`; `SiteLinks` = `Omit<SiteSettings,'updatedAt'>`; fixture `testCfg`, `db()`, `setSettings` (F25); file `tests/workers/fixtures.ts` do T2.5 tạo (`testCfg`, `db()`), Task 6 chỉ thêm `setSettings` (T2.7).
      - Task 7: test `iframe loading=lazy` không còn áp dụng; markup video theo T2.8 (`videoEmbedHtml`, không có iframe phía server, F26).
      - Task 9, 10: loader nhận `cfg` (`loadPackagesIndex(db, cfg, locale)`, `loadHomePage(db, cfg, locale)`, `loadGuidesPage(db, cfg, locale)`, `toCategoryViews(results, cfg, locale)`); test index truyền `testCfg` (F35).
      - Task 11: `t.ts`, `i18n.test.ts`, `tokens.css`, `global.css`, font thuộc T1.3/T1.4, không tạo lại; khoá `reader.thumbnailAlt` (F11); AudioPlayer: bỏ giá trị mặc định `kind = 'intro'` và assertion của nó, test theo D-06 (F50); `SiteHeader` 5 mục, mục quy trình là "Cách đăng ký" (F52).
@@ -276,11 +287,12 @@ tests/
   - [ ] system-architecture.md mục 4.4 liệt kê `/admin/guides`, `/admin/guides/[method]`, `/admin/content/[key]`; api-specification.md mục 6.6 có ghi chú ánh xạ slug.
   - [ ] Không còn dòng "Còn mở" nào ở page-specifications.md mục 5.3 cho #1, #2, #3, #11, #12, #16, #19, #23, #28, #30; component-library.md mục 12 mục 1, 3, 5–9 ghi "Đã xử lý".
   - [ ] `grep -rn vitest-pool-workers CLAUDE.md docs/architecture` không ra kết quả.
-  - [ ] `grep -rn "ghi đang cập nhật\|thành đang cập nhật" docs/design` không ra kết quả.
+  - [ ] `grep -rn "ghi đang cập nhật\|thành đang cập nhật\|là đang cập nhật" docs/design` không ra kết quả.
+  - [ ] `grep -n "đang cập nhật" docs/design/prototype/admin/guides.html docs/design/prototype/admin/guide-edit.html` không ra kết quả (đủ năm chỗ đã liệt kê ở mục File).
   - [ ] `grep -rn "admin.vi.json" docs/architecture/api-specification.md` không còn nói thông báo lỗi lấy từ `admin.vi.json`.
   - [ ] Mỗi D-13 đến D-20 có mặt ở mọi tài liệu trong cột "Tài liệu cần sửa" của nó, ghi đúng nguồn.
   - [ ] Một commit `docs:`.
-- **Yêu cầu:** CLAUDE.md "Cập nhật tài liệu"; mục 3 của kế hoạch; F1–F5, F11, F12, F16, F17, F19, F20, F25, F26, F35, F38, F40–F42, F45, F50–F54, F56, F62, F65, F68 (mục 9).
+- **Yêu cầu:** CLAUDE.md "Cập nhật tài liệu"; mục 3 của kế hoạch; F1–F5, F11, F12, F16, F17, F19, F20, F25, F26, F35, F38, F40–F42, F45, F50–F54, F56, F62, F65, F68 (mục 9.1); K9, K12, K17, K18 (mục 9.2).
 
 ### M1 · Project Foundation
 
@@ -311,7 +323,7 @@ tests/
 - **Mục tiêu:** một hàm thuần đọc và kiểm tra mọi biến môi trường; thiếu hoặc sai thì báo lỗi rõ khi khởi động, không âm thầm chạy sai.
 - **Phụ thuộc:** T1.1.
 - **Chi tiết:** KH1 Task 6 (phần `config.ts`, `env.ts`). Khác: thêm biến Access và dev; test `parseConfig` của KH1 viết theo chữ ký `(env, { isDev })`.
-- **File:** Tạo `src/config/config.ts`, `src/config/env.ts`, `tests/unit/config.test.ts`. Sửa `wrangler.jsonc` (vars), `.dev.vars.example`.
+- **File:** Tạo `src/config/config.ts`, `src/config/env.ts`, `tests/unit/config.test.ts`. Sửa `wrangler.jsonc` (vars), `wrangler.flows.jsonc` (tạo ở T1.1; thêm vars `SITE_NAME`, `MEDIA_BASE_URL`, `BLESSING_MODE`, `ACCESS_TEAM_DOMAIN = https://test.cloudflareaccess.com`, `ACCESS_AUD` giữ chỗ đúng dạng; **không** có `DEV_ADMIN_EMAIL`, vì bản build có `isDev = false` nên `parseConfig` bắt buộc hai biến Access ngay khi T2.6 gọi `getConfig()`; T6.1 chỉ kiểm hoặc chỉnh các giá trị này), `.dev.vars.example`.
 - **Interface:**
   - `BLESSING_MODES = ['per_visitor', 'global'] as const`; `type BlessingMode = (typeof BLESSING_MODES)[number]` — khai báo duy nhất; `src/server/modules/blessings/pick.ts` (T4.1) import từ đây.
   - `type AppConfig = { siteName: string; mediaBaseUrl: string; blessingMode: BlessingMode; accessTeamDomain: string | null; accessAud: string | null; devAdminEmail: string | null }`
@@ -326,7 +338,7 @@ tests/
   - `isDev=false`, có `DEV_ADMIN_EMAIL` → `devAdminEmail === null`.
   - `isDev=false`, thiếu `ACCESS_AUD` → lỗi; `isDev=true`, thiếu → `null`.
   - `ACCESS_TEAM_DOMAIN = 'team.cloudflareaccess.com'` (thiếu scheme) → lỗi; `'https://team.cloudflareaccess.com/'` → lỗi (có `/` cuối); `'https://team.cloudflareaccess.com'` → giữ nguyên.
-  - Vars đã commit trong `wrangler.jsonc` qua `parseConfig(vars, { isDev: false })` → không lỗi (giá trị giữ chỗ cũng phải qua; T7.1a điền giá trị thật thì test vẫn xanh).
+  - Vars đã commit trong `wrangler.jsonc` qua `parseConfig(vars, { isDev: false })` → không lỗi (giá trị giữ chỗ cũng phải qua; T7.1a điền giá trị thật thì test vẫn xanh). Vars của `wrangler.flows.jsonc` cũng qua `parseConfig(vars, { isDev: false })`, `accessTeamDomain === 'https://test.cloudflareaccess.com'`, không có `DEV_ADMIN_EMAIL`.
   - `mediaUrl` với base có và không có `/` cuối → cùng `https://media.example/images/a.webp`.
 - **Acceptance criteria:**
   - [ ] Mọi test trên xanh.
@@ -459,13 +471,14 @@ tests/
 
 - **Mục tiêu:** một cách ghi duy nhất cho mọi service: một batch D1 gồm lệnh nghiệp vụ và dòng `audit_log`, rồi xoá cache tag `site-html` qua `waitUntil`; một chỗ duy nhất dựng ngữ cảnh ghi cho route.
 - **Phụ thuộc:** T1.2 (`AppConfig`), T2.1, T2.4.
-- **File:** Tạo `src/server/lib/write.ts`, `src/server/lib/admin-context.ts`, `src/server/lib/cache.ts`, `src/server/modules/audit/repository.ts`, `tests/workers/write.test.ts`, `tests/unit/cache.test.ts`, `tests/unit/admin-context.test.ts`.
+- **File:** Tạo `src/server/lib/write.ts`, `src/server/lib/admin-context.ts`, `src/server/lib/cache.ts`, `src/server/modules/audit/repository.ts`, `tests/workers/write.test.ts`, `tests/workers/fixtures.ts` (chỉ `testCfg`, `db()`; T2.7 trở đi bổ sung), `tests/unit/cache.test.ts`, `tests/unit/admin-context.test.ts`.
 - **Interface:**
+  - Fixture trong `tests/workers/fixtures.ts`: `testCfg: AppConfig` (đủ 6 trường của T1.2), `db(): Database` (Drizzle trên binding D1 của test). `write.test.ts` dựng `AdminContext` từ hai fixture này; task sau chỉ "Sửa" file fixture.
   - `type AuditActor = { email: string }` (trong `write.ts`; `AdminUser` thoả kiểu này, T3.2 không sửa `write.ts`).
   - `type AdminContext = { db: Database; cfg: AppConfig; user: AuditActor; now: () => Date; waitUntil: (p: Promise<unknown>) => void; purge: PurgeFn }`.
   - `createAdminContext(args: { db: Database; cfg: AppConfig; user: AuditActor; exec: ExecutionContext }): AdminContext` trong `admin-context.ts` — **chỗ duy nhất** nối `exec.cache.purge({ tags })` (TD-15) thành `PurgeFn`; adapter không có `cache` thì dùng hàm rỗng cấp module, `log('warn')` đúng một lần cho cả isolate (AR-03). Nhận `ExecutionContext` qua tham số, không import `cloudflare:workers`.
   - `type AuditEntry = { action: AuditAction; entityType: EntityType; entityId: string; before: unknown | null; after: unknown | null }`
-  - `commitWrite(ctx: AdminContext, statements: BatchItem<'sqlite'>[], audit: AuditEntry | AuditEntry[], opts?: { guard?: { index: number; error: ApiError } }): Promise<D1Result[]>` — dòng audit ghi `occurred_at = nowIso(ctx.now())`, `actor_email = ctx.user.email`; nhiều dòng audit gộp thành `INSERT` nhiều dòng, mỗi lệnh dưới 100 tham số. Có `guard`: lệnh audit là `INSERT … SELECT … WHERE changes() > 0` đặt ngay sau lệnh `statements[guard.index]`; nếu `results[guard.index].meta.changes === 0` thì không gọi purge và ném `guard.error`. `BatchItem` của Drizzle chỉ dùng phía server.
+  - `commitWrite(ctx: AdminContext, statements: BatchItem<'sqlite'>[], audit: AuditEntry | AuditEntry[], opts?: { guard?: { index: number; error: ApiError } }): Promise<D1Result[]>` — dòng audit ghi `occurred_at = nowIso(ctx.now())`, `actor_email = ctx.user.email`; nhiều dòng audit gộp thành `INSERT` nhiều dòng, mỗi lệnh dưới 100 tham số. Có `guard`: lệnh audit đặt ngay sau lệnh `statements[guard.index]` và chỉ chèn dòng khi lệnh ngay trước nó đổi ít nhất một dòng (điều kiện dựa trên số dòng vừa đổi của SQLite, nằm trong chính lệnh audit, không đọc trước); nếu `results[guard.index].meta.changes === 0` thì không gọi purge và ném `guard.error`. `BatchItem` của Drizzle chỉ dùng phía server.
   - `assertFresh(currentUpdatedAt: string, expected: string): void` — khác thì ném `ApiError(409, 'STALE_WRITE')`.
   - `nowIso(d: Date): string` (ISO 8601 UTC có mili giây).
   - `type PurgeFn = (tags: string[]) => Promise<void>`; `PURGE_RETRY_DELAYS_MS = [5000, 15000]`, `PURGE_BUDGET_MS = 25000`; `purgeSiteHtml(purge: PurgeFn, opts?: { delaysMs?: number[]; sleep?: (ms: number) => Promise<void> }): Promise<void>` — gọi lần đầu, lỗi thì chờ lần lượt theo `delaysMs` rồi thử lại; mỗi lần lỗi `log('warn')`; hết lượt thì thôi, không ném lỗi. Tổng thời gian chờ cộng thời gian gọi nằm trong `PURGE_BUDGET_MS` (dưới cửa sổ 30 giây của `waitUntil`); `s-maxage=86400` là lưới an toàn.
@@ -479,15 +492,15 @@ tests/
   - `purgeSiteHtml` với `purge` lỗi 1 lần rồi thành công → gọi 2 lần, không ném lỗi, một `warn`; lỗi mãi → gọi 3 lần, 3 `warn` (giả lập `sleep`).
   - Tổng `PURGE_RETRY_DELAYS_MS` cộng thời gian chờ tối đa của mỗi lần gọi ≤ `PURGE_BUDGET_MS`.
   - `createAdminContext`: `exec.cache.purge` nhận đúng `{ tags: ['site-html'] }`; `exec` không có `cache` → `purge` là hàm rỗng, gọi hai lần chỉ có một `warn`.
-- **Acceptance criteria:** [ ] test xanh; [ ] mọi thao tác ghi đi qua `commitWrite`; ngoài `write.ts`, `db.batch` chỉ có trong hàm chỉ đọc (`list…ForAdmin`, `get…ForEdit`, `listMedia`, `getTodayBlessing`, loader); [ ] chỉ `admin-context.ts` gọi `cache.purge`.
+- **Acceptance criteria:** [ ] test xanh; [ ] mọi thao tác ghi đi qua `commitWrite`; ngoài `write.ts`, `db.batch` chỉ có trong hàm chỉ đọc (`list…ForAdmin`, `get…ForEdit`, `listMedia`, `getTodayBlessing`, loader); hàm dựng câu lệnh (vd. `siteSettingsQuery`, `mediaUsagesStatement` của T4.6) không tự chạy batch; [ ] chỉ `admin-context.ts` gọi `cache.purge`.
 - **Yêu cầu:** system-architecture.md mục 5.3; database-design.md mục 9; TD-15, TD-24; TR-18; NFR-07 (sửa xong hiện ngay); VAL-17 (cơ chế `guard`).
 
 #### T2.6 · Middleware chung: header bảo mật, header cache, request id, log request
 
 - **Mục tiêu:** mọi response có header bảo mật và header cache đúng loại đường dẫn; mỗi request có một request id duy nhất trong `locals`, header và log; mọi request được log một dòng.
-- **Phụ thuộc:** T1.1 (island `Counter`), T1.2, T2.4.
+- **Phụ thuộc:** T1.1 (Preact, project flows), T1.2 (vars của `wrangler.flows.jsonc`), T2.4.
 - **Chi tiết:** KH1 Task 16 (`cachePolicy`, `securityHeaders`, `middleware.ts`). **Khác:** phần xác thực admin thêm ở T3.2; trang lỗi công khai làm ở T5.6; CSP cho phép island hydrate (F24) và ảnh chờ YouTube (D-16).
-- **File:** Tạo `src/server/lib/http-headers.ts`, `src/middleware.ts`, `src/env.d.ts` (`App.Locals { requestId: string }`), `tests/unit/http-headers.test.ts`. Sửa `astro.config.mjs` (bật `security.csp` của Astro, dùng hash), `docs/architecture/system-architecture.md` mục 9.1 (ghi cách phát CSP đã chọn; ghi chú CON-03: chatbot sau này nới `script-src` qua cấu hình Astro).
+- **File:** Tạo `src/server/lib/http-headers.ts`, `src/middleware.ts`, `src/env.d.ts` (`App.Locals { requestId: string }`), `tests/unit/http-headers.test.ts`, `tests/flows/csp.test.ts`, `src/components/admin/CspProbe.tsx` (tạm: island tối giản, vd. nút đếm, nằm trong đường dẫn `src/components/admin/**` mà `@astrojs/preact` biên dịch, T1.1), `src/pages/csp-probe.astro` (tạm: trang gắn `CspProbe` bằng `client:load`, `noindex`, không dùng layout công khai; `tests/unit/fixtures/Counter.tsx` không vào bản build nên không dùng được ở đây). T5.7 xoá hai file tạm này khi island quản trị thật nhận việc kiểm CSP. Sửa `astro.config.mjs` (bật `security.csp` của Astro, dùng hash), `docs/architecture/system-architecture.md` mục 9.1 (ghi cách phát CSP đã chọn; ghi chú CON-03: chatbot sau này nới `script-src` qua cấu hình Astro).
 - **Interface:**
   - `cachePolicy(pathname: string, status: number)`, `securityHeaders(opts: { mediaOrigin: string; isAdmin: boolean }): Record<string, string>` (KH1, thêm `isAdmin` để đặt `X-Frame-Options: DENY`).
   - `requestIdFrom(headers: Headers, newId: () => string = () => crypto.randomUUID()): string` — lấy `cf-ray`, thiếu thì `newId()`.
@@ -496,22 +509,24 @@ tests/
 - **Test cases** (KH1 Task 16, thêm):
   - `/admin/readers` và `/api/admin/me` → `Cache-Control: no-store`, không có `Cache-Tag`.
   - `/` status 200 → `public, max-age=0, s-maxage=86400` và `Cache-Tag: site-html`; status 404 → đúng `{ 'Cache-Control': 'public, max-age=0, s-maxage=60', 'Cache-Tag': 'site-html' }` (KH1).
-  - CSP được thực thi: `script-src` có `'self'`, không có `'unsafe-inline'`, `'unsafe-eval'`; `frame-src` chỉ `https://www.youtube-nocookie.com` và `https://www.facebook.com`; `img-src` gồm `'self'`, `mediaOrigin` và đúng `https://i.ytimg.com`, không có `*`; `media-src` gồm `'self'` và `mediaOrigin`.
+  - Unit `securityHeaders` (`tests/unit/http-headers.test.ts`), phần chung cho cả hai cách: `frame-ancestors 'none'`; `frame-src` chỉ `https://www.youtube-nocookie.com` và `https://www.facebook.com`; `img-src` gồm `'self'`, `mediaOrigin` và đúng `https://i.ytimg.com`, không có `*`; `media-src` gồm `'self'` và `mediaOrigin`.
+  - Unit, theo cách đã chọn: (a) header có `script-src` gồm `'self'`, không có `'unsafe-inline'`, `'unsafe-eval'`; (b) header **không** có `script-src` lẫn `default-src`, vẫn giữ đủ các directive ở ca trên.
+  - Flows (`tests/flows/csp.test.ts`, Worker đã build qua `SELF`): `GET /` → lấy chính sách `script-src` đang thực thi: từ header `Content-Security-Policy` với (a), từ `<meta http-equiv="Content-Security-Policy">` trong HTML với (b); chính sách đó có `'self'` (và hash của Astro nếu có script), không có `'unsafe-inline'`, `'unsafe-eval'`; `script-src` chỉ được khai báo ở đúng một nơi (header hoặc meta, không cả hai). Header vẫn có `frame-ancestors 'none'`.
   - `isAdmin=true` → có `X-Frame-Options: DENY`.
   - `requestIdFrom(new Headers({ 'cf-ray': 'abc' }))` → `'abc'`; không có `cf-ray` → giá trị của `newId` được truyền vào.
-- **Acceptance criteria:** [ ] test xanh; [ ] `curl -I http://localhost:4321/` thấy đủ header ở mục 9.1 system-architecture.md, `X-Request-Id` trùng với `requestId` trong dòng log; [ ] `npm run build` + `wrangler dev`, mở trang tạm có island `Counter`: island hydrate, console không có lỗi CSP (kiểm tay, ghi vào mô tả commit).
+- **Acceptance criteria:** [ ] test xanh (`npm test`, `npm run test:flows`); [ ] `curl -I http://localhost:4321/` thấy đủ header ở mục 9.1 system-architecture.md, `X-Request-Id` trùng với `requestId` trong dòng log; [ ] `npm run build` + `wrangler dev`, mở `/csp-probe`: island `CspProbe` hydrate (bấm thì số đổi), console không có lỗi CSP (kiểm tay, ghi vào mô tả commit).
 - **Yêu cầu:** system-architecture.md mục 9.1, 9.4; api-specification.md mục 3.7; TD-15; CON-03 (CSP có chỗ nới cho chatbot sau này); D-16.
 
 #### T2.7 · Đọc cài đặt chung
 
 - **Mục tiêu:** một hàm duy nhất cung cấp link Google Form chung, fanpage, Messenger, email cho mọi trang và component.
-- **Phụ thuộc:** T1.2 (`AppConfig` cho `testCfg`), T2.1, T2.3.
-- **Chi tiết:** KH1 Task 6 (`settings/repository.ts`, `tests/workers/fixtures.ts`). **Khác KH1 (tên):** `settingsQuery` → `siteSettingsQuery`, `toSiteLinks` → `toSiteSettings`; `SiteLinks` giữ làm kiểu props cho view và component.
-- **File:** Tạo `src/server/modules/settings/repository.ts`, `tests/workers/settings.test.ts`, `tests/workers/fixtures.ts`.
+- **Phụ thuộc:** T1.2, T2.1, T2.3, T2.5 (`tests/workers/fixtures.ts` có `testCfg`, `db()`).
+- **Chi tiết:** KH1 Task 6 (`settings/repository.ts`, phần `setSettings` của `tests/workers/fixtures.ts`; file fixture đã được T2.5 tạo). **Khác KH1 (tên):** `settingsQuery` → `siteSettingsQuery`, `toSiteLinks` → `toSiteSettings`; `SiteLinks` giữ làm kiểu props cho view và component.
+- **File:** Tạo `src/server/modules/settings/repository.ts`, `tests/workers/settings.test.ts`. Sửa `tests/workers/fixtures.ts` (thêm `setSettings`).
 - **Interface:**
   - `type SiteSettings = { bookingFormUrl: string; fanpageUrl: string | null; messengerUrl: string | null; contactEmail: string | null; updatedAt: string }`; `type SiteLinks = Omit<SiteSettings, 'updatedAt'>` (view, `PublicLayout`, `SiteFooter` nhận `links: SiteLinks`).
   - `siteSettingsQuery(db)` (trả câu lệnh để loader gộp vào batch); `toSiteSettings(rows): SiteSettings` (ném lỗi khi không có dòng); `getSiteSettings(db): Promise<SiteSettings>` dựng từ hai hàm trên.
-  - Fixture trong `tests/workers/fixtures.ts`: `testCfg: AppConfig` (đủ 6 trường), `db(): Database`, `setSettings(patch: Partial<SiteLinks>): Promise<void>`; `setBookingFormUrl(url)` là lớp bọc mỏng tuỳ chọn.
+  - Fixture thêm vào `tests/workers/fixtures.ts` (đã có `testCfg`, `db()` từ T2.5): `setSettings(patch: Partial<SiteLinks>): Promise<void>`; `setBookingFormUrl(url)` là lớp bọc mỏng tuỳ chọn.
 - **Test cases:** đọc dòng seed → đúng giá trị; `setSettings({ bookingFormUrl: 'https://forms.gle/test' })` rồi đọc → giá trị mới; `toSiteSettings([])` → ném lỗi.
 - **Acceptance criteria:** [ ] test xanh; [ ] `grep -rn "site_settings\|siteSettings" src` chỉ thấy truy vấn bảng trong `settings/repository.ts` (cộng `schema.ts`, migration, test).
 - **Yêu cầu:** VAL-23, INT-03, F-AD10, TD-17, system-architecture.md mục 5.6.
@@ -583,7 +598,7 @@ Không có đăng ký tự phục vụ, mật khẩu hay khôi phục mật kh�
 
 - **Mục tiêu:** một hàm `can()` chứa mọi quy tắc quyền; request ghi khác tên miền bị chặn ngay sau bước xác thực; island biết người dùng hiện tại.
 - **Phụ thuộc:** T3.2.
-- **File:** Tạo `src/server/modules/auth/can.ts`, `src/server/lib/origin.ts`, `src/pages/api/admin/me.ts`, `tests/unit/can.test.ts`, `tests/workers/admin-me.test.ts`, `tests/unit/origin.test.ts`. Sửa `src/server/modules/auth/authenticate.ts` (`adminGate` gọi `assertSameOrigin`, `handleMe`), `src/middleware.ts`.
+- **File:** Tạo `src/server/modules/auth/can.ts`, `src/server/lib/origin.ts`, `src/pages/api/admin/me.ts`, `tests/unit/can.test.ts`, `tests/workers/admin-me.test.ts`, `tests/unit/origin.test.ts`. Sửa `src/server/modules/auth/authenticate.ts` (`adminGate` gọi `assertSameOrigin`, `handleMe`), `src/middleware.ts`, `tests/workers/authenticate.test.ts` (tạo ở T3.2; thêm các ca `adminGate` về thứ tự xác thực → Origin).
 - **Interface:**
   - `type AdminAction = 'read' | 'create' | 'update' | 'delete'`; `type AdminResource = 'reader' | 'package' | 'catalog' | 'topic' | 'draw_guide' | 'site_content' | 'site_settings' | 'blessing' | 'media' | 'audit'`.
   - `can(user: AdminUser, action: AdminAction, resource: AdminResource): boolean` — `true` với mọi người dùng đang hoạt động, trừ `update` trên `site_settings` chỉ `owner` (api-specification.md mục 2.2; đọc cài đặt chung vẫn `true` vì giá trị vốn công khai). Giao diện ẩn trang và mục menu cài đặt chung theo `can(user, 'update', 'site_settings')` (T5.7, T5.17).
@@ -594,7 +609,7 @@ Không có đăng ký tự phục vụ, mật khẩu hay khôi phục mật kh�
 - **Test cases:**
   - `can(reader, 'update', 'site_settings')` → `false`; `can(owner, 'update', 'site_settings')` → `true`; `can(reader, 'read', 'site_settings')` → `true`; `can(reader, 'update', 'reader')` → `true` (Q-A21, không chặn theo Reader); `can(reader, 'update', 'package')` → `true`.
   - `assertSameOrigin`: `PUT` có `Origin: https://evil.example` → 403 `ORIGIN_MISMATCH`; thiếu `Origin` → 403; `GET` không cần `Origin`.
-  - `adminGate` (workers): người dùng đã xác thực `PUT` với Origin lạ → `{ response }` 403 `ORIGIN_MISMATCH`; chưa xác thực `PUT` với Origin lạ → 401 (xác thực trước); `GET` không có Origin → `{ user }`.
+  - `adminGate` (workers, trong `tests/workers/authenticate.test.ts`): người dùng đã xác thực `PUT` với Origin lạ → `{ response }` 403 `ORIGIN_MISMATCH`; chưa xác thực `PUT` với Origin lạ → 401 (xác thực trước); `GET` không có Origin → `{ user }`.
   - `handleMe` với người dùng reader gắn `meo` → `role: 'reader', reader_id: 'meo'`; response có `Cache-Control: no-store`.
 - **Acceptance criteria:** [ ] test xanh; [ ] API không trả header CORS; [ ] không chỗ nào ngoài `can.ts` so sánh `role` để quyết định quyền.
 - **Yêu cầu:** Q-A21, F-AD10, F-AD13 (chừa chỗ, không làm), TD-12, api-specification.md mục 2.2, 3.6, 6.2.
@@ -628,7 +643,8 @@ Không có đăng ký tự phục vụ, mật khẩu hay khôi phục mật kh�
 - **Các bước:** test render → component theo bản mẫu `prototype/admin/loi.html` → `gate.astro` → middleware chuyển `/admin*` lỗi xác thực tới gate.
 - **Test cases:**
   - Unit (render `AccessGate`): 401: h1 "Phiên đăng nhập đã hết hạn", link "Đăng nhập lại" tới `/admin`, link "Về website". 403: h1 "Tài khoản chưa được cấp quyền", hiện email đang đăng nhập, câu nhắc liên hệ "người bảo trì kỹ thuật" (không có tên hay liên lạc cụ thể), link "Đăng xuất để dùng email khác" tới `LOGOUT_HREF`. 500: tiêu đề, mã request, nút "Sao chép mã", "Tải lại trang", "Về trang đầu quản trị". 404: thẻ có hai link (trang đầu quản trị, website). `owner_only`: thẻ "chỉ chủ dự án" không lộ dữ liệu. Mỗi biến thể đúng một `<h1>`; biến thể trang có một vùng `main` và `noindex`.
-  - Flows (`SELF`, Worker đã build không có `DEV_ADMIN_EMAIL`): `GET /admin` không có JWT → status 401, HTML trang chặn 401; `GET /admin/gate` trực tiếp → 404.
+  - Unit (trang `gate.astro`, render bằng Container API `renderToResponse` có truyền `locals`; cùng file `tests/unit/access-gate.test.ts`): `locals.gate = { kind: 403, email: 'la@example.com', requestId: 'r-1' }` → status 403, HTML có `la@example.com`, `Cache-Control: no-store`; `kind: 401` → status 401; `kind: 500` → status 500, HTML có `r-1`; không có `locals.gate` → 404. Nếu Container API của Astro 6 không truyền được `locals` hoặc không trả status thì dừng và báo; khi đó ca 403 chỉ còn ở flows của T6.1.
+  - Flows (`SELF`, Worker đã build không có `DEV_ADMIN_EMAIL`): `GET /admin` không có JWT → status 401, HTML trang chặn 401; `GET /admin/gate` trực tiếp → 404. Đường middleware → `locals.gate` → trang 403 có email (F28) kiểm trọn ở T6.1 (`admin-errors.test.ts`, cần `signAccess`).
 - **Acceptance criteria:** [ ] test xanh; [ ] mở `/admin` khi không có `DEV_ADMIN_EMAIL` ở dev thấy trang 401 status 401.
 - **Yêu cầu:** F-AD01, NFR-09, PG-24, CMP-82, api-specification.md mục 2.1 (bảng kết quả), system-architecture.md mục 4.4 (đăng xuất).
 
@@ -638,15 +654,15 @@ M4a = T4.1–T4.5 (đọc), M4b = T4.6–T4.14 (ghi, chờ M3 và M4a).
 
 Mỗi module ghi theo cùng khuôn: zod schema trong `src/shared/schemas/` (dùng chung với island) → service (quy tắc VAL-, `commitWrite`) → route mỏng trong `src/pages/api/admin/`. Route luôn: lấy `locals.user` → `assertCan` → `createAdminContext({ db, cfg, user, exec })` (T2.5; không tự nối `purge` hay `waitUntil`) → `readJson` → gọi service → trả `json`/`noContent`; bắt lỗi bằng `errorResponse(err, locals.requestId)`. Service ghi nhận `AdminContext` (có `cfg` để dựng URL media bằng `mediaUrl(ctx.cfg, key)`). Hàm đọc cho trang quản trị (`list…ForAdmin`, `get…ForEdit`) nằm trong service của module; loader `src/server/admin/*` chỉ ghép các hàm này, không có SQL riêng. Kiểu dữ liệu trả qua API (wire type, snake_case) khai báo trong `src/shared/api-types.ts` bởi task giới thiệu nó (task đó ghi `api-types.ts` là "Sửa").
 
-**AC chung cho T4.5–T4.14:** mọi thao tác ghi thành công đi qua `commitWrite`, có đúng một dòng `audit_log` (ngoại lệ: `sort-order` một dòng mỗi id, T4.11) và gọi `purge` (kiểm ở test service qua `PurgeFn` giả); mọi `PUT` thiếu hoặc sai `expected_updated_at` trả 409/400 và không ghi; người dùng không đăng nhập nhận 401 (đã test ở `adminGate`, T3.2); mỗi chỗ `db.batch` trong `src/server/modules` nằm trong hàm `list…`, `get…` hoặc `load…` chỉ đọc (kiểm bằng `grep -rn "db.batch" src/server/modules`); test audit + purge của service là kiểm tra chính.
+**AC chung cho T4.5–T4.14:** mọi thao tác ghi thành công đi qua `commitWrite`, có đúng một dòng `audit_log` (ngoại lệ: `sort-order` một dòng mỗi id, T4.11) và gọi `purge` (kiểm ở test service qua `PurgeFn` giả); mọi `PUT` (trừ `sort-order`, T4.11) thiếu hoặc sai `expected_updated_at` trả 409/400 và không ghi; người dùng không đăng nhập nhận 401 (đã test ở `adminGate`, T3.2); mỗi chỗ `db.batch` trong `src/server/modules` nằm trong hàm `list…`, `get…` hoặc `load…` chỉ đọc (kiểm bằng `grep -rn "db.batch" src/server/modules`); hàm ghi (`create…`, `update…`, `delete…`, `upload…`) cần đọc trước khi ghi thì chạy từng truy vấn đơn, không gọi `db.batch`; test audit + purge của service là kiểm tra chính.
 
 #### T4.1 · Thông điệp vũ trụ: chọn thông điệp, API công khai, health check
 
 - **Mục tiêu:** `GET /api/blessing/today` luôn trả một thông điệp hợp lệ (hoặc `null` khi danh sách trống), cùng ngày cùng seed thì cùng thông điệp; `GET /api/health` cho smoke test.
 - **Phụ thuộc:** T2.2, T2.4, T2.6.
-- **Chi tiết:** KH1 Task 5 (`pickBlessing`) và Task 15 (phần service, endpoint, health; phần giao diện ở T5.5). **Khác KH1:** `BlessingMode` import từ `src/config/config.ts` (T1.2), không khai báo trong `pick.ts`; `handleBlessingToday` nhận `requestId` và dùng `errorResponse(err, requestId)` (T2.4). Service đọc D1 trực tiếp ở task này; T4.14 chuyển truy vấn đọc sang `blessings/repository.ts`, test của T4.1 giữ nguyên và vẫn xanh.
+- **Chi tiết:** KH1 Task 5 (`pickBlessing`) và Task 15 (phần service, endpoint, health; phần giao diện ở T5.5). **Khác KH1:** `BlessingMode` import từ `src/config/config.ts` (T1.2), không khai báo trong `pick.ts`; `handleBlessingToday` nhận `requestId` và dùng `errorResponse(err, requestId)` (T2.4); `now` của `handleBlessingToday` là hàm `() => Date` (KH1: `now: Date`; test truyền `now: () => NOW`, route truyền `now: () => new Date()`), còn `getTodayBlessing` giữ `now: Date` như KH1; fixture `addBlessings(items: { text; isActive? }[])` thay chữ ký `addBlessings(texts: string[], opts?: { active?: boolean })` của KH1 (test KH1 `addBlessings(['A','B','C'])` viết lại thành `addBlessings([{ text: 'A' }, { text: 'B' }, { text: 'C' }])`). T0.1 ghi hai điểm này vào KH1 Task 15. Service đọc D1 trực tiếp ở task này; T4.14 chuyển truy vấn đọc sang `blessings/repository.ts`, test của T4.1 giữ nguyên và vẫn xanh.
 - **File:** Tạo `src/server/modules/blessings/pick.ts`, `src/server/modules/blessings/service.ts`, `src/server/api/blessing-today.ts`, `src/server/api/health.ts`, `src/pages/api/blessing/today.ts`, `src/pages/api/health.ts`, `tests/unit/pick-blessing.test.ts`, `tests/workers/blessing-api.test.ts`, `tests/workers/health.test.ts`. Sửa `tests/workers/fixtures.ts` (`addBlessings`).
-- **Interface:** `pickBlessing(activeIds, date, seed, mode: BlessingMode): Promise<number | null>`; `getTodayBlessing(db, { now, seed, mode, locale })`; `handleBlessingToday(request: Request, deps: { db: Database; mode: BlessingMode; now: () => Date; requestId: string }): Promise<Response>` (route truyền `locals.requestId`); `handleHealth(db)` (KH1); fixture `addBlessings(items: { text: string; isActive?: boolean }[]): Promise<number[]>`.
+- **Interface:** `pickBlessing(activeIds, date, seed, mode: BlessingMode): Promise<number | null>`; `getTodayBlessing(db: Database, opts: { now: Date; seed: string | null; mode: BlessingMode; locale: Locale })` (KH1); `handleBlessingToday(request: Request, deps: { db: Database; mode: BlessingMode; now: () => Date; requestId: string }): Promise<Response>` (route truyền `locals.requestId`); `handleHealth(db)` (KH1); fixture `addBlessings(items: { text: string; isActive?: boolean }[]): Promise<number[]>`.
 - **Test cases** (test bắt buộc 3):
   - Danh sách 1 phần tử và N phần tử, nhiều seed, nhiều ngày → kết quả luôn thuộc danh sách; danh sách rỗng → `null`.
   - Cùng ngày, cùng seed, gọi 100 lần → cùng id; `global` → mọi seed cùng id.
@@ -710,17 +726,18 @@ Mỗi module ghi theo cùng khuôn: zod schema trong `src/shared/schemas/` (dùn
 
 - **Mục tiêu:** đọc `audit_log` có lọc và phân trang cho trang Nhật ký, và "lần lưu cuối" cho các form.
 - **Phụ thuộc:** T2.5.
-- **File:** Tạo `src/server/modules/audit/service.ts`, `src/shared/audit-label.ts`, `tests/workers/audit-read.test.ts`, `tests/unit/audit-label.test.ts`. Sửa `src/server/modules/audit/repository.ts`.
+- **File:** Tạo `src/server/modules/audit/service.ts`, `src/shared/audit-label.ts`, `tests/workers/audit-read.test.ts`, `tests/unit/audit-label.test.ts`. Sửa `src/server/modules/audit/repository.ts`, `src/shared/api-types.ts` (`LastSaved`).
 - **Interface:**
-  - `listAuditLog(db, filter: { entityType?: EntityType; actorEmail?: string; action?: AuditAction; page: number; pageSize: number }): Promise<Paged<AuditRow>>` — sắp `occurred_at DESC, id DESC`. `AuditRow = { id; occurredAt; action; entityType; entityId; actorEmail; actorDisplayName: string | null; entityLabel: string; entityExists: boolean; before: unknown | null; after: unknown | null }` (`actorDisplayName` join `admin_users` theo email, người đã bị xoá thì `null`; `before`/`after` đã parse JSON; `entityExists` tính bằng một truy vấn cho mỗi loại thực thể có mặt trong trang).
+  - `listAuditLog(db, filter: { entityType?: EntityType; actorEmail?: string; action?: AuditAction; page: number; pageSize: number }): Promise<AuditPage>` với `AuditPage = { items: AuditRow[]; page: number; pageSize: number; total: number }` (kiểu phía server, camelCase, khai báo trong `audit/service.ts`; không dùng `Paged` vì `Paged` là wire type; trang Nhật ký là component server, không có island nhận dữ liệu này) — sắp `occurred_at DESC, id DESC`. `AuditRow = { id; occurredAt; action; entityType; entityId; actorEmail; actorDisplayName: string | null; entityLabel: string; entityExists: boolean; before: unknown | null; after: unknown | null }` (`actorDisplayName` join `admin_users` theo email, người đã bị xoá thì `null`; `before`/`after` đã parse JSON; `entityExists` tính bằng một truy vấn cho mỗi loại thực thể có mặt trong trang).
   - `auditEntityLabel(type: EntityType, before: unknown, after: unknown): string` (thuần, `src/shared/audit-label.ts`) — lấy `after ?? before`; `name.vi` hoặc `display_name`; thông điệp cắt ngắn; `site_settings` dùng nhãn i18n.
-  - `lastSaved(db, entityType, entityId): Promise<{ at: string; actorEmail: string; actorDisplayName: string | null } | null>` (cùng LEFT JOIN).
+  - `src/shared/api-types.ts` thêm wire type `LastSaved = { at: string; actor_email: string; actor_display_name: string | null }` — **dạng duy nhất** của "lần lưu cuối": `ReaderEditView.last_saved` (T4.9), `PackageEditView.last_saved` (T4.10), `GuideEditView.last_saved`, `SiteContentEditView.last_saved` (T4.12) và đầu vào của `toLastSavedView` (T5.7) đều dùng kiểu này.
+  - `lastSaved(db, entityType, entityId): Promise<LastSaved | null>` (cùng LEFT JOIN; trả thẳng dạng `LastSaved`, nên service và loader quản trị không phải đổi dạng).
   - `listAuditActors(db): Promise<{ email: string; displayName: string | null }[]>` — `DISTINCT actor_email` LEFT JOIN `admin_users` (gồm cả người đã bị xoá), cho bộ lọc người làm.
 - **Test cases:**
   - 35 dòng → trang 2 cỡ 30 có 5 dòng, mới nhất trước; hai dòng cùng `occurred_at` → dòng `id` lớn hơn trước.
   - Lọc `entityType='reader'` chỉ trả dòng Reader; người làm đã bị xoá khỏi `admin_users` → `actorDisplayName = null`, vẫn có email.
   - Dòng của Reader đã xoá → `entityExists = false`, `entityLabel` lấy từ `before`.
-  - `lastSaved`: trả dòng mới nhất của đúng thực thể, bỏ qua thực thể khác; chưa có dòng → `null`; người làm đã bị xoá → `actorDisplayName = null`.
+  - `lastSaved`: trả dòng mới nhất của đúng thực thể, bỏ qua thực thể khác, dạng `{ at, actor_email, actor_display_name }`; chưa có dòng → `null`; người làm đã bị xoá → `actor_display_name = null`.
   - `listAuditActors` có cả email không còn trong `admin_users`.
   - `auditEntityLabel('reader', null, { display_name: 'Mèo' })` → "Mèo"; `('topic', { name: { vi: 'Gia đình' } }, null)` → "Gia đình"; thông điệp 300 ký tự → bị cắt.
 - **Acceptance criteria:** [ ] test xanh; [ ] không có hàm sửa hay xoá `audit_log`.
@@ -736,8 +753,11 @@ Mỗi module ghi theo cùng khuôn: zod schema trong `src/shared/schemas/` (dùn
   - `detectFileType(head: Uint8Array): { contentType: MediaContentType; kind: MediaKind; ext: 'jpg' | 'png' | 'webp' | 'mp3' | 'm4a' } | null` (magic bytes ở api-specification.md mục 6.9).
   - `uploadMedia(ctx: AdminContext & { bucket: R2Bucket }, input: { file: File; kind: MediaKind; width?: string | number; height?: string | number }): Promise<MediaRecord>` — kiểm tra mọi trường **trước** khi ghi R2: `width`/`height` tuỳ chọn, số nguyên dương ≤ 100000 (không phải số → `invalid_format`, ≤ 0 hoặc quá lớn → `out_of_range`, 400 `VALIDATION_FAILED`), bỏ qua (NULL) với audio; `original_filename` cắt còn 255 code point, rỗng → NULL. Sau đó ghi R2 (`images/<uuid>.<ext>` hoặc `audio/<uuid>.<ext>`, `Cache-Control: public, max-age=31536000, immutable`), rồi `commitWrite`; ghi D1 lỗi thì log key mồ côi. `url` dựng bằng `mediaUrl(ctx.cfg, key)`.
   - `listMedia(db, cfg, { kind?, page, pageSize }): Promise<Paged<MediaRecord & { used_in: Usage[] }>>` — đọc trong một batch.
-  - `findMediaUsages(db, mediaIds: string[]): Promise<Map<string, Usage[]>>` — tính theo tập cho cả trang: một truy vấn `UNION ALL` qua mọi nơi tham chiếu media (`readers` 3 cột, `reader_deck_photos`, `tool_photos`, `draw_guide_infographics`) rồi lọc trong bộ nhớ (ưu tiên), hoặc ≤ 6 truy vấn `IN (…)` chia khối < 90 id; không truy vấn từng file.
-  - `deleteMedia(ctx: AdminContext & { bucket: R2Bucket }, id: string): Promise<void>` — gọi `findMediaUsages(db, [id])`; đang dùng → `ApiError(409, 'IN_USE')` có `usages` (D-17); không thì xoá D1 (có audit) rồi xoá R2, lỗi R2 chỉ log.
+  - Tính nơi dùng media (D-08, chọn phương án một truy vấn `UNION ALL`; không dùng phương án ≤ 6 truy vấn `IN (…)`, để không hàm nào ngoài danh sách hàm chỉ đọc phải chạy `db.batch`):
+    - `mediaUsagesStatement(db): BatchItem<'sqlite'>` trong `media/repository.ts` — **chỉ dựng** một câu lệnh, không chạy: một truy vấn `UNION ALL` qua mọi nơi tham chiếu media (`readers` 3 cột, `reader_deck_photos`, `tool_photos`, `draw_guide_infographics`), trả mỗi dòng gồm id media và thông tin để dựng `Usage` (loại, id, nhãn); không có tham số nên không chạm giới hạn 100 tham số của D1, số câu lệnh không phụ thuộc số file.
+    - `toMediaUsages(rows, mediaIds: string[]): Map<string, Usage[]>` (thuần) — lọc trong bộ nhớ theo `mediaIds`.
+    - `listMedia` nối `mediaUsagesStatement` vào batch đọc của chính nó; `deleteMedia` chạy câu lệnh đó như một truy vấn đơn (không `db.batch`) rồi gọi `toMediaUsages(rows, [id])`. Không truy vấn từng file.
+  - `deleteMedia(ctx: AdminContext & { bucket: R2Bucket }, id: string): Promise<void>` — tính nơi dùng như trên; đang dùng → `ApiError(409, 'IN_USE')` có `usages` (D-17); không thì xoá D1 (có audit) rồi xoá R2, lỗi R2 chỉ log.
   - `mediaUsageHref(u: Usage): string` trong `src/shared/routes.ts` (thuần, dùng cho T5.12, T5.16): `reader` → `/admin/readers/<id>`, `package` → `/admin/packages/<id>`, `tool` → `/admin/catalog#cong-cu`, `draw_guide` → `/admin/guides/${GUIDE_ANCHORS[method]}` (không dùng `method` thô).
 - **Test cases:**
   - `detectFileType`: đầu JPEG, PNG, WebP, MP3 (`ID3` và frame sync `FF FB`), M4A (`ftyp` + `M4A `, `isom`, `mp42`) → đúng loại; SVG (`<svg`), HEIC (`ftypheic`), GIF, PDF, 0 byte → `null`.
@@ -749,17 +769,20 @@ Mỗi module ghi theo cùng khuôn: zod schema trong `src/shared/schemas/` (dùn
   - `Content-Type` của request là JSON → 415 `UNSUPPORTED_MEDIA_TYPE`.
   - `GET ?kind=image&page=1&page_size=2` → 2 ảnh mới nhất, `total` đúng, mỗi item có `uploaded_by`; ảnh đang là thumbnail của Mèo có `used_in` chứa `{ entity_type: 'reader', entity_id: 'meo' }`.
   - 30 media ở `page_size=30` (và 100 media ở `page_size=100`) → `used_in` đúng cho từng file, số câu lệnh D1 của request ≤ 10.
+  - `toMediaUsages` (trong `tests/workers/media-api.test.ts`): dòng của file không nằm trong `mediaIds` bị bỏ; một file dùng ở hai nơi → hai `Usage`.
   - Xoá ảnh đang là ảnh công cụ `tarot-rider` → 409 `IN_USE`, `usages[0]` = `{ entity_type: 'tool', entity_id: 'tarot-rider', … }`; xoá file không dùng → 204, mất cả dòng D1 lẫn object R2.
   - `mediaUsageHref`: `{ entity_type: 'draw_guide', entity_id: 'astrology' }` → `/admin/guides/ban-do-sao`; `i_ching` → `/admin/guides/kinh-dich`; `reader`/`tool` đúng như trên.
-- **Acceptance criteria:** [ ] test xanh; [ ] không tin phần mở rộng hay `Content-Type` của file do trình duyệt gửi; [ ] trần 20 MB đọc từ `LIMITS.uploadBytes` (đổi khi Q-M24 được chốt).
+- **Acceptance criteria:** [ ] test xanh; [ ] `grep -rn "db.batch" src/server/modules/media` chỉ ra chỗ trong `listMedia` (AC chung M4, T2.5); [ ] không tin phần mở rộng hay `Content-Type` của file do trình duyệt gửi; [ ] trần 20 MB đọc từ `LIMITS.uploadBytes` (đổi khi Q-M24 được chốt).
 - **Yêu cầu:** F-AD02 (thay ảnh, audio), VAL-16, NFR-13 (chừa chỗ), TD-13, TD-14, AR-09, api-specification.md mục 6.9, system-architecture.md mục 5.4, 9.1 (file độc hại), D-08, D-17, PG-21.
 
 #### T4.7 · Danh mục: dòng chảy, công cụ, nhóm dịch vụ
 
 - **Mục tiêu:** tạo, sửa, xoá ba danh sách dùng chung; không xoá được mục đang dùng (trả nơi đang dùng); bớt ảnh công cụ không được làm Reader đang hiện mất hết ảnh bộ bài.
 - **Phụ thuộc:** T4.6, T2.2, D-17.
-- **File:** Tạo `src/shared/schemas/catalog.ts`, `src/server/modules/catalog/repository.ts`, `service.ts`, `src/pages/api/admin/{lineages,tools,categories}/index.ts`, `[id].ts`, `tests/unit/catalog-schema.test.ts`, `tests/workers/catalog-api.test.ts`.
-- **Interface:** `lineageCreateSchema`, `lineageUpdateSchema`, `toolCreateSchema`, `toolUpdateSchema`, `categoryCreateSchema`, `categoryUpdateSchema`; service `createLineage`, `updateLineage`, `deleteLineage`, tương tự cho `Tool`, `Category`; xoá mục đang dùng → `ApiError(409, 'IN_USE')` có `usages: Usage[]` (D-17); `listCatalogForAdmin(db, cfg): Promise<CatalogAdminView>` (mỗi mục kèm `usages` để hiện "Dùng trong hồ sơ: …", "N gói: …" và để T5.12 mở hộp "Chưa xoá được" trước khi gọi DELETE).
+- **File:** Tạo `src/shared/schemas/catalog.ts`, `src/server/modules/catalog/repository.ts`, `service.ts`, `src/pages/api/admin/{lineages,tools,categories}/index.ts`, `[id].ts`, `tests/unit/catalog-schema.test.ts`, `tests/workers/catalog-api.test.ts`. Sửa `src/shared/api-types.ts`.
+- **Interface:**
+  - `src/shared/api-types.ts` thêm (wire type, snake_case): `LineageRecord`, `ToolRecord`, `CategoryRecord` (dạng trả về ở api-specification.md mục 6.5; `ToolRecord` có `photos: MediaRef[]`) và `CatalogAdminView = { lineages: (LineageRecord & { usages: Usage[] })[]; tools: (ToolRecord & { usages: Usage[] })[]; categories: (CategoryRecord & { usages: Usage[] })[] }` — dữ liệu ban đầu của `CatalogList` (T5.12) và danh sách dòng chảy, công cụ cho `ReaderForm` (T5.10).
+  - `lineageCreateSchema`, `lineageUpdateSchema`, `toolCreateSchema`, `toolUpdateSchema`, `categoryCreateSchema`, `categoryUpdateSchema`; service `createLineage`, `updateLineage`, `deleteLineage`, tương tự cho `Tool`, `Category`; xoá mục đang dùng → `ApiError(409, 'IN_USE')` có `usages: Usage[]` (D-17); `listCatalogForAdmin(db, cfg): Promise<CatalogAdminView>` (mỗi mục kèm `usages` để hiện "Dùng trong hồ sơ: …", "N gói: …" và để T5.12 mở hộp "Chưa xoá được" trước khi gọi DELETE).
 - **Test cases:**
   - Tạo dòng chảy `id='hy-lap'` → 201; tạo trùng → 409 `ID_TAKEN`; `id='Hy Lap'` → 400 `invalid_format`.
   - Xoá dòng chảy còn Reader → 409 `IN_USE`, `usages` liệt kê Reader; xoá công cụ `tarot-rider` còn Jane dùng → 409, `usages` chứa `{ entity_type: 'reader', entity_id: 'jane' }`; xoá nhóm còn gói → 409, `usages` là các gói (`entity_type: 'package'`) của nhóm.
@@ -773,8 +796,8 @@ Mỗi module ghi theo cùng khuôn: zod schema trong `src/shared/schemas/` (dùn
 
 - **Mục tiêu:** sửa danh sách chủ đề như nội dung chung; không bao giờ lưu được chủ đề tình cảm.
 - **Phụ thuộc:** T2.5, T2.2.
-- **File:** Tạo `src/shared/schemas/topic.ts`, `src/server/modules/topics/repository.ts`, `service.ts`, `src/pages/api/admin/topics/index.ts`, `[id].ts`, `tests/workers/topics-api.test.ts`.
-- **Interface:** `topicCreateSchema`, `topicUpdateSchema` (có `.superRefine` gọi `isRomanceTopic` cho `name.vi` và `name.en`, mã `romance_topic`); `createTopic`, `updateTopic`, `deleteTopic`, `listTopicsForAdmin`.
+- **File:** Tạo `src/shared/schemas/topic.ts`, `src/server/modules/topics/repository.ts`, `service.ts`, `src/pages/api/admin/topics/index.ts`, `[id].ts`, `tests/workers/topics-api.test.ts`. Sửa `src/shared/api-types.ts` (`TopicRecord`).
+- **Interface:** `topicCreateSchema`, `topicUpdateSchema` (có `.superRefine` gọi `isRomanceTopic` cho `name.vi` và `name.en`, mã `romance_topic`); `createTopic`, `updateTopic`, `deleteTopic`, `listTopicsForAdmin(db): Promise<TopicRecord[]>`; `TopicRecord` (dạng trả về ở api-specification.md mục 6.5, snake_case) trong `api-types.ts`, island ở trang chủ đề (T5.12) nhận kiểu này.
 - **Test cases** (test bắt buộc 4, phần 2):
   - `POST` với `name.vi` lần lượt "Tình cảm", "tình yêu", "Người yêu", "hẹn hò", "Love", "tinh cam" → 400, `fields[0].code = 'romance_topic'`.
   - `name.en = 'Dating'` (vi hợp lệ) → 400, `path = 'name.en'`.
@@ -793,8 +816,8 @@ Mỗi module ghi theo cùng khuôn: zod schema trong `src/shared/schemas/` (dùn
   - `readerCreateSchema`, `readerUpdateSchema` (trường theo api-specification.md mục 6.3; `display_name` ≤ 80; `id = 'new'` → `invalid_format`, D-20).
   - `readerMissingFields(r: { shortBio: unknown; fullBio: unknown; specialties: unknown; thumbnailId: string | null; introAudioId: string | null; toolIds: string[]; deckPhotoCount: number }): ReaderMissingField[]` với `ReaderMissingField = 'short_bio' | 'full_bio' | 'specialties' | 'thumbnail_id' | 'intro_audio_id' | 'tool_ids' | 'deck_photo_ids'` — dùng chung cho server (VAL-13) và `ReadinessChecklist` (T5.10).
   - Ánh xạ sang `fields[]` của lỗi: `short_bio.vi` / `required`, `full_bio.vi` / `required`, `specialties.vi` / `min_items`, `thumbnail_id` / `required`, `intro_audio_id` / `required`, `tool_ids` / `min_items`, `deck_photo_ids` / `min_items`.
-  - `src/shared/api-types.ts` thêm: `ReaderRecord` (dạng trả về ở api-specification.md mục 6.3, snake_case) và `ReaderEditView = { record: ReaderRecord; tool_photos: MediaRef[]; last_saved: { at: string; actor_email: string; actor_display_name: string | null } | null }` (dữ liệu ban đầu của `ReaderForm`; `last_saved` lấy từ `lastSaved` của T4.5, T5.7 đổi sang dạng hiển thị CMP-18).
-  - `createReader(ctx, input): Promise<ReaderRecord>`, `updateReader(ctx, id, input)`, `deleteReader(ctx, id)`, `listReadersForAdmin(db, cfg)` (kèm `missingCount`), `getReaderForEdit(db, cfg, id): Promise<ReaderEditView | null>` (kèm ảnh công cụ, `lastSaved`). URL media dựng bằng `mediaUrl(ctx.cfg, …)` / `mediaUrl(cfg, …)`.
+  - `src/shared/api-types.ts` thêm: `ReaderRecord` (dạng trả về ở api-specification.md mục 6.3, snake_case) và `ReaderEditView = { record: ReaderRecord; tool_photos: MediaRef[]; last_saved: LastSaved | null }` (dữ liệu ban đầu của `ReaderForm`; `last_saved` lấy nguyên từ `lastSaved` của T4.5, kiểu `LastSaved`; trang gọi `toLastSavedView(view.last_saved)` của T5.7 để hiện CMP-18).
+  - `createReader(ctx, input): Promise<ReaderRecord>`, `updateReader(ctx, id, input)`, `deleteReader(ctx, id)`, `listReadersForAdmin(db, cfg)` (kèm `missingCount`), `getReaderForEdit(db, cfg, id): Promise<ReaderEditView | null>` (kèm ảnh công cụ, `last_saved`). `getReaderForEdit` cũng là nguồn của thẻ "Hồ sơ của tôi" ở trang đầu quản trị (T5.7). URL media dựng bằng `mediaUrl(ctx.cfg, …)` / `mediaUrl(cfg, …)`.
 - **Test cases:**
   - `POST` tối thiểu (`id`, `display_name`, `lineage_id`) → 201, `is_active = false`, `sort_order` = lớn nhất + 1 (CON-14, CON-17).
   - `POST` với `id: 'new'` → 400 `invalid_format` (D-20).
@@ -814,8 +837,9 @@ Mỗi module ghi theo cùng khuôn: zod schema trong `src/shared/schemas/` (dùn
 
 - **Mục tiêu:** chủ dự án cập nhật giá, phạm vi, kết quả nhận được, mô tả và Reader nhận gói.
 - **Phụ thuộc:** T4.3 (loader cho test), T4.5 (`lastSaved`), T4.9, D-11, D-20.
-- **File:** Tạo `src/shared/schemas/package.ts`, `src/server/modules/packages/repository.ts`, `service.ts`, `src/pages/api/admin/packages/index.ts`, `[id].ts`, `tests/workers/packages-api.test.ts`. Sửa `src/shared/readiness.ts` (`packageMissingFields`).
-- **Interface:** `packageCreateSchema`, `packageUpdateSchema` (api-specification.md mục 6.4; `id = 'new'` → `invalid_format`, D-20); `packageMissingFields(p): ('summary' | 'description' | 'deliverables')[]`; `createPackage`, `updatePackage`, `deletePackage`, `listPackagesForAdmin(db)` (nhóm theo `categories`, kèm Reader đang nhận, `missingCount`, `hasNoReaders`), `getPackageForEdit(db, id)` (kèm `lastSaved`).
+- **File:** Tạo `src/shared/schemas/package.ts`, `src/server/modules/packages/repository.ts`, `service.ts`, `src/pages/api/admin/packages/index.ts`, `[id].ts`, `tests/workers/packages-api.test.ts`. Sửa `src/shared/readiness.ts` (`packageMissingFields`), `src/shared/api-types.ts` (`PackageRecord`, `PackageEditView`).
+- **Interface:** `packageCreateSchema`, `packageUpdateSchema` (api-specification.md mục 6.4; `id = 'new'` → `invalid_format`, D-20); `packageMissingFields(p): ('summary' | 'description' | 'deliverables')[]`; `createPackage(ctx, input): Promise<PackageRecord>`, `updatePackage`, `deletePackage`, `listPackagesForAdmin(db)` (nhóm theo `categories`, kèm Reader đang nhận, `missingCount`, `hasNoReaders`), `getPackageForEdit(db, id): Promise<PackageEditView | null>`.
+  - `src/shared/api-types.ts` thêm (wire type, snake_case): `PackageRecord` (dạng trả về ở api-specification.md mục 6.4, gồm `offerings`) và `PackageEditView = { record: PackageRecord; last_saved: LastSaved | null }` (dữ liệu ban đầu của `PackageForm`, T5.11).
 - **Test cases:**
   - `price_vnd: 0` hoặc `-1` hoặc `99.5` → 400 (VAL-14); `null` → hợp lệ ("Liên hệ", EX-11).
   - `turnaround_days_min: 5, max: 3` → 400 `out_of_range` (VAL-21); thiếu → mặc định 3 và 5 (Q-A09).
@@ -837,22 +861,24 @@ Mỗi module ghi theo cùng khuôn: zod schema trong `src/shared/schemas/` (dùn
 - **Phụ thuộc:** T4.2 (loader cho test), T4.7–T4.10.
 - **File:** Tạo `src/shared/schemas/sort-order.ts`, `src/server/modules/sort-order/service.ts`, `src/pages/api/admin/sort-order/[collection].ts`, `tests/workers/sort-order-api.test.ts`.
 - **Interface:** `reorder(ctx, collection: SortableCollection, ids: string[]): Promise<void>` với `SortableCollection = 'readers' | 'packages' | 'categories' | 'lineages' | 'tools' | 'topics'`.
-  - `sort_order` = vị trí trong `ids`, đếm từ 0. Một lệnh UPDATE cho cả danh sách: `UPDATE <bảng> SET sort_order = (SELECT key FROM json_each(?1) WHERE value = <bảng>.id)`. **Không** đổi `updated_at` (ngoại lệ của database-design.md dòng 23, ghi ở api-specification.md mục 6.7 qua T0.1).
+  - `sort_order` = vị trí trong `ids`, đếm từ 0. Một lệnh UPDATE cho cả danh sách: `ids` gửi thành một tham số mảng JSON, mỗi dòng nhận `sort_order` bằng vị trí id của nó trong mảng (đọc mảng bằng `json_each` của SQLite), nên số câu lệnh không tăng theo số id. **Không** đổi `updated_at` (ngoại lệ của database-design.md dòng 23, ghi ở api-specification.md mục 6.7 qua T0.1).
   - Audit: một dòng `update` cho mỗi id trong request, `before`/`after` = `{ sort_order }`; `commitWrite` nhận mảng `AuditEntry` (T2.5 gộp INSERT nhiều dòng).
 - **Test cases:**
   - `PUT /sort-order/readers` `{ ids: ['lan-uyen','meo','jane'] }` → 200; loader T4.2 trả đúng thứ tự mới; đúng 3 dòng `audit_log` `action = update`; `updated_at` của 3 Reader không đổi.
   - 40 chủ đề trong một request → 200, tổng số câu lệnh của batch < 50.
   - Thiếu một id hoặc thừa id lạ → 400; collection `media` → 404.
-  - Không cần `expected_updated_at`.
-- **Acceptance criteria:** [ ] test xanh + AC chung M4 (một batch cho cả thao tác; số dòng audit theo ngoại lệ ở trên).
+  - Không cần `expected_updated_at` (ngoại lệ đã ghi trong AC chung M4 và Global Constraints).
+- **Acceptance criteria:** [ ] test xanh + AC chung M4 (một batch cho cả thao tác; số dòng audit theo ngoại lệ ở trên; không áp điều kiện `expected_updated_at`).
 - **Yêu cầu:** F-AD02, F-AD03, F-AD05, api-specification.md mục 6.7, PG-11, PG-13.
 
 #### T4.12 · Hướng dẫn trải bài và nội dung chung
 
 - **Mục tiêu:** chủ dự án sửa ba hướng dẫn (kèm infographic) và 10 khoá nội dung chung; để trống là ẩn phần đó trên web (trừ `scope_disclaimer`).
 - **Phụ thuộc:** T4.2 (loader cho test), T4.5 (`lastSaved`), T4.6, T2.8.
-- **File:** Tạo `src/shared/schemas/guide.ts`, `src/shared/schemas/site-content.ts`, `src/server/modules/guides/{repository,service}.ts`, `src/server/modules/site-content/{repository,service}.ts`, `src/pages/api/admin/draw-guides/[method].ts`, `src/pages/api/admin/site-content/[key].ts`, `tests/workers/guides-api.test.ts`, `tests/workers/site-content-api.test.ts`, `tests/unit/guide-slugs.test.ts`. Sửa `src/shared/routes.ts`.
-- **Interface:** `drawGuideUpdateSchema`, `siteContentUpdateSchema`; `updateDrawGuide(ctx, method: GuideMethod, input)`, `listGuidesForAdmin(db)`, `getGuideForEdit(db, cfg, method)` (kèm `lastSaved`); `updateSiteContent(ctx, key: SiteContentKey, input)`, `listSiteContentForAdmin(db)`, `getSiteContentForEdit(db, key)` (kèm `lastSaved`); `GUIDE_ADMIN_SLUGS: Record<'tarot' | 'ban-do-sao' | 'kinh-dich', GuideMethod>` trong `src/shared/routes.ts`, **dựng bằng cách đảo `GUIDE_ANCHORS`** (không khai báo bảng thứ hai, D-04). Link quản trị tới hướng dẫn luôn dựng bằng `GUIDE_ANCHORS[method]`.
+- **File:** Tạo `src/shared/schemas/guide.ts`, `src/shared/schemas/site-content.ts`, `src/server/modules/guides/{repository,service}.ts`, `src/server/modules/site-content/{repository,service}.ts`, `src/pages/api/admin/draw-guides/[method].ts`, `src/pages/api/admin/site-content/[key].ts`, `tests/workers/guides-api.test.ts`, `tests/workers/site-content-api.test.ts`, `tests/unit/guide-slugs.test.ts`. Sửa `src/shared/routes.ts`, `src/shared/api-types.ts` (`DrawGuideRecord`, `GuideEditView`, `SiteContentRecord`, `SiteContentEditView`).
+- **Interface:** `drawGuideUpdateSchema`, `siteContentUpdateSchema`; `updateDrawGuide(ctx, method: GuideMethod, input)`, `listGuidesForAdmin(db)`, `getGuideForEdit(db, cfg, method): Promise<GuideEditView>`; `updateSiteContent(ctx, key: SiteContentKey, input)`, `listSiteContentForAdmin(db)`, `getSiteContentForEdit(db, key): Promise<SiteContentEditView | null>` (`null` khi khoá không thuộc 10 khoá).
+  - `src/shared/api-types.ts` thêm (wire type, snake_case): `DrawGuideRecord`, `SiteContentRecord` (dạng trả về ở api-specification.md mục 6.6); `GuideEditView = { record: DrawGuideRecord; infographics: MediaRef[]; last_saved: LastSaved | null }` (dữ liệu ban đầu của `GuideForm`, T5.13); `SiteContentEditView = { record: SiteContentRecord; last_saved: LastSaved | null }` (dữ liệu ban đầu của `ContentBlockForm`, T5.14).
+  - `GUIDE_ADMIN_SLUGS: Record<'tarot' | 'ban-do-sao' | 'kinh-dich', GuideMethod>` trong `src/shared/routes.ts`, **dựng bằng cách đảo `GUIDE_ANCHORS`** (không khai báo bảng thứ hai, D-04). Link quản trị tới hướng dẫn luôn dựng bằng `GUIDE_ANCHORS[method]`.
 - **Test cases:**
   - `GUIDE_ADMIN_SLUGS[GUIDE_ANCHORS[m]] === m` với mọi `GuideMethod`; `GUIDE_ADMIN_SLUGS['ban-do-sao'] === 'astrology'`.
   - `PUT /draw-guides/kinh_dich` → 404; `/draw-guides/i_ching` thiếu `title` → 400.
@@ -886,14 +912,15 @@ Mỗi module ghi theo cùng khuôn: zod schema trong `src/shared/schemas/` (dùn
 
 - **Mục tiêu:** chủ dự án thêm, sửa, bật/tắt, xoá thông điệp; luôn còn ít nhất một thông điệp đang bật, kể cả khi hai request chạy cùng lúc.
 - **Phụ thuộc:** T4.1, T2.5.
-- **File:** Tạo `src/shared/schemas/blessing.ts`, `src/server/modules/blessings/repository.ts`, `src/pages/api/admin/blessings/index.ts`, `[id].ts`, `tests/workers/blessings-api.test.ts`. Sửa `src/server/modules/blessings/service.ts` (chuyển truy vấn đọc của T4.1 sang `repository.ts`; test T4.1 giữ nguyên, vẫn xanh).
-- **Interface:** `blessingCreateSchema`, `blessingUpdateSchema`; `createBlessing`, `updateBlessing`, `deleteBlessing`; `listBlessingsForAdmin(db, { filter: 'all' | 'active' | 'inactive', page, pageSize }): Promise<{ items; page; pageSize; total; allCount; activeCount }>` (mới nhất trước; `total` là số dòng khớp bộ lọc, dùng cho phân trang; `allCount`, `activeCount` không phụ thuộc bộ lọc, dùng cho đầu trang PG-20).
-  - Tắt hoặc xoá: lệnh UPDATE/DELETE mang điều kiện đếm (`… AND (SELECT COUNT(*) FROM blessings WHERE is_active = 1) > 1` khi thông điệp đang bật) và gọi `commitWrite(ctx, stmts, audit, { guard: { index, error: new ApiError(409, 'LAST_ACTIVE_BLESSING') } })` (T2.5).
+- **File:** Tạo `src/shared/schemas/blessing.ts`, `src/server/modules/blessings/repository.ts`, `src/pages/api/admin/blessings/index.ts`, `[id].ts`, `tests/workers/blessings-api.test.ts`. Sửa `src/server/modules/blessings/service.ts` (chuyển truy vấn đọc của T4.1 sang `repository.ts`; test T4.1 giữ nguyên, vẫn xanh), `src/shared/api-types.ts` (`BlessingAdminItem`, `BlessingAdminPage`).
+- **Interface:** `blessingCreateSchema`, `blessingUpdateSchema`; `createBlessing(ctx, input): Promise<BlessingAdminItem>`, `updateBlessing`, `deleteBlessing`; `listBlessingsForAdmin(db, { filter: 'all' | 'active' | 'inactive', page, pageSize }): Promise<BlessingAdminPage>` (mới nhất trước; `total` là số dòng khớp bộ lọc, dùng cho phân trang; `all_count`, `active_count` không phụ thuộc bộ lọc, dùng cho đầu trang PG-20).
+  - `src/shared/api-types.ts` thêm (wire type, snake_case): `BlessingAdminItem` (dạng trả về ở api-specification.md mục 6.8) và `BlessingAdminPage = Paged<BlessingAdminItem> & { all_count: number; active_count: number }` (dữ liệu ban đầu của `BlessingList`, T5.15).
+  - Tắt hoặc xoá: lệnh UPDATE/DELETE, khi thông điệp đang bật, chỉ khớp dòng nếu lúc chạy vẫn còn hơn một thông điệp đang bật (điều kiện đếm nằm ngay trong câu lệnh, không đọc trước rồi mới ghi) và gọi `commitWrite(ctx, stmts, audit, { guard: { index, error: new ApiError(409, 'LAST_ACTIVE_BLESSING') } })` (T2.5).
 - **Test cases:**
   - `POST` text 1.000 ký tự → 201; 1.001 → 400; chỉ khoảng trắng → 400.
   - Tắt thông điệp đang bật cuối cùng → 409 `LAST_ACTIVE_BLESSING`; xoá nó → 409; có hai cái thì tắt một → 200.
   - Hai request tắt hai thông điệp cuối gần như cùng lúc → đúng một thành công, cái còn lại 409, không có dòng `audit_log` cho request thua, vẫn còn đúng một thông điệp đang bật (điều kiện nằm trong câu lệnh của batch, không chỉ đọc trước).
-  - 3 thông điệp, 2 đang bật, lọc `inactive` → `total = 1`, `allCount = 3`, `activeCount = 2`.
+  - 3 thông điệp, 2 đang bật, lọc `inactive` → `total = 1`, `all_count = 3`, `active_count = 2`.
   - Thêm thông điệp mới → `getTodayBlessing` chọn trong danh sách id mới ngay (không cache phía server). Việc người xem đã lưu thông điệp hôm nay trong localStorage giữ thông điệp cũ tới hết ngày được kiểm ở T5.5 (test 2) và T6.2.
 - **Acceptance criteria:** [ ] test xanh + AC chung M4.
 - **Yêu cầu:** F-AD07, F-U01, VAL-17, EX-13, Q-M07, api-specification.md mục 6.8.
@@ -1026,16 +1053,16 @@ Cấu tạo HTML, lớp CSS, câu chữ và trạng thái của component lấy 
 #### T5.7 · Khung quản trị và trang đầu (PG-10)
 
 - **Mục tiêu:** khung trang quản trị ưu tiên điện thoại, menu theo quyền, trang đầu có lối tắt "Hồ sơ của tôi"; các phần dùng chung mà mọi màn hình quản trị sau cần (snackbar, thông báo, dạng hiển thị "lần lưu cuối").
-- **Phụ thuộc:** T3.3, T3.5, T4.5.
+- **Phụ thuộc:** T3.3, T3.5, T4.5 (`LastSaved`), T4.9 (`getReaderForEdit` cho thẻ "Hồ sơ của tôi").
 - **Quy ước cho mọi trang quản trị (T5.7–T5.18):** dữ liệu đọc trong frontmatter của trang Astro (lỗi ở component con sau khi đã stream không bắt được, T5.18); kiểm quyền qua `can()`, không so `role` trực tiếp; 404 trong khung dùng `AccessGate kind={404}` (status 404); island chỉ import theo Global Constraints.
-- **File:** Tạo `src/layouts/AdminLayout.astro`, `src/components/admin/AdminNav.astro` (link render phía server, lọc theo quyền), `src/components/admin/AdminNavMenu.tsx` (island nhỏ cho nút Menu), `src/components/admin/lib/nav-sheet.ts`, `AdminPageHead.astro`, `AdminSectionList.astro`, `MyProfileCard.astro`, `Snackbar.tsx`, `src/components/admin/lib/snackbar.ts`, `FormNotice.tsx` (gồm biến thể `LoadError`), `src/shared/last-saved.ts`, `src/pages/admin/index.astro`, `src/pages/admin/[...rest].astro` (404 trong khung), `src/server/admin/home.ts`, `tests/unit/admin-layout.test.ts`, `tests/unit/nav-sheet.test.ts`, `tests/unit/snackbar.test.ts`, `tests/unit/last-saved.test.ts`, `tests/workers/admin-home.test.ts`. Sửa `src/styles/admin.css` (tạo ở T3.5).
+- **File:** Tạo `src/layouts/AdminLayout.astro`, `src/components/admin/AdminNav.astro` (link render phía server, lọc theo quyền), `src/components/admin/AdminNavMenu.tsx` (island nhỏ cho nút Menu), `src/components/admin/lib/nav-sheet.ts`, `AdminPageHead.astro`, `AdminSectionList.astro`, `MyProfileCard.astro`, `Snackbar.tsx`, `src/components/admin/lib/snackbar.ts`, `FormNotice.tsx` (gồm biến thể `LoadError`), `src/shared/last-saved.ts`, `src/pages/admin/index.astro`, `src/pages/admin/[...rest].astro` (404 trong khung), `src/server/admin/home.ts`, `tests/unit/admin-layout.test.ts`, `tests/unit/nav-sheet.test.ts`, `tests/unit/snackbar.test.ts`, `tests/unit/last-saved.test.ts`, `tests/workers/admin-home.test.ts`. Sửa `src/styles/admin.css` (tạo ở T3.5). Xoá `src/components/admin/CspProbe.tsx` và `src/pages/csp-probe.astro` (file tạm của T2.6): từ task này, việc kiểm island hydrate dưới CSP production chuyển sang island quản trị thật (AC cuối của task); `tests/flows/csp.test.ts` (T2.6) đọc `/` nên không phải sửa.
 - **Interface:**
   - `AdminLayout { title: string; user: AdminUser; current: AdminNavKey }` — gắn `Snackbar` đúng một lần.
   - `AdminNav`: link render phía server; mục "Cài đặt chung" chỉ hiện khi `can(user, 'update', 'site_settings')`; "Hồ sơ của tôi" chỉ khi `user.readerId`; link đăng xuất `LOGOUT_HREF`. `AdminNavMenu.tsx` chỉ mở/đóng sheet; trạng thái là hàm thuần `navSheetReducer` trong `lib/nav-sheet.ts` (`aria-expanded`, Esc đóng, khoá cuộn, trả focus).
   - `showSnackbar(message: string): void` trong `lib/snackbar.ts` phát `CustomEvent('admin:snackbar')`; `Snackbar.tsx` (`role="status"`) hiện 4,2 giây, tin mới thay tin cũ, reducer thuần `snackbarReducer`; không có tham số kiểu lỗi (lỗi đi qua `FormNotice`). T5.8–T5.16 dùng `showSnackbar`, không tự dựng toast.
   - `FormNotice.tsx` (island-safe): biến thể theo CMP-84, gồm `LoadError` (mất mạng, lỗi máy chủ có mã request, hết phiên, không tìm thấy); T5.8 thêm `ConflictNotice`.
-  - `toLastSavedView(ls: { at: string; actorEmail: string; actorDisplayName: string | null } | null): { at: string; by: string } | null` trong `src/shared/last-saved.ts` — `at` theo giờ VN dd/mm/yyyy HH:mm, `by = actorDisplayName ?? actorEmail` (CMP-18; `{email}` trong PG-12 là dữ liệu ví dụ).
-  - `loadAdminHome(db, cfg, user): Promise<AdminHomeView>` (`myProfile` khi `user.readerId`, kèm `lastSaved` dạng `toLastSavedView`).
+  - `toLastSavedView(ls: LastSaved | null): { at: string; by: string } | null` trong `src/shared/last-saved.ts` (`LastSaved` từ `api-types.ts`, T4.5; cùng dạng với `last_saved` của mọi `…EditView`) — `at` theo giờ VN dd/mm/yyyy HH:mm, `by = actor_display_name ?? actor_email` (CMP-18; `{email}` trong PG-12 là dữ liệu ví dụ). Mọi đầu trang quản trị gọi hàm này trên `last_saved` lấy thẳng từ `get…ForEdit`, không tự đổi dạng.
+  - `loadAdminHome(db, cfg, user): Promise<AdminHomeView>` trong `src/server/admin/home.ts` — `myProfile` (ảnh, tên, trạng thái hiện/ẩn của Reader gắn với tài khoản) khi `user.readerId`, đọc bằng `getReaderForEdit(db, cfg, user.readerId)` (T4.9), kèm `lastSaved = toLastSavedView(view.last_saved)`; Reader gắn đã bị xoá (`null`) thì coi như chưa gắn hồ sơ. Không có SQL riêng (F48).
 - **Test cases:**
   - Owner: có mục "Cài đặt chung" (thẻ "Chỉ chủ dự án"), không có thẻ hồ sơ.
   - Reader gắn `meo`: có `MyProfileCard` (ảnh, tên, trạng thái, "Sửa hồ sơ của tôi" → `/admin/readers/meo`), không có mục "Cài đặt chung"; có lời nhắc thoả thuận Q-A21.
@@ -1045,7 +1072,8 @@ Cấu tạo HTML, lớp CSS, câu chữ và trạng thái của component lấy 
   - Mọi trang admin có `<meta name="robots" content="noindex">`.
   - `navSheetReducer`: mở → `aria-expanded = true`, khoá cuộn; Esc → đóng, trả focus về nút Menu.
   - `snackbarReducer`: tin thứ hai thay tin đầu; hết 4.200 ms → ẩn.
-  - `toLastSavedView({ at: '2026-12-01T17:30:00.000Z', actorEmail: 'a@x', actorDisplayName: null })` → `{ at: '02/12/2026 00:30', by: 'a@x' }`; có tên → `by` là tên.
+  - `toLastSavedView({ at: '2026-12-01T17:30:00.000Z', actor_email: 'a@x', actor_display_name: null })` → `{ at: '02/12/2026 00:30', by: 'a@x' }`; có tên → `by` là tên; `null` → `null`.
+  - `loadAdminHome` (workers): Reader gắn `meo` đã lưu hồ sơ một lần → `myProfile.lastSaved.by` là tên hiển thị của người lưu.
 - **Acceptance criteria:** [ ] test xanh; [ ] ở 360 px menu thu gọn, vùng chạm ≥ 44 px; [ ] một island quản trị (Snackbar hoặc `AdminNavMenu`) hydrate dưới header production (`npm run build` + `wrangler dev`, không lỗi CSP): tự động ở T6.2 nếu D-02 được duyệt, không thì là mục kiểm tay bắt buộc ghi ở T6.3.
 - **Yêu cầu:** F-AD01, TD-12, NFR-01, NFR-07, PG-10, PG-12 (đầu trang), PG-24 (404), CMP-02, CMP-17–CMP-19, CMP-76, CMP-83, CMP-84, CMP-85, design-system.md mục 15.
 
@@ -1053,7 +1081,7 @@ Cấu tạo HTML, lớp CSS, câu chữ và trạng thái của component lấy 
 
 - **Mục tiêu:** một bộ island và reducer xử lý mọi trạng thái lưu chung (đang lưu, đã lưu, lỗi dữ liệu, 409, mất mạng, lỗi máy chủ, hết phiên, không tìm thấy) cho mọi màn hình sửa; các phần dùng chung cho danh sách (xem thêm, bộ lọc, trống, khung xương, đổi thứ tự).
 - **Phụ thuộc:** T5.7, T2.4 (`api-types.ts`), D-17, D-19.
-- **File:** Tạo `src/components/admin/lib/api.ts`, `lib/form-state.ts`, `lib/use-entity-form.ts`, `lib/reorder.ts`, `lib/url-field.ts`, `src/components/admin/{EntityForm,SaveBar,TextField,CharCounter,SelectField,NumberField,MoneyField,RangeField,UrlField,ChoiceList,EnglishFieldDisclosure,ListEditor,ActiveToggle,ReadinessChecklist,ConfirmDialog,DangerZone,LoadMore,SegmentedFilter,EmptyState,Skeleton}.tsx`, `tests/unit/admin-api-client.test.ts`, `tests/unit/form-state.test.ts`, `tests/unit/reorder.test.ts`, `tests/unit/url-field.test.ts`, `tests/unit/admin-kit.test.ts`. Sửa `src/components/admin/FormNotice.tsx` (thêm `ConflictNotice`), cấu hình ESLint.
+- **File:** Tạo `src/components/admin/lib/api.ts`, `lib/form-state.ts`, `lib/use-entity-form.ts`, `lib/reorder.ts`, `lib/url-field.ts`, `src/components/admin/{EntityForm,SaveBar,TextField,CharCounter,SelectField,NumberField,MoneyField,RangeField,UrlField,ChoiceList,EnglishFieldDisclosure,ListEditor,ActiveToggle,ReadinessChecklist,ConfirmDialog,DangerZone,LoadMore,SegmentedFilter,AdminEmptyState,Skeleton}.tsx`, `tests/unit/admin-api-client.test.ts`, `tests/unit/form-state.test.ts`, `tests/unit/reorder.test.ts`, `tests/unit/url-field.test.ts`, `tests/unit/admin-kit.test.ts`. Sửa `src/components/admin/FormNotice.tsx` (thêm `ConflictNotice`), cấu hình ESLint.
 - **Interface:**
   - `adminFetch<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown | FormData, deps?: { fetch: typeof fetch }): Promise<ApiResult<T>>` với `ApiResult<T> = { ok: true; data: T } | { ok: false; kind: 'validation' | 'stale' | 'conflict' | 'forbidden' | 'auth' | 'not_found' | 'network' | 'server'; error: ApiErrorBody | null; requestId: string | null }`. Ánh xạ: 400, 413, 415 → `validation` (giữ `error.code`; không có `fields` thì là một thông báo chung); 409 `STALE_WRITE` → `stale`; 409 `ID_TAKEN` → `validation` với lỗi trường `path = 'id'`; 409 khác → `conflict` giữ `code` và `usages` (D-17); 401 → `auth`; 403 (`FORBIDDEN`, `ORIGIN_MISMATCH`) → `forbidden`; 404 → `not_found`; `fetch` ném lỗi → `network`; còn lại → `server`.
   - `formReducer(state: FormState, action: FormAction): FormState` — trạng thái `idle | dirty | saving | saved | invalid | stale | failed`; `failed` mang `{ reason: 'network' | 'server' | 'session' | 'not_found'; requestId: string | null }` để `FormNotice` chọn biến thể CMP-84; `stale` giữ bản đã sửa (`draftSnapshot`) và khoá Lưu. Action `hydrate(value)` nạp giá trị từ props server hoặc kết quả `POST`/`PUT`.
@@ -1061,7 +1089,7 @@ Cấu tạo HTML, lớp CSS, câu chữ và trạng thái của component lấy 
   - `useEntityForm<T>({ initial: T; schema: ZodType; save: (v: T) => Promise<ApiResult<T>> })`.
   - `moveItem(ids: string[], index: number, dir: -1 | 1): string[]` trong `lib/reorder.ts` (thuần, dùng chung cho mọi danh sách đổi thứ tự).
   - `urlFieldState(value: string, opts: { required: boolean; saving?: boolean }): { canTry: boolean; error: 'required' | 'http' | 'not_https' | 'invalid' | null }` trong `lib/url-field.ts` (dùng cho `UrlField`, T5.17).
-  - `LoadMore` có hai chế độ: `href` (link tới trang kế, không JS) và `fetch` (gọi API); `SegmentedFilter` cho phép chế độ link; `EmptyState` (biến thể `ListBlank` `.list-blank`, lọc không khớp có "Xem tất cả", `.list-empty`, `.ent-group-empty`); `Skeleton` (`FormSkeleton`, `ListSkeleton`, `aria-hidden`, tôn trọng giảm chuyển động).
+  - `LoadMore` có hai chế độ: `href` (link tới trang kế, không JS) và `fetch` (gọi API); `SegmentedFilter` cho phép chế độ link; `AdminEmptyState` (khác `EmptyState.astro` công khai của T5.1; biến thể `ListBlank` `.list-blank`, lọc không khớp có "Xem tất cả", `.list-empty`, `.ent-group-empty`); `Skeleton` (`FormSkeleton`, `ListSkeleton`, `aria-hidden`, tôn trọng giảm chuyển động).
   - Trường dùng giới hạn từ `LIMITS`; `MoneyField` chỉ nhận chữ số, hiện xem trước bằng `formatVnd`.
   - Luật ESLint `no-restricted-imports` cho `src/components/admin/**`: chặn `src/server/`, `src/config/`, `cloudflare:workers`.
 - **Test cases:**
@@ -1072,7 +1100,7 @@ Cấu tạo HTML, lớp CSS, câu chữ và trạng thái của component lấy 
   - `MoneyField` nhập "99k" → lỗi "Chỉ nhập chữ số…"; nhập trống → `null`.
   - `moveItem(['a','b','c'], 0, -1)` → không đổi; `(…, 0, 1)` → `['b','a','c']`.
   - `urlFieldState('', { required: true })` → `{ canTry: false, error: 'required' }`; `'http://forms.gle/x'` → `error: 'http'`; `'forms.gle/x'` → `not_https`; `'https://forms.gle/x'` → `{ canTry: true, error: null }`.
-  - Render tĩnh: `LoadMore` chế độ `href` là thẻ `<a>`; `EmptyState` biến thể lọc có "Xem tất cả"; `Skeleton` có `aria-hidden="true"`.
+  - Render tĩnh: `LoadMore` chế độ `href` là thẻ `<a>`; `AdminEmptyState` biến thể lọc có "Xem tất cả"; `Skeleton` có `aria-hidden="true"`.
 - **Acceptance criteria:** [ ] test xanh; [ ] không file nào trong `src/components/admin/` import từ `src/server/`, `src/config/`, `cloudflare:workers` (luật ESLint trên báo lỗi nếu có).
 - **Yêu cầu:** NFR-07, TR-10, api-specification.md mục 3.3, 3.4, DS-137, D-17, D-19, CMP-56–CMP-63, CMP-65–CMP-69, CMP-73, CMP-81, CMP-84, CMP-86, CMP-87 (phần quản trị); Review Focus 1. (CMP-74 RuleMessage thuộc T5.12.)
 
@@ -1085,12 +1113,15 @@ Cấu tạo HTML, lớp CSS, câu chữ và trạng thái của component lấy 
   - `applyToolbar(text: string, selStart: number, selEnd: number, cmd: 'bold' | 'italic' | 'list' | 'link' | 'heading'): { text: string; selStart: number; selEnd: number }`.
   - `MarkdownEditor { value; onChange; maxLength; hint? }` — tab "Soạn" / "Xem trước"; xem trước gọi `renderMarkdown(v, { videoMode: 'placeholder' })` (DS-139).
   - `type UploadResult = ApiResult<MediaRecord> | { ok: false; kind: 'cancelled' } | { ok: false; kind: 'rejected'; message: string }` trong `upload.ts`.
-  - `uploadFile(file: File, kind: MediaKind, deps: { xhr?: …; onProgress(p: number): void }): { promise: Promise<UploadResult>; cancel(): void }` — kiểm tra trước khi gửi: đuôi và `file.type` thuộc loại nhận, ≤ `LIMITS.uploadBytes`, sai thì `rejected` và không gửi request; đọc `width`, `height` của ảnh.
+  - `uploadFile(file: File, kind: MediaKind, deps: { xhr?: …; onProgress(p: number): void }): { promise: Promise<UploadResult>; cancel(): void }` — kiểm tra trước khi gửi: đuôi và `file.type` thuộc loại nhận, ≤ `LIMITS.uploadBytes`, sai thì `rejected` và không gửi request; đọc `width`, `height` của ảnh. Response lỗi của server ánh xạ như `adminFetch` (T5.8): 413 `FILE_TOO_LARGE`, 415 `UNSUPPORTED_FILE_TYPE`, 400 → `{ ok: false, kind: 'validation', error }` giữ `error.code`.
+  - `uploadRejectMessage(code: 'UNSUPPORTED_FILE_TYPE' | 'FILE_TOO_LARGE', ctx: { kind: MediaKind; sizeBytes: number }): string` trong `upload.ts` — **một nguồn** cho câu báo sai loại, quá dung lượng (chữ lấy từ `errors.vi.json`, D-15; câu dung lượng nêu dung lượng thật và giới hạn). `uploadFile` dùng nó cho `rejected` phía trình duyệt.
+  - `uploadNotice(result: UploadResult, ctx: { kind: MediaKind; sizeBytes: number }): { message: string; snackbar: boolean } | null` trong `upload.ts` (thuần, `UploadQueue` gọi): `rejected` và `validation` có `error.code` là `UNSUPPORTED_FILE_TYPE` hoặc `FILE_TOO_LARGE` (vd. HEIC đổi đuôi `.jpg` qua được kiểm tra phía trình duyệt nhưng server trả 415) → cùng câu của `uploadRejectMessage`, hiện tại dòng của file trong `UploadQueue`, `snackbar: false`; `validation` khác → `error.message` của server, `snackbar: false`; `network`, `server` → `snackbar: true`; `cancelled` → `null`.
   - `MediaPicker { kind; value: MediaRef | null; onChange(v: MediaRef | null) }` (`MediaRef` từ `api-types.ts`, T4.6; payload chỉ gửi `id`); `MediaChooserDialog { kind; onPick }` (D-10: `GET /api/admin/media?kind=`, `LoadMore` chế độ fetch, `ConfirmDialog`, lớp `.mf-*`).
 - **Test cases:**
   - `applyToolbar('abc', 0, 3, 'bold')` → `**abc**`, vùng chọn giữ chữ `abc`; `link` khi không chọn chữ → chèn `[chữ](https://)`.
   - `uploadFile` với file `.heic` → `rejected` "Chỉ nhận JPG, PNG hoặc WebP", không gửi request; file 21 MB → `rejected` nêu dung lượng thật và giới hạn, không gửi request.
   - `cancel()` → `{ ok: false, kind: 'cancelled' }`, không gọi `showSnackbar`; lỗi mạng thật → `kind: 'network'`, có gọi `showSnackbar`.
+  - `uploadFile` với `xhr` giả trả 415 `UNSUPPORTED_FILE_TYPE` (file `.jpg` qua kiểm tra phía trình duyệt) → `{ ok: false, kind: 'validation' }` có `error.error.code === 'UNSUPPORTED_FILE_TYPE'`; `uploadNotice` của kết quả đó → đúng câu của ca `.heic` bị `rejected` ở trên, `snackbar: false`. `xhr` giả trả 413 `FILE_TOO_LARGE` → câu dung lượng giống ca 21 MB, `snackbar: false`.
 - **Acceptance criteria:** [ ] test xanh; [ ] trên điện thoại (thử `npm run dev` qua mạng LAN) chọn được ảnh từ thư viện ảnh và file ghi âm M4A.
 - **Yêu cầu:** F-AD02, F-G07 (gợi ý dán link video), VAL-16, TD-10, TD-14, DS-139, D-10, CMP-52–CMP-55, CMP-64, PG-21 (phần tải lên); Review Focus 2.
 
@@ -1100,11 +1131,11 @@ Cấu tạo HTML, lớp CSS, câu chữ và trạng thái của component lấy 
 - **Phụ thuộc:** T4.9, T4.11, T5.8, T5.9.
 - **File:** Tạo `src/pages/admin/readers/index.astro`, `new.astro`, `[id].astro`, `src/components/admin/{EntityList,ReorderMode,ReaderForm,DeckPhotoList}.tsx`, `src/components/admin/lib/reader-form.ts`, `src/server/admin/readers.ts`, `tests/workers/admin-readers-pages.test.ts`, `tests/unit/reader-form.test.ts`.
 - **Interface:**
-  - `ReaderForm { initial: ReaderEditView | null; lineages; tools; mode: 'create' | 'edit'; viewer: AdminUser }` (`ReaderEditView`, `AdminUser` từ `src/shared/api-types.ts`).
+  - `ReaderForm { initial: ReaderEditView | null; lineages: LineageRecord[]; tools: ToolRecord[]; mode: 'create' | 'edit'; viewer: AdminUser }` (mọi kiểu từ `src/shared/api-types.ts`: `ReaderEditView` T4.9, `LineageRecord`/`ToolRecord` T4.7, `AdminUser` T2.4).
   - `buildReaderPayload(state: ReaderFormState, opts: { connectionSameAsIntro: boolean }): ReaderPayload` (thuần, `lib/reader-form.ts`).
   - `src/server/admin/readers.ts`: loader mỏng ghép `listReadersForAdmin`, `getReaderForEdit` (T4.9) với danh sách dòng chảy, công cụ (`listCatalogForAdmin`, T4.7) thành `ReaderListPageView`, `ReaderEditPageView`; không có SQL riêng.
   - Đổi thứ tự dùng `moveItem` (T5.8).
-- **Các bước:** trang Astro gọi loader trong frontmatter → truyền dữ liệu ban đầu vào island (không gọi API khi mở form, system-architecture.md mục 6) → island lưu qua `POST`/`PUT /api/admin/readers`; đầu trang hiện "lần lưu cuối" bằng `toLastSavedView` (T5.7).
+- **Các bước:** trang Astro gọi loader trong frontmatter → truyền dữ liệu ban đầu vào island (không gọi API khi mở form, system-architecture.md mục 6) → island lưu qua `POST`/`PUT /api/admin/readers`; đầu trang hiện "lần lưu cuối" bằng `toLastSavedView(view.last_saved)` (T5.7), `last_saved` lấy thẳng từ `getReaderForEdit` (kiểu `LastSaved`, T4.5), không đổi dạng.
 - **Test cases:**
   - `buildReaderPayload(…, { connectionSameAsIntro: true })` → `connection_audio_id === intro_audio_id`; `false` → giữ file kết nối riêng.
   - `/admin/readers` render đủ Reader theo `sort_order`, hồ sơ thiếu có "Còn thiếu N mục" đúng bằng `readerMissingFields(...).length`.
@@ -1112,6 +1143,7 @@ Cấu tạo HTML, lớp CSS, câu chữ và trạng thái của component lấy 
   - `/admin/readers/khong-co` → `AccessGate kind={404}` trong khung.
   - `/admin/readers/new` có ô "Đường dẫn hồ sơ", không có khối Xoá; `/admin/readers/meo` không có ô đường dẫn.
   - Reader `jane` mở hồ sơ `meo` → có lời nhắc Q-A21, form vẫn sửa được.
+  - `getReaderForEdit` → `toLastSavedView(view.last_saved)` (workers, `admin-readers-pages.test.ts`): sau một lần lưu bởi người có tên hiển thị → `by` là tên hiển thị; người lưu đã bị xoá khỏi `admin_users` → `by` là email; đầu trang `/admin/readers/meo` hiện đúng chuỗi đó.
 - **Acceptance criteria:** [ ] test xanh; [ ] kiểm tay trên điện thoại: sửa mô tả ngắn của Mèo → "Đã lưu" → `/ve-chung-toi` hiện mô tả mới. (Kịch bản E2E "Reader sửa hồ sơ" thuộc T6.2, không phải AC của task này.)
 - **Yêu cầu:** F-AD02, F-A03–F-A05, F-P04, VAL-13, CON-14, CON-17, Q-A05, Q-A14, Q-A21, DS-136, D-20, PG-11, PG-12, CMP-70; UF-08, UF-09.
 
@@ -1122,7 +1154,7 @@ Cấu tạo HTML, lớp CSS, câu chữ và trạng thái của component lấy 
 - **File:** Tạo `src/pages/admin/packages/index.astro`, `new.astro`, `[id].astro`, `src/components/admin/{GroupedEntityList,PackageForm,DeliverablesChoice,OfferingChoice}.tsx`, `src/server/admin/packages.ts` (loader mỏng, không SQL), `tests/workers/admin-packages-pages.test.ts`, `tests/unit/package-form.test.ts`. Sửa `src/components/admin/lib/reorder.ts`.
 - **Interface:**
   - `reorderInGroup(groups: { categoryId: string; ids: string[] }[], categoryId: string, index: number, dir: -1 | 1): string[]` (thuần, dùng `moveItem`; trả mọi id, nối theo thứ tự nhóm).
-  - `PackageForm { initial: PackageEditView | null; categories; readers; mode: 'create' | 'edit'; defaultCategoryId?: string }`. Xem trước giá dùng `formatVnd`, không có hàm riêng.
+  - `PackageForm { initial: PackageEditView | null; categories; readers; mode: 'create' | 'edit'; defaultCategoryId?: string }` (`PackageEditView` từ `src/shared/api-types.ts`, T4.10; đầu trang hiện `toLastSavedView(view.last_saved)`, T5.7). Xem trước giá dùng `formatVnd`, không có hàm riêng.
 - **Test cases:**
   - `reorderInGroup` đổi thứ tự trong một nhóm → trả đủ mọi id, nhóm khác giữ nguyên, nối theo thứ tự nhóm.
   - Render tĩnh `PackageForm`: giá 99000 → "Website hiện: 99.000đ"; không chọn Reader nào → ghi chú "Trang gói sẽ ghi Sắp ra mắt và không có nút Đặt lịch"; `method` không có lựa chọn Kinh Dịch.
@@ -1136,7 +1168,7 @@ Cấu tạo HTML, lớp CSS, câu chữ và trạng thái của component lấy 
 - **Mục tiêu:** sửa dòng chảy, công cụ (kèm ảnh bộ bài), nhóm dịch vụ và chủ đề tại chỗ; chặn chủ đề tình cảm ngay khi gõ; nói rõ mục nào chưa xoá được và vì sao.
 - **Phụ thuộc:** T4.7, T4.8, T4.11, T5.8 (`moveItem`, `SegmentedFilter`), T5.9, D-17.
 - **File:** Tạo `src/pages/admin/catalog.astro`, `src/pages/admin/topics.astro`, `src/components/admin/{CatalogList,InUseDialog,RuleMessage}.tsx`, `src/components/admin/BoundaryNote.astro`, `src/components/admin/lib/catalog-tabs.ts`, `src/server/admin/catalog.ts` (loader mỏng), `tests/workers/admin-catalog-pages.test.ts`, `tests/unit/topic-rule.test.ts`, `tests/unit/catalog-tabs.test.ts`.
-- **Interface:** `tabFromHash(hash: string): 'dong-chay' | 'cong-cu' | 'nhom'` (thuần; hash lạ → tab đầu). `InUseDialog { usages: Usage[]; race?: boolean }` — link từng mục bằng `mediaUsageHref` (T4.6).
+- **Interface:** `tabFromHash(hash: string): 'dong-chay' | 'cong-cu' | 'nhom'` (thuần; hash lạ → tab đầu). `InUseDialog { usages: Usage[]; race?: boolean }` — link từng mục bằng `mediaUsageHref` (T4.6). `CatalogList` nhận `CatalogAdminView` (T4.7), island chủ đề nhận `TopicRecord[]` (T4.8), đều import từ `src/shared/api-types.ts`.
 - **Các bước:** mục đang dùng (theo `usages` của `listCatalogForAdmin`) mở `InUseDialog` ngay, không gọi DELETE; nếu DELETE vẫn gặp 409 `IN_USE` (vừa được gắn ở nơi khác) thì mở hộp với dòng "vừa được dùng" và danh sách từ `usages` của lỗi.
 - **Test cases:**
   - `tabFromHash('#cong-cu')` → `'cong-cu'`; `''` → tab đầu.
@@ -1152,7 +1184,7 @@ Cấu tạo HTML, lớp CSS, câu chữ và trạng thái của component lấy 
 - **Mục tiêu:** chủ dự án (và Mèo cho Kinh Dịch) sửa ba hướng dẫn và infographic.
 - **Phụ thuộc:** T4.12, T5.9, D-04.
 - **File:** Tạo `src/pages/admin/guides/index.astro`, `src/pages/admin/guides/[method].astro`, `src/components/admin/BlockList.astro`, `src/components/admin/GuideForm.tsx`, `src/server/admin/guides.ts` (loader mỏng), `tests/workers/admin-guides-pages.test.ts`.
-- **Interface:** link tới từng hướng dẫn dựng bằng `GUIDE_ANCHORS[method]` (không dùng `method` thô); route `[method]` tra `GUIDE_ADMIN_SLUGS` (T4.12). Hướng dẫn "trống" khi `option_reader_draws` NULL (DS-134: website ẩn mục, không ghi "đang cập nhật").
+- **Interface:** link tới từng hướng dẫn dựng bằng `GUIDE_ANCHORS[method]` (không dùng `method` thô); route `[method]` tra `GUIDE_ADMIN_SLUGS` (T4.12). Hướng dẫn "trống" khi `option_reader_draws` NULL (DS-134: website ẩn mục, không ghi "đang cập nhật"). `GuideForm { initial: GuideEditView }` (`GuideEditView` từ `src/shared/api-types.ts`, T4.12); đầu trang hiện `toLastSavedView(view.last_saved)` (T5.7).
 - **Test cases:**
   - `/admin/guides` có đúng 3 hàng, link `/admin/guides/tarot`, `/admin/guides/ban-do-sao`, `/admin/guides/kinh-dich`; hướng dẫn chưa có nội dung có nhãn "Đang trống, website ẩn mục này"; HTML không có chữ "đang cập nhật".
   - Lưu khi trống → thông báo nói website ẩn mục này.
@@ -1167,6 +1199,7 @@ Cấu tạo HTML, lớp CSS, câu chữ và trạng thái của component lấy 
 - **Mục tiêu:** sửa 10 khoá nội dung chung, mỗi màn hình một khoá, biết rõ khoá hiện ở trang nào.
 - **Phụ thuộc:** T4.12, T5.9, T5.13 (`BlockList`), D-04.
 - **File:** Tạo `src/pages/admin/content/index.astro`, `src/pages/admin/content/[key].astro`, `src/components/admin/ContentBlockForm.tsx`, `src/server/admin/content.ts` (loader mỏng), `tests/workers/admin-content-pages.test.ts`.
+- **Interface:** `ContentBlockForm { initial: SiteContentEditView }` (`SiteContentEditView` từ `src/shared/api-types.ts`, T4.12); đầu trang hiện `toLastSavedView(view.last_saved)` (T5.7).
 - **Test cases:**
   - Danh sách 4 nhóm, 10 dòng; mỗi dòng có "Hiện ở: …" đúng bảng PG-19 (vd. `payment_summary` → Quy trình, Trang chủ, Gói dịch vụ).
   - `process_steps` và `reader_choice_guidance` có thông báo "Nội dung nguyên văn đã chốt với khách" (không khoá ô).
@@ -1183,14 +1216,15 @@ Cấu tạo HTML, lớp CSS, câu chữ và trạng thái của component lấy 
 - **File:** Tạo `src/pages/admin/blessings.astro`, `src/components/admin/{BlessingList,BulkBlessingAdd}.tsx`, `src/components/admin/lib/bulk-blessing.ts`, `src/server/admin/blessings.ts` (loader mỏng), `tests/unit/bulk-blessing.test.ts`, `tests/workers/admin-blessings-page.test.ts`. Sửa `src/styles/admin.css` (lớp `.list-sec`, `.list-head`, `.list-title`, `.list-order` thay cho component `ListSection`).
 - **Interface:**
   - `splitBlessings(text: string): { items: string[]; tooLong: number[] }` (ngăn bằng dòng trống, bỏ khoảng trắng thừa, `tooLong` là số thứ tự từ 1); `runBulkAdd(items, post, onProgress): Promise<{ added: number; remaining: string[] }>` (dừng ở lỗi đầu tiên, trả phần chưa thêm).
-  - Trang đọc query `?filter=all|active|inactive&page=N` phía server, gọi `listBlessingsForAdmin` với `page: 1, pageSize: N × 30` (cộng dồn, để "Đang hiện x/y" đúng); `SegmentedFilter` chế độ link; `LoadMore` chế độ `href` tới `?filter=…&page=N+1#b-<id mục mới đầu tiên>` (mục đó `tabindex="-1"`). Danh sách trống dùng `EmptyState` `ListBlank` (T5.8).
+  - `BlessingList { initial: BlessingAdminPage }` (`BlessingAdminPage`, `BlessingAdminItem` từ `src/shared/api-types.ts`, T4.14).
+  - Trang đọc query `?filter=all|active|inactive&page=N` phía server, gọi `listBlessingsForAdmin` với `page: 1, pageSize: N × 30` (cộng dồn, để "Đang hiện x/y" đúng); `SegmentedFilter` chế độ link; `LoadMore` chế độ `href` tới `?filter=…&page=N+1#b-<id mục mới đầu tiên>` (mục đó `tabindex="-1"`). Danh sách trống dùng `AdminEmptyState` biến thể `ListBlank` (T5.8).
 - **Test cases:**
   - `splitBlessings('A\n\nB\n\n\n C ')` → `['A','B','C']`; đoạn thứ 2 dài 1.001 ký tự → `tooLong = [2]`.
   - `runBulkAdd` lỗi ở mục 3/5 → `added = 2`, `remaining` là mục 3–5, không gửi lặp mục 1–2.
   - Trang: chỉ còn một thông điệp đang bật → công tắc và nút Xoá của nó bị tắt, có dòng giải thích.
-  - Đầu trang (dùng `allCount`, `activeCount`) giống nhau ở cả ba bộ lọc.
+  - Đầu trang (dùng `all_count`, `active_count` của `BlessingAdminPage`) giống nhau ở cả ba bộ lọc.
   - `?page=2` → hiện mục 1–60; link "Xem thêm" trỏ `page=3` và giữ `filter`.
-  - Bộ lọc "Đang tắt" khi không có → `ListBlank` + "Xem tất cả".
+  - Bộ lọc "Đang tắt" khi không có → `AdminEmptyState` biến thể `ListBlank` + "Xem tất cả".
 - **Acceptance criteria:** [ ] test xanh.
 - **Yêu cầu:** F-AD07, F-U01, VAL-17, EX-13, Q-M07, PG-20, CMP-77, CMP-78, CMP-80, CMP-81.
 
@@ -1249,7 +1283,7 @@ Unit và integration của từng chức năng đã nằm trong M1–M5. M6 ki�
 
 - **Mục tiêu:** chứng minh các luồng UF chạy đúng từ API ghi tới HTML công khai, trong Worker đã build (workerd, D1/R2 local), qua đúng đường request thật (middleware, Access JWT).
 - **Phụ thuộc:** M4, M5; project flows của T1.1.
-- **File:** Tạo `tests/flows/helpers/access.ts`, `tests/flows/booking-link.test.ts`, `content-update.test.ts`, `add-reader.test.ts`, `topics-never-romance.test.ts`, `blessing.test.ts`, `admin-errors.test.ts`, `harness.test.ts`. Sửa `wrangler.flows.jsonc` (`ACCESS_TEAM_DOMAIN = https://test.cloudflareaccess.com`, `ACCESS_AUD` giả, không có `DEV_ADMIN_EMAIL`).
+- **File:** Tạo `tests/flows/helpers/access.ts`, `tests/flows/booking-link.test.ts`, `content-update.test.ts`, `add-reader.test.ts`, `topics-never-romance.test.ts`, `blessing.test.ts`, `admin-errors.test.ts`, `harness.test.ts`. Sửa `wrangler.flows.jsonc` nếu cần: vars đã có từ T1.2 (`ACCESS_TEAM_DOMAIN = https://test.cloudflareaccess.com`, `ACCESS_AUD` giả, không có `DEV_ADMIN_EMAIL`); task này chỉ kiểm `ACCESS_AUD` khớp `aud` mà `signAccess` ký, chỉnh nếu khác.
 - **Interface:**
   - `tests/flows/helpers/access.ts`: cặp khoá RS256 sinh bằng `jose`; JWKS trả cho `${ACCESS_TEAM_DOMAIN}/cdn-cgi/access/certs` (dùng `fetchMock` nếu `@cloudflare/vitest-plugin` có, không thì outbound của Miniflare hoặc spy `fetch`; không cách nào chạy được thì dừng và báo); `signAccess(email): Promise<string>` có `iss`, `aud`, `exp`; gửi qua header `Cf-Access-Jwt-Assertion`.
   - `adminRequest(user, method, path, body?)`: thêm `Origin` cho request ghi, đọc `updated_at` hiện tại từ D1 của test để điền `expected_updated_at`.
@@ -1263,8 +1297,9 @@ Unit và integration của từng chức năng đã nằm trong M1–M5. M6 ki�
   - **UF-08:** reader `PUT` hồ sơ `meo` → `audit_log` có dòng mới; `/ve-chung-toi` hiện mô tả mới ngay. (Việc gọi `purge` đã kiểm ở mức service, T2.5 và AC chung M4; purge thật kiểm ở T7.4.)
   - **UF-09 / CON-14:** owner tạo Reader thứ tư, gắn media, bật hiện, thêm vào offering của `pkg-flow` → Reader xuất hiện ở `/ve-chung-toi` (4 thẻ) và `/dich-vu/pkg-flow` (4 nút), không sửa code.
   - **Trang 500 quản trị (`admin-errors.test.ts`):** làm loader của `/admin/history` lỗi (vd. `DROP TABLE audit_log`) → status 500, trang chặn `kind=500` có mã request bằng `X-Request-Id`, không lộ stack.
+  - **Trang 403 (`admin-errors.test.ts`, F28, F32):** `GET /admin` với `signAccess('la@example.com')` (JWT hợp lệ, email không có trong `admin_users`) → status 403, HTML trang chặn 403 có đúng `la@example.com` (đường middleware → `locals.gate` → `gate.astro`), có link `LOGOUT_HREF`; `GET /api/admin/me` với cùng token → 403 JSON `FORBIDDEN`, body không chứa email.
 - **Acceptance criteria:** [ ] mọi test xanh trong `npm run test:flows` (đã có trong CI từ T1.1).
-- **Yêu cầu:** CLAUDE.md bốn test bắt buộc; UF-01, UF-02, UF-06, UF-08, UF-09; CON-14; NFR-07; PG-24 (500).
+- **Yêu cầu:** CLAUDE.md bốn test bắt buộc; UF-01, UF-02, UF-06, UF-08, UF-09; CON-14; NFR-07; PG-24 (403, 500).
 
 #### T6.2 · E2E trên khung hình điện thoại (chờ D-02)
 
@@ -1490,13 +1525,15 @@ Mọi yêu cầu có trong `docs/requirements/` đều ở một trong hai bản
 ## 8. Ghi chú tự rà soát
 
 - **Độ phủ:** mọi mã F-, BR-, VAL-, EX-, UF-, NFR-, CON-, INT- trong `docs/requirements/` có mặt ở 7.1 hoặc 7.2; bốn test bắt buộc của CLAUDE.md có test ở task sở hữu code và ở T6.1. NFR-02, NFR-04 là ĐX: 7.1 ghi rõ chỉ phần nào được làm.
-- **Nhất quán tên:** định nghĩa một lần và dùng đúng tên ở task sau: `AppConfig`, `BlessingMode` (T1.2); `Locale`, `ERROR_CODES`, `FIELD_ERROR_CODES` (T1.3); `ENTITY_TYPES` và các enum (T2.1); `LIMITS`, `suggestSlug`, `READER_LIST_HREF` (T2.2); `ApiError`, `errorResponse(err, requestId)`, `FieldError`, `Usage`, `ApiErrorBody`, `Paged`, `AdminUser` (T2.4); `AdminContext`, `AuditActor`, `createAdminContext`, `commitWrite` (có `guard`), `assertFresh`, `purgeSiteHtml` (T2.5); `requestIdFrom` (T2.6); `SiteSettings`, `SiteLinks`, `siteSettingsQuery`, `toSiteSettings`, `getSiteSettings`, fixture `testCfg`, `db()`, `setSettings` (T2.7); `renderMarkdown`, `videoEmbedHtml` (T2.8); `AuthError`, `adminGate`, `addAdminUser` (T3.2); `can`, `assertCan`, `handleMe` (T3.3); `AccessGate` (T3.5); `parseTopicCounts`, `parseSteps` (T4.4); `lastSaved`, `listAuditActors`, `auditEntityLabel` (T4.5); `MediaRecord`, `MediaRef`, `mediaUsageHref` (T4.6); `readerMissingFields`, `ReaderRecord`, `ReaderEditView` (T4.9); `SiteSettingsRecord` (T4.13); `showSnackbar`, `toLastSavedView` (T5.7); `adminFetch`, `ApiResult`, `moveItem`, `urlFieldState`, `LoadMore`, `SegmentedFilter`, `EmptyState`, `Skeleton` (T5.8). Tên của KH1 (`pickBlessing`, `loadPackagePage`, `ReaderView`…) giữ nguyên trừ các chỗ đổi ở dưới.
-- **Khác với KH1:** schema có thêm `admin_users`, `audit_log` (T2.1); `display_name` ≤ 80 (D-03); AudioPlayer nâng cấp dần, `kind` bắt buộc (D-06); `PackageCardView`, `PackagePageView`, `GuideView` thêm trường (T4.3, T4.4); loader `loadPackagesIndex`, `loadPackagePage`, `toCategoryViews`, `loadHomePage`, `loadGuidesPage` nhận thêm `cfg` (T4.3, T4.4); i18n và token tách ra M1 (T1.3, T1.4), T5.1 không tạo lại; `errorResponse(err, requestId)` (T2.4); tên cài đặt chung `siteSettingsQuery`, `toSiteSettings` (T2.7); `isRomanceTopic` so khớp chuỗi con (T2.2); video không render iframe phía server (T2.8); `SiteHeader` 5 mục (T5.1); thứ tự khối `/quy-trinh` theo PG-05 (T5.4); dữ liệu khởi tạo ở migration `0001` (D-13). T0.1 ghi các điểm này vào KH1.
+- **Nhất quán tên:** định nghĩa một lần và dùng đúng tên ở task sau: `AppConfig`, `BlessingMode` (T1.2); `Locale`, `ERROR_CODES`, `FIELD_ERROR_CODES` (T1.3); `ENTITY_TYPES` và các enum (T2.1); `LIMITS`, `suggestSlug`, `READER_LIST_HREF` (T2.2); `ApiError`, `errorResponse(err, requestId)`, `FieldError`, `Usage`, `ApiErrorBody`, `Paged`, `AdminUser` (T2.4); `AdminContext`, `AuditActor`, `createAdminContext`, `commitWrite` (có `guard`), `assertFresh`, `purgeSiteHtml`, fixture `testCfg`, `db()` (T2.5); `requestIdFrom`, `CspProbe` tạm (T2.6, T5.7 xoá); `SiteSettings`, `SiteLinks`, `siteSettingsQuery`, `toSiteSettings`, `getSiteSettings`, fixture `setSettings` (T2.7); `renderMarkdown`, `videoEmbedHtml` (T2.8); `AuthError`, `adminGate`, `addAdminUser` (T3.2); `can`, `assertCan`, `handleMe` (T3.3); `AccessGate` (T3.5); `parseTopicCounts`, `parseSteps` (T4.4); `lastSaved`, `LastSaved`, `AuditPage`, `listAuditActors`, `auditEntityLabel` (T4.5); `MediaRecord`, `MediaRef`, `mediaUsageHref`, `mediaUsagesStatement`, `toMediaUsages` (T4.6); `LineageRecord`, `ToolRecord`, `CategoryRecord`, `CatalogAdminView` (T4.7); `TopicRecord` (T4.8); `readerMissingFields`, `ReaderRecord`, `ReaderEditView` (T4.9); `PackageRecord`, `PackageEditView` (T4.10); `DrawGuideRecord`, `GuideEditView`, `SiteContentRecord`, `SiteContentEditView` (T4.12); `SiteSettingsRecord` (T4.13); `BlessingAdminItem`, `BlessingAdminPage` (T4.14); `showSnackbar`, `toLastSavedView` (T5.7); `adminFetch`, `ApiResult`, `moveItem`, `urlFieldState`, `LoadMore`, `SegmentedFilter`, `AdminEmptyState` (`src/components/admin/AdminEmptyState.tsx`), `Skeleton` (T5.8); `uploadRejectMessage`, `uploadNotice` (T5.9). `EmptyState` không kèm tiền tố luôn là component công khai `src/components/public/EmptyState.astro` (T5.1). Tên của KH1 (`pickBlessing`, `loadPackagePage`, `ReaderView`…) giữ nguyên trừ các chỗ đổi ở dưới.
+- **Khác với KH1:** schema có thêm `admin_users`, `audit_log` (T2.1); `display_name` ≤ 80 (D-03); AudioPlayer nâng cấp dần, `kind` bắt buộc (D-06); `PackageCardView`, `PackagePageView`, `GuideView` thêm trường (T4.3, T4.4); loader `loadPackagesIndex`, `loadPackagePage`, `toCategoryViews`, `loadHomePage`, `loadGuidesPage` nhận thêm `cfg` (T4.3, T4.4); i18n và token tách ra M1 (T1.3, T1.4), T5.1 không tạo lại; `errorResponse(err, requestId)` (T2.4); `handleBlessingToday` nhận `now: () => Date` và `requestId`, fixture `addBlessings(items: { text; isActive? }[])` (T4.1); fixture `tests/workers/fixtures.ts` tạo ở T2.5; tên cài đặt chung `siteSettingsQuery`, `toSiteSettings` (T2.7); `isRomanceTopic` so khớp chuỗi con (T2.2); video không render iframe phía server (T2.8); `SiteHeader` 5 mục (T5.1); thứ tự khối `/quy-trinh` theo PG-05 (T5.4); dữ liệu khởi tạo ở migration `0001` (D-13). T0.1 ghi các điểm này vào KH1.
 - **Hạ tầng test:** ba project Vitest: `unit` (Node), `workers` (workerd + D1/R2, gọi hàm và handler trực tiếp), `flows` (Worker đã build, gọi qua `SELF`; dựng ở T1.1). Test cần đi qua middleware hoặc route thật nằm ở `flows`.
 - **Rủi ro thực hiện:** API Container của Astro 6, cách lấy `ExecutionContext`/`ctx.cache.purge` qua adapter, việc chạy Worker đã build trong pool test (T1.1) và JWKS giả trong flows (T6.1) có thể khác mô tả; gặp khác biệt thì dừng và báo, không đổi cách test (KH1 Task 1 Step 4). Workers Cache là sản phẩm mới (AR-03): T7.4 kiểm lại trước khi bật. CSP và island (T2.6): nếu cả hai cách phát CSP đều chặn hydrate thì dừng và báo.
 - **Việc cần báo người bảo trì:** `nav.ts`, `video.ts` là JS trình duyệt ngoài danh sách ở component-library.md mục 9 (T5.1).
 
 ## 9. Lịch sử thay đổi
+
+### 9.1. v1.1: rà soát trước triển khai (F1–F80)
 
 v1.1 (02/12/2026) sửa theo rà soát trước triển khai. Mỗi dòng là một phát hiện (F) và cách đã áp dụng vào kế hoạch.
 
@@ -1582,3 +1619,31 @@ v1.1 (02/12/2026) sửa theo rà soát trước triển khai. Mỗi dòng là m�
 | F78 | `r2 object put --remote`; lifecycle đặt một lần ở T7.1a | T7.1a, T7.3 |
 | F79 | T7.5 phụ thuộc T7.3; thêm `launch-checklist.md`, `test-report.md` vào mục 5 | T7.5, mục 5 |
 | F80 | Ghi chú NFR-02, NFR-04 là ĐX, chỉ làm phần đã nêu | Mục 7.1, T6.3 |
+
+### 9.2. v1.1: bổ sung sau kiểm tra (K1–K21)
+
+Kiểm tra kế hoạch v1.1 (02/12/2026) tìm thêm các chỗ hở dưới đây; mã K mới, không trùng F. Cột "Liên quan" ghi phát hiện F hoặc task gốc. K3, K5, K15 cùng một vấn đề, sửa một lần.
+
+| Mã | Liên quan | Cách sửa (một dòng) | Task, mục đã sửa |
+|---|---|---|---|
+| K1 | F24 | Kiểm tay CSP có trang để mở: `CspProbe.tsx` trong `src/components/admin/` (được Preact biên dịch) gắn `client:load` trên trang tạm `/csp-probe`; T5.7 xoá cả hai khi island quản trị thật nhận việc kiểm | T2.6, T5.7, mục 5 |
+| K2 | F24 | Tách test CSP theo cách phát: (a) kiểm `script-src` trên header; (b) header không có `script-src`/`default-src` nhưng giữ `frame-ancestors`, `img-src`, `frame-src`, `media-src`; chính sách thực thi kiểm ở `tests/flows/csp.test.ts` (header hoặc meta của `/`) | T2.6, mục 5 |
+| K3 | F14 | Một dạng duy nhất cho "lần lưu cuối": wire type `LastSaved` (snake_case) ở `api-types.ts` do T4.5 thêm; `lastSaved()` trả thẳng dạng này; `…EditView.last_saved` và `toLastSavedView` dùng chung | Mục 2, T4.5, T4.9, T4.10, T4.12, T5.7, T5.10, mục 5, mục 8 |
+| K4 | F7 | T3.3 ghi "Sửa `tests/workers/authenticate.test.ts`" cho các ca `adminGate` về thứ tự xác thực → Origin | T3.3 |
+| K5 | F38 | Như K3: `toLastSavedView(ls: LastSaved \| null)`; test T5.7 đổi đầu vào sang snake_case; thêm test T5.10 `getReaderForEdit` → `toLastSavedView` → `by` là tên hiển thị | T5.7, T5.10 |
+| K6 | F45 | AC chung M4 ghi "(trừ `sort-order`, T4.11)" ở điều kiện `expected_updated_at`, khớp Global Constraints | M4 (AC chung), T4.11 |
+| K7 | F40, F48 | Chọn phương án một truy vấn `UNION ALL` của D-08: `mediaUsagesStatement` chỉ dựng câu lệnh, `toMediaUsages` thuần; `listMedia` gộp vào batch đọc, `deleteMedia` chạy một truy vấn đơn, không `db.batch`; bỏ phương án ≤ 6 truy vấn `IN` | T2.5 (AC), M4 (AC chung), T4.6, mục 8 |
+| K8 | F32 | Test status theo `kind` của `gate.astro` (Container API có `locals`, gồm 403 có email); T6.1 thêm ca 403 trọn đường middleware → trang bằng `signAccess` với email lạ | T3.5, T6.1 |
+| K9 | F68 | T0.1 liệt kê đủ năm chỗ trong bản mẫu (`guides.html` dòng 160, 223; `guide-edit.html` dòng 200, 429, 605); grep thêm mẫu `là đang cập nhật` và grep "đang cập nhật" trên hai file bản mẫu | T0.1 |
+| K10 | F61 | Lỗi 413/415 của server trong `UploadQueue`: `uploadRejectMessage` là một nguồn câu báo, `uploadNotice` cho `validation` có `UNSUPPORTED_FILE_TYPE`/`FILE_TOO_LARGE` hiện cùng câu với `rejected`, không snackbar; test `xhr` giả trả 415 và 413 | T5.9, mục 8 |
+| K11 | F76 | Biểu đồ mục 1.2: thay cạnh `M4a → M7b1` bằng `M5b → M7b1` (nhãn T5.7), khớp phụ thuộc T7.1a, T3.4, T3.5, T5.7 của T7.1b | Mục 1.2 |
+| K12 | T4.1 | Ghi rõ chỗ khác KH1 Task 15: `handleBlessingToday` nhận `now: () => Date`, `getTodayBlessing` giữ `now: Date`; fixture `addBlessings(items: { text; isActive? }[])` | T4.1, T0.1 (bước 3), mục 8 |
+| K13 | T1.2 | `wrangler.flows.jsonc` có vars (Access giả, không `DEV_ADMIN_EMAIL`) từ T1.2, để flows của T2.6, T3.5, T5.6 chạy được trước T6.1; T6.1 chỉ kiểm, chỉnh; mục 5 ghi "T1.1 tạo; T1.2, T6.1 sửa" | T1.2, T2.6, T6.1, mục 5 |
+| K14 | T5.7 | T5.7 phụ thuộc T4.9; `myProfile` đọc bằng `getReaderForEdit`; câu ở mục 1.2 nói rõ đường tới T7.1b đi qua M4b → T5.7 | T5.7, mục 1.2 |
+| K15 | T4.9, T5.7, T5.10 | Như K3 (phương án 1: `toLastSavedView` nhận dạng wire `LastSaved`) | Như K3 |
+| K16 | T4.7, T4.10, T4.12, T4.14 | Kiểu mà island nhận khai báo trong `api-types.ts` (Sửa) bởi task giới thiệu: `LineageRecord`, `ToolRecord`, `CategoryRecord`, `CatalogAdminView` (T4.7), `TopicRecord` (T4.8), `PackageRecord`, `PackageEditView` (T4.10), `DrawGuideRecord`, `GuideEditView`, `SiteContentRecord`, `SiteContentEditView` (T4.12), `BlessingAdminItem`, `BlessingAdminPage` (T4.14); island T5.10–T5.15 ghi rõ kiểu props | T4.7, T4.8, T4.10, T4.12, T4.14, T5.10–T5.15, mục 2, mục 5, mục 8 |
+| K17 | Mục 3 | Nguồn của D-13 đến D-20 và đoạn dẫn mục 3 đổi "người bảo trì xác nhận sau" thành "người bảo trì kỹ thuật đã duyệt 02/12/2026", khớp T0.1 bước 1 | Mục 3 |
+| K18 | T2.5 | T2.5 tạo `tests/workers/fixtures.ts` với `testCfg`, `db()` cho `write.test.ts`; T2.7 chỉ "Sửa" để thêm `setSettings` và phụ thuộc T2.5 | T2.5, T2.7, T0.1 (bước 3), mục 5, mục 8 |
+| K19 | Mục 8, T5.1, T5.8 | Đổi tên component trống của quản trị thành `AdminEmptyState.tsx`; `EmptyState` không tiền tố luôn là `src/components/public/EmptyState.astro` | T5.8, T5.15, mục 5, mục 8 |
+| K20 | T2.4, mục 2 | Mục 2 ghi ngoại lệ `AdminUser` (camelCase, kiểu dùng chung server và island, không phải JSON); `listAuditLog` trả `AuditPage` phía server (không `Paged`); `listBlessingsForAdmin` trả wire type `BlessingAdminPage` (`all_count`, `active_count`) | Mục 2, T4.5, T4.14, T5.15, mục 8 |
+| K21 | T2.5, T4.11, T4.14 | Bỏ câu SQL khỏi kế hoạch, thay bằng mô tả hành vi (UPDATE một lệnh đọc mảng id bằng `json_each`; điều kiện đếm nằm trong câu lệnh; lệnh audit chỉ chèn khi lệnh trước đổi dòng); ràng buộc giữ ở test (< 50 câu lệnh, không đổi `updated_at`, không audit khi thua) | T2.5, T4.11, T4.14 |
