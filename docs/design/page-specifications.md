@@ -1060,7 +1060,7 @@ Màn hình sửa: link "Nội dung chung"; h1 tên mục; lần lưu cuối; `Co
 
 **SEO/meta:** title "Thư viện ảnh và audio | Quản trị The Masters Tarot"; noindex.
 
-**Câu hỏi mở:** "Đang dùng ở n chỗ" cần dữ liệu nơi dùng mà `GET /api/admin/media` chưa trả (ĐX: tính phía server hoặc thêm `used_in`); Q-M24 / F-AD08 (giới hạn, nén ảnh).
+**Câu hỏi mở:** Q-M24 / F-AD08 (giới hạn, nén ảnh).
 
 ---
 

@@ -1043,7 +1043,7 @@ Cột "Dùng ở" ghi đường dẫn thật của trang. Mã trang và bản m�
 - **Responsive.** Dưới 600 px: ảnh 88 px, nút xuống hàng dưới; từ 600 px: ảnh 104 px, nút thẳng cột chữ.
 - **Truy cập.** `progressbar` có `aria-valuenow`; vùng tiến độ `role="status"`; nút ghi rõ trường ("Gỡ ảnh đại diện"); khi lỗi focus quay về nút Tải lên.
 - **Lớp CSS.** `.media .media-thumb .media-thumb--card .media-thumb--audio .media-play .media-info .media-name .media-meta .media-note .media-progress .media-progress-row .progress .progress-fill .media-error .media-actions .file-input`.
-- **GĐ.** Giới hạn trên giao diện là trần kỹ thuật 20 MB mỗi file (TD-14); 300 KB / 10 MB của NFR-13 thuộc F-AD08 (ĐX, Q-M24) chưa áp dụng. Bộ chọn "Chọn từ thư viện" (`GET /api/admin/media`) chưa thiết kế giao diện; bản mẫu chỉ báo bằng Snackbar.
+- **GĐ.** Giới hạn trên giao diện là trần kỹ thuật 20 MB mỗi file (TD-14); 300 KB / 10 MB của NFR-13 thuộc F-AD08 (ĐX, Q-M24) chưa áp dụng. Hộp "Chọn từ thư viện" (`GET /api/admin/media`) làm theo D-10 (theo quyết định của người bảo trì kỹ thuật (02/12/2026); page-specifications.md mục 5.1), bản mẫu chưa vẽ, chỉ báo bằng Snackbar.
 
 ### CMP-53. PhotoRows
 
@@ -1074,12 +1074,12 @@ Cột "Dùng ở" ghi đường dẫn thật của trang. Mã trang và bản m�
 | Yêu cầu | F-AD02, VAL-16, api-specification mục 6.9 |
 
 - **Cấu tạo.** ListSection (CMP-80) với SegmentedFilter (Tất cả / Ảnh / Audio) > `ul.mf-list > li.mf[data-kind]` (`.mf-thumb` + `.mf-kind`, `.media-play`; `.mf-body`: `.mf-name`, `.mf-meta`, `.mf-use[data-used]` "Đang dùng ở n chỗ" với link tới trang sửa; `.mf-msg`; `p.mf-lock`; `.mf-actions`: `.mf-open`, nút Xoá) + LoadMore.
-- **Dữ liệu.** `GET /api/admin/media?kind&page`: `media.original_filename`, `content_type`, `width`, `height`, `size_bytes`, `created_at`, `uploaded_by`; nơi đang dùng (mới, xem vấn đề mở). Thời lượng audio đọc từ metadata ở trình duyệt (D1 không lưu).
+- **Dữ liệu.** `GET /api/admin/media?kind&page`: `media.original_filename`, `content_type`, `width`, `height`, `size_bytes`, `created_at`, `uploaded_by`; `used_in: Usage[]` (nơi đang dùng; api-specification.md mục 6.9, D-08). Thời lượng audio đọc từ metadata ở trình duyệt (D1 không lưu).
 - **Trạng thái.** Đang tải: khung xương `.mf-skel`. Trống: EmptyState; trống theo bộ lọc có nút Bỏ lọc. Lỗi: lỗi tải (LoadError); xoá bị 409 `IN_USE` (thông báo vàng nêu nơi vừa gắn); mất mạng, lỗi máy chủ, hết phiên (thông báo đỏ + Thử lại). Thành công: xoá xong Snackbar, focus sang file kế; file mới tải lên có viền vàng. Tắt: Xoá tắt khi file đang dùng (kèm "Gỡ file khỏi nơi đang dùng thì mới xoá được."); Mở file tắt khi đang xoá. Riêng: nghe thử đang phát (`aria-pressed`).
 - **Responsive.** Điện thoại: hàng (ảnh 72 px trái, chữ phải, hành động dưới). Từ 768 px: lưới ô tối thiểu 200 px, ảnh 4:3 trên; 4 cột ở 1280 px (`.page--wide`).
 - **Truy cập.** Nút nghe thử "Nghe thử <tên file>"; Xoá "Xoá file <tên>" + `aria-describedby` khi bị khoá; Mở file báo mở tab mới.
 - **Lớp CSS.** `.mf-list .mf .mf-thumb .mf-kind .mf-body .mf-name .mf-meta .mf-use .mf-use-title .mf-msg .mf-lock .mf-actions .mf-open .mf-skel` (CSS riêng của media.html).
-- **ĐX (cho kiến trúc).** "Đang dùng ở n chỗ" và khoá Xoá trước cần nơi dùng của từng file; `GET /api/admin/media` chưa trả. Cần người bảo trì chọn: tính phía server khi render trang, hay thêm trường `used_in` vào API. Không thêm bộ lọc "Chưa dùng" (ngoài phạm vi; ĐX nếu thư viện lớn).
+- **Đã chốt D-08 (theo quyết định của người bảo trì kỹ thuật (02/12/2026)).** "Đang dùng ở n chỗ" và khoá Xoá trước lấy từ `used_in` do `GET /api/admin/media` trả, tính theo tập bằng một truy vấn `UNION ALL` (api-specification.md mục 6.9). Không thêm bộ lọc "Chưa dùng" (ngoài phạm vi; ĐX nếu thư viện lớn).
 
 ### CMP-55. UploadQueue
 
