@@ -14,6 +14,8 @@ interface Props {
 
 const { src, label, kind, readerName } = Astro.props;
 const name = { name: readerName };
+// Cùng một tên truy cập cho nút tự dựng và cho trình phát gốc khi không có JS (NFR-04).
+const playLabel = t(`audio.play.${kind}` as const, name);
 ---
 
 <div
@@ -25,8 +27,8 @@ const name = { name: readerName };
     class="audio-btn"
     type="button"
     hidden
-    aria-label={t(`audio.play.${kind}` as const, name)}
-    data-label-play={t(`audio.play.${kind}` as const, name)}
+    aria-label={playLabel}
+    data-label-play={playLabel}
     data-label-pause={t(`audio.pause.${kind}` as const, name)}
   >
     <Icon name="i-play" class="i-play" />
@@ -34,7 +36,7 @@ const name = { name: readerName };
   </button>
   <div class="audio-body">
     <span class="audio-label">{label}</span>
-    <audio controls preload="none" src={src}></audio>
+    <audio controls preload="none" src={src} aria-label={playLabel}></audio>
     <span class="audio-track" aria-hidden="true" hidden>
       <span class="audio-fill"></span>
     </span>

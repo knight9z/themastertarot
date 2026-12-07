@@ -19,8 +19,14 @@ const YOUTUBE_EMBED = /^\/embed\/[A-Za-z0-9_-]{11}$/;
 
 /** Chỉ chèn iframe tới đúng hai trình phát mà `videoEmbedHtml` sinh ra. */
 export function isAllowedEmbedSrc(src: string | null | undefined): src is string {
-  if (!src || !URL.canParse(src)) return false;
-  const url = new URL(src);
+  if (!src) return false;
+  // Không dùng URL.canParse: WebKit cũ (trình duyệt trong app Zalo, Facebook trên iOS cũ) chưa có.
+  let url: URL;
+  try {
+    url = new URL(src);
+  } catch {
+    return false;
+  }
   if (url.protocol !== 'https:') return false;
   if (url.hostname === 'www.youtube-nocookie.com') return YOUTUBE_EMBED.test(url.pathname);
   return url.hostname === 'www.facebook.com' && url.pathname === '/plugins/video.php';
@@ -44,8 +50,10 @@ function start(figure: HTMLElement): void {
     if (state !== 'idle') return;
     const player = figure.querySelector('.video-player');
     const src = figure.dataset.embedSrc;
+    // Kiểm tra trước khi đổi trạng thái để không bao giờ kẹt ở 'loading' mà không có đồng hồ.
+    const allowed = player !== null && isAllowedEmbedSrc(src);
     set('play');
-    if (!player || !isAllowedEmbedSrc(src)) {
+    if (!allowed) {
       set('failed');
       return;
     }

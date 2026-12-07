@@ -46,6 +46,21 @@ describe('isAllowedEmbedSrc', () => {
     expect(isAllowedEmbedSrc(null)).toBe(false);
   });
 
+  it('trình duyệt cũ không có URL.canParse (WebKit cũ, NFR-03): vẫn kiểm được, không ném lỗi', () => {
+    const original = URL.canParse;
+    // @ts-expect-error mô phỏng trình duyệt chưa có URL.canParse
+    URL.canParse = undefined;
+    try {
+      expect(
+        isAllowedEmbedSrc('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1'),
+      ).toBe(true);
+      expect(isAllowedEmbedSrc('not a url')).toBe(false);
+      expect(isAllowedEmbedSrc('https://evil.example/embed/x')).toBe(false);
+    } finally {
+      URL.canParse = original;
+    }
+  });
+
   it('markup video mang tiêu đề cho iframe (data-title)', () => {
     expect(renderMarkdown('https://youtu.be/dQw4w9WgXcQ')).toContain('data-title="Video"');
   });

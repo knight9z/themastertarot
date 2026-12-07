@@ -1,4 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { renderMarkdown } from '../../src/shared/markdown';
 import Breadcrumb from '../../src/components/public/Breadcrumb.astro';
 import CardBack from '../../src/components/public/CardBack.astro';
 import ComingSoon from '../../src/components/public/ComingSoon.astro';
@@ -92,6 +94,17 @@ describe('Prose', () => {
     const prose = root.querySelector('.prose')!;
     expect(prose.classList.contains('policy')).toBe(true);
     expect(prose.querySelector('strong')!.text).toBe('chào');
+  });
+
+  it('URL trần dài (linkify) không tràn cột 360 px: .prose có overflow-wrap: anywhere', async () => {
+    const url = `https://example.com/${'a'.repeat(100)}`;
+    expect(url.length).toBeGreaterThanOrEqual(120);
+    const root = await renderComponent(Prose, { html: renderMarkdown(`Xem thêm: ${url}`) });
+    // Cả URL là chữ của link, một chuỗi không có chỗ ngắt tự nhiên.
+    expect(root.querySelector('.prose a')!.text).toBe(url);
+    const source = readFileSync('src/components/public/Prose.astro', 'utf8');
+    const proseRule = /\.prose\s*\{([^}]*)\}/.exec(source)?.[1] ?? '';
+    expect(proseRule).toMatch(/overflow-wrap:\s*anywhere/);
   });
 
   it('biến thể lead → .prose--lead', async () => {

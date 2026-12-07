@@ -1,5 +1,42 @@
+import { parse } from 'node-html-parser';
 import { describe, expect, it } from 'vitest';
-import { CLOSED_MENU, menuReducer } from '../../src/scripts/nav';
+import PublicLayout from '../../src/layouts/PublicLayout.astro';
+import { CLOSED_MENU, menuReducer, setMenuOpen } from '../../src/scripts/nav';
+import { renderComponent } from './helpers/render';
+
+describe('setMenuOpen: phần dưới sheet không nhận focus khi menu mở (WCAG 2.4.11)', () => {
+  it('mở → main, chân trang, skip link inert; đóng → bỏ inert', async () => {
+    const rendered = await renderComponent(PublicLayout, {
+      title: 'x',
+      description: 'y',
+      links: {
+        bookingFormUrl: 'https://forms.gle/abc',
+        fanpageUrl: null,
+        messengerUrl: 'https://m.me/x',
+        contactEmail: null,
+      },
+    });
+    const root = parse(rendered.toString());
+    const behind = ['main#main', '.site-footer', '.skip-link'].map((s) => root.querySelector(s)!);
+    const sheet = root.querySelector('#nav-sheet')!;
+    const button = root.querySelector('.menu-btn')!;
+
+    setMenuOpen(root as unknown as ParentNode, true);
+    for (const el of behind) expect(el.hasAttribute('inert')).toBe(true);
+    expect(sheet.hasAttribute('hidden')).toBe(false);
+    expect(sheet.hasAttribute('inert')).toBe(false);
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    expect(button.querySelector('.menu-label')!.text).toBe('Đóng');
+    expect(root.querySelector('body')!.classList.contains('no-scroll')).toBe(true);
+
+    setMenuOpen(root as unknown as ParentNode, false);
+    for (const el of behind) expect(el.hasAttribute('inert')).toBe(false);
+    expect(sheet.hasAttribute('hidden')).toBe(true);
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(button.querySelector('.menu-label')!.text).toBe('Menu');
+    expect(root.querySelector('body')!.classList.contains('no-scroll')).toBe(false);
+  });
+});
 
 describe('menuReducer (menu điện thoại)', () => {
   it('open: mở sheet, đưa focus vào mục đầu', () => {

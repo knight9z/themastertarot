@@ -119,6 +119,8 @@ describe('AudioPlayer (D-06: nâng cấp dần)', () => {
     expect(player.classList.contains('audio--connect')).toBe(true);
     // Nút tự dựng có sẵn trong HTML nhưng ẩn tới khi script nâng cấp.
     expect(root.querySelector('.audio-btn')!.hasAttribute('hidden')).toBe(true);
+    // Trình phát gốc có tên truy cập nêu tên Reader (NFR-04).
+    expect(audio.getAttribute('aria-label')).toBe('Nghe hướng dẫn kết nối của Mèo');
   });
 
   it.each(['intro', 'both'] as const)('kind=%s render đúng data-kind', async (kind) => {
@@ -130,6 +132,9 @@ describe('AudioPlayer (D-06: nâng cấp dần)', () => {
     });
     expect(root.querySelector('.audio')!.getAttribute('data-kind')).toBe(kind);
     expect(root.querySelector('.audio')!.classList.contains('audio--connect')).toBe(false);
+    expect(root.querySelector('audio')!.getAttribute('aria-label')).toMatch(
+      /^Nghe phần giới thiệu.* của Jane$/,
+    );
   });
 });
 
