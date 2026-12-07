@@ -1,5 +1,6 @@
 // Điều kiện để một bản ghi hiện được trên website (hàm thuần, dùng chung cho API và trang quản trị).
 // Reader: VAL-13 (api-specification.md mục 6.3, database-design.md mục 5.4 và 6).
+// Gói: `packages_active_complete` (api-specification.md mục 6.4, database-design.md mục 5.8; D-11).
 import type { FieldErrorCode } from './api-types';
 
 export const READER_MISSING_FIELDS = [
@@ -67,4 +68,31 @@ export function readerMissingFields(r: {
     deck_photo_ids: r.deckPhotoCount > 0,
   };
   return READER_MISSING_FIELDS.filter((field) => !filled[field]);
+}
+
+export const PACKAGE_MISSING_FIELDS = ['summary', 'description', 'deliverables'] as const;
+export type PackageMissingField = (typeof PACKAGE_MISSING_FIELDS)[number];
+
+/** `path`/`code` của lỗi 400 cho từng mục thiếu khi bật hiện gói. */
+export const PACKAGE_MISSING_FIELD_ERRORS: Record<
+  PackageMissingField,
+  { path: string; code: Extract<FieldErrorCode, 'required' | 'min_items'> }
+> = {
+  summary: { path: 'summary.vi', code: 'required' },
+  description: { path: 'description.vi', code: 'required' },
+  deliverables: { path: 'deliverables', code: 'min_items' },
+};
+
+/** Mục còn thiếu để bật hiện gói (mô tả ngắn, giới thiệu chi tiết, ≥ 1 kết quả nhận được). */
+export function packageMissingFields(p: {
+  summary: unknown;
+  description: unknown;
+  deliverables: readonly unknown[];
+}): PackageMissingField[] {
+  const filled: Record<PackageMissingField, boolean> = {
+    summary: hasText(p.summary),
+    description: hasText(p.description),
+    deliverables: p.deliverables.length > 0,
+  };
+  return PACKAGE_MISSING_FIELDS.filter((field) => !filled[field]);
 }

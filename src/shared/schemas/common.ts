@@ -37,18 +37,31 @@ export function locListField(maxItems: number, maxLength: number) {
     .transform(({ vi, en }) => (en && en.length > 0 ? { vi, en } : { vi }));
 }
 
+/**
+ * Báo `duplicate` ở mỗi phần tử có khoá đã gặp trước đó; `field` (nếu có) là trường của phần tử
+ * mang khoá, để lỗi trỏ đúng ô (vd. `offerings.1.reader_id`).
+ */
+export function addDuplicateIssues(
+  keys: readonly string[],
+  ctx: z.RefinementCtx,
+  field?: string,
+): void {
+  const seen = new Set<string>();
+  keys.forEach((key, index) => {
+    if (seen.has(key)) {
+      const path = field === undefined ? [index] : [index, field];
+      ctx.addIssue({ code: 'custom', message: 'duplicate', path });
+    }
+    seen.add(key);
+  });
+}
+
 /** Danh sách id không trùng, tối đa `max` phần tử; lỗi trùng đặt ở phần tử lặp lại. */
 export function uniqueIdsSchema(max: number) {
   return z
     .array(z.string().min(1))
     .max(max)
-    .superRefine((ids, ctx) => {
-      const seen = new Set<string>();
-      ids.forEach((id, index) => {
-        if (seen.has(id)) ctx.addIssue({ code: 'custom', message: 'duplicate', path: [index] });
-        seen.add(id);
-      });
-    });
+    .superRefine((ids, ctx) => addDuplicateIssues(ids, ctx));
 }
 
 /** Mọi `PUT` mang `updated_at` lúc mở form (mục 3.3). */

@@ -1,4 +1,11 @@
-import type { AdminRole, MediaContentType, MediaKind, ToolType } from './enums';
+import type {
+  AdminRole,
+  Deliverable,
+  MediaContentType,
+  MediaKind,
+  PackageMethod,
+  ToolType,
+} from './enums';
 import type { LocList, LocText } from './localized';
 
 // Mã lỗi API (api-specification.md mục 7). Dùng chung cho server và trình duyệt.
@@ -152,6 +159,33 @@ export type ReaderEditView = {
   tool_photos: MediaRef[];
   last_saved: LastSaved | null;
 };
+
+// Reader nhận gói (bảng `offerings`), theo thứ tự Reader; body ghi gửi `{ reader_id, is_active }`.
+export type PackageOffering = { reader_id: string; display_name: string; is_active: boolean };
+
+// Gói (api-specification.md mục 6.4): dạng trả về của POST/PUT.
+export type PackageRecord = {
+  id: string;
+  category_id: string;
+  name: LocText;
+  summary: LocText | null;
+  description: LocText | null;
+  method: PackageMethod;
+  price_vnd: number | null;
+  max_questions: number | null;
+  deliverables: Deliverable[];
+  turnaround_days_min: number;
+  turnaround_days_max: number;
+  follow_up_scope: LocText | null;
+  offerings: PackageOffering[];
+  is_active: boolean;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+};
+
+// Dữ liệu ban đầu của `PackageForm` (PG-14); `last_saved` lấy từ audit_log.
+export type PackageEditView = { record: PackageRecord; last_saved: LastSaved | null };
 
 export type AdminUser = {
   id: number;

@@ -1,8 +1,12 @@
-// VAL-13: mục còn thiếu để một Reader hiện được trên website (dùng chung cho API và checklist).
+// Mục còn thiếu để một bản ghi hiện được trên website (dùng chung cho API và checklist):
+// Reader theo VAL-13, gói theo `packages_active_complete` (D-11).
 import { describe, expect, it } from 'vitest';
 import {
+  PACKAGE_MISSING_FIELD_ERRORS,
+  packageMissingFields,
   READER_MISSING_FIELD_ERRORS,
   readerMissingFields,
+  type PackageMissingField,
   type ReaderMissingField,
 } from '../../src/shared/readiness';
 
@@ -74,5 +78,42 @@ describe('READER_MISSING_FIELD_ERRORS', () => {
       deck_photo_ids: { path: 'deck_photo_ids', code: 'min_items' },
     };
     expect(READER_MISSING_FIELD_ERRORS).toEqual(expected);
+  });
+});
+
+describe('packageMissingFields', () => {
+  const full = {
+    summary: { vi: '1–3 câu hỏi đơn giản và ngắn' },
+    description: { vi: 'Giới thiệu **gói**' },
+    deliverables: ['audio'],
+  };
+
+  it('gói đủ → []', () => {
+    expect(packageMissingFields(full)).toEqual([]);
+  });
+
+  it('gói trống → đủ 3 mục theo thứ tự của danh sách kiểm tra', () => {
+    expect(packageMissingFields({ summary: null, description: null, deliverables: [] })).toEqual([
+      'summary',
+      'description',
+      'deliverables',
+    ]);
+  });
+
+  it('chữ chỉ có khoảng trắng hoặc thiếu `vi` → thiếu', () => {
+    expect(
+      packageMissingFields({ ...full, summary: { vi: '  ' }, description: { en: 'Only English' } }),
+    ).toEqual(['summary', 'description']);
+  });
+});
+
+describe('PACKAGE_MISSING_FIELD_ERRORS', () => {
+  it('ánh xạ path/code của lỗi API cho từng mục thiếu', () => {
+    const expected: Record<PackageMissingField, { path: string; code: string }> = {
+      summary: { path: 'summary.vi', code: 'required' },
+      description: { path: 'description.vi', code: 'required' },
+      deliverables: { path: 'deliverables', code: 'min_items' },
+    };
+    expect(PACKAGE_MISSING_FIELD_ERRORS).toEqual(expected);
   });
 });
