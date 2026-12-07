@@ -19,5 +19,12 @@ export default defineConfig({
     locales: ['vi'],
     routing: { prefixDefaultLocale: false },
   },
-  security: { checkOrigin: true },
+  // `security.csp`: Astro tính hash SHA-256 cho script inline (gồm script hydrate island) và
+  // phát header CSP cho trang SSR. Middleware lấy `script-src` của Astro ghép vào chính sách
+  // chung thành một header duy nhất (system-architecture.md mục 9.1). Chatbot sau này (CON-03)
+  // nới bằng `csp.scriptDirective.resources`, không sửa middleware.
+  security: { checkOrigin: true, csp: { algorithm: 'SHA-256' } },
+  // Nội dung Markdown render bằng markdown-it, không dùng Shiki của Astro; tắt để Astro không
+  // cảnh báo Shiki (style inline) xung đột với CSP.
+  markdown: { syntaxHighlight: false },
 });

@@ -464,6 +464,7 @@ Không phải chuyển dữ liệu, vì cùng database và bucket, và URL media
 | Rò rỉ bí mật | Worker không giữ bí mật lúc chạy; token CI nằm trong GitHub Secrets; không commit `.env` (chỉ `.env.example`) | CLAUDE.md |
 | Dữ liệu cá nhân | Website không thu dữ liệu Querent, không có cookie theo dõi. localStorage chỉ lưu seed ngẫu nhiên và thông điệp đã xem. Log không ghi body của request | CON-13, NFR-10 |
 | Header | HSTS, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` tắt camera, micro, vị trí; `X-Frame-Options: DENY` cho admin | |
+| Cách phát CSP | Một chính sách duy nhất, phát bằng header `Content-Security-Policy` (cách (a) của F24, T2.6). `security.csp` của Astro (hash SHA-256) tính hash cho script inline, gồm script hydrate island, và đặt header cho trang SSR; middleware (`src/middleware.ts`) dựng chính sách chung (`default-src 'self'`, `img-src`, `media-src`, `frame-src`, `style-src 'self' 'unsafe-inline'`, `base-uri`, `form-action`, `frame-ancestors 'none'`) rồi thay `script-src 'self'` bằng `script-src` của Astro. Không có thẻ meta CSP; `script-src` không bao giờ có `'unsafe-inline'` hay `'unsafe-eval'` ở bản build. Response không do Astro render (API) giữ `script-src 'self'`. `astro dev` không sinh hash nên chỉ ở dev middleware nới `script-src` thêm `'unsafe-inline'`. Chatbot sau này (CON-03): thêm tên miền của chatbot vào `security.csp.scriptDirective.resources` trong `astro.config.mjs` (giữ `'self'`), middleware tự lấy theo | F24, CON-03 |
 | Lạm dụng API công khai | `/api/blessing/today` chỉ đọc, kiểm tra `seed` (UUID, ≤ 64 ký tự). Nếu bị lạm dụng thì bật rule rate limiting của Cloudflare | |
 | Xác thực hai lớp | OTP qua email là một lớp. Khuyên mỗi người bật xác thực hai lớp cho hộp thư của mình | NFR-09 |
 
@@ -491,7 +492,7 @@ Mục tiêu theo NFR-02 (ĐX): LCP Trang chủ ≤ 2,5 giây trên điện tho�
 | Media | 10 GB R2 | Khoảng 1.000 file audio 10 MB. Có thể dọn file không dùng |
 | Người quản trị | Access Free 50 người | Hiện khoảng 4–5 người |
 | Thêm tiếng Anh | Khoá `en` trong JSON, đường dẫn `/en/` | Không đổi schema (NFR-06) |
-| Chatbot sau này (CON-03) | Layout có chỗ chèn script bên thứ ba | Cần nới CSP cho tên miền của chatbot |
+| Chatbot sau này (CON-03) | Layout có chỗ chèn script bên thứ ba | Cần nới CSP cho tên miền của chatbot: `security.csp.scriptDirective.resources` trong `astro.config.mjs` (mục 9.1) |
 | Dịch vụ riêng của Reader (Q-A13) | Chưa làm | Thêm bảng `special_services` bằng một migration khi khách quyết |
 
 ### 9.4. Logging và giám sát
