@@ -45,6 +45,10 @@ export type EntityType = (typeof ENTITY_TYPES)[number];
 export const AUDIT_ACTIONS = ['create', 'update', 'delete'] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
+/** Bộ lọc danh sách thông điệp vũ trụ quản trị (PG-20, `?filter=`). */
+export const BLESSING_FILTERS = ['all', 'active', 'inactive'] as const;
+export type BlessingFilter = (typeof BLESSING_FILTERS)[number];
+
 export const ADMIN_ROLES = ['owner', 'reader'] as const;
 export type AdminRole = (typeof ADMIN_ROLES)[number];
 

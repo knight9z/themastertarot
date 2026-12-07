@@ -1,7 +1,7 @@
 import { localizedPath } from '../i18n/routes';
 import type { UiKey } from '../i18n/t';
 import type { Usage } from './api-types';
-import type { GuideMethod, SiteContentKey } from './enums';
+import type { BlessingFilter, GuideMethod, SiteContentKey } from './enums';
 
 export const READER_LIST_HREF = `${localizedPath('about', 'vi')}#reader`;
 
@@ -112,6 +112,34 @@ export const ADMIN_CONTENT_HREF = '/admin/content';
 
 /** Màn hình sửa một khoá của Nội dung chung `/admin/content/[key]` (PG-19, D-04). */
 export const adminContentHref = (key: SiteContentKey): string => `${ADMIN_CONTENT_HREF}/${key}`;
+
+/** Trang Thông điệp vũ trụ công khai ("Xem trên website" sau khi lưu thông điệp). */
+export const BLESSING_PUBLIC_HREF = localizedPath('blessing', 'vi');
+
+/** Thông điệp vũ trụ quản trị (PG-20). */
+export const ADMIN_BLESSINGS_HREF = '/admin/blessings';
+
+/** Neo của một thông điệp trong danh sách quản trị (`li#b-<id>`). */
+export const blessingAnchor = (id: number): string => `b-${id}`;
+
+/**
+ * `/admin/blessings` với bộ lọc và số trang cộng dồn (`?filter=…&page=N`, bỏ giá trị mặc định
+ * `all`, 1); `anchorId`: nhảy tới thông điệp đó (`#b-<id>`, mục đầu tiên mới hiện của "Xem thêm").
+ */
+export function adminBlessingsHref(
+  filter: BlessingFilter,
+  page = 1,
+  anchorId: number | null = null,
+): string {
+  const params = new URLSearchParams();
+  if (filter !== 'all') params.set('filter', filter);
+  if (page > 1) params.set('page', String(page));
+  // `toString()` thay cho `params.size` (WebKit cũ chưa có `size`).
+  const search = params.toString();
+  const query = search === '' ? '' : `?${search}`;
+  const hash = anchorId === null ? '' : `#${blessingAnchor(anchorId)}`;
+  return `${ADMIN_BLESSINGS_HREF}${query}${hash}`;
+}
 
 /** `method` của API (tham số đường dẫn, `entity_id` của nhật ký); chỉ khoá riêng của GUIDE_ANCHORS. */
 export const isGuideMethod = (value: string | undefined): value is GuideMethod =>

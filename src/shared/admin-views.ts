@@ -3,6 +3,7 @@
 // src/components/admin/** không import src/server/.
 import type { AdminSectionGroup } from './admin-sections';
 import type {
+  BlessingAdminPage,
   CatalogAdminView,
   GuideEditView,
   LineageRecord,
@@ -12,7 +13,7 @@ import type {
   ToolRecord,
   TopicRecord,
 } from './api-types';
-import type { GuideMethod, SiteContentKey } from './enums';
+import type { BlessingFilter, GuideMethod, SiteContentKey } from './enums';
 import type { LastSavedView } from './last-saved';
 
 /** Thẻ "Hồ sơ của tôi" (CMP-76). */
@@ -202,5 +203,18 @@ export type ContentEditPageView = {
   /** Đầu trang "Lưu lần cuối…" (`toLastSavedView` trên `content.last_saved`). */
   lastSaved: LastSavedView | null;
   /** Tài khoản Reader: lời nhắc Q-A21. */
+  agreementNote: boolean;
+};
+
+/**
+ * Trang Thông điệp vũ trụ (PG-20). `initial`: trang cộng dồn `page_size = N × 30` (để "Đang hiện x/y"
+ * đúng); `nextId`: mục đầu tiên của lần "Xem thêm" kế tiếp (neo `#b-<id>`), `null` khi đã hiện hết
+ * hoặc đã tới trần LIMITS.blessingMaxPages.
+ */
+export type BlessingsPageView = {
+  initial: BlessingAdminPage;
+  filter: BlessingFilter;
+  nextId: number | null;
+  /** Lời nhắc thoả thuận Q-A21 cho tài khoản Reader (chỉ nhắc, không chặn). */
   agreementNote: boolean;
 };

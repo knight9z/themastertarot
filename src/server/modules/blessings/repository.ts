@@ -2,12 +2,13 @@
 // `nextBlessingId` chạy một truy vấn đơn; các hàm `…Statement(s)` chỉ dựng câu lệnh cho commitWrite
 // hoặc batch đọc.
 import { and, asc, count, desc, eq, sql, type SQL } from 'drizzle-orm';
+import type { BlessingFilter } from '../../../shared/enums';
 import type { Database } from '../../db/client';
 import { blessings } from '../../db/schema';
 import { log } from '../../lib/logger';
 
 export type BlessingRow = typeof blessings.$inferSelect;
-export type BlessingFilter = 'all' | 'active' | 'inactive';
+export type { BlessingFilter };
 
 export function findBlessing(db: Database, id: number): Promise<BlessingRow | undefined> {
   return db.select().from(blessings).where(eq(blessings.id, id)).get();

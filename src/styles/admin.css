@@ -3510,3 +3510,265 @@ body.has-savebar {
   border: 1px solid var(--lilac-200);
   border-radius: var(--r-mini);
 }
+
+/* ---------- Danh sách dưới form trên cùng trang (CMP-80; lớp bố cục, không tách component) ---------- */
+.list-sec {
+  margin-top: var(--sp-7);
+}
+
+.list-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3) var(--sp-4);
+  margin-bottom: var(--sp-3);
+}
+
+.list-title {
+  font-size: var(--fs-24);
+  font-weight: 420;
+}
+
+.list-order {
+  margin: 0 0 var(--sp-4);
+}
+
+/* Dưới 1024 px bộ lọc cả hàng dưới tiêu đề; từ 1024 px cùng hàng tiêu đề (PG-20). */
+@media (max-width: 1023px) {
+  .list-head > .seg {
+    width: 100%;
+  }
+}
+
+/* ---------- Thông điệp vũ trụ (PG-20; CMP-77 BlessingList, CMP-78 BulkBlessingAdd) ---------- */
+/* "n thông điệp, m đang bật" nằm sát câu dẫn (island đứng ngay sau page-head). */
+.bl-summary {
+  margin-top: calc(var(--sp-3) * -1);
+  margin-bottom: var(--sp-5);
+}
+
+.add-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3) var(--sp-4);
+}
+
+.add-actions .save-status:empty {
+  display: none;
+}
+
+.bulk {
+  margin-top: var(--sp-5);
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--lilac-200);
+}
+
+.bulk summary {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 44px;
+  font-weight: 500;
+  cursor: pointer;
+  list-style: none;
+}
+
+.bulk summary::-webkit-details-marker {
+  display: none;
+}
+
+.bulk summary .icon {
+  width: 20px;
+  height: 20px;
+  color: var(--gold-700);
+}
+
+.bulk summary .chev {
+  margin-left: auto;
+  color: var(--ink);
+  transition: transform 0.2s ease;
+}
+
+.bulk[open] summary .chev {
+  transform: rotate(180deg);
+}
+
+.bulk-body {
+  padding-top: var(--sp-3);
+}
+
+.bulk-count {
+  font-size: var(--fs-14);
+  font-weight: 500;
+}
+
+.bulk-progress {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.bulk-progress .meta:empty {
+  display: none;
+}
+
+/* Mỗi thông điệp một hàng, không bảng. */
+.bl-list {
+  background: var(--paper);
+  border: 1px solid var(--lilac-200);
+  border-radius: var(--r-panel);
+}
+
+.bl-item {
+  display: grid;
+  gap: var(--sp-3);
+  min-width: 0;
+  padding: var(--sp-4);
+  scroll-margin-top: calc(var(--header-h) + 16px);
+}
+
+.bl-item + .bl-item {
+  border-top: 1px solid var(--lilac-100);
+}
+
+.bl-item:first-child {
+  border-radius: var(--r-panel) var(--r-panel) 0 0;
+}
+
+.bl-item:last-child {
+  border-radius: 0 0 var(--r-panel) var(--r-panel);
+}
+
+.bl-item:only-child {
+  border-radius: var(--r-panel);
+}
+
+.bl-item[data-active='false'] {
+  background: var(--lilac-50);
+}
+
+.bl-item.is-new {
+  box-shadow: inset 3px 0 0 var(--gold-500);
+}
+
+.bl-item.is-editing {
+  background: var(--paper);
+  box-shadow: inset 3px 0 0 var(--ink);
+}
+
+.bl-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  min-height: 44px;
+}
+
+.bl-no {
+  font-size: var(--fs-14);
+  font-weight: 600;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Cả nhãn trạng thái và công tắc là vùng bấm (DS-70). */
+.bl-switch {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 48px;
+  cursor: pointer;
+}
+
+.bl-switch .state-pill {
+  min-width: 5.5rem;
+  justify-content: flex-end;
+}
+
+/* Chữ hiển thị như trên website; chữ dài, URL dài xuống dòng, không tràn hàng. */
+.bl-text {
+  font-family: var(--font-display);
+  font-size: var(--fs-18);
+  line-height: 1.55;
+  font-variation-settings: 'SOFT' 50;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  max-width: var(--measure);
+}
+
+.bl-item[data-active='false'] .bl-text {
+  color: var(--ink-soft);
+}
+
+.bl-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.bl-lock {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: flex-start;
+}
+
+.bl-lock .icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  color: var(--gold-700);
+}
+
+.bl-msg:empty {
+  display: none;
+}
+
+.bl-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-3);
+}
+
+.bl-actions {
+  display: flex;
+  gap: var(--sp-2);
+  margin-left: auto;
+}
+
+.bl-edit {
+  display: grid;
+  gap: var(--sp-4);
+}
+
+.bl-edit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+/* Hộp xác nhận xoá: trích thông điệp, cuộn trong khung khi dài. */
+.dlg-quote {
+  margin: 0;
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--lilac-50);
+  border-left: 3px solid var(--gold-500);
+  border-radius: 0 var(--r-field) var(--r-field) 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-16);
+  line-height: 1.55;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  max-height: 9.5em;
+  overflow: auto;
+}
+
+@media (min-width: 600px) {
+  .bl-item {
+    padding: var(--sp-5);
+  }
+}
