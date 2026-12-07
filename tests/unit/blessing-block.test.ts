@@ -1,9 +1,13 @@
 // BlessingBlock (CMP-46, T5.5): HTML của hai biến thể và cách script đổi trạng thái lá thông điệp,
 // chạy trên HTML đã parse (chỉ thao tác thuộc tính và querySelector, như nav.ts, audio.ts).
 import type { HTMLElement } from 'node-html-parser';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import BlessingBlock from '../../src/components/public/BlessingBlock.astro';
-import { applyBlessingState, fillBlessingDate } from '../../src/scripts/blessing';
+import {
+  applyBlessingState,
+  fillBlessingDate,
+  initBlessingBlock,
+} from '../../src/scripts/blessing';
 import { renderComponent } from './helpers/render';
 
 const EMPTY_TITLE = 'Hôm nay chưa có thông điệp mới.';
@@ -20,11 +24,15 @@ async function render(variant: 'home' | 'page') {
 const asParent = (el: HTMLElement) => el as unknown as Element;
 
 describe('BlessingBlock: HTML lúc render', () => {
-  it('Trang chủ: #thong-diep ẩn sẵn, data-empty="hide", h2, lá đang tải, không có số La Mã', async () => {
+  it('Trang chủ: #thong-diep hiện lá đang tải (cả khi không có JS), data-blessing="hide-empty", h2', async () => {
     const { section, card } = await render('home');
     expect(section.id).toBe('thong-diep');
-    expect(section.hasAttribute('hidden')).toBe(true);
-    expect(section.getAttribute('data-empty')).toBe('hide');
+    expect(section.hasAttribute('hidden')).toBe(false);
+    expect(section.getAttribute('data-blessing')).toBe('hide-empty');
+    expect(text(card.querySelector('.bcard-status'))).toBe('Đang mở thông điệp hôm nay');
+    expect(card.querySelector('noscript')).not.toBeNull();
+    expect(text(card.querySelector('button.bcard-retry'))).toBe('Thử lại');
+    expect(card.getAttribute('tabindex')).toBe('-1');
     expect(text(section.querySelector('h2'))).toBe('Thông điệp vũ trụ');
     expect(section.querySelector('h1')).toBeNull();
     expect(card.getAttribute('data-state')).toBe('loading');
@@ -36,10 +44,11 @@ describe('BlessingBlock: HTML lúc render', () => {
     );
   });
 
-  it('trang riêng: không ẩn, data-empty="show", h1, có câu "Hôm nay chưa có thông điệp mới."', async () => {
+  it('trang riêng: không ẩn, data-blessing không có "hide-empty", h1, có câu "Hôm nay chưa có thông điệp mới."', async () => {
     const { section, card } = await render('page');
     expect(section.hasAttribute('hidden')).toBe(false);
-    expect(section.getAttribute('data-empty')).toBe('show');
+    expect(section.getAttribute('data-blessing')).toBe('');
+    expect(card.getAttribute('tabindex')).toBe('-1');
     expect(text(section.querySelector('h1'))).toBe('Thông điệp vũ trụ');
     expect(card.classList.contains('bcard--page')).toBe(true);
     expect(card.getAttribute('data-state')).toBe('loading');
@@ -121,5 +130,113 @@ describe('fillBlessingDate', () => {
     const { section, card } = await render('home');
     fillBlessingDate(asParent(section), '2026-12-04');
     expect(card.querySelector('.bcard-date')!.text).toBe('04/12/2026');
+  });
+});
+
+describe('initBlessingBlock: nối script với khối (globals giả, không có DOM)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { 'Content-Type': 'application/json' },
+    });
+
+  /** Khối đã render, nút Thử lại và lá bài có addEventListener/focus giả (node-html-parser không có). */
+  async function setup(variant: 'home' | 'page') {
+    const { section, card } = await render(variant);
+    const retry = section.querySelector('.bcard-retry')!;
+    const clicks: (() => void)[] = [];
+    Object.assign(retry, {
+      addEventListener: (type: string, handler: () => void) => {
+        if (type === 'click') clicks.push(handler);
+      },
+      focus: vi.fn(),
+    });
+    Object.assign(card, { focus: vi.fn() });
+    const el = section as unknown as globalThis.HTMLElement;
+    return {
+      section,
+      card,
+      clicks,
+      init: () => initBlessingBlock(el),
+      retryFocus: (retry as unknown as { focus: ReturnType<typeof vi.fn> }).focus,
+      cardFocus: (card as unknown as { focus: ReturnType<typeof vi.fn> }).focus,
+    };
+  }
+
+  /** localStorage bị chặn: chính việc đọc `window.localStorage` ném lỗi. */
+  function blockStorage() {
+    vi.stubGlobal('window', {
+      get localStorage(): Storage {
+        throw new DOMException('denied', 'SecurityError');
+      },
+    });
+  }
+
+  it('storage bị chặn → URL không có seed; 500 → lỗi; Thử lại → gọi lại → hiện thông điệp, focus lá bài', async () => {
+    blockStorage();
+    const fetch = vi
+      .fn<(url: string, init?: RequestInit) => Promise<Response>>()
+      .mockResolvedValueOnce(json({ error: { code: 'INTERNAL_ERROR' } }, 500))
+      .mockResolvedValueOnce(json({ date: '2026-12-01', blessing: { id: 4, text: 'Bình an.' } }));
+    vi.stubGlobal('fetch', fetch);
+    const { section, card, clicks, init, retryFocus, cardFocus } = await setup('page');
+
+    await init();
+    expect(fetch.mock.calls[0]?.[0]).toBe('/api/blessing/today');
+    expect(card.getAttribute('data-state')).toBe('error');
+    expect(cardFocus).not.toHaveBeenCalled(); // lần tải đầu không lấy focus
+    expect(retryFocus).not.toHaveBeenCalled();
+
+    expect(clicks).toHaveLength(1);
+    clicks[0]!();
+    await vi.waitFor(() => expect(card.getAttribute('data-state')).toBe('ready'));
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(fetch.mock.calls[1]?.[0]).toBe('/api/blessing/today');
+    expect(card.querySelector('.bcard-text')!.text).toBe('Bình an.');
+    // Ngày ở chân lá là ngày API trả về.
+    expect(section.querySelector('.bcard-date')!.text).toBe('01/12/2026');
+    expect(cardFocus).toHaveBeenCalledOnce();
+
+    // Gọi init lần hai trên cùng khối: không làm gì.
+    await init();
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(clicks).toHaveLength(1);
+  });
+
+  it('Thử lại vẫn lỗi thì focus về nút Thử lại', async () => {
+    blockStorage();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => json({}, 500)),
+    );
+    const { card, clicks, init, retryFocus } = await setup('page');
+    await init();
+    clicks[0]!();
+    await vi.waitFor(() => expect(retryFocus).toHaveBeenCalledOnce());
+    expect(card.getAttribute('data-state')).toBe('error');
+  });
+
+  it('Trang chủ: lỗi hiện nút Thử lại; danh sách trống ẩn cả khối (EX-13)', async () => {
+    blockStorage();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => json({}, 503)),
+    );
+    const failed = await setup('home');
+    await failed.init();
+    expect(failed.section.hasAttribute('hidden')).toBe(false);
+    expect(failed.card.getAttribute('data-state')).toBe('error');
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => json({ date: '2026-12-01', blessing: null })),
+    );
+    const empty = await setup('home');
+    await empty.init();
+    expect(empty.section.hasAttribute('hidden')).toBe(true);
   });
 });

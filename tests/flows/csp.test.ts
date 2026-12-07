@@ -1,26 +1,10 @@
-import { exports } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
+import { directive, expectScriptsAllowed, fetchPage, sha256Base64 } from './helpers';
 
 // Cách phát CSP đã chọn (system-architecture.md mục 9.1): một chính sách duy nhất qua header,
 // `script-src` lấy từ Astro (`security.csp`, có hash của script inline).
 
-const fetchPage = (path: string, init?: RequestInit) =>
-  exports.default.fetch(`https://example.com${path}`, init);
-
-function directive(policy: string, name: string): string[] | undefined {
-  for (const part of policy.split(';')) {
-    const [key, ...values] = part.trim().split(/\s+/).filter(Boolean);
-    if (key === name) return values;
-  }
-  return undefined;
-}
-
 const META_CSP = /<meta[^>]+http-equiv=["']?content-security-policy/i;
-
-async function sha256Base64(text: string): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-  return btoa(String.fromCharCode(...new Uint8Array(digest)));
-}
 
 describe('CSP và header bảo mật trên Worker đã build', () => {
   it("GET /: script-src chỉ khai báo ở header, có 'self', không có unsafe-*", async () => {
@@ -80,13 +64,7 @@ describe('CSP và header bảo mật trên Worker đã build', () => {
     expect(html).not.toContain('<astro-island');
     expect(html).not.toMatch(/preact/i);
 
-    const scripts = [...html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)];
-    expect(scripts.length).toBeGreaterThan(0);
-    for (const [, attrs = '', body = ''] of scripts) {
-      const src = /\ssrc="([^"]+)"/.exec(attrs)?.[1];
-      if (src) expect(src).toMatch(/^\/_astro\//);
-      else expect(scriptSrc).toContain(`'sha256-${await sha256Base64(body)}'`);
-    }
+    await expectScriptsAllowed(html, scriptSrc);
   });
 
   it('header bảo mật, cache và request id trên trang công khai', async () => {

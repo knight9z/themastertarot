@@ -1,8 +1,10 @@
 // Thông điệp vũ trụ của ngày (BlessingBlock, CMP-46; api-specification.md mục 5.1). HTML không
 // chứa thông điệp: script gọi `GET /api/blessing/today`, lưu thông điệp của hôm nay và seed vào
 // localStorage (`tmt.blessing`, `tmt.seed`; mọi lần đọc ghi bọc try/catch) để mở lại trong ngày
-// không đổi và không gọi lại API. "Hôm nay" là ngày theo giờ Việt Nam (Q-A22).
+// không đổi và không gọi lại API. "Hôm nay" là ngày theo giờ Việt Nam (Q-A22): đồng hồ máy chỉ dùng
+// để tra thông điệp đã lưu; ngày hiện ở chân lá và ngày lưu là ngày API trả về.
 // Chỉ dùng thao tác thuộc tính và `querySelector` trên phần tử để test được trên HTML đã parse.
+import { BLESSING_SEED_PATTERN } from '../shared/blessing';
 import { vnDateString } from '../shared/dates';
 
 export type BlessingStorage = {
@@ -10,16 +12,20 @@ export type BlessingStorage = {
   setItem(k: string, v: string): void;
 };
 
+/** `date`: ngày `YYYY-MM-DD` (giờ Việt Nam) của thông điệp, theo API. */
 export type BlessingResult =
-  { status: 'ready'; id: number; text: string } | { status: 'empty' } | { status: 'error' };
+  | { status: 'ready'; id: number; text: string; date: string }
+  | { status: 'empty'; date: string }
+  | { status: 'error' };
 
 export type BlessingView = 'loading' | 'ready' | 'empty' | 'error' | 'hidden';
 
 const BLESSING_KEY = 'tmt.blessing';
 const SEED_KEY = 'tmt.seed';
 const API_PATH = '/api/blessing/today';
-/** Cùng dạng seed mà API nhận (`src/server/api/blessing-today.ts`); sai dạng thì API trả 400. */
-const SEED_PATTERN = /^[A-Za-z0-9-]{1,64}$/;
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+/** Quá thời hạn thì huỷ request và hiện lỗi kèm nút Thử lại, không đứng mãi ở "Đang mở…". */
+const FETCH_TIMEOUT_MS = 10_000;
 
 function read(storage: BlessingStorage | null, key: string): string | null {
   try {
@@ -55,7 +61,7 @@ function storedToday(storage: BlessingStorage | null, today: string): BlessingRe
     const saved: unknown = JSON.parse(raw);
     const blessing = asBlessing(saved);
     return blessing && isRecord(saved) && saved.date === today
-      ? { status: 'ready', ...blessing }
+      ? { status: 'ready', ...blessing, date: today }
       : null;
   } catch {
     return null;
@@ -68,14 +74,14 @@ function storedToday(storage: BlessingStorage | null, today: string): BlessingRe
  */
 function visitorSeed(storage: BlessingStorage | null, newSeed: () => string): string | null {
   const saved = read(storage, SEED_KEY);
-  if (saved !== null && SEED_PATTERN.test(saved)) return saved;
+  if (saved !== null && BLESSING_SEED_PATTERN.test(saved)) return saved;
   let seed: string;
   try {
     seed = newSeed();
   } catch {
     return null;
   }
-  return SEED_PATTERN.test(seed) && write(storage, SEED_KEY, seed) ? seed : null;
+  return BLESSING_SEED_PATTERN.test(seed) && write(storage, SEED_KEY, seed) ? seed : null;
 }
 
 export async function loadTodayBlessing(deps: {
@@ -96,24 +102,28 @@ export async function loadTodayBlessing(deps: {
   } catch {
     return { status: 'error' };
   }
-  if (!isRecord(body) || !('blessing' in body)) return { status: 'error' };
-  if (body.blessing === null) return { status: 'empty' };
+  if (!isRecord(body) || typeof body.date !== 'string' || !DATE_PATTERN.test(body.date)) {
+    return { status: 'error' };
+  }
+  const { date } = body;
+  if (body.blessing === null) return { status: 'empty', date };
   const blessing = asBlessing(body.blessing);
   if (!blessing) return { status: 'error' };
-  write(deps.storage, BLESSING_KEY, JSON.stringify({ date: today, ...blessing }));
-  return { status: 'ready', ...blessing };
+  // Lưu theo ngày của API; ngày máy khác thì lần sau chỉ gọi lại API.
+  write(deps.storage, BLESSING_KEY, JSON.stringify({ date, ...blessing }));
+  return { status: 'ready', ...blessing, date };
 }
 
 /**
- * Trạng thái hiển thị. `hide` (Trang chủ): trống hay lỗi đều ẩn cả khối (EX-13). `show` (trang
- * riêng): giữ lá bài trống hoặc lỗi kèm nút Thử lại (DS-133).
+ * Trạng thái hiển thị. Chỉ danh sách trống ở Trang chủ (`hide`) mới ẩn cả khối (EX-13); trang riêng
+ * (`show`) giữ lá bài trống (DS-133). Lỗi hiện câu báo lỗi kèm nút Thử lại ở cả hai nơi (PG-01).
  */
 export function blessingState(
   result: BlessingResult,
   emptyBehavior: 'hide' | 'show',
 ): 'ready' | 'empty' | 'error' | 'hidden' {
-  if (result.status === 'ready') return 'ready';
-  return emptyBehavior === 'hide' ? 'hidden' : result.status;
+  if (result.status === 'empty' && emptyBehavior === 'hide') return 'hidden';
+  return result.status;
 }
 
 /** Cỡ chữ theo độ dài, đếm theo code point: ≤ 160 `short`, ≤ 420 `medium`, còn lại `long`. */
@@ -179,37 +189,52 @@ function browserStorage(): BlessingStorage | null {
   }
 }
 
-async function fetchJson(url: string): Promise<unknown> {
-  const res = await fetch(url, { headers: { Accept: 'application/json' } });
+function timeoutSignal(ms: number): AbortSignal {
+  if (typeof AbortSignal.timeout === 'function') return AbortSignal.timeout(ms);
+  const controller = new AbortController();
+  setTimeout(() => controller.abort(), ms);
+  return controller.signal;
+}
+
+/** GET JSON, huỷ sau `timeoutMs`; HTTP lỗi, mất mạng hay quá hạn đều từ chối (→ `error`). */
+export async function fetchJson(url: string, timeoutMs = FETCH_TIMEOUT_MS): Promise<unknown> {
+  const res = await fetch(url, {
+    headers: { Accept: 'application/json' },
+    signal: timeoutSignal(timeoutMs),
+  });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();
 }
 
 export async function initBlessingBlock(section: HTMLElement): Promise<void> {
-  if (section.dataset.ready) return;
-  section.dataset.ready = '1';
-  const emptyBehavior = section.dataset.empty === 'show' ? 'show' : 'hide';
+  if (section.getAttribute('data-ready')) return;
+  section.setAttribute('data-ready', '1');
+  // `data-blessing="hide-empty"`: Trang chủ ẩn cả khối khi danh sách trống (CMP-46, EX-13).
+  const emptyBehavior = section.getAttribute('data-blessing') === 'hide-empty' ? 'hide' : 'show';
 
   const load = async () => {
-    const now = new Date();
-    fillBlessingDate(section, vnDateString(now));
     applyBlessingState(section, 'loading');
+    const now = new Date();
     const result = await loadTodayBlessing({
       storage: browserStorage(),
       now,
-      fetchJson,
+      fetchJson: (url) => fetchJson(url),
       newSeed: () => crypto.randomUUID(),
     });
+    fillBlessingDate(section, result.status === 'error' ? vnDateString(now) : result.date);
     const state = blessingState(result, emptyBehavior);
     applyBlessingState(section, state, result.status === 'ready' ? result.text : '');
     return state;
   };
 
-  // Nút Thử lại bị ẩn khi đang tải nên mất focus; lỗi lần nữa thì trả focus về nút.
+  // Nút Thử lại bị ẩn khi đang tải nên mất focus: lỗi lần nữa thì trả về nút, có kết quả thì đưa
+  // tới lá bài (`tabindex="-1"`). Lần tải đầu không lấy focus.
   const retry = section.querySelector<HTMLButtonElement>('.bcard-retry');
+  const card = section.querySelector<HTMLElement>('.bcard');
   retry?.addEventListener('click', () => {
     void load().then((state) => {
       if (state === 'error') retry.focus();
+      else if (state !== 'hidden') card?.focus();
     });
   });
   await load();

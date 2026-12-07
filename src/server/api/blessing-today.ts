@@ -1,18 +1,17 @@
 // Handler của GET /api/blessing/today (api-specification.md mục 5.1). Route tự đặt
-// Cache-Control tới 0 giờ giờ Việt Nam; middleware không ghi đè (cachePolicy trả null).
+// Cache-Control: có thông điệp thì giữ tới 0 giờ giờ Việt Nam; trống thì `no-store` để thông điệp
+// mới thêm trong ngày hiện ngay. Middleware không ghi đè (cachePolicy trả null).
 import { z } from 'zod';
 import type { BlessingMode } from '../../config/config';
 import type { Database } from '../db/client';
 import { ApiError, errorResponse, fromZodError } from '../lib/errors';
 import { log } from '../lib/logger';
 import { getTodayBlessing } from '../modules/blessings/service';
+import { BLESSING_SEED_PATTERN } from '../../shared/blessing';
 import { secondsUntilVnMidnight } from '../../shared/dates';
 import type { Locale } from '../../shared/localized';
 
-/** Seed do trình duyệt tạo (UUID), tối đa 64 ký tự. */
-const SEED_PATTERN = /^[A-Za-z0-9-]{1,64}$/;
-
-const querySchema = z.object({ seed: z.string().regex(SEED_PATTERN).optional() });
+const querySchema = z.object({ seed: z.string().regex(BLESSING_SEED_PATTERN).optional() });
 
 export type BlessingTodayDeps = {
   db: Database;
@@ -45,7 +44,8 @@ export async function handleBlessingToday(
     return new Response(JSON.stringify(result), {
       headers: {
         'Content-Type': 'application/json; charset=utf-8',
-        'Cache-Control': `private, max-age=${secondsUntilVnMidnight(now)}`,
+        'Cache-Control':
+          result.blessing === null ? 'no-store' : `private, max-age=${secondsUntilVnMidnight(now)}`,
       },
     });
   } catch (err) {

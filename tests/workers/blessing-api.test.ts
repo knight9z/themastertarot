@@ -151,10 +151,20 @@ describe('handleBlessingToday', () => {
     }
   });
 
-  it('không có thông điệp đang bật → 200 blessing null', async () => {
+  it('không có thông điệp đang bật → 200 blessing null, Cache-Control no-store', async () => {
     await addBlessings([{ text: 'Tắt', isActive: false }]);
     const res = await handleBlessingToday(get('?seed=abc'), deps());
     expect(res.status).toBe(200);
+    // Không để trình duyệt giữ kết quả trống tới 0 giờ: thêm thông điệp là hiện ngay trong ngày.
+    expect(res.headers.get('Cache-Control')).toBe('no-store');
     expect(await res.json()).toEqual({ date: '2026-11-30', blessing: null });
+  });
+
+  it('có thông điệp → private max-age tới 0 giờ; trống → no-store (cùng ngày)', async () => {
+    const cacheControl = async () =>
+      (await handleBlessingToday(get('?seed=abc'), deps())).headers.get('Cache-Control');
+    expect(await cacheControl()).toBe('no-store');
+    await addBlessings([{ text: 'A' }]);
+    expect(await cacheControl()).toBe(`private, max-age=${secondsUntilVnMidnight(NOW)}`);
   });
 });

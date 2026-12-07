@@ -90,6 +90,21 @@ body.no-scroll {
   font-size: var(--fs-18);
 }
 
+/* h1 và câu dẫn đầu trang: PageIntro (CMP-20) và trang Thông điệp vũ trụ (PG-07) */
+.page-title {
+  font-size: clamp(var(--fs-36), 1.6rem + 3vw, var(--fs-56));
+  font-weight: 340;
+  line-height: 1.1;
+  letter-spacing: -0.012em;
+  font-variation-settings: 'SOFT' 100;
+}
+
+.page-lead {
+  margin-top: var(--sp-4);
+  max-width: var(--measure);
+  font-size: var(--fs-18);
+}
+
 .meta {
   font-size: var(--fs-14);
   color: var(--ink-soft);

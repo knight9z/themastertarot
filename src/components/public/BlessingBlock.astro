@@ -1,10 +1,11 @@
 ---
 // Thông điệp vũ trụ của ngày (CMP-46, F-H05, F-U01, BR-15). HTML không chứa thông điệp: script
 // `src/scripts/blessing.ts` gọi `GET /api/blessing/today` rồi đặt `data-state`, `data-length`.
-// `home` (PG-01 khối 2): `#thong-diep`, `data-empty="hide"`, ẩn tới khi có thông điệp; trống hay
-// lỗi thì giữ ẩn (EX-13). `page` (PG-07 khối 1): `data-empty="show"`, h1 + câu dẫn, lá 7:12 có số
-// La Mã của ngày; trống hiện lá trống, lỗi hiện nút Thử lại (DS-133). Câu chữ không nói thông
-// điệp chung hay riêng từng người (Q-A22). Không có JavaScript thì lá dừng ở "Đang mở…" + noscript.
+// `home` (PG-01 khối 2): `#thong-diep`, `data-blessing="hide-empty"`, h2; danh sách trống thì ẩn
+// cả khối (EX-13). `page` (PG-07 khối 1): h1 + câu dẫn, lá 7:12 có số La Mã của ngày; trống hiện
+// lá trống (DS-133). Ở cả hai: đang tải là khung xương, lỗi hiện nút Thử lại, không có JavaScript
+// thì lá dừng ở "Đang mở…" + noscript (chân lá ẩn khi đang tải). Câu chữ không nói thông điệp
+// chung hay riêng từng người (Q-A22).
 import { t } from '../../i18n/t';
 
 interface Props {
@@ -19,9 +20,7 @@ const titleId = page ? 'page-title' : 'blessing-title';
 <section
   id={page ? undefined : 'thong-diep'}
   class:list={['blessing', 'band', page ? 'bless-page' : 'section']}
-  data-blessing
-  data-empty={page ? 'show' : 'hide'}
-  hidden={!page}
+  data-blessing={page ? '' : 'hide-empty'}
   aria-labelledby={titleId}
 >
   <div class="wrap">
@@ -42,6 +41,7 @@ const titleId = page ? 'page-title' : 'blessing-title';
       data-state="loading"
       aria-live="polite"
       aria-busy="true"
+      tabindex="-1"
     >
       {page && <p class="bcard-no" aria-hidden="true" />}
       <div class="bcard-main">
@@ -136,6 +136,11 @@ const titleId = page ? 'page-title' : 'blessing-title';
   .bcard-foot {
     padding-top: var(--sp-3);
     border-top: 1px solid var(--gold-300);
+  }
+
+  /* Ngày do script điền khi có kết quả: không để "Thông điệp ngày" trống lúc tải hay không có JS. */
+  .bcard[data-state='loading'] .bcard-foot {
+    display: none;
   }
 
   .bcard-skel {
@@ -234,18 +239,8 @@ const titleId = page ? 'page-title' : 'blessing-title';
     justify-items: center;
   }
 
-  .page-title {
-    font-size: clamp(var(--fs-36), 1.6rem + 3vw, var(--fs-56));
-    font-weight: 340;
-    line-height: 1.1;
-    letter-spacing: -0.012em;
-    font-variation-settings: 'SOFT' 100;
-  }
-
-  .page-lead {
+  .bless-intro .page-lead {
     max-width: 26rem;
-    margin-top: var(--sp-4);
-    font-size: var(--fs-18);
   }
 
   .bcard--page {
