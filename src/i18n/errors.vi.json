@@ -17,6 +17,7 @@
   "INTERNAL_ERROR": "Có lỗi xảy ra. Vui lòng thử lại sau.",
   "required": "Không được để trống.",
   "too_long": "Tối đa {max} ký tự.",
+  "too_long_items": "Tối đa {max} mục.",
   "invalid_format": "Định dạng chưa đúng.",
   "not_found": "Mục đã chọn không tồn tại.",
   "wrong_media_kind": "Loại file không phù hợp với trường này.",

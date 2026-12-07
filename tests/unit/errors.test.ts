@@ -97,6 +97,43 @@ describe('fromZodError', () => {
   });
 });
 
+describe('fromZodError: độ dài chuỗi và số phần tử danh sách', () => {
+  const schema = z.object({
+    name: z.string().max(3),
+    items: z.array(z.string()).min(1).max(2),
+  });
+
+  function field(input: unknown, path: string) {
+    const r = schema.safeParse(input);
+    if (r.success) throw new Error('phải lỗi');
+    return fromZodError(r.error).fields?.find((f) => f.path === path);
+  }
+
+  it('chuỗi quá dài → too_long, thông báo theo ký tự', () => {
+    expect(field({ name: 'abcd', items: ['a'] }, 'name')).toEqual({
+      path: 'name',
+      code: 'too_long',
+      message: 'Tối đa 3 ký tự.',
+    });
+  });
+
+  it('danh sách quá nhiều phần tử → too_long, thông báo theo mục', () => {
+    expect(field({ name: 'a', items: ['a', 'b', 'c'] }, 'items')).toEqual({
+      path: 'items',
+      code: 'too_long',
+      message: 'Tối đa 2 mục.',
+    });
+  });
+
+  it('danh sách quá ít phần tử → min_items, thông báo theo mục', () => {
+    expect(field({ name: 'a', items: [] }, 'items')).toEqual({
+      path: 'items',
+      code: 'min_items',
+      message: 'Cần ít nhất 1 mục.',
+    });
+  });
+});
+
 describe('fromZodError: out_of_range', () => {
   function first(schema: z.ZodType, input: unknown) {
     const r = schema.safeParse(input);

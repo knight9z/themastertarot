@@ -82,8 +82,12 @@ function mapIssue(issue: ZodError['issues'][number]): Mapped {
     case 'invalid_type':
       return { code: issue.input === undefined ? 'required' : 'invalid_format' };
     case 'too_big':
-      if (issue.origin === 'string' || issue.origin === 'array') {
+      // Cùng mã `too_long`; thông báo đếm ký tự với chuỗi, đếm mục với danh sách.
+      if (issue.origin === 'string') {
         return { code: 'too_long', params: { max: Number(issue.maximum) } };
+      }
+      if (issue.origin === 'array') {
+        return { code: 'too_long', key: 'too_long_items', params: { max: Number(issue.maximum) } };
       }
       return outOfRange(undefined, Number(issue.maximum));
     case 'too_small':

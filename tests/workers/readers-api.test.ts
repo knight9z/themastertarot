@@ -449,7 +449,9 @@ describe('POST /api/admin/readers', () => {
       ),
     );
     expect(many.status).toBe(400);
-    expect(pairs(await errorOf(many))).toEqual([{ path: 'specialties.vi', code: 'too_long' }]);
+    expect((await errorOf(many)).fields).toEqual([
+      { path: 'specialties.vi', code: 'too_long', message: 'Tối đa 20 mục.' },
+    ]);
 
     const blank = await expectNoWrite((ctx) =>
       create(
