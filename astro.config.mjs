@@ -5,7 +5,12 @@ import { defineConfig } from 'astro/config';
 
 export default defineConfig({
   output: 'server',
-  adapter: cloudflare(),
+  // Chỉ có binding DB (D1) và MEDIA (R2). `passthrough`: không xử lý ảnh phía server (TD-14),
+  // nên adapter không thêm binding Cloudflare Images `IMAGES`.
+  adapter: cloudflare({ imageService: 'passthrough' }),
+  // Dự án không dùng Astro sessions. Adapter tự gắn driver KV (binding `SESSION`) khi chưa có
+  // driver nào; driver `null` của unstorage (gói con của astro) bỏ mọi dữ liệu và không cần binding.
+  session: { driver: { entrypoint: 'unstorage/drivers/null' } },
   // Preact chỉ dùng cho island của trang quản trị.
   integrations: [preact({ include: ['src/components/admin/**'] })],
   i18n: {
