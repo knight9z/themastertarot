@@ -24,15 +24,6 @@ function isErrorBody(value: unknown): value is ApiErrorBody {
   return typeof error?.code === 'string';
 }
 
-async function readErrorBody(res: Response): Promise<ApiErrorBody | null> {
-  try {
-    const body: unknown = await res.json();
-    return isErrorBody(body) ? body : null;
-  } catch {
-    return null;
-  }
-}
-
 function kindOf(status: number, code: string | undefined): ApiFailureKind {
   switch (status) {
     case 400:
@@ -115,12 +106,27 @@ export async function adminFetch<T>(
     }
   }
 
-  const error = (await readErrorBody(res)) ?? fallbackBody(res.status);
+  let errorBody: unknown = null;
+  try {
+    errorBody = await res.json();
+  } catch {
+    // Body không phải JSON (vd. trang lỗi của proxy): suy theo status.
+  }
+  return failureFrom(res.status, errorBody, requestId);
+}
+
+/**
+ * Response lỗi (status không phải 2xx) thành `ApiFailure`: một chỗ ánh xạ status và `error.code`
+ * thành `kind`, dùng cho cả `adminFetch` và upload qua XHR (`lib/upload.ts`). `body` là JSON đã đọc
+ * (`null` nếu không đọc được); body không đúng dạng lỗi chuẩn thì suy mã theo status.
+ */
+export function failureFrom(status: number, body: unknown, requestId: string | null): ApiFailure {
+  const error = (isErrorBody(body) ? body : null) ?? fallbackBody(status);
   const code = error?.error.code;
   return {
     ok: false,
-    kind: kindOf(res.status, code),
-    error: error && res.status === 409 && code === 'ID_TAKEN' ? withIdField(error) : error,
+    kind: kindOf(status, code),
+    error: error && status === 409 && code === 'ID_TAKEN' ? withIdField(error) : error,
     requestId,
   };
 }

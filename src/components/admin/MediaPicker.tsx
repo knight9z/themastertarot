@@ -1,0 +1,294 @@
+// Một trường ảnh hoặc audio trong form (CMP-52): xem trước (ảnh, nút nghe thử), tên file, thông số,
+// Tải lên / Tải file khác, Chọn từ thư viện (D-10), Gỡ. File tải lên xong (hoặc chọn từ thư viện)
+// chỉ đổi giá trị của form; bấm Lưu mới gắn vào bản ghi (payload chỉ gửi `id`).
+// Đang tải: thanh tiến độ (`progressbar` có `aria-valuenow`) và nút Huỷ thay chỗ các nút. Lỗi của
+// file (sai loại, quá 20 MB, server từ chối) hiện ngay dưới khối, focus về nút Tải lên; mất mạng, lỗi
+// máy chủ báo bằng Snackbar, file cũ giữ nguyên. Nút Tải lên mang id `fieldId(path)` để tóm tắt lỗi
+// của form nhảy tới.
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { ta } from '../../i18n/t';
+import type { MediaRef } from '../../shared/api-types';
+import type { MediaKind } from '../../shared/enums';
+import { acceptAttr, mediaSpec } from '../../shared/media-formats';
+import { describedBy, FieldErrorText, fieldIds } from './FieldParts';
+import MediaChooserDialog from './MediaChooserDialog';
+import { showSnackbar } from './lib/snackbar';
+import { reportUpload, toMediaRef, uploadFile, type UploadDeps } from './lib/upload';
+
+type Phase =
+  | { name: 'idle' }
+  | { name: 'uploading'; file: string; percent: number; cancel: () => void }
+  | { name: 'error'; message: string };
+
+interface MediaPickerProps {
+  kind: MediaKind;
+  value: MediaRef | null;
+  onChange: (value: MediaRef | null) => void;
+  /** Path của trường (vd. `thumbnail_id`): nút Tải lên mang id `fieldId(path)`. */
+  path: string;
+  /** Tên trường trong câu, chữ thường: "ảnh đại diện", "audio giới thiệu". */
+  what: string;
+  /** Lỗi của trường từ form (vd. thiếu file khi hồ sơ đang hiện). */
+  error?: string | undefined;
+  /** Id media đã lưu; khác `value` thì ghi "… sẽ lên website khi bạn bấm Lưu." */
+  savedId?: string | null;
+  /** Câu dưới "Chưa có ảnh" khi trống, vd. "Cần có ảnh để hồ sơ hiện trên website." */
+  emptyNote?: string;
+  /** Ảnh trong khung tỉ lệ lá bài (ảnh đại diện của Reader). */
+  card?: boolean;
+  /** Chỉ để test: XHR, đọc kích thước ảnh, `fetch` của hộp thư viện. */
+  deps?: Pick<UploadDeps, 'xhr' | 'dimensions'> & { fetch?: typeof fetch };
+}
+
+export default function MediaPicker({
+  kind,
+  value,
+  onChange,
+  path,
+  what,
+  error,
+  savedId,
+  emptyNote,
+  card,
+  deps,
+}: MediaPickerProps) {
+  const ids = fieldIds(path);
+  const [phase, setPhase] = useState<Phase>({ name: 'idle' });
+  const [chooser, setChooser] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const [duration, setDuration] = useState<number | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const pick = useRef<HTMLButtonElement>(null);
+  const audio = useRef<HTMLAudioElement>(null);
+  const cancelButton = useRef<HTMLButtonElement>(null);
+  // Nút nhận focus sau lần render tới: nút đang bấm biến mất (Tải lên khi bắt đầu tải, Huỷ khi xong).
+  const focusNext = useRef<'pick' | 'cancel' | null>(null);
+  const cancelRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    const target = focusNext.current;
+    if (!target) return;
+    focusNext.current = null;
+    (target === 'pick' ? pick : cancelButton).current?.focus();
+  });
+
+  // Đổi file: thời lượng và trạng thái phát của file cũ không còn đúng.
+  useEffect(() => {
+    setDuration(null);
+    setPlaying(false);
+  }, [value?.id]);
+
+  // Rời trang khi đang tải: huỷ request.
+  useEffect(() => () => cancelRef.current?.(), []);
+
+  const image = kind === 'image';
+  const localError = phase.name === 'error' ? phase.message : undefined;
+  const shownError = localError ?? error;
+  const isNew = value !== null && savedId !== undefined && value.id !== savedId;
+  const name = value ? (value.original_filename ?? value.id) : null;
+
+  const start = (file: File) => {
+    const handle = uploadFile(file, kind, {
+      ...deps,
+      onProgress: (percent) => setPhase((p) => (p.name === 'uploading' ? { ...p, percent } : p)),
+    });
+    cancelRef.current = handle.cancel;
+    focusNext.current = 'cancel';
+    setPhase({ name: 'uploading', file: file.name, percent: 0, cancel: handle.cancel });
+    void handle.promise.then((result) => {
+      cancelRef.current = null;
+      focusNext.current = 'pick';
+      if (result.ok) {
+        setPhase({ name: 'idle' });
+        onChange(toMediaRef(result.data));
+        return;
+      }
+      const message = reportUpload(result, { kind, sizeBytes: file.size });
+      setPhase(
+        message
+          ? { name: 'error', message: ta('media.fileError', { name: file.name, message }) }
+          : { name: 'idle' },
+      );
+    });
+  };
+
+  const onFile = (e: Event) => {
+    const el = e.currentTarget as HTMLInputElement;
+    const file = el.files?.[0];
+    // Xoá lựa chọn để chọn lại cùng file (sau khi sửa) vẫn có sự kiện change.
+    el.value = '';
+    if (file) start(file);
+  };
+
+  const remove = () => {
+    focusNext.current = 'pick';
+    setPhase({ name: 'idle' });
+    onChange(null);
+    showSnackbar(ta('media.removed', { what }));
+  };
+
+  const togglePlay = () => {
+    const el = audio.current;
+    if (!el) return;
+    if (el.paused) void el.play().catch(() => setPlaying(false));
+    else el.pause();
+  };
+
+  const uploading = phase.name === 'uploading' ? phase : null;
+  const meta = value ? mediaSpec(value, duration) : (emptyNote ?? '');
+  // Vùng trạng thái gắn sẵn (trống) để trình đọc màn hình đọc khi bắt đầu tải; đọc theo bước 25%.
+  const status = uploading
+    ? ta('media.progress', { name: uploading.file, pct: Math.floor(uploading.percent / 25) * 25 })
+    : '';
+
+  return (
+    <div
+      class="media"
+      role="group"
+      aria-label={what}
+      data-kind={kind}
+      data-empty={value ? undefined : ''}
+      data-state={uploading ? 'uploading' : shownError ? 'error' : 'idle'}
+    >
+      <div
+        class={`media-thumb ${image ? (card ? 'media-thumb--card' : '') : 'media-thumb--audio'}`}
+      >
+        {value && image && <img src={value.url} alt="" decoding="async" />}
+        {value && !image && (
+          <>
+            <button
+              type="button"
+              class="media-play"
+              aria-pressed={playing ? 'true' : 'false'}
+              aria-label={ta('media.play', { what })}
+              onClick={togglePlay}
+            >
+              <svg class="icon i-play" aria-hidden="true">
+                <use href="#i-play" />
+              </svg>
+              <svg class="icon i-pause" aria-hidden="true">
+                <use href="#i-pause" />
+              </svg>
+            </button>
+            <audio
+              ref={audio}
+              src={value.url}
+              preload="metadata"
+              onLoadedMetadata={(e) => setDuration((e.currentTarget as HTMLAudioElement).duration)}
+              onPlay={() => setPlaying(true)}
+              onPause={() => setPlaying(false)}
+              onEnded={() => setPlaying(false)}
+            />
+          </>
+        )}
+        {!value && (
+          <svg class="icon" aria-hidden="true">
+            <use href={image ? '#i-image' : '#i-music'} />
+          </svg>
+        )}
+      </div>
+      <div class="media-info">
+        <p class="media-name">{name ?? ta(image ? 'media.empty.image' : 'media.empty.audio')}</p>
+        {meta && <p class="media-meta">{meta}</p>}
+        {isNew && (
+          <p class="media-note">{ta(image ? 'media.newNote.image' : 'media.newNote.audio')}</p>
+        )}
+      </div>
+      <p class="sr-only" role="status">
+        {status}
+      </p>
+      {uploading && (
+        <div class="media-progress">
+          <div class="media-progress-row">
+            <div
+              class="progress"
+              role="progressbar"
+              aria-label={ta('media.progressLabel', { name: uploading.file })}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={uploading.percent}
+            >
+              <div class="progress-fill" style={{ width: `${uploading.percent}%` }} />
+            </div>
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm"
+              ref={cancelButton}
+              aria-label={ta('media.cancelAria', { name: uploading.file })}
+              onClick={() => uploading.cancel()}
+            >
+              {ta('media.cancel')}
+            </button>
+          </div>
+          <p class="media-meta" aria-hidden="true">
+            {ta('media.progress', { name: uploading.file, pct: uploading.percent })}
+          </p>
+        </div>
+      )}
+      <FieldErrorText id={ids.err} error={shownError} />
+      <div class="media-actions">
+        <input
+          class="file-input"
+          type="file"
+          ref={input}
+          accept={acceptAttr(kind)}
+          tabIndex={-1}
+          aria-hidden="true"
+          onChange={onFile}
+        />
+        <button
+          type="button"
+          class="btn btn-outline btn-sm"
+          id={ids.id}
+          ref={pick}
+          aria-label={ta(value ? 'media.replaceAria' : 'media.uploadAria', { what })}
+          aria-describedby={describedBy(shownError && ids.err)}
+          onClick={() => input.current?.click()}
+        >
+          <svg class="icon" aria-hidden="true">
+            <use href="#i-upload" />
+          </svg>
+          {ta(
+            value
+              ? image
+                ? 'media.replace.image'
+                : 'media.replace.audio'
+              : image
+                ? 'media.upload.image'
+                : 'media.upload.audio',
+          )}
+        </button>
+        <button
+          type="button"
+          class="btn btn-ghost btn-sm"
+          aria-label={ta('media.libraryAria', { what })}
+          onClick={() => setChooser(true)}
+        >
+          {ta('media.library')}
+        </button>
+        {value && (
+          <button
+            type="button"
+            class="btn btn-ghost btn-sm"
+            aria-label={ta('media.removeAria', { what })}
+            onClick={remove}
+          >
+            {ta(image ? 'media.remove.image' : 'media.remove.audio')}
+          </button>
+        )}
+      </div>
+      <MediaChooserDialog
+        kind={kind}
+        open={chooser}
+        fetch={deps?.fetch}
+        onClose={() => setChooser(false)}
+        onPick={(media) => {
+          setChooser(false);
+          setPhase({ name: 'idle' });
+          onChange(toMediaRef(media));
+          showSnackbar(ta('media.picked', { name: media.original_filename ?? media.id }));
+        }}
+      />
+    </div>
+  );
+}

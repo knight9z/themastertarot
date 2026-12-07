@@ -16,3 +16,20 @@ export function metaDescription(text: string, max = 160): string {
   const cut = head.lastIndexOf(' ');
   return `${(cut > 0 ? head.slice(0, cut) : head).trimEnd()}…`;
 }
+
+/**
+ * Dung lượng file theo cách đọc của người Việt (dấu phẩy thập phân), cơ số 1024 như giới hạn
+ * `LIMITS.uploadBytes` (20 MB = 20 × 1024 × 1024): "512 B", "96 KB", "1,8 MB", "21 MB".
+ */
+export function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  const mb = Math.round((bytes / (1024 * 1024)) * 10) / 10;
+  return `${String(mb).replace('.', ',')} MB`;
+}
+
+/** Thời lượng audio: 84 → "1:24". */
+export function formatDuration(seconds: number): string {
+  const total = Math.round(seconds);
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+}

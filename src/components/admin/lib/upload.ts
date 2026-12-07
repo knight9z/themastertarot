@@ -1,0 +1,248 @@
+// Tải một file ảnh hoặc audio lên thư viện (`POST /api/admin/media`, api-specification.md mục 6.9)
+// từ island: MediaPicker, PhotoRows, UploadQueue (T5.9; CMP-52, CMP-53, CMP-55). Dùng XHR thay vì
+// fetch vì cần tiến độ gửi (thanh `progressbar`) và nút Huỷ.
+//
+// Kiểm tra trước khi gửi (VAL-16, TD-14): đuôi và `file.type` thuộc loại nhận (`MEDIA_FORMATS`, cùng
+// danh sách với server), dung lượng ≤ `LIMITS.uploadBytes`; sai thì `rejected`, không gửi request.
+// Server vẫn kiểm theo magic bytes (vd. ảnh HEIC đổi đuôi `.jpg` qua được bước này nhưng nhận 415).
+// Response lỗi ánh xạ bằng `failureFrom` như `adminFetch` (một chỗ ánh xạ status → kind).
+// `uploadRejectMessage` là nguồn duy nhất của câu báo sai loại, quá dung lượng (K10, D-15): file bị
+// chặn ở trình duyệt hay bị server trả 415/413 đều hiện cùng một câu, tại dòng của file.
+import { ta, te } from '../../../i18n/t';
+import type { MediaRecord, MediaRef } from '../../../shared/api-types';
+import type { MediaKind } from '../../../shared/enums';
+import { formatFileSize } from '../../../shared/format';
+import { LIMITS } from '../../../shared/limits';
+import { matchMediaFormat } from '../../../shared/media-formats';
+import { failureFrom, type ApiResult } from './api';
+import { showSnackbar } from './snackbar';
+
+export const MEDIA_API_PATH = '/api/admin/media';
+
+export type UploadResult =
+  | ApiResult<MediaRecord>
+  | { ok: false; kind: 'cancelled' }
+  | { ok: false; kind: 'rejected'; message: string };
+
+export type UploadRejectCode = 'UNSUPPORTED_FILE_TYPE' | 'FILE_TOO_LARGE';
+
+/**
+ * Ngữ cảnh của câu báo: trường nhận loại nào (`null`: hàng đợi thư viện không đoán được người dùng
+ * định tải ảnh hay audio) và dung lượng thật của file.
+ */
+export type UploadContext = { kind: MediaKind | null; sizeBytes: number };
+
+/** Phần của `XMLHttpRequest` mà upload dùng; test truyền bản giả. */
+export interface UploadXhr {
+  open(method: string, url: string): void;
+  setRequestHeader(name: string, value: string): void;
+  send(body: FormData): void;
+  abort(): void;
+  getResponseHeader(name: string): string | null;
+  readonly status: number;
+  readonly responseText: string;
+  readonly upload: { onprogress: ((ev: ProgressEvent) => void) | null };
+  onload: ((ev: ProgressEvent) => void) | null;
+  onerror: ((ev: ProgressEvent) => void) | null;
+  onabort: ((ev: ProgressEvent) => void) | null;
+}
+
+export type Dimensions = { width: number; height: number };
+
+export type UploadDeps = {
+  xhr?: () => UploadXhr;
+  /** Đọc kích thước ảnh trước khi gửi; mặc định giải mã ảnh trong trình duyệt. */
+  dimensions?: (file: File) => Promise<Dimensions | null>;
+  /** Tiến độ 0–100; 100 chỉ khi server đã nhận và lưu file. */
+  onProgress(percent: number): void;
+};
+
+export type UploadHandle = { promise: Promise<UploadResult>; cancel(): void };
+
+/** Media vừa tải lên hoặc chọn từ thư viện, dạng form giữ (payload chỉ gửi `id`). */
+export function toMediaRef(media: MediaRecord): MediaRef {
+  const { id, url, kind, original_filename, content_type, size_bytes, width, height } = media;
+  return { id, url, kind, original_filename, content_type, size_bytes, width, height };
+}
+
+/** Câu báo file sai loại hoặc quá dung lượng (chữ trong `errors.vi.json`). */
+export function uploadRejectMessage(code: UploadRejectCode, ctx: UploadContext): string {
+  if (code === 'FILE_TOO_LARGE') {
+    return te('upload_too_large', {
+      size: formatFileSize(ctx.sizeBytes),
+      max: formatFileSize(LIMITS.uploadBytes),
+    });
+  }
+  if (ctx.kind === 'image') return te('upload_type_image');
+  if (ctx.kind === 'audio') return te('upload_type_audio');
+  return te('UNSUPPORTED_FILE_TYPE');
+}
+
+/**
+ * Cách báo kết quả lỗi: lỗi của chính file (sai loại, quá dung lượng, dữ liệu sai) hiện tại dòng của
+ * file (`snackbar: false`); lỗi tạm thời (mạng, máy chủ, phiên) báo bằng Snackbar. Huỷ và thành công
+ * không cần báo lỗi (`null`).
+ */
+export function uploadNotice(
+  result: UploadResult,
+  ctx: UploadContext,
+): { message: string; snackbar: boolean } | null {
+  if (result.ok) return null;
+  switch (result.kind) {
+    case 'cancelled':
+      return null;
+    case 'rejected':
+      return { message: result.message, snackbar: false };
+    case 'validation': {
+      const code = result.error?.error.code;
+      if (code === 'UNSUPPORTED_FILE_TYPE') {
+        return { message: uploadRejectMessage(code, ctx), snackbar: false };
+      }
+      // 413 không có body (nền tảng chặn trước Worker) suy ra `PAYLOAD_TOO_LARGE`: với upload cũng là
+      // file quá lớn.
+      if (code === 'FILE_TOO_LARGE' || code === 'PAYLOAD_TOO_LARGE') {
+        return { message: uploadRejectMessage('FILE_TOO_LARGE', ctx), snackbar: false };
+      }
+      return { message: result.error?.error.message ?? te('VALIDATION_FAILED'), snackbar: false };
+    }
+    case 'network':
+      return { message: ta('form.action.network'), snackbar: true };
+    case 'auth':
+      return { message: ta('form.action.session'), snackbar: true };
+    case 'forbidden':
+      return { message: result.error?.error.message ?? te('FORBIDDEN'), snackbar: true };
+    default:
+      return { message: ta('form.action.server'), snackbar: true };
+  }
+}
+
+/**
+ * Báo kết quả theo `uploadNotice`: lỗi tạm thời đi qua Snackbar; trả câu cần hiện tại dòng của file
+ * (hoặc `null`). `snack` chỉ để test thay.
+ */
+export function reportUpload(
+  result: UploadResult,
+  ctx: UploadContext,
+  snack: (message: string) => void = showSnackbar,
+): string | null {
+  const notice = uploadNotice(result, ctx);
+  if (!notice) return null;
+  if (notice.snackbar) {
+    snack(notice.message);
+    return null;
+  }
+  return notice.message;
+}
+
+/** Kích thước ảnh do trình duyệt giải mã; không đọc được (hoặc không có DOM) thì `null`. */
+export function readImageDimensions(file: File): Promise<Dimensions | null> {
+  if (typeof Image === 'undefined' || typeof URL.createObjectURL !== 'function') {
+    return Promise.resolve(null);
+  }
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    const done = (value: Dimensions | null) => {
+      URL.revokeObjectURL(url);
+      resolve(value);
+    };
+    img.onload = () =>
+      done(
+        img.naturalWidth && img.naturalHeight
+          ? { width: img.naturalWidth, height: img.naturalHeight }
+          : null,
+      );
+    img.onerror = () => done(null);
+    img.src = url;
+  });
+}
+
+function browserXhr(): UploadXhr {
+  return new XMLHttpRequest();
+}
+
+function responseResult(xhr: UploadXhr): ApiResult<MediaRecord> {
+  const requestId = xhr.getResponseHeader('X-Request-Id');
+  let body: unknown = null;
+  try {
+    body = JSON.parse(xhr.responseText);
+  } catch {
+    // Body không phải JSON: lỗi thì suy theo status, thành công thì coi là lỗi máy chủ.
+  }
+  if (xhr.status >= 200 && xhr.status < 300) {
+    return body !== null && typeof body === 'object'
+      ? { ok: true, data: body as MediaRecord }
+      : { ok: false, kind: 'server', error: null, requestId };
+  }
+  return failureFrom(xhr.status, body, requestId);
+}
+
+/** Tải `file` lên làm media loại `kind`; `cancel()` huỷ (kể cả khi đang gửi). */
+export function uploadFile(file: File, kind: MediaKind, deps: UploadDeps): UploadHandle {
+  const ctx: UploadContext = { kind, sizeBytes: file.size };
+  const format = matchMediaFormat(file.name, file.type);
+  const rejectCode: UploadRejectCode | null =
+    !format || format.kind !== kind
+      ? 'UNSUPPORTED_FILE_TYPE'
+      : file.size > LIMITS.uploadBytes
+        ? 'FILE_TOO_LARGE'
+        : null;
+  if (rejectCode) {
+    const message = uploadRejectMessage(rejectCode, ctx);
+    return { promise: Promise.resolve({ ok: false, kind: 'rejected', message }), cancel() {} };
+  }
+
+  let settle: (result: UploadResult) => void = () => {};
+  let finished = false;
+  let xhr: UploadXhr | null = null;
+  const promise = new Promise<UploadResult>((resolve) => {
+    settle = (result) => {
+      if (finished) return;
+      finished = true;
+      resolve(result);
+    };
+  });
+
+  const start = async () => {
+    deps.onProgress(0);
+    const read = deps.dimensions ?? readImageDimensions;
+    const size = kind === 'image' ? await read(file).catch(() => null) : null;
+    if (finished) return;
+
+    const body = new FormData();
+    body.append('file', file);
+    body.append('kind', kind);
+    if (size) {
+      body.append('width', String(size.width));
+      body.append('height', String(size.height));
+    }
+    const req = (deps.xhr ?? browserXhr)();
+    xhr = req;
+    req.open('POST', MEDIA_API_PATH);
+    req.setRequestHeader('Accept', 'application/json');
+    req.upload.onprogress = (e) => {
+      // Gửi xong nhưng server chưa lưu: dừng ở 99%.
+      if (e.lengthComputable && e.total > 0) {
+        deps.onProgress(Math.min(99, Math.round((e.loaded / e.total) * 100)));
+      }
+    };
+    req.onload = () => {
+      const result = responseResult(req);
+      if (result.ok) deps.onProgress(100);
+      settle(result);
+    };
+    req.onerror = () => settle({ ok: false, kind: 'network', error: null, requestId: null });
+    req.onabort = () => settle({ ok: false, kind: 'cancelled' });
+    req.send(body);
+  };
+  void start();
+
+  return {
+    promise,
+    cancel() {
+      if (finished) return;
+      settle({ ok: false, kind: 'cancelled' });
+      xhr?.abort();
+    },
+  };
+}

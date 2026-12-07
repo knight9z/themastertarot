@@ -55,6 +55,12 @@ export function FieldHint({ id, hint }: { id: string; hint?: string | undefined 
 }
 
 /**
+ * Sự kiện `jumpToField` gửi tới phần tử của trường ngay trước khi focus: trường đang ẩn ô nhập (ô
+ * Markdown ở tab Xem trước, CMP-64) nghe sự kiện này và hiện ô lại ngay (đồng bộ) để focus được.
+ */
+export const REVEAL_FIELD_EVENT = 'admin:reveal-field';
+
+/**
  * Link tới một trường (tóm tắt lỗi đầu form, mục thiếu của ReadinessChecklist): mở phần mở rộng chứa
  * trường, cuộn tới và đặt focus. Không có phần tử của `path` thì thử trường cha gần nhất. Nhóm
  * có `tabindex` (ListEditor, ChoiceList) nhận focus chính nó để trình đọc màn hình đọc lỗi của nhóm.
@@ -69,6 +75,7 @@ export function jumpToField(path: string, e: Event) {
   e.preventDefault();
   const details = el.closest('details');
   if (details) details.open = true;
+  el.dispatchEvent(new Event(REVEAL_FIELD_EVENT));
   el.scrollIntoView({ block: 'center' });
   const focusable =
     el.matches('input, select, textarea') ||

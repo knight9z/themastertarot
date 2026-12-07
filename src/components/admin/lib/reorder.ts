@@ -4,10 +4,10 @@
  * Bản sao của `ids` với phần tử ở `index` đổi chỗ với phần tử kề theo hướng `dir` (-1 lên, 1 xuống).
  * Ở đầu hoặc cuối danh sách, hoặc chỉ số ngoài khoảng: bản sao không đổi.
  */
-export function moveItem(ids: string[], index: number, dir: -1 | 1): string[] {
+export function moveItem<T>(ids: readonly T[], index: number, dir: -1 | 1): T[] {
   const next = [...ids];
   const target = index + dir;
   if (index < 0 || index >= next.length || target < 0 || target >= next.length) return next;
-  [next[index], next[target]] = [next[target] as string, next[index] as string];
+  [next[index], next[target]] = [next[target] as T, next[index] as T];
   return next;
 }

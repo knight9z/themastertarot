@@ -1,11 +1,13 @@
 // Loại thật của file upload theo magic bytes (api-specification.md mục 6.9, VAL-16). Không bao giờ
 // tin phần mở rộng hay `Content-Type` do trình duyệt gửi (system-architecture.md mục 9.1).
 import type { MediaContentType, MediaKind } from '../../../shared/enums';
+import type { MediaExt } from '../../../shared/media-formats';
 
 export type DetectedFileType = {
   contentType: MediaContentType;
   kind: MediaKind;
-  ext: 'jpg' | 'png' | 'webp' | 'mp3' | 'm4a';
+  /** Cùng danh sách loại với kiểm tra phía trình duyệt (`MEDIA_FORMATS`). */
+  ext: MediaExt;
 };
 
 /** Số byte đầu file cần đọc để nhận loại. */

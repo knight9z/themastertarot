@@ -49,6 +49,7 @@ export class FakeElement extends FakeNode {
   onsubmit = null;
   onblur = null;
   ontoggle = null;
+  onkeydown = null;
 
   constructor(readonly localName: string) {
     super(1);
@@ -162,6 +163,20 @@ export class FakeElement extends FakeNode {
   }
 
   scrollIntoView(): void {}
+
+  /** Như trình duyệt: `click()` gửi sự kiện click (nút Tải lên gọi `input.click()` của ô chọn file). */
+  click(): void {
+    this.dispatchEvent(new Event('click', { cancelable: true }));
+  }
+
+  // Vùng chọn của ô chữ: đủ cho thanh công cụ Markdown (đọc vùng chọn rồi đặt lại sau khi chèn).
+  selectionStart = 0;
+  selectionEnd = 0;
+
+  setSelectionRange(start: number, end: number): void {
+    this.selectionStart = start;
+    this.selectionEnd = end;
+  }
 
   // `<dialog>`: đủ cho ConfirmDialog (mở bằng showModal, đóng bằng close).
   open = false;
