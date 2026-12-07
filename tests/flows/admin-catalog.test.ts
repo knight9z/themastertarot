@@ -5,7 +5,12 @@ import { eq } from 'drizzle-orm';
 import { SignJWT, exportJWK, generateKeyPair } from 'jose';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { adminUsers, auditLog } from '../../src/server/db/schema';
-import type { ApiErrorBody, CategoryRecord, LineageRecord } from '../../src/shared/api-types';
+import type {
+  ApiErrorBody,
+  CategoryRecord,
+  LineageRecord,
+  TopicRecord,
+} from '../../src/shared/api-types';
 import { addAdminUser, db } from '../workers/fixtures';
 
 // Khớp vars của wrangler.flows.jsonc.
@@ -117,6 +122,40 @@ describe('/api/admin/{lineages,tools,categories} trên Worker đã build', () =>
     const created = await send('POST', 'categories', { id: 'flows-that', name: { vi: 'Thật' } });
     expect(((await created.json()) as CategoryRecord).id).toBe('flows-that');
     const audit = await db().select().from(auditLog).where(eq(auditLog.entityId, 'flows-gia-mao'));
+    expect(audit).toHaveLength(0);
+  });
+});
+
+describe('/api/admin/topics trên Worker đã build (T4.8)', () => {
+  it('chủ đề tình cảm → 400 romance_topic JSON, không ghi; tạo → sửa → xoá: 201, 200, 204', async () => {
+    const romance = await send('POST', 'topics', {
+      id: 'flows-tinh-cam',
+      name: { vi: 'Tình cảm' },
+    });
+    expect(romance.status).toBe(400);
+    const body = (await romance.json()) as ApiErrorBody;
+    expect(body.error.fields?.[0]).toMatchObject({ path: 'name.vi', code: 'romance_topic' });
+
+    const created = await send('POST', 'topics', { id: 'flows-chu-de', name: { vi: 'Sức khoẻ' } });
+    expect(created.status).toBe(201);
+    const record = (await created.json()) as TopicRecord;
+
+    const rename = await send('PUT', 'topics/flows-chu-de', {
+      name: { vi: 'Sức khoẻ', en: 'Dating' },
+      expected_updated_at: record.updated_at,
+    });
+    expect(rename.status).toBe(400);
+    await rename.body?.cancel();
+
+    const updated = await send('PUT', 'topics/flows-chu-de', {
+      name: { vi: 'Sức khoẻ tinh thần' },
+      expected_updated_at: record.updated_at,
+    });
+    expect(updated.status).toBe(200);
+    await updated.body?.cancel();
+
+    expect((await send('DELETE', 'topics/flows-chu-de')).status).toBe(204);
+    const audit = await db().select().from(auditLog).where(eq(auditLog.entityId, 'flows-tinh-cam'));
     expect(audit).toHaveLength(0);
   });
 });

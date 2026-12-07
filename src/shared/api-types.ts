@@ -107,6 +107,14 @@ export type CategoryRecord = {
   updated_at: string;
 };
 
+export type TopicRecord = {
+  id: string;
+  name: LocText;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+};
+
 // Trang Danh mục (PG-15): mỗi mục kèm nơi đang dùng ("Dùng trong hồ sơ: …", "N gói: …") để hộp
 // "Chưa xoá được" mở trước khi gọi DELETE (D-17).
 export type CatalogAdminView = {
