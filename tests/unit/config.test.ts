@@ -51,6 +51,15 @@ describe('parseConfig', () => {
     expect(cfg.devAdminEmail).toBeNull();
   });
 
+  it('isDev=true với DEV_ADMIN_EMAIL rỗng thì null', () => {
+    expect(parseConfig({ ...valid, DEV_ADMIN_EMAIL: '' }, dev).devAdminEmail).toBeNull();
+  });
+
+  it('ACCESS_AUD rỗng: isDev=false lỗi, isDev=true null', () => {
+    expect(() => parseConfig({ ...valid, ACCESS_AUD: '' }, prod)).toThrow(/ACCESS_AUD/);
+    expect(parseConfig({ ...valid, ACCESS_AUD: '' }, dev).accessAud).toBeNull();
+  });
+
   it('isDev=true thì nhận DEV_ADMIN_EMAIL', () => {
     const cfg = parseConfig({ ...valid, DEV_ADMIN_EMAIL: 'dev@example.com' }, dev);
     expect(cfg.devAdminEmail).toBe('dev@example.com');

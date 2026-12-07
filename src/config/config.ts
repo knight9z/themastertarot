@@ -24,13 +24,20 @@ const httpsOrigin = z
     'phải là origin https:// không có path và không có "/" cuối',
   );
 
+// Chuỗi rỗng (vd. `DEV_ADMIN_EMAIL=` chép từ .dev.vars.example) coi như chưa đặt.
+const optionalVar = <T extends z.ZodType>(schema: T) =>
+  z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+    schema.optional(),
+  );
+
 const baseSchema = z.object({
   SITE_NAME: z.string().trim().min(1),
   MEDIA_BASE_URL: httpsUrl,
   BLESSING_MODE: z.enum(BLESSING_MODES).default('per_visitor'),
-  ACCESS_TEAM_DOMAIN: httpsOrigin.optional(),
-  ACCESS_AUD: z.string().trim().min(1).optional(),
-  DEV_ADMIN_EMAIL: z.string().trim().min(1).optional(),
+  ACCESS_TEAM_DOMAIN: optionalVar(httpsOrigin),
+  ACCESS_AUD: optionalVar(z.string().trim()),
+  DEV_ADMIN_EMAIL: optionalVar(z.string().trim()),
 });
 
 /** Đọc và kiểm tra biến môi trường; sai hoặc thiếu thì ném lỗi nêu tên biến. */
