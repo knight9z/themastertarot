@@ -3,17 +3,10 @@
 import { eq } from 'drizzle-orm';
 import type { Database } from '../../db/client';
 import { siteSettings } from '../../db/schema';
+import type { SiteLinks, SiteSettings } from '../../../shared/views';
 
-export type SiteSettings = {
-  bookingFormUrl: string;
-  fanpageUrl: string | null;
-  messengerUrl: string | null;
-  contactEmail: string | null;
-  updatedAt: string;
-};
-
-/** Kiểu props cho view, PublicLayout và SiteFooter. */
-export type SiteLinks = Omit<SiteSettings, 'updatedAt'>;
+// Kiểu khai báo ở src/shared/views.ts (trình duyệt dùng được); xuất lại để import cũ vẫn chạy.
+export type { SiteLinks, SiteSettings };
 
 type SiteSettingsRow = typeof siteSettings.$inferSelect;
 
