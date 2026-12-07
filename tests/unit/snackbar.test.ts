@@ -41,6 +41,14 @@ describe('snackbarReducer', () => {
     });
     expect(snackbarReducer(second, { type: 'tick', now: 3000 + 4200 }).visible).toBe(false);
   });
+
+  it('cùng một chữ hai lần → seq tăng (vùng status đọc lại tin); tick không đổi seq', () => {
+    const first = snackbarReducer(HIDDEN_SNACKBAR, { type: 'show', message: 'Đã lưu', now: 0 });
+    const again = snackbarReducer(first, { type: 'show', message: 'Đã lưu', now: 100 });
+    expect(first.seq).toBe(HIDDEN_SNACKBAR.seq + 1);
+    expect(again.seq).toBe(first.seq + 1);
+    expect(snackbarReducer(again, { type: 'tick', now: 100 + 4200 }).seq).toBe(again.seq);
+  });
 });
 
 describe('showSnackbar', () => {

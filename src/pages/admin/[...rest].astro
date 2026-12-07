@@ -8,8 +8,8 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
 import { pageUser } from '../../server/admin/user';
 
 const user = pageUser(Astro.locals);
+// `Cache-Control: no-store` do middleware đặt cho mọi đường dẫn quản trị.
 Astro.response.status = 404;
-Astro.response.headers.set('Cache-Control', 'no-store');
 ---
 
 <AdminLayout title={ta('gate.404.title')} user={user} current={null}>

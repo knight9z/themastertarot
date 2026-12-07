@@ -62,6 +62,10 @@ describe('trang chặn quản trị trên Worker đã build', () => {
     '/admin/gate/',
     '/admin/GATE',
     '/admin/gate/x',
+    '/admin/gate%2F',
+    '/admin/gate;x',
+    '/%61dmin/khong-co',
+    '/admin\\khong-co',
   ])('GET %s không có JWT → không bỏ qua xác thực, trang chặn 401', async (path) => {
     const res = await fetchPath(path);
     expect(res.status).toBe(401);

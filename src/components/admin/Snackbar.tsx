@@ -1,5 +1,7 @@
 // Snackbar (CMP-83): AdminLayout gắn đúng một lần. Nghe `admin:snackbar` (showSnackbar), hiện tin
 // 4,2 giây, tin mới thay tin cũ. `role="status"` để trình đọc màn hình đọc tin; không chứa link.
+// Mỗi lần hiện là một phần tử mới (`key = seq`) nên cùng một chữ vẫn được đọc lại; khi ẩn, CSS đặt
+// `visibility: hidden` (sau hiệu ứng mờ) nên chữ cũ ra khỏi cây trợ năng.
 import { useEffect, useReducer } from 'preact/hooks';
 import {
   HIDDEN_SNACKBAR,
@@ -35,7 +37,7 @@ export default function Snackbar() {
 
   return (
     <div class={state.visible ? 'toast is-on' : 'toast'} role="status" aria-live="polite">
-      {state.message}
+      {state.seq > 0 && <span key={state.seq}>{state.message}</span>}
     </div>
   );
 }

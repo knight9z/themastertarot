@@ -7,9 +7,10 @@ import '../styles/global.css';
 import '../styles/admin.css';
 import AdminNav from '../components/admin/AdminNav.astro';
 import AdminNavMenu from '../components/admin/AdminNavMenu';
-import type { AdminNavKey } from '../components/admin/lib/admin-sections';
 import Snackbar from '../components/admin/Snackbar';
 import { ta } from '../i18n/t';
+import { visibleSectionGroups } from '../server/admin/sections';
+import type { AdminNavKey } from '../shared/admin-sections';
 import type { AdminUser } from '../shared/api-types';
 import { ADMIN_HOME_HREF, LOGOUT_HREF } from '../shared/routes';
 
@@ -24,6 +25,7 @@ interface Props {
 
 const { title, user, current, wide = false } = Astro.props;
 const wordmark = ta('admin.wordmark');
+const groups = visibleSectionGroups(user);
 ---
 
 <html lang="vi">
@@ -371,7 +373,7 @@ const wordmark = ta('admin.wordmark');
     </header>
 
     <div class="admin-shell">
-      <AdminNav user={user} current={current} />
+      <AdminNav user={user} groups={groups} current={current} />
       <main id="main" class="admin-main" tabindex="-1">
         <div class:list={['page', { 'page--wide': wide }]}>
           <slot />

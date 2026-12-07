@@ -4,8 +4,7 @@
 // Dữ liệu dựng sẵn ở frontmatter của trang bằng loadAdminHome.
 import { localizedPath } from '../../i18n/routes';
 import { ta } from '../../i18n/t';
-import type { AdminHomeView } from '../../server/admin/home';
-import type { AdminUser } from '../../shared/api-types';
+import type { AdminHomeView } from '../../shared/admin-views';
 import { ADMIN_READERS_HREF } from '../../shared/routes';
 import AdminPageHead from './AdminPageHead.astro';
 import AdminSectionList from './AdminSectionList.astro';
@@ -13,11 +12,10 @@ import FormNotice from './FormNotice';
 import MyProfileCard from './MyProfileCard.astro';
 
 interface Props {
-  user: AdminUser;
   view: AdminHomeView;
 }
 
-const { user, view } = Astro.props;
+const { view } = Astro.props;
 const greeting = view.greetingName
   ? ta('home.greeting', { name: view.greetingName })
   : ta('home.greetingDefault');
@@ -45,7 +43,7 @@ const hasPanels = view.myProfile || view.unlinked || view.agreementNote;
   </div>
 )}
 
-<AdminSectionList user={user} />
+<AdminSectionList groups={view.sections} />
 
 <div class="page-foot">
   <a

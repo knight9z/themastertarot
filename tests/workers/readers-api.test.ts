@@ -32,6 +32,7 @@ import {
   addToolPhoto,
   countingDb,
   db,
+  readerPutBody,
   testCfg,
 } from './fixtures';
 
@@ -125,26 +126,6 @@ async function expectNoWrite(run: (ctx: AdminApiContext) => Promise<Response>): 
   expect(await auditCount()).toBe(before);
   expect(purge).not.toHaveBeenCalled();
   return res;
-}
-
-/** Body PUT đầy đủ dựng từ bản ghi hiện tại (như form gửi lên), ghi đè bằng `patch`. */
-function putBody(record: ReaderRecord, patch: Record<string, unknown> = {}) {
-  return {
-    display_name: record.display_name,
-    lineage_id: record.lineage_id,
-    short_bio: record.short_bio,
-    full_bio: record.full_bio,
-    specialties: record.specialties,
-    suited_audience: record.suited_audience,
-    tool_ids: record.tool_ids,
-    thumbnail_id: record.thumbnail?.id ?? null,
-    intro_audio_id: record.intro_audio?.id ?? null,
-    connection_audio_id: record.connection_audio?.id ?? null,
-    deck_photo_ids: record.deck_photos.map((p) => p.id),
-    is_active: record.is_active,
-    expected_updated_at: record.updated_at,
-    ...patch,
-  };
 }
 
 async function recordOf(id: string): Promise<ReaderRecord> {
@@ -479,7 +460,7 @@ describe('PUT /api/admin/readers/{id}', () => {
     const { ctx, purge, settle } = harness();
     const res = await update(
       'thay-noi',
-      putBody(before, {
+      readerPutBody(before, {
         short_bio: { vi: 'Mô tả mới' },
         tool_ids: ['buddha', 'chiem-tinh', 'tarot-kinh-dich'],
         deck_photo_ids: [c, a, b],
@@ -516,7 +497,10 @@ describe('PUT /api/admin/readers/{id}', () => {
     expect(purge).toHaveBeenCalledWith(['site-html']);
 
     // Lần sửa sau bỏ hết công cụ và ảnh riêng.
-    const emptied = await update('thay-noi', putBody(record, { tool_ids: [], deck_photo_ids: [] }));
+    const emptied = await update(
+      'thay-noi',
+      readerPutBody(record, { tool_ids: [], deck_photo_ids: [] }),
+    );
     expect(emptied.status).toBe(200);
     expect(await toolIdsOf('thay-noi')).toEqual([]);
     expect(await deckPhotoIdsOf('thay-noi')).toEqual([]);
@@ -525,7 +509,7 @@ describe('PUT /api/admin/readers/{id}', () => {
   it('gửi kèm id khác → bị bỏ qua, slug không đổi', async () => {
     await addReader('giu-slug');
     const before = await recordOf('giu-slug');
-    const res = await update('giu-slug', { ...putBody(before), id: 'slug-moi' });
+    const res = await update('giu-slug', { ...readerPutBody(before), id: 'slug-moi' });
     expect(res.status).toBe(200);
     expect(((await res.json()) as ReaderRecord).id).toBe('giu-slug');
     expect(await findReader('slug-moi')).toBeUndefined();
@@ -540,7 +524,7 @@ describe('PUT /api/admin/readers/{id}', () => {
     const stale = await expectNoWrite((ctx) =>
       update(
         'cu',
-        putBody(before, {
+        readerPutBody(before, {
           display_name: 'Đổi tên',
           tool_ids: ['tarot'],
           deck_photo_ids: [],
@@ -555,7 +539,7 @@ describe('PUT /api/admin/readers/{id}', () => {
     expect(await toolIdsOf('cu')).toEqual(['tarot-rider']);
     expect(await deckPhotoIdsOf('cu')).toEqual([photo]);
 
-    const missing: Record<string, unknown> = putBody(before);
+    const missing: Record<string, unknown> = readerPutBody(before);
     delete missing.expected_updated_at;
     const res = await expectNoWrite((ctx) => update('cu', missing, ctx));
     expect(res.status).toBe(400);
@@ -580,7 +564,7 @@ describe('PUT /api/admin/readers/{id}', () => {
     const { ctx, purge } = harness(racing);
     const res = await update(
       'dua-sua',
-      putBody(before, { tool_ids: ['tarot'], deck_photo_ids: [await addMedia('image')] }),
+      readerPutBody(before, { tool_ids: ['tarot'], deck_photo_ids: [await addMedia('image')] }),
       ctx,
     );
     expect(res.status).toBe(409);
@@ -596,7 +580,7 @@ describe('PUT /api/admin/readers/{id}', () => {
     await addReader('bat-hien', { toolIds: [await addTool()] });
     const before = await recordOf('bat-hien');
     const missing = await expectNoWrite((ctx) =>
-      update('bat-hien', putBody(before, { is_active: true }), ctx),
+      update('bat-hien', readerPutBody(before, { is_active: true }), ctx),
     );
     expect(missing.status).toBe(400);
     expect(pairs(await errorOf(missing)).map((p) => p.path)).toEqual([
@@ -611,7 +595,7 @@ describe('PUT /api/admin/readers/{id}', () => {
 
     const res = await update(
       'bat-hien',
-      putBody(before, {
+      readerPutBody(before, {
         ...(await completeContent()),
         short_bio: { vi: 'Vừa sửa xong' },
         deck_photo_ids: [await addMedia('image')],
@@ -634,7 +618,7 @@ describe('PUT /api/admin/readers/{id}', () => {
     const before = await recordOf('jane');
     const res = await update(
       'jane',
-      putBody(before, { short_bio: { vi: 'Mèo sửa giúp' } }),
+      readerPutBody(before, { short_bio: { vi: 'Mèo sửa giúp' } }),
       harness(db(), meo).ctx,
     );
     expect(res.status).toBe(200);
@@ -644,7 +628,7 @@ describe('PUT /api/admin/readers/{id}', () => {
 
   it('id không có → 404 NOT_FOUND', async () => {
     const before = await recordOf('jane');
-    const res = await expectNoWrite((ctx) => update('khong-co', putBody(before), ctx));
+    const res = await expectNoWrite((ctx) => update('khong-co', readerPutBody(before), ctx));
     expect(res.status).toBe(404);
     expect((await errorOf(res)).code).toBe('NOT_FOUND');
   });
@@ -729,7 +713,7 @@ describe('getReaderForEdit', () => {
     await addReader('doc-sua', { toolIds: [secondTool, firstTool] });
     const before = await recordOf('doc-sua');
     const thumbnail = await addMedia('image');
-    const res = await update('doc-sua', putBody(before, { thumbnail_id: thumbnail }));
+    const res = await update('doc-sua', readerPutBody(before, { thumbnail_id: thumbnail }));
     expect(res.status).toBe(200);
 
     const { db: counted, counts } = countingDb();

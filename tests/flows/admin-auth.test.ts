@@ -1,37 +1,18 @@
 // Middleware nối cổng xác thực quản trị trên Worker đã build (T3.2, api-specification.md 2.1).
-// JWKS của Access được giả lập bằng cách chặn fetch tới /cdn-cgi/access/certs.
+// JWKS của Access được giả lập bằng mockAccess (helpers.ts).
 import { exports } from 'cloudflare:workers';
-import { SignJWT, exportJWK, generateKeyPair } from 'jose';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { adminUsers } from '../../src/server/db/schema';
 import type { ApiErrorBody } from '../../src/shared/api-types';
 import { addAdminUser, db } from '../workers/fixtures';
+import { mockAccess } from './helpers';
 
-// Khớp vars của wrangler.flows.jsonc.
-const teamDomain = 'https://test.cloudflareaccess.com';
-const aud = 'test-aud-0000000000000000000000000000000000000000000000000000000';
-
-let privateKey: CryptoKey;
-let jwksBody: string;
+let sign: (email: string) => Promise<string>;
 
 beforeAll(async () => {
-  const pair = await generateKeyPair('RS256');
-  privateKey = pair.privateKey;
-  const jwk = { ...(await exportJWK(pair.publicKey)), kid: 'flows', alg: 'RS256', use: 'sig' };
-  jwksBody = JSON.stringify({ keys: [jwk] });
+  ({ sign } = await mockAccess());
   await db().delete(adminUsers);
   await addAdminUser({ email: 'owner@example.vn', role: 'owner' });
-
-  const realFetch = globalThis.fetch;
-  vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
-    const url = input instanceof Request ? input.url : String(input);
-    if (url === `${teamDomain}/cdn-cgi/access/certs`) {
-      return Promise.resolve(
-        new Response(jwksBody, { headers: { 'Content-Type': 'application/json' } }),
-      );
-    }
-    return realFetch(input, init);
-  });
 });
 
 let logSpy: { mockRestore: () => void } | undefined;
@@ -40,16 +21,6 @@ afterEach(() => {
   logSpy?.mockRestore();
   logSpy = undefined;
 });
-
-function sign(email: string) {
-  return new SignJWT({ email })
-    .setProtectedHeader({ alg: 'RS256', kid: 'flows' })
-    .setAudience(aud)
-    .setIssuer(teamDomain)
-    .setIssuedAt()
-    .setExpirationTime('1h')
-    .sign(privateKey);
-}
 
 const fetchPath = (path: string, headers: Record<string, string> = {}) =>
   exports.default.fetch(`https://example.com${path}`, { headers });

@@ -90,6 +90,10 @@ describe('404 trong khung: /admin/[...rest]', () => {
     '/admin/GATE',
     '/admin/Gate',
     '/admin/gate/x',
+    '/admin/gate%2F',
+    '/admin/gate;x',
+    '/%61dmin/khong-co',
+    '/admin\\khong-co',
   ];
 
   it.each(GATE_VARIANTS)('%s với JWT giả (khoá lạ) → 401 trang chặn', async (path) => {

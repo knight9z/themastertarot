@@ -12,18 +12,26 @@ export function showSnackbar(message: string): void {
   document.dispatchEvent(new CustomEvent<SnackbarDetail>(SNACKBAR_EVENT, { detail: { message } }));
 }
 
-/** `hideAt`: mốc (ms) tin đang hiện hết hạn; tin mới đẩy mốc này đi. */
-export type SnackbarState = { message: string; visible: boolean; hideAt: number };
+/**
+ * `hideAt`: mốc (ms) tin đang hiện hết hạn; tin mới đẩy mốc này đi. `seq` tăng mỗi lần hiện, kể cả
+ * cùng một chữ: Snackbar dùng làm `key` để vùng status đọc lại tin.
+ */
+export type SnackbarState = { message: string; visible: boolean; hideAt: number; seq: number };
 
 export type SnackbarAction =
   { type: 'show'; message: string; now: number } | { type: 'tick'; now: number };
 
-export const HIDDEN_SNACKBAR: SnackbarState = { message: '', visible: false, hideAt: 0 };
+export const HIDDEN_SNACKBAR: SnackbarState = { message: '', visible: false, hideAt: 0, seq: 0 };
 
 export function snackbarReducer(state: SnackbarState, action: SnackbarAction): SnackbarState {
   switch (action.type) {
     case 'show':
-      return { message: action.message, visible: true, hideAt: action.now + SNACKBAR_MS };
+      return {
+        message: action.message,
+        visible: true,
+        hideAt: action.now + SNACKBAR_MS,
+        seq: state.seq + 1,
+      };
     case 'tick':
       // Hẹn giờ của tin cũ hết trước mốc của tin mới thì không ẩn tin mới.
       return state.visible && action.now >= state.hideAt ? { ...state, visible: false } : state;

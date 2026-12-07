@@ -8,7 +8,8 @@ import AdminPageHead from '../../src/components/admin/AdminPageHead.astro';
 import FormNotice, { LoadError } from '../../src/components/admin/FormNotice';
 import AdminLayout from '../../src/layouts/AdminLayout.astro';
 import RestPage from '../../src/pages/admin/[...rest].astro';
-import type { AdminHomeView } from '../../src/server/admin/home';
+import { visibleSectionGroups } from '../../src/server/admin/sections';
+import type { AdminHomeView } from '../../src/shared/admin-views';
 import type { AdminUser } from '../../src/shared/api-types';
 import { LOGOUT_HREF } from '../../src/shared/routes';
 import { renderComponent, renderPage } from './helpers/render';
@@ -43,6 +44,7 @@ const OWNER_VIEW: AdminHomeView = {
   myProfile: null,
   unlinked: false,
   agreementNote: false,
+  sections: visibleSectionGroups(OWNER),
 };
 
 const MEO_VIEW: AdminHomeView = {
@@ -56,6 +58,7 @@ const MEO_VIEW: AdminHomeView = {
   },
   unlinked: false,
   agreementNote: true,
+  sections: visibleSectionGroups(MEO),
 };
 
 const UNLINKED_VIEW: AdminHomeView = {
@@ -63,6 +66,7 @@ const UNLINKED_VIEW: AdminHomeView = {
   myProfile: null,
   unlinked: true,
   agreementNote: true,
+  sections: visibleSectionGroups(UNLINKED),
 };
 
 const renderLayout = (user: AdminUser, current: string | null = 'home') =>
@@ -169,7 +173,7 @@ describe('AdminLayout', () => {
 
 describe('AdminHomeContent (PG-10)', () => {
   it('owner: "Chào bạn", có Cài đặt chung kèm thẻ "Chỉ chủ dự án", không có thẻ hồ sơ', async () => {
-    const root = await renderComponent(AdminHomeContent, { user: OWNER, view: OWNER_VIEW });
+    const root = await renderComponent(AdminHomeContent, { view: OWNER_VIEW });
     expect(root.querySelectorAll('h1')).toHaveLength(1);
     expect(text(root.querySelector('h1'))).toBe('Chào bạn');
     expect(text(root.querySelector('.page-lead'))).toContain(
@@ -195,7 +199,7 @@ describe('AdminHomeContent (PG-10)', () => {
   });
 
   it('Reader gắn meo: MyProfileCard (ảnh, tên, trạng thái, lần lưu cuối, Sửa hồ sơ của tôi), nhắc Q-A21, không có Cài đặt chung', async () => {
-    const root = await renderComponent(AdminHomeContent, { user: MEO, view: MEO_VIEW });
+    const root = await renderComponent(AdminHomeContent, { view: MEO_VIEW });
     expect(text(root.querySelector('h1'))).toBe('Chào Mèo');
     const card = root.querySelector('.mine')!;
     expect(card).not.toBeNull();
@@ -224,9 +228,7 @@ describe('AdminHomeContent (PG-10)', () => {
       ...MEO_VIEW,
       myProfile: { ...MEO_VIEW.myProfile!, thumbnailUrl: null, isActive: false, lastSaved: null },
     };
-    const card = (await renderComponent(AdminHomeContent, { user: MEO, view })).querySelector(
-      '.mine',
-    )!;
+    const card = (await renderComponent(AdminHomeContent, { view })).querySelector('.mine')!;
     expect(card.querySelector('img')).toBeNull();
     expect(card.querySelector('.mine-thumb')).not.toBeNull();
     expect(card.querySelector('.state-pill')?.getAttribute('data-on')).toBe('false');
@@ -234,7 +236,7 @@ describe('AdminHomeContent (PG-10)', () => {
   });
 
   it('Reader chưa gắn hồ sơ: thông báo info thay thẻ', async () => {
-    const root = await renderComponent(AdminHomeContent, { user: UNLINKED, view: UNLINKED_VIEW });
+    const root = await renderComponent(AdminHomeContent, { view: UNLINKED_VIEW });
     expect(root.querySelector('.mine')).toBeNull();
     const notice = root
       .querySelectorAll('.notice--info')
@@ -251,13 +253,12 @@ describe('AdminHomeContent (PG-10)', () => {
 });
 
 describe('/admin/[...rest]: 404 trong khung (PG-24)', () => {
-  it('status 404, no-store, giữ khung và menu, thẻ AccessGate 404 với "Về trang đầu quản trị"', async () => {
+  it('status 404, giữ khung và menu, thẻ AccessGate 404 với "Về trang đầu quản trị"', async () => {
     const res = await renderPage(RestPage, {
       locals: { user: OWNER, requestId: 'req-404' },
       url: 'https://example.com/admin/khong-co',
     });
     expect(res.status).toBe(404);
-    expect(res.headers.get('Cache-Control')).toBe('no-store');
     const root = parse(await res.text());
     expect(root.querySelector('#admin-nav')).not.toBeNull();
     expect(root.querySelector('meta[name="robots"]')?.getAttribute('content')).toContain('noindex');
@@ -322,7 +323,11 @@ describe('FormNotice và LoadError (CMP-84, CMP-85)', () => {
     expect(box.getAttribute('role')).toBe('alert');
     expect(text(box.querySelector('.notice-title'))).toBe('Chưa tải được danh sách Reader');
     expect(text(box)).toContain('Kiểm tra wifi hoặc 4G');
-    expect(box.querySelectorAll('button').map(text)).toEqual(['Tải lại']);
+    // Không có onRetry: Tải lại là link tới chính trang, dùng được khi chưa hydrate.
+    expect(box.querySelectorAll('button')).toHaveLength(0);
+    const reload = links(box, 'Tải lại')[0];
+    expect(reload?.getAttribute('href')).toBe('');
+    expect(reload?.classList.contains('btn')).toBe(true);
   });
 
   it('LoadError lỗi máy chủ: có mã request để gửi người bảo trì', async () => {
@@ -340,7 +345,7 @@ describe('FormNotice và LoadError (CMP-84, CMP-85)', () => {
     const login = links(box, 'Đăng nhập lại ở tab mới')[0];
     expect(login?.getAttribute('href')).toBe('/admin');
     expect(login?.getAttribute('target')).toBe('_blank');
-    expect(box.querySelectorAll('button').map(text)).toEqual(['Tải lại']);
+    expect(links(box, 'Tải lại')).toHaveLength(1);
   });
 
   it('LoadError không tìm thấy: link về danh sách, không có nút Tải lại', async () => {
@@ -353,5 +358,13 @@ describe('FormNotice và LoadError (CMP-84, CMP-85)', () => {
     expect(text(box.querySelector('.notice-title'))).toBe('Không tìm thấy hồ sơ này');
     expect(links(box, 'Về danh sách Reader')[0]?.getAttribute('href')).toBe('/admin/readers');
     expect(box.querySelectorAll('button')).toHaveLength(0);
+    expect(links(box, 'Tải lại')).toHaveLength(0);
+  });
+
+  it('LoadError có onRetry (trong island): Tải lại là nút', async () => {
+    const root = await renderComponent(LoadError, { kind: 'server', onRetry: () => {} });
+    const box = root.querySelector('.load-error')!;
+    expect(box.querySelectorAll('button').map(text)).toEqual(['Tải lại']);
+    expect(links(box, 'Tải lại')).toHaveLength(0);
   });
 });

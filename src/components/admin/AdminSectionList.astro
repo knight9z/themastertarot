@@ -1,15 +1,15 @@
 ---
 // Danh sách các mục quản trị ở `/admin` (CMP-19): ba nhóm như menu, mỗi dòng một link ≥ 72 px kèm
-// một dòng mô tả. Mục cài đặt chung chỉ hiện khi `can()` cho sửa, kèm thẻ "Chỉ chủ dự án".
+// một dòng mô tả. `groups` đã lọc theo `can()` (loadAdminHome): mục cài đặt chung chỉ có khi được
+// sửa, kèm thẻ "Chỉ chủ dự án".
 import { ta } from '../../i18n/t';
-import { visibleSectionGroups } from '../../server/admin/sections';
-import type { AdminUser } from '../../shared/api-types';
+import type { AdminSectionGroup } from '../../shared/admin-sections';
 
 interface Props {
-  user: AdminUser;
+  groups: AdminSectionGroup[];
 }
 
-const groups = visibleSectionGroups(Astro.props.user);
+const { groups } = Astro.props;
 ---
 
 <div class="sections">

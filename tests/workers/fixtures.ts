@@ -18,7 +18,7 @@ import {
   toolPhotos,
 } from '../../src/server/db/schema';
 import type { SiteLinks } from '../../src/server/modules/settings/repository';
-import type { AdminUser } from '../../src/shared/api-types';
+import type { AdminUser, ReaderRecord } from '../../src/shared/api-types';
 import type {
   AdminRole,
   Deliverable,
@@ -309,4 +309,24 @@ export async function addActivePackage(opts: {
       .insert(offerings)
       .values(rows.map((row) => ({ ...row, packageId: opts.id })));
   }
+}
+
+/** Body PUT đầy đủ dựng từ bản ghi hiện tại (như form gửi lên), ghi đè bằng `patch`. */
+export function readerPutBody(record: ReaderRecord, patch: Record<string, unknown> = {}) {
+  return {
+    display_name: record.display_name,
+    lineage_id: record.lineage_id,
+    short_bio: record.short_bio,
+    full_bio: record.full_bio,
+    specialties: record.specialties,
+    suited_audience: record.suited_audience,
+    tool_ids: record.tool_ids,
+    thumbnail_id: record.thumbnail?.id ?? null,
+    intro_audio_id: record.intro_audio?.id ?? null,
+    connection_audio_id: record.connection_audio?.id ?? null,
+    deck_photo_ids: record.deck_photos.map((p) => p.id),
+    is_active: record.is_active,
+    expected_updated_at: record.updated_at,
+    ...patch,
+  };
 }

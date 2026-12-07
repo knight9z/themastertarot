@@ -1,7 +1,9 @@
-// Thông báo đầu form hoặc đầu danh sách (CMP-84) và biến thể LoadError (CMP-85). Dùng được trong
-// island lẫn render tĩnh từ trang Astro. Lỗi: `role="alert"`, nhận focus (`tabindex="-1"`); thành
-// công và lời nhắc không lấy focus. Câu chữ của từng tình huống lưu do form truyền vào (T5.8 thêm
-// ConflictNotice); ở đây chỉ có câu của LoadError.
+// Thông báo đầu form hoặc đầu danh sách (CMP-84) và biến thể LoadError (CMP-85). Lỗi:
+// `role="alert"`, `tabindex="-1"`; thành công và lời nhắc không lấy focus. Câu chữ của từng tình
+// huống lưu do form truyền vào (T5.8 thêm ConflictNotice); ở đây chỉ có câu của LoadError.
+// Render tĩnh từ trang Astro (không hydrate) vẫn đủ nội dung và link; chỉ hai việc cần hydrate (dùng
+// trong island): tự chuyển focus tới thông báo lỗi khi nó xuất hiện, và nút Tải lại gọi `onRetry`.
+// Không truyền `onRetry` thì Tải lại là link tới chính trang, dùng được khi không có JS.
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 import { ta } from '../../i18n/t';
@@ -70,7 +72,7 @@ interface LoadErrorProps {
   title?: string;
   /** Mã `X-Request-Id` của lần tải lỗi (lỗi máy chủ). */
   requestId?: string;
-  /** Bấm Tải lại; mặc định tải lại cả trang. */
+  /** Bấm Tải lại (island); không truyền thì Tải lại là link tải lại cả trang. */
   onRetry?: () => void;
   /** Không tìm thấy: link quay về (mặc định trang đầu quản trị). */
   back?: { href: string; label: string };
@@ -78,17 +80,23 @@ interface LoadErrorProps {
 
 /** Không tải được danh sách hoặc trang (CMP-85): lời thường, mã request, nút Tải lại. */
 export function LoadError({ kind, title, requestId, onRetry, back }: LoadErrorProps) {
-  const retry = (
-    <button
-      type="button"
-      class="btn btn-outline btn-sm"
-      onClick={onRetry ?? (() => location.reload())}
-    >
+  const retryContent = (
+    <>
       <svg class="icon" aria-hidden="true">
         <use href="#i-refresh" />
       </svg>
       {ta('notice.reload')}
+    </>
+  );
+  // `href=""` mở lại chính địa chỉ hiện tại.
+  const retry = onRetry ? (
+    <button type="button" class="btn btn-outline btn-sm" onClick={onRetry}>
+      {retryContent}
     </button>
+  ) : (
+    <a class="btn btn-outline btn-sm" href="">
+      {retryContent}
+    </a>
   );
 
   if (kind === 'not_found') {

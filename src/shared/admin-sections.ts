@@ -1,8 +1,9 @@
 // Các mục quản trị theo thứ tự của system-architecture.md mục 4.4 (page-specifications.md mục
 // 2.4): một nguồn cho menu (AdminNav, CMP-17) và danh sách mục ở trang đầu (AdminSectionList,
-// CMP-19). Chỉ là dữ liệu; lọc theo quyền nằm ở component server (`can()`), không ở đây.
-import type { AdminKey } from '../../../i18n/t';
-import { ADMIN_HISTORY_HREF, ADMIN_READERS_HREF } from '../../../shared/routes';
+// CMP-19). Chỉ là dữ liệu; lọc theo quyền ở server (`visibleSectionGroups`, `can()`), kết quả đi vào
+// component qua props.
+import type { AdminKey } from '../i18n/t';
+import { ADMIN_HISTORY_HREF, ADMIN_READERS_HREF } from './routes';
 
 /** Mục đang mở của khung quản trị (`aria-current`). `profile`: "Hồ sơ của tôi". */
 export type AdminNavKey =

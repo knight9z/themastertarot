@@ -1,9 +1,8 @@
 // Route danh mục (T4.7), chủ đề (T4.8), Reader (T4.9), gói (T4.10), sắp thứ tự (T4.11), hướng dẫn và
 // nội dung chung (T4.12), cài đặt chung (T4.13), thông điệp vũ trụ (T4.14) trên Worker đã build: nối middleware, `withAdmin`, D1 và audit.
-// JWKS của Access được giả lập bằng cách chặn fetch tới /cdn-cgi/access/certs (như admin-media).
+// JWKS của Access được giả lập bằng mockAccess (helpers.ts).
 import { exports } from 'cloudflare:workers';
 import { and, asc, eq } from 'drizzle-orm';
-import { SignJWT, exportJWK, generateKeyPair } from 'jose';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   adminUsers,
@@ -27,38 +26,17 @@ import type {
   TopicRecord,
 } from '../../src/shared/api-types';
 import { addAdminUser, db } from '../workers/fixtures';
+import { mockAccess } from './helpers';
 
-// Khớp vars của wrangler.flows.jsonc.
-const teamDomain = 'https://test.cloudflareaccess.com';
-const aud = 'test-aud-0000000000000000000000000000000000000000000000000000000';
 const SITE = 'https://example.com';
 
 let jwt: string;
 
 beforeAll(async () => {
-  const pair = await generateKeyPair('RS256');
-  const jwk = { ...(await exportJWK(pair.publicKey)), kid: 'flows', alg: 'RS256', use: 'sig' };
-  const jwksBody = JSON.stringify({ keys: [jwk] });
+  const { sign } = await mockAccess();
   await db().delete(adminUsers);
   await addAdminUser({ email: 'owner@example.vn', role: 'owner' });
-  jwt = await new SignJWT({ email: 'owner@example.vn' })
-    .setProtectedHeader({ alg: 'RS256', kid: 'flows' })
-    .setAudience(aud)
-    .setIssuer(teamDomain)
-    .setIssuedAt()
-    .setExpirationTime('1h')
-    .sign(pair.privateKey);
-
-  const realFetch = globalThis.fetch;
-  vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
-    const url = input instanceof Request ? input.url : String(input);
-    if (url === `${teamDomain}/cdn-cgi/access/certs`) {
-      return Promise.resolve(
-        new Response(jwksBody, { headers: { 'Content-Type': 'application/json' } }),
-      );
-    }
-    return realFetch(input, init);
-  });
+  jwt = await sign('owner@example.vn');
   vi.spyOn(console, 'log').mockImplementation(() => {});
 });
 

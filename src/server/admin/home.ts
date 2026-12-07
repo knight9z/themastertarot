@@ -1,30 +1,12 @@
 // Dữ liệu trang đầu quản trị `/admin` (PG-10): thẻ "Hồ sơ của tôi" đọc bằng getReaderForEdit
 // (T4.9); không có SQL riêng (F48).
 import type { AppConfig } from '../../config/config';
+import type { AdminHomeView, MyProfileView } from '../../shared/admin-views';
 import type { AdminUser } from '../../shared/api-types';
-import { toLastSavedView, type LastSavedView } from '../../shared/last-saved';
+import { toLastSavedView } from '../../shared/last-saved';
 import type { Database } from '../db/client';
 import { getReaderForEdit } from '../modules/readers/service';
-
-/** Thẻ "Hồ sơ của tôi" (CMP-76). */
-export type MyProfileView = {
-  id: string;
-  displayName: string;
-  thumbnailUrl: string | null;
-  isActive: boolean;
-  lastSaved: LastSavedView | null;
-};
-
-export type AdminHomeView = {
-  /** Tên trong lời chào (`admin_users.display_name`); `null` → "Chào bạn" (chủ dự án không gắn hồ sơ). */
-  greetingName: string | null;
-  /** Hồ sơ Reader gắn với tài khoản; hồ sơ đã bị xoá thì coi như chưa gắn. */
-  myProfile: MyProfileView | null;
-  /** Tài khoản Reader chưa gắn hồ sơ: thông báo info thay thẻ. */
-  unlinked: boolean;
-  /** Lời nhắc thoả thuận Q-A21 cho tài khoản Reader (chỉ nhắc, không chặn). */
-  agreementNote: boolean;
-};
+import { visibleSectionGroups } from './sections';
 
 export async function loadAdminHome(
   db: Database,
@@ -47,5 +29,6 @@ export async function loadAdminHome(
     myProfile,
     unlinked: isReaderAccount && !myProfile,
     agreementNote: isReaderAccount,
+    sections: visibleSectionGroups(user),
   };
 }
