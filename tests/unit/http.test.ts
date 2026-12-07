@@ -53,6 +53,48 @@ describe('readJson', () => {
   });
 });
 
+describe('readJson: kiểu sai và thiếu', () => {
+  const s = z.object({ a: z.string() });
+  async function code(body: string) {
+    return (await fail(readJson(req(body), s))).fields?.[0]?.code;
+  }
+  it('thiếu trường là required', async () => {
+    expect(await code('{}')).toBe('required');
+  });
+  it('sai kiểu (số, null) là invalid_format', async () => {
+    expect(await code('{"a":5}')).toBe('invalid_format');
+    expect(await code('{"a":null}')).toBe('invalid_format');
+  });
+});
+
+describe('readJson: giới hạn khi đọc luồng', () => {
+  it('không có Content-Length thì dừng đọc và huỷ luồng khi vượt giới hạn', async () => {
+    const chunk = new Uint8Array(64 * 1024).fill(120);
+    let pulled = 0;
+    let cancelled = false;
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulled += 1;
+        if (pulled > 100) return controller.close();
+        controller.enqueue(chunk);
+      },
+      cancel() {
+        cancelled = true;
+      },
+    });
+    const request = new Request('https://x/api', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: stream,
+      duplex: 'half',
+    } as RequestInit);
+    const e = await fail(readJson(request, schema));
+    expect([e.status, e.code]).toEqual([413, 'PAYLOAD_TOO_LARGE']);
+    expect(cancelled).toBe(true);
+    expect(pulled).toBeLessThan(20);
+  });
+});
+
 describe('parsePaging', () => {
   it('kẹp về khoảng hợp lệ', () => {
     expect(parsePaging(new URL('https://x/?page=0&page_size=500'))).toEqual({

@@ -2,6 +2,31 @@ import type { ZodType } from 'zod';
 import { LIMITS } from '../../shared/limits';
 import { ApiError, fromZodError } from './errors';
 
+// Đọc theo luồng và dừng ngay khi vượt giới hạn, vì Content-Length có thể vắng hoặc sai.
+async function readLimited(request: Request): Promise<Uint8Array> {
+  if (!request.body) return new Uint8Array();
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > LIMITS.jsonBodyBytes) {
+      await reader.cancel();
+      throw new ApiError(413, 'PAYLOAD_TOO_LARGE');
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return bytes;
+}
+
 export async function readJson<T>(request: Request, schema: ZodType<T>): Promise<T> {
   const mime = (request.headers.get('Content-Type') ?? '').split(';')[0]?.trim().toLowerCase();
   if (mime !== 'application/json') throw new ApiError(415, 'UNSUPPORTED_MEDIA_TYPE');
@@ -10,9 +35,7 @@ export async function readJson<T>(request: Request, schema: ZodType<T>): Promise
   if (Number.isFinite(declared) && declared > LIMITS.jsonBodyBytes) {
     throw new ApiError(413, 'PAYLOAD_TOO_LARGE');
   }
-  // Content-Length có thể vắng hoặc sai, nên đếm lại byte thật.
-  const bytes = await request.arrayBuffer();
-  if (bytes.byteLength > LIMITS.jsonBodyBytes) throw new ApiError(413, 'PAYLOAD_TOO_LARGE');
+  const bytes = await readLimited(request);
 
   let data: unknown;
   try {
@@ -20,7 +43,7 @@ export async function readJson<T>(request: Request, schema: ZodType<T>): Promise
   } catch {
     throw new ApiError(400, 'INVALID_JSON');
   }
-  const parsed = schema.safeParse(data);
+  const parsed = schema.safeParse(data, { reportInput: true });
   if (!parsed.success) throw fromZodError(parsed.error);
   return parsed.data;
 }
