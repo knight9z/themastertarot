@@ -1,0 +1,46 @@
+import { describe, expect, it, vi } from 'vitest';
+import errors from '../../src/i18n/errors.vi.json';
+import { localizedPath } from '../../src/i18n/routes';
+import { t, te } from '../../src/i18n/t';
+import { ERROR_CODES, FIELD_ERROR_CODES } from '../../src/shared/api-types';
+
+describe('t()', () => {
+  it('trả chuỗi theo khoá', () => {
+    expect(t('booking.cta')).toBe('Đặt lịch');
+  });
+
+  it('thay {tên} bằng tham số', () => {
+    expect(t('reader.thumbnailAlt', { name: 'Mèo' })).toBe('Ảnh đại diện của Mèo');
+  });
+
+  it('thiếu tham số thì giữ nguyên chỗ trống', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(t('reader.thumbnailAlt')).toBe('Ảnh đại diện của {name}');
+    warn.mockRestore();
+  });
+
+  it('khoá không tồn tại bị báo lỗi kiểu lúc biên dịch', () => {
+    const call = () => {
+      // @ts-expect-error khoá không có trong ui.vi.json
+      t('khoa-khong-co');
+    };
+    expect(call).toThrow();
+  });
+});
+
+describe('errors.vi.json', () => {
+  it.each([...ERROR_CODES, ...FIELD_ERROR_CODES])('mã %s có câu thông báo', (code) => {
+    expect((errors as Record<string, string>)[code]).toBeTruthy();
+  });
+
+  it('te() điền tham số của mẫu theo trường', () => {
+    expect(te('too_long', { max: 120 })).toBe('Tối đa 120 ký tự.');
+  });
+});
+
+describe('localizedPath()', () => {
+  it('trả đường dẫn tiếng Việt', () => {
+    expect(localizedPath('about', 'vi')).toBe('/ve-chung-toi');
+    expect(localizedPath('home', 'vi')).toBe('/');
+  });
+});
