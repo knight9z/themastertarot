@@ -4,6 +4,7 @@
 import { and, asc, count, desc, eq, sql, type SQL } from 'drizzle-orm';
 import type { Database } from '../../db/client';
 import { blessings } from '../../db/schema';
+import { log } from '../../lib/logger';
 
 export type BlessingRow = typeof blessings.$inferSelect;
 export type BlessingFilter = 'all' | 'active' | 'inactive';
@@ -35,15 +36,32 @@ export async function findActiveBlessingText(
   return row?.text;
 }
 
+let warnedSequenceFallback = false;
+
 /**
  * Id cho thông điệp sắp thêm: lớn hơn mọi id từng cấp (`sqlite_sequence` của AUTOINCREMENT), nên
  * không dùng lại id đã xoá. Biết id trước khi ghi để dòng audit cùng batch mang đúng `entity_id`.
+ * Nếu D1 không cho đọc `sqlite_sequence` thì lấy `max(id) + 1` (cảnh báo một lần mỗi isolate).
  */
 export async function nextBlessingId(db: Database): Promise<number> {
-  const row = await db.get<{ next: number }>(
-    sql`select coalesce((select seq from sqlite_sequence where name = 'blessings'), 0) + 1 as next`,
-  );
-  return Number(row.next);
+  try {
+    const row = await db.get<{ next: number }>(
+      sql`select coalesce((select seq from sqlite_sequence where name = 'blessings'), 0) + 1 as next`,
+    );
+    return Number(row.next);
+  } catch (err) {
+    if (!warnedSequenceFallback) {
+      warnedSequenceFallback = true;
+      log('warn', 'blessing_id_sequence_unavailable', {
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+    const row = await db
+      .select({ next: sql<number>`coalesce(max(${blessings.id}), 0) + 1` })
+      .from(blessings)
+      .get();
+    return Number(row?.next ?? 1);
+  }
 }
 
 export const insertBlessingStatement = (db: Database, row: BlessingRow) =>

@@ -8,6 +8,7 @@ import { localize, type Locale } from '../../../shared/localized';
 import type { BlessingCreateInput, BlessingUpdateInput } from '../../../shared/schemas/blessing';
 import type { BlessingMode } from '../../../config/config';
 import type { Database } from '../../db/client';
+import { purgeSiteHtml } from '../../lib/cache';
 import { ApiError } from '../../lib/errors';
 import { assertFresh, commitWrite, nowIso, type AdminContext } from '../../lib/write';
 import { pickBlessing } from './pick';
@@ -60,9 +61,25 @@ const notFound = () => new ApiError(404, 'NOT_FOUND');
 // Số lần lấy id mới khi request khác vừa thêm thông điệp cùng id (khoá chính chặn, batch không ghi).
 const CREATE_ATTEMPTS = 3;
 
+/** Lỗi (hoặc nguyên nhân của nó) là đụng khoá chính / UNIQUE của SQLite. */
+function isUniqueConflict(err: unknown): boolean {
+  for (let e: unknown = err; e instanceof Error; e = e.cause) {
+    if (/UNIQUE constraint failed|PRIMARY KEY/i.test(e.message)) return true;
+  }
+  return false;
+}
+
+/** Dòng mang id vừa thử là của chính lần ghi này (cùng thời điểm tạo, cùng chữ, cùng trạng thái). */
+const isSameRow = (stored: BlessingRow, tried: BlessingRow) =>
+  stored.createdAt === tried.createdAt &&
+  stored.isActive === tried.isActive &&
+  JSON.stringify(stored.text) === JSON.stringify(tried.text);
+
 /**
- * Thêm thông điệp. Id lấy trước khi ghi (`nextBlessingId`) để dòng audit cùng batch mang đúng id;
- * request khác dùng mất id đó thì batch hỏng vì khoá chính (không ghi gì) và thử lại với id mới.
+ * Thêm thông điệp. Id lấy trước khi ghi (`nextBlessingId`) để dòng audit cùng batch mang đúng id.
+ * Batch lỗi mà dòng của chính lần ghi đã có (D1 ghi xong nhưng báo lỗi) → coi như đã ghi, không
+ * thêm lần nữa. Request khác dùng mất id đó (đụng khoá chính, batch không ghi gì) → thử lại với id
+ * mới. Lỗi khác được ném tiếp.
  */
 export async function createBlessing(
   ctx: AdminContext,
@@ -88,8 +105,14 @@ export async function createBlessing(
       });
       return record;
     } catch (err) {
-      const idTaken = !(err instanceof ApiError) && (await findBlessing(ctx.db, row.id));
-      if (!idTaken || attempt >= CREATE_ATTEMPTS) throw err;
+      if (err instanceof ApiError) throw err;
+      const stored = await findBlessing(ctx.db, row.id);
+      if (stored && isSameRow(stored, row)) {
+        // Batch (cả dòng audit) đã ghi; commitWrite chưa kịp xoá cache.
+        ctx.waitUntil(purgeSiteHtml(ctx.purge));
+        return record;
+      }
+      if (!isUniqueConflict(err) || attempt >= CREATE_ATTEMPTS) throw err;
     }
   }
 }

@@ -211,6 +211,76 @@ describe('POST /api/admin/blessings', () => {
     expect(purge).toHaveBeenCalledOnce();
   });
 
+  it('đọc sqlite_sequence bị chặn → id = max(id) + 1, vẫn 201; cảnh báo một lần', async () => {
+    const [, last = 0] = await addBlessings([{ text: 'A' }, { text: 'B' }]);
+    const real = env.DB;
+    const blocked = createDb({
+      // Câu đọc sqlite_sequence chạy thành câu lỗi (bảng không có), như khi D1 chặn bảng hệ thống.
+      prepare: (query: string) =>
+        real.prepare(query.includes('sqlite_sequence') ? 'select * from blocked_table' : query),
+      batch: (stmts: D1PreparedStatement[]) => real.batch(stmts),
+    } as unknown as D1Database);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { ctx } = harness(blocked);
+
+    const first = await create({ text: { vi: 'Một' } }, ctx);
+    expect(first.status).toBe(201);
+    expect(((await first.json()) as BlessingAdminItem).id).toBe(last + 1);
+    const second = await create({ text: { vi: 'Hai' } }, ctx);
+    expect(second.status).toBe(201);
+    expect(((await second.json()) as BlessingAdminItem).id).toBe(last + 2);
+
+    const warnings = warn.mock.calls.filter(([line]) =>
+      String(line).includes('blessing_id_sequence_unavailable'),
+    );
+    expect(warnings).toHaveLength(1);
+  });
+
+  it('batch đã ghi nhưng D1 báo lỗi → không thêm lần nữa: đúng một dòng, 201, một dòng audit; xoá cache', async () => {
+    const real = env.DB;
+    let failed = false;
+    const flaky = createDb({
+      prepare: (query: string) => real.prepare(query),
+      batch: async (stmts: D1PreparedStatement[]) => {
+        const results = await real.batch(stmts);
+        if (!failed) {
+          failed = true;
+          throw new Error('D1_ERROR: Network connection lost.');
+        }
+        return results;
+      },
+    } as unknown as D1Database);
+    const { ctx, purge, settle } = harness(flaky);
+    const res = await create({ text: { vi: 'Một lần' } }, ctx);
+    expect(res.status).toBe(201);
+    const record = (await res.json()) as BlessingAdminItem;
+    const rows = await db().select().from(blessings);
+    expect(rows.map((r) => [r.id, r.text])).toEqual([[record.id, { vi: 'Một lần' }]]);
+    expect(await auditRows(record.id)).toHaveLength(1);
+    await settle();
+    expect(purge).toHaveBeenCalledWith(['site-html']);
+  });
+
+  it('lỗi D1 không phải đụng khoá chính và chưa ghi → không thử lại, 500 INTERNAL_ERROR', async () => {
+    const real = env.DB;
+    let batches = 0;
+    const broken = createDb({
+      prepare: (query: string) => real.prepare(query),
+      batch: async () => {
+        batches++;
+        throw new Error('D1_ERROR: Network connection lost.');
+      },
+    } as unknown as D1Database);
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const res = await expectNoWrite((ctx) =>
+      create({ text: { vi: 'Không ghi' } }, { ...ctx, db: broken }),
+    );
+    expect(res.status).toBe(500);
+    expect((await errorOf(res)).code).toBe('INTERNAL_ERROR');
+    expect(batches).toBe(1);
+    expect(await db().select().from(blessings)).toHaveLength(0);
+  });
+
   it('thêm thông điệp mới → getTodayBlessing chọn trong danh sách mới ngay (không cache phía server)', async () => {
     await addBlessings([{ text: 'Đang tắt', isActive: false }]);
     const opts = { now: NOW, seed: 'seed-1', mode: 'per_visitor' as const, locale: 'vi' as const };
