@@ -22,5 +22,8 @@
     "SITE_NAME": "The Masters Tarot",
     "MEDIA_BASE_URL": "https://media.example.invalid",
     "BLESSING_MODE": "per_visitor",
+    // Giá trị giữ chỗ đúng dạng; thay bằng giá trị thật khi tạo ứng dụng Access (T7.1a).
+    "ACCESS_TEAM_DOMAIN": "https://placeholder.cloudflareaccess.com",
+    "ACCESS_AUD": "0000000000000000000000000000000000000000000000000000000000000000",
   },
 }

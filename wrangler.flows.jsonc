@@ -23,5 +23,7 @@
     "SITE_NAME": "The Masters Tarot",
     "MEDIA_BASE_URL": "https://media.example.invalid",
     "BLESSING_MODE": "per_visitor",
+    "ACCESS_TEAM_DOMAIN": "https://test.cloudflareaccess.com",
+    "ACCESS_AUD": "test-aud-0000000000000000000000000000000000000000000000000000000",
   },
 }
