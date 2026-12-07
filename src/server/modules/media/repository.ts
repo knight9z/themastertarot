@@ -1,7 +1,7 @@
 // Câu lệnh của bảng `media` (database-design.md mục 5.15) và cách tính nơi dùng media (D-08,
 // database-design.md mục 7). Trừ `findMedia` (một truy vấn đơn), các hàm chỉ dựng câu lệnh; nơi
 // gọi tự chạy (batch đọc của `listMedia` hoặc commitWrite).
-import { count, desc, eq, sql, type SQL, type SQLWrapper } from 'drizzle-orm';
+import { count, desc, eq, inArray, sql, type SQL, type SQLWrapper } from 'drizzle-orm';
 import { unionAll } from 'drizzle-orm/sqlite-core';
 import type { Usage } from '../../../shared/api-types';
 import type { MediaKind } from '../../../shared/enums';
@@ -28,6 +28,15 @@ export function deleteMediaStatement(db: Database, id: string) {
 
 export async function findMedia(db: Database, id: string): Promise<MediaRow | undefined> {
   return db.select().from(media).where(eq(media.id, id)).get();
+}
+
+/** Các dòng media có id trong `ids` (một truy vấn đơn, ≤ 20 tham số); id không có thì vắng. */
+export async function findMediaByIds(db: Database, ids: readonly string[]): Promise<MediaRow[]> {
+  if (ids.length === 0) return [];
+  return db
+    .select()
+    .from(media)
+    .where(inArray(media.id, [...ids]));
 }
 
 /** Hai câu lệnh cho một batch đọc: tổng số file khớp `kind` và một trang, mới nhất trước. */

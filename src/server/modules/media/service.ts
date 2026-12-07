@@ -2,7 +2,7 @@
 // audio lên R2, danh sách có nơi dùng và người upload (D-08), xoá file không còn dùng (D-17).
 import { z } from 'zod';
 import { mediaUrl, type AppConfig } from '../../../config/config';
-import type { MediaListItem, MediaRecord, Paged } from '../../../shared/api-types';
+import type { MediaListItem, MediaRecord, MediaRef, Paged } from '../../../shared/api-types';
 import type { MediaKind } from '../../../shared/enums';
 import { LIMITS } from '../../../shared/limits';
 import type { Database } from '../../db/client';
@@ -73,6 +73,20 @@ function toMediaRecord(cfg: AppConfig, row: MediaRow): MediaRecord {
     original_filename: row.originalFilename,
     uploaded_by: row.uploadedBy,
     created_at: row.createdAt,
+  };
+}
+
+/** Media đã gắn vào bản ghi, dạng island dùng để hiện ảnh hay nút play (`MediaRef`). */
+export function toMediaRef(cfg: AppConfig, row: MediaRow): MediaRef {
+  return {
+    id: row.id,
+    url: mediaUrl(cfg, row.r2Key),
+    kind: row.kind,
+    original_filename: row.originalFilename,
+    content_type: row.contentType,
+    size_bytes: row.sizeBytes,
+    width: row.width,
+    height: row.height,
   };
 }
 

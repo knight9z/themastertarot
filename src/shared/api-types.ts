@@ -1,4 +1,5 @@
-import type { AdminRole, MediaContentType, MediaKind } from './enums';
+import type { AdminRole, MediaContentType, MediaKind, ToolType } from './enums';
+import type { LocText } from './localized';
 
 // Mã lỗi API (api-specification.md mục 7). Dùng chung cho server và trình duyệt.
 export const ERROR_CODES = [
@@ -76,6 +77,43 @@ export type MediaRef = Pick<
 
 // Một mục của `GET /api/admin/media`: thêm nơi đang dùng file (D-08).
 export type MediaListItem = MediaRecord & { used_in: Usage[] };
+
+// Danh mục (api-specification.md mục 6.5): dạng trả về của POST/PUT và dữ liệu ban đầu của island.
+export type LineageRecord = {
+  id: string;
+  name: LocText;
+  figure: LocText;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+};
+
+// `photos` theo thứ tự hiển thị; body ghi gửi `photo_ids`.
+export type ToolRecord = {
+  id: string;
+  name: LocText;
+  type: ToolType;
+  photos: MediaRef[];
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+};
+
+export type CategoryRecord = {
+  id: string;
+  name: LocText;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+};
+
+// Trang Danh mục (PG-15): mỗi mục kèm nơi đang dùng ("Dùng trong hồ sơ: …", "N gói: …") để hộp
+// "Chưa xoá được" mở trước khi gọi DELETE (D-17).
+export type CatalogAdminView = {
+  lineages: (LineageRecord & { usages: Usage[] })[];
+  tools: (ToolRecord & { usages: Usage[] })[];
+  categories: (CategoryRecord & { usages: Usage[] })[];
+};
 
 export type AdminUser = {
   id: number;

@@ -1,0 +1,122 @@
+// Route danh mục trên Worker đã build (T4.7): nối middleware, `withAdmin`, D1 và audit.
+// JWKS của Access được giả lập bằng cách chặn fetch tới /cdn-cgi/access/certs (như admin-media).
+import { exports } from 'cloudflare:workers';
+import { eq } from 'drizzle-orm';
+import { SignJWT, exportJWK, generateKeyPair } from 'jose';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { adminUsers, auditLog } from '../../src/server/db/schema';
+import type { ApiErrorBody, CategoryRecord, LineageRecord } from '../../src/shared/api-types';
+import { addAdminUser, db } from '../workers/fixtures';
+
+// Khớp vars của wrangler.flows.jsonc.
+const teamDomain = 'https://test.cloudflareaccess.com';
+const aud = 'test-aud-0000000000000000000000000000000000000000000000000000000';
+const SITE = 'https://example.com';
+
+let jwt: string;
+
+beforeAll(async () => {
+  const pair = await generateKeyPair('RS256');
+  const jwk = { ...(await exportJWK(pair.publicKey)), kid: 'flows', alg: 'RS256', use: 'sig' };
+  const jwksBody = JSON.stringify({ keys: [jwk] });
+  await db().delete(adminUsers);
+  await addAdminUser({ email: 'owner@example.vn', role: 'owner' });
+  jwt = await new SignJWT({ email: 'owner@example.vn' })
+    .setProtectedHeader({ alg: 'RS256', kid: 'flows' })
+    .setAudience(aud)
+    .setIssuer(teamDomain)
+    .setIssuedAt()
+    .setExpirationTime('1h')
+    .sign(pair.privateKey);
+
+  const realFetch = globalThis.fetch;
+  vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
+    const url = input instanceof Request ? input.url : String(input);
+    if (url === `${teamDomain}/cdn-cgi/access/certs`) {
+      return Promise.resolve(
+        new Response(jwksBody, { headers: { 'Content-Type': 'application/json' } }),
+      );
+    }
+    return realFetch(input, init);
+  });
+  vi.spyOn(console, 'log').mockImplementation(() => {});
+});
+
+const send = (method: string, path: string, body?: unknown, origin = SITE) =>
+  exports.default.fetch(`${SITE}/api/admin/${path}`, {
+    method,
+    headers: {
+      'Cf-Access-Jwt-Assertion': jwt,
+      Origin: origin,
+      ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+
+describe('/api/admin/{lineages,tools,categories} trên Worker đã build', () => {
+  it('dòng chảy: tạo → sửa → xoá: 201, 200, 204; audit ghi người đăng nhập', async () => {
+    const created = await send('POST', 'lineages', {
+      id: 'flows-dong-chay',
+      name: { vi: 'Dòng chảy thử' },
+      figure: { vi: 'Thử' },
+    });
+    expect(created.status).toBe(201);
+    expect(created.headers.get('Cache-Control')).toBe('no-store');
+    const record = (await created.json()) as LineageRecord;
+
+    const updated = await send('PUT', 'lineages/flows-dong-chay', {
+      name: { vi: 'Đã đổi' },
+      figure: { vi: 'Thử' },
+      expected_updated_at: record.updated_at,
+    });
+    expect(updated.status).toBe(200);
+    expect(((await updated.json()) as LineageRecord).name).toEqual({ vi: 'Đã đổi' });
+
+    const deleted = await send('DELETE', 'lineages/flows-dong-chay');
+    expect(deleted.status).toBe(204);
+    const audit = await db()
+      .select()
+      .from(auditLog)
+      .where(eq(auditLog.entityId, 'flows-dong-chay'));
+    expect(audit.map((r) => [r.action, r.actorEmail])).toEqual([
+      ['create', 'owner@example.vn'],
+      ['update', 'owner@example.vn'],
+      ['delete', 'owner@example.vn'],
+    ]);
+  });
+
+  it('xoá công cụ còn Reader dùng → 409 IN_USE JSON có usages', async () => {
+    const res = await send('DELETE', 'tools/tarot-rider');
+    expect(res.status).toBe(409);
+    expect(res.headers.get('X-Request-Id')).toBeTruthy();
+    const body = (await res.json()) as ApiErrorBody;
+    expect(body.error.code).toBe('IN_USE');
+    expect(body.error.usages).toContainEqual({
+      entity_type: 'reader',
+      entity_id: 'jane',
+      label: 'Jane',
+    });
+  });
+
+  it('nhóm dịch vụ: tạo trùng → 409 ID_TAKEN; Origin khác → 403, không ghi', async () => {
+    const taken = await send('POST', 'categories', {
+      id: 'vong-lap-tam-thuc',
+      name: { vi: 'Trùng' },
+    });
+    expect(taken.status).toBe(409);
+    expect(((await taken.json()) as ApiErrorBody).error.code).toBe('ID_TAKEN');
+
+    const forged = await send(
+      'POST',
+      'categories',
+      { id: 'flows-gia-mao', name: { vi: 'Giả mạo' } },
+      'https://evil.example',
+    );
+    expect(forged.status).toBe(403);
+    await forged.body?.cancel();
+    const created = await send('POST', 'categories', { id: 'flows-that', name: { vi: 'Thật' } });
+    expect(((await created.json()) as CategoryRecord).id).toBe('flows-that');
+    const audit = await db().select().from(auditLog).where(eq(auditLog.entityId, 'flows-gia-mao'));
+    expect(audit).toHaveLength(0);
+  });
+});
