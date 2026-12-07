@@ -1,0 +1,192 @@
+---
+// Trang lỗi công khai (CMP-47, PG-08, DS-132): lá bài úp, mã lỗi nhỏ, h1, một câu không đổ lỗi
+// cho người xem, đường đi tiếp. 404 gói đưa Gói dịch vụ lên đầu; 500 có nút Tải lại và mã sự cố
+// (`X-Request-Id`). Không in lại đường dẫn người xem đã gõ, không dùng nút vàng, luôn noindex.
+// `links = null` (500 không đọc D1, D-09) thì không có link liên hệ nào.
+import { localizedPath } from '../../i18n/routes';
+import { t } from '../../i18n/t';
+import PublicLayout from '../../layouts/PublicLayout.astro';
+import type { SiteLinks } from '../../shared/views';
+import CardBack from './CardBack.astro';
+import NextLinks from './NextLinks.astro';
+
+interface Props {
+  kind: 'not_found' | 'package' | 'server';
+  links: SiteLinks | null;
+  /** Mã sự cố của trang 500 (`locals.requestId`, cùng giá trị header `X-Request-Id`). */
+  requestId?: string;
+}
+
+const { kind, links, requestId } = Astro.props;
+
+const COPY = {
+  not_found: { code: 404, key: 'notFound' },
+  package: { code: 404, key: 'package' },
+  server: { code: 500, key: 'server' },
+} as const;
+const { code, key } = COPY[kind];
+const text = (part: 'title' | 'heading' | 'lead') => t(`error.${key}.${part}` as const);
+
+const messengerUrl = links?.messengerUrl ?? null;
+const next = {
+  home: {
+    title: t('error.next.home'),
+    desc: t('error.next.homeDesc'),
+    href: localizedPath('home', 'vi'),
+  },
+  packages: {
+    title: t('site.nav.packages'),
+    desc: t('error.next.packagesDesc'),
+    href: localizedPath('services', 'vi'),
+  },
+  messenger: {
+    title: t('site.messengerCta'),
+    desc: t('error.next.messengerDesc'),
+    href: messengerUrl,
+    external: true,
+  },
+};
+const nextItems =
+  kind === 'package'
+    ? [next.packages, next.messenger, next.home]
+    : [next.home, next.packages, next.messenger];
+---
+
+<PublicLayout title={text('title')} description={text('lead')} links={links} noindex>
+  <section class="err" aria-labelledby="page-title">
+    <div class="wrap err-grid">
+      <CardBack class="err-card" />
+
+      <div class="err-copy">
+        <p class="err-code meta">{t('error.code', { code })}</p>
+        <h1 id="page-title" class="page-title err-title">
+          {text('heading')}
+        </h1>
+        <p class="page-lead">{text('lead')}</p>
+
+        {kind === 'server' && (
+          <div class="err-retry">
+            <button class="btn btn-outline btn-block" type="button" data-reload>
+              {t('error.server.reload')}
+            </button>
+            {requestId && (
+              <p class="meta">
+                {t(messengerUrl ? 'error.server.refMessenger' : 'error.server.refLater')}{' '}
+                <code class="err-ref">{requestId}</code>
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div class="err-next">
+        <NextLinks items={nextItems} label={t('error.nextLabel')} />
+      </div>
+    </div>
+  </section>
+</PublicLayout>
+
+<script>
+  document.querySelector('[data-reload]')?.addEventListener('click', () => location.reload());
+</script>
+
+<style>
+  .err {
+    padding-block: var(--sp-7) var(--section-y);
+  }
+
+  .err-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'card' 'copy' 'next';
+    gap: var(--sp-6);
+  }
+
+  .err-card {
+    grid-area: card;
+    width: 84px;
+    margin-left: var(--sp-1);
+    box-shadow: var(--shadow-lying);
+    transform: rotate(-4deg);
+  }
+
+  .err-copy {
+    grid-area: copy;
+    display: grid;
+    gap: var(--sp-4);
+    align-content: start;
+  }
+
+  .err-copy .page-lead {
+    margin-top: 0;
+  }
+
+  .err-code {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .err-title {
+    font-size: clamp(var(--fs-30), 1.4rem + 2.6vw, var(--fs-48));
+  }
+
+  .err-next {
+    grid-area: next;
+    max-width: var(--measure);
+  }
+
+  .err-retry {
+    display: grid;
+    gap: var(--sp-3);
+    margin-top: var(--sp-2);
+  }
+
+  .err-retry .meta {
+    max-width: 28rem;
+  }
+
+  .err-ref {
+    padding: 1px 6px;
+    border-radius: var(--r-mini);
+    background: var(--lilac-100);
+    color: var(--ink);
+    font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+    font-size: var(--fs-14);
+    overflow-wrap: anywhere;
+  }
+
+  @media (min-width: 600px) {
+    .err-retry {
+      justify-items: start;
+    }
+  }
+
+  @media (min-width: 768px) {
+    .err {
+      padding-block: var(--sp-8) var(--section-y);
+    }
+
+    .err-grid {
+      grid-template-columns: 136px minmax(0, 1fr);
+      grid-template-areas: 'card copy' 'card next';
+      column-gap: var(--sp-7);
+      row-gap: var(--sp-7);
+    }
+
+    .err-card {
+      width: 128px;
+      margin: var(--sp-2) 0 0 var(--sp-1);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .err-grid {
+      grid-template-columns: 200px minmax(0, 36rem) minmax(0, 1fr);
+      grid-template-areas: 'card copy .' 'card next .';
+      column-gap: var(--sp-8);
+    }
+
+    .err-card {
+      width: 184px;
+    }
+  }
+</style>
