@@ -28,5 +28,6 @@
   "out_of_range_max": "Phải từ {max} trở xuống.",
   "out_of_range_any": "Giá trị chưa hợp lệ.",
   "romance_topic": "Không nhận chủ đề tình cảm.",
+  "sort_ids_incomplete": "Danh sách thứ tự còn thiếu mục. Hãy tải lại trang rồi sắp lại.",
   "tool_photos_in_use": "Cần giữ ít nhất 1 ảnh: {readers} đang hiển thị và chỉ có ảnh bộ bài từ công cụ này. Thêm ảnh riêng cho Reader trước nếu muốn bớt hết ảnh."
 }

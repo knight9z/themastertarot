@@ -1,11 +1,11 @@
-// Route danh mục (T4.7), chủ đề (T4.8), Reader (T4.9) và gói (T4.10) trên Worker đã build: nối middleware,
-// `withAdmin`, D1 và audit.
+// Route danh mục (T4.7), chủ đề (T4.8), Reader (T4.9), gói (T4.10) và sắp thứ tự (T4.11) trên Worker
+// đã build: nối middleware, `withAdmin`, D1 và audit.
 // JWKS của Access được giả lập bằng cách chặn fetch tới /cdn-cgi/access/certs (như admin-media).
 import { exports } from 'cloudflare:workers';
-import { eq } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
 import { SignJWT, exportJWK, generateKeyPair } from 'jose';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { adminUsers, auditLog } from '../../src/server/db/schema';
+import { adminUsers, auditLog, lineages } from '../../src/server/db/schema';
 import type {
   ApiErrorBody,
   CategoryRecord,
@@ -273,5 +273,36 @@ describe('/api/admin/packages trên Worker đã build (T4.10)', () => {
       ['update', 'owner@example.vn'],
       ['delete', 'owner@example.vn'],
     ]);
+  });
+});
+
+describe('/api/admin/sort-order/{collection} trên Worker đã build (T4.11)', () => {
+  it('đảo thứ tự dòng chảy → 200 không cần expected_updated_at; collection media → 404', async () => {
+    const current = await db()
+      .select({ id: lineages.id })
+      .from(lineages)
+      .orderBy(asc(lineages.sortOrder), asc(lineages.id));
+    const ids = current.map((r) => r.id).reverse();
+    const res = await send('PUT', 'sort-order/lineages', { ids });
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Cache-Control')).toBe('no-store');
+    expect(await res.json()).toEqual({ ids });
+
+    const rows = await db()
+      .select({ id: lineages.id, sortOrder: lineages.sortOrder })
+      .from(lineages)
+      .orderBy(asc(lineages.sortOrder));
+    expect(rows).toEqual(ids.map((id, i) => ({ id, sortOrder: i })));
+    const audit = await db()
+      .select()
+      .from(auditLog)
+      .where(and(eq(auditLog.entityType, 'lineage'), eq(auditLog.afterJson, '{"sort_order":0}')));
+    expect(audit.map((r) => [r.entityId, r.action, r.actorEmail])).toEqual([
+      [ids[0], 'update', 'owner@example.vn'],
+    ]);
+
+    const unknown = await send('PUT', 'sort-order/media', { ids: [] });
+    expect(unknown.status).toBe(404);
+    expect(((await unknown.json()) as ApiErrorBody).error.code).toBe('NOT_FOUND');
   });
 });
