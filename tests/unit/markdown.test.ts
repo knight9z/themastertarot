@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { renderMarkdown, videoEmbedHtml } from '../../src/shared/markdown';
+import { renderMarkdown, renderMarkdownInline, videoEmbedHtml } from '../../src/shared/markdown';
 
 const YT = 'https://youtu.be/dQw4w9WgXcQ';
 
@@ -152,5 +152,24 @@ describe('videoEmbedHtml', () => {
     );
     expect(html).not.toContain('<b>');
     expect(html).not.toContain('a="x"');
+  });
+});
+
+describe('renderMarkdownInline', () => {
+  it('trả null khi rỗng, null hoặc chỉ khoảng trắng', () => {
+    expect(renderMarkdownInline(null)).toBeNull();
+    expect(renderMarkdownInline('  ')).toBeNull();
+  });
+
+  it('không bọc <p>, dòng nối có <br>, giữ nhấn mạnh', () => {
+    expect(renderMarkdownInline('Chọn **gói**\ntiếp')).toBe('Chọn <strong>gói</strong><br>\ntiếp');
+  });
+
+  it('escape HTML thô và chỉ http, https, mailto thành link', () => {
+    expect(renderMarkdownInline('<b>x</b>')).toBe('&lt;b&gt;x&lt;/b&gt;');
+    expect(renderMarkdownInline('[a](https://example.com)')).toContain(
+      'href="https://example.com"',
+    );
+    expect(renderMarkdownInline('[x](javascript:alert(1))')).not.toContain('<a ');
   });
 });

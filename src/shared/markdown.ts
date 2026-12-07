@@ -98,13 +98,27 @@ function loneUrl(inline: Token): string | null {
   return /^\S+$/.test(text) ? text : null;
 }
 
-export function renderMarkdown(source: string | null, opts: RenderOptions = {}): string | null {
-  if (source === null || source.trim() === '') return null;
-  const mode = opts.videoMode ?? 'embed';
+function createRenderer() {
   const md = new MarkdownIt(baseOptions);
   // Chỉ http, https, mailto thành link (component-library: Xem trước). markdown-it đã chuẩn hoá
   // địa chỉ trước khi gọi hàm này nên thủ thuật entity hay khoảng trắng không lọt.
   md.validateLink = (url) => /^(?:https?:|mailto:)/i.test(url.trim());
+  return md;
+}
+
+/**
+ * Markdown nội dòng (không bọc `<p>`, không khối, không nhúng video), cùng quy tắc link và
+ * HTML thô như `renderMarkdown`. Dùng cho chữ đặt trong thẻ có sẵn, như từng bước `.step-text`.
+ */
+export function renderMarkdownInline(source: string | null): string | null {
+  if (source === null || source.trim() === '') return null;
+  return createRenderer().renderInline(source);
+}
+
+export function renderMarkdown(source: string | null, opts: RenderOptions = {}): string | null {
+  if (source === null || source.trim() === '') return null;
+  const mode = opts.videoMode ?? 'embed';
+  const md = createRenderer();
 
   md.core.ruler.push('masters_tarot', (state) => {
     const tokens = state.tokens;

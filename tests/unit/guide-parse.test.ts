@@ -1,0 +1,96 @@
+// Parser theo quy ước Markdown D-07 (T4.4): dòng số lá của Tarot và các bước đăng ký.
+// Dữ liệu khởi tạo thật (migration 0001) được kiểm thêm ở tests/workers/content-loaders.test.ts.
+import { describe, expect, it } from 'vitest';
+import { parseSteps, parseTopicCounts } from '../../src/shared/guide-parse';
+
+describe('parseTopicCounts', () => {
+  it('dòng "{chủ đề}: N số" thành dòng đếm, dòng khác vào rest', () => {
+    expect(parseTopicCounts('- Công việc – tài chính: 4 số\n- Mối quan hệ: 5 số\nGhi chú')).toEqual(
+      {
+        counts: [
+          { topic: 'Công việc – tài chính', count: 4 },
+          { topic: 'Mối quan hệ', count: 5 },
+        ],
+        rest: 'Ghi chú',
+      },
+    );
+  });
+
+  it('dòng chưa có số nằm trong rest', () => {
+    const r = parseTopicCounts('- Mối quan hệ: 5 số\n- Kinh doanh: chưa có');
+    expect(r.counts).toEqual([{ topic: 'Mối quan hệ', count: 5 }]);
+    expect(r.rest).toBe('- Kinh doanh: chưa có');
+  });
+
+  it('chấp nhận danh sách đánh số và chữ sau "số" (dạng nguyên văn brief)', () => {
+    expect(parseTopicCounts('1. Công việc – tài chính: 4 số tương ứng với 4 lá').counts).toEqual([
+      { topic: 'Công việc – tài chính', count: 4 },
+    ]);
+  });
+
+  it('chấp nhận gạch đầu dòng "*", bỏ khoảng trắng thừa quanh chủ đề', () => {
+    expect(parseTopicCounts('  *   Phát triển bản thân :  7 số').counts).toEqual([
+      { topic: 'Phát triển bản thân', count: 7 },
+    ]);
+  });
+
+  it('"số" phải đứng riêng: "4 sốt" hay "4 lá" không phải dòng đếm', () => {
+    const r = parseTopicCounts('- Sức khoẻ: 4 sốt\n- Công việc: 4 lá');
+    expect(r.counts).toEqual([]);
+    expect(r.rest).toBe('- Sức khoẻ: 4 sốt\n- Công việc: 4 lá');
+  });
+
+  it('dòng không phải mục danh sách không thành dòng đếm', () => {
+    expect(parseTopicCounts('Công việc: 4 số').counts).toEqual([]);
+  });
+
+  it('bỏ dòng trống thừa ở chỗ danh sách đã tách, giữ đoạn văn', () => {
+    const r = parseTopicCounts('Mở đầu.\n\n1. A: 4 số\n2. B: 5 số\n\nLưu ý.');
+    expect(r.rest).toBe('Mở đầu.\n\nLưu ý.');
+  });
+
+  it('chuỗi rỗng: không có dòng đếm, rest rỗng', () => {
+    expect(parseTopicCounts('')).toEqual({ counts: [], rest: '' });
+  });
+});
+
+describe('parseSteps', () => {
+  it('bỏ tiền tố "Bước N:", đoạn sau danh sách vào after', () => {
+    expect(parseSteps('- Bước 1: A\n- Bước 2: B\n\nSau đó')).toEqual({
+      steps: ['A', 'B'],
+      after: 'Sau đó',
+    });
+  });
+
+  it('danh sách đánh số, không có đoạn sau', () => {
+    expect(parseSteps('1. A\n2. B')).toEqual({ steps: ['A', 'B'], after: '' });
+  });
+
+  it('văn xuôi trả null', () => {
+    expect(parseSteps('Chọn gói, rồi điền form.\nSau đó chờ email.')).toBeNull();
+    expect(parseSteps('')).toBeNull();
+  });
+
+  it('có đoạn trước danh sách thì trả null (hiện văn xuôi, không mất chữ)', () => {
+    expect(parseSteps('Mở đầu\n\n- A\n- B')).toBeNull();
+  });
+
+  it('chỉ bỏ "Bước N:" ở đầu mục, giữ chữ "bước" ở giữa câu', () => {
+    expect(parseSteps('- Bước 3: Làm theo bước trước\n- bước 4 :D')?.steps).toEqual([
+      'Làm theo bước trước',
+      'D',
+    ]);
+  });
+
+  it('dòng nối tiếp mục và danh sách thưa (có dòng trống giữa các mục)', () => {
+    expect(parseSteps('- A\n  tiếp A\n\n- B\n\nSau đó\n\nĐoạn cuối')).toEqual({
+      steps: ['A\ntiếp A', 'B'],
+      after: 'Sau đó\n\nĐoạn cuối',
+    });
+  });
+
+  it('mục rỗng sau khi bỏ tiền tố bị bỏ; không còn mục nào thì null', () => {
+    expect(parseSteps('- Bước 1:\n- B')?.steps).toEqual(['B']);
+    expect(parseSteps('- Bước 1:')).toBeNull();
+  });
+});

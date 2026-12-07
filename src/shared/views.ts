@@ -1,7 +1,8 @@
 // Kiểu dữ liệu các loader trang công khai trả cho trang và component.
 // Chuỗi đã bản địa hoá, Markdown đã thành HTML, URL media đã ghép từ MEDIA_BASE_URL.
 // File này dùng được ở trình duyệt nên không import gì từ thư mục server.
-import type { Deliverable } from './enums';
+import type { Deliverable, GuideMethod } from './enums';
+import type { TopicCount } from './guide-parse';
 
 /** Cài đặt chung (bảng `site_settings`); đọc qua repository của module settings. */
 export type SiteSettings = {
@@ -108,3 +109,69 @@ export type PackagePageView = {
   energyConnectionHtml: string | null;
   links: SiteLinks;
 };
+
+/**
+ * Các bước đăng ký tách từ `site_content.process_steps` theo D-07 (`parseSteps`), đã bỏ tiền tố
+ * "Bước N:". `null` khi khoá NULL hoặc nội dung không mở đầu bằng danh sách: khi đó trang hiện
+ * `processStepsHtml` như văn xuôi.
+ */
+export type ProcessStepsView = {
+  /** HTML nội dòng của từng bước, không bọc `<p>` (đặt trong `p.step-text`, CMP-38). */
+  stepsHtml: string[];
+  /** Đoạn sau danh sách (`.steps-after`); `null` khi không có. */
+  afterHtml: string | null;
+};
+
+/** Phần nội dung chung của trang Quy trình, dùng lại ở khối Cách đăng ký của Trang chủ. */
+export type ProcessContentView = {
+  /** Cả khối `process_steps` dạng văn xuôi; `null` khi khoá NULL. */
+  processStepsHtml: string | null;
+  processSteps: ProcessStepsView | null;
+  /** Cả khối, bọc trong `figure.intuition` (D-07, CMP-39). */
+  readerChoiceGuidanceHtml: string | null;
+  /** Cùng khoá với `/dich-vu` (Q-M08). */
+  resultDeliveryHtml: string | null;
+  energyConnectionHtml: string | null;
+  /** Cùng khoá với `/dich-vu` (Q-M08). */
+  paymentSummaryHtml: string | null;
+};
+
+export type ProcessPageView = ProcessContentView & { links: SiteLinks };
+
+/** Một phương pháp trải bài có nội dung (`option_reader_draws` khác NULL; database-design 5.11). */
+export type GuideView = {
+  method: GuideMethod;
+  /** `tarot`, `ban-do-sao`, `kinh-dich` (GUIDE_ANCHORS). */
+  anchor: string;
+  title: string;
+  /** Người viết hướng dẫn (Q-M05); `null` khi chưa ghi. */
+  author: string | null;
+  optionReaderDrawsHtml: string;
+  /** Cách 2; với Tarot là phần còn lại sau khi tách `topicCounts`. `null` khi không còn chữ. */
+  optionSelfDrawHtml: string | null;
+  /** Số con số theo chủ đề khi tự bốc (TopicCountList, CMP-44); chỉ Tarot, phương pháp khác rỗng. */
+  topicCounts: TopicCount[];
+  bodyHtml: string | null;
+  infographics: ImageView[];
+};
+
+export type GuidesPageView = { guides: GuideView[]; links: SiteLinks };
+
+export type HomePageView = ProcessContentView & {
+  taglineHtml: string | null;
+  missionHtml: string | null;
+  readingPrinciplesHtml: string | null;
+  /** `null` khi khoá NULL; component hiện câu ranh giới mặc định (F-G11). */
+  scopeDisclaimerHtml: string | null;
+  /** Reader đang hiện theo `sort_order`; Trang chủ chỉ dùng phần rút gọn (DS-121). */
+  readers: ReaderView[];
+  categories: CategoryView[];
+  /** Đã lọc lại bằng `isRomanceTopic` (VAL-15). */
+  topics: string[];
+  /** Bản gọn, cùng quy tắc ẩn với `/huong-dan-trai-bai`. */
+  guides: GuideView[];
+  links: SiteLinks;
+};
+
+/** Trang chỉ cần chân trang: thông điệp vũ trụ, trang lỗi 404. */
+export type BasicPageView = { links: SiteLinks };
