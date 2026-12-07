@@ -114,8 +114,11 @@ describe('/admin/content/[key]', () => {
     const { status, html } = await page('/admin/content/process_steps');
     expect(status).toBe(200);
     expect(html).toContain('Nội dung nguyên văn đã chốt với khách');
-    expect(html).toMatch(/<textarea[^>]*id="f-value-vi"/);
-    expect(html).not.toMatch(/<textarea[^>]*id="f-value-vi"[^>]*(disabled|readonly)/);
+    const tag = /<textarea[^>]*id="f-value-vi"[^>]*>/.exec(html)?.[0];
+    expect(tag).toBeDefined();
+    for (const attr of ['disabled', 'readonly', 'aria-readonly', 'aria-disabled']) {
+      expect(tag, attr).not.toMatch(new RegExp(`\\s${attr}(=|\\s|>)`));
+    }
   });
 
   it('/scope_disclaimer (link từ BoundaryNote của trang Chủ đề) mở được; trống thì dùng câu mặc định', async () => {

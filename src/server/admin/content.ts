@@ -1,8 +1,8 @@
 // Dữ liệu trang Nội dung chung quản trị (PG-19): loader mỏng ghép listSiteContentForAdmin và
 // getSiteContentForEdit (T4.12); không có SQL riêng. Nhóm, thứ tự và "Hiện ở" theo bảng PG-19
 // (CONTENT_GROUPS, CONTENT_WHERE). Đường dẫn quản trị dùng chính khoá (`/admin/content/<khoá>`, D-04);
-// khoá lạ → `null` (404). Mục "đang trống" khi `value` NULL: website ẩn phần đó, riêng
-// `scope_disclaimer` dùng câu mặc định. Vai trò chỉ chọn lời nhắc Q-A21, không kiểm quyền.
+// khoá lạ → `null` (404). Mục "đang trống" khi `value` NULL; trạng thái nói đúng việc website làm
+// (CONTENT_EMPTY: ẩn, câu mặc định, hoặc cả hai). Vai trò chỉ chọn lời nhắc Q-A21, không kiểm quyền.
 import { ta } from '../../i18n/t';
 import type {
   BlockListItemView,
@@ -27,7 +27,9 @@ const isReader = (user: AdminUser) => user.role === 'reader';
 /** "Hiện ở: Quy trình, Trang chủ, Gói dịch vụ". */
 const whereText = (key: SiteContentKey): string =>
   ta('content.where', {
-    pages: CONTENT_WHERE[key].map((page) => ta(`content.page.${page}`)).join(', '),
+    pages: CONTENT_WHERE[key]
+      .map((page) => ta(`content.page.${page}`))
+      .join(ta('content.pageSeparator')),
   });
 
 function contentRow(key: SiteContentKey, record: SiteContentRecord | undefined): BlockListItemView {

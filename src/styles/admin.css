@@ -3312,6 +3312,12 @@ a.ent-link:focus-visible {
   color: var(--gold-700);
 }
 
+/* Vùng status của câu mặc định (PG-19): luôn có trong trang để trình đọc màn hình đọc khi ô bị xoá
+   trống; lúc trống không tạo hộp nên không thêm khoảng cách giữa ô soạn và bản tiếng Anh. */
+.default-note:empty {
+  display: contents;
+}
+
 /* Nơi hiện và trạng thái trên website của một mục. */
 .where {
   display: grid;

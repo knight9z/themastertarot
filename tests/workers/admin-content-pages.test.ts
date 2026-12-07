@@ -116,6 +116,24 @@ describe('loadContentListPage (PG-19)', () => {
     expect(states.tagline).toEqual({ on: true, text: 'Đang hiện' });
   });
 
+  it('tagline NULL → "website dùng câu mặc định" (Trang chủ có câu mặc định); energy_connection NULL → Trang chủ, Quy trình ẩn, trang gói dùng câu mặc định', async () => {
+    await setContent('tagline', null);
+    await setContent('energy_connection', null);
+    const { groups } = await loadContentListPage(db(), OWNER);
+    const states = Object.fromEntries(
+      groups.flatMap((g) => g.items.map((i) => [i.href.split('/').pop(), i.state])),
+    );
+    expect(states.tagline).toEqual({ on: false, text: 'Đang trống, website dùng câu mặc định' });
+    expect(states.energy_connection).toEqual({
+      on: false,
+      text: 'Đang trống: Trang chủ và Quy trình ẩn phần này, trang riêng của từng gói dùng câu mặc định',
+    });
+    // Không khoá nào có câu mặc định lại bị báo là "website ẩn phần này".
+    for (const key of ['tagline', 'energy_connection', 'scope_disclaimer']) {
+      expect(states[key]?.text).not.toBe('Đang trống, website ẩn phần này');
+    }
+  });
+
   it('Q-A21: tài khoản Reader thấy lời nhắc, chủ dự án thì không', async () => {
     expect((await loadContentListPage(db(), MEO)).agreementNote).toBe(true);
     expect((await loadContentListPage(db(), OWNER)).agreementNote).toBe(false);

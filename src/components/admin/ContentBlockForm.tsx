@@ -2,20 +2,25 @@
 // (link tab mới), trạng thái trên website, thông báo nguyên văn (BR-17, chỉ nhắc, không khoá ô), ô
 // soạn (Markdown; Câu mở đầu dùng ô chữ thường, GĐ) và bản tiếng Anh. Dữ liệu ban đầu render phía
 // server (không gọi API khi mở form); lưu qua `PUT /api/admin/site-content/{key}`.
-// Trống (bản tiếng Việt rỗng) thì gửi `value: null`: website ẩn phần đó; riêng `scope_disclaimer`
-// website dùng câu ranh giới mặc định, form chép nguyên câu đó (F-G11). Thanh toán có gợi ý không ghi
-// số tài khoản (Q-M13), không chặn chữ số.
+// Trống (bản tiếng Việt rỗng) thì gửi `value: null`; trạng thái, gợi ý và câu thành công nói đúng việc
+// trang công khai làm (CONTENT_EMPTY): ẩn phần đó, dùng câu mặc định (`tagline`, `scope_disclaimer`,
+// F-G11) hoặc cả hai (`energy_connection`: Trang chủ, Quy trình ẩn; trang gói dùng câu mặc định).
+// Khoá có câu mặc định thì form chép nguyên câu đó khi ô trống. Thanh toán có gợi ý không ghi số tài
+// khoản (Q-M13), không chặn chữ số.
 import { Fragment } from 'preact';
-import { t, ta } from '../../i18n/t';
+import { ta } from '../../i18n/t';
 import type { SiteContentEditView, SiteContentRecord } from '../../shared/api-types';
 import { LIMITS } from '../../shared/limits';
 import { ADMIN_CONTENT_HREF } from '../../shared/routes';
 import {
+  CONTENT_EMPTY,
   CONTENT_WHERE,
+  contentDefaultText,
+  contentEmptyHintKey,
   contentPageHref,
   type ContentPage,
+  contentSavedEmptyKey,
   contentStateKey,
-  hasDefaultContent,
   isPlainTextContent,
   isVerbatimContent,
 } from '../../shared/site-content-blocks';
@@ -62,7 +67,7 @@ function WherePages({ pages }: { pages: readonly ContentPage[] }) {
         const label = ta(`content.page.${page}`);
         return (
           <Fragment key={page}>
-            {i > 0 && ', '}
+            {i > 0 && ta('content.pageSeparator')}
             {href === null ? (
               label
             ) : (
@@ -96,12 +101,13 @@ export default function ContentBlockForm({ initial }: ContentBlockFormProps) {
   const { value, baseline, seq } = form.state;
   const err = form.fieldError;
   const plain = isPlainTextContent(key);
-  const fallback = hasDefaultContent(key);
+  const empty = CONTENT_EMPTY[key];
+  const defaultText = contentDefaultText(key);
   const pages = CONTENT_WHERE[key];
   const savedShown = contentShown(baseline);
   const willShow = contentShown(value);
   const hint = [
-    ta(fallback ? 'content.field.hint.default' : 'content.field.hint.hide'),
+    ta(contentEmptyHintKey(key)),
     key === 'payment_summary' && ta('content.field.hint.payment'),
   ]
     .filter(Boolean)
@@ -131,14 +137,8 @@ export default function ContentBlockForm({ initial }: ContentBlockFormProps) {
     <EntityForm
       form={form}
       fields={fieldMeta()}
-      viewHref={savedShown || fallback ? contentPageHref(pages[0]) : null}
-      savedNotice={
-        savedShown
-          ? undefined
-          : {
-              title: ta(fallback ? 'content.savedDefault.title' : 'content.savedEmpty.title'),
-            }
-      }
+      viewHref={savedShown || empty !== 'hide' ? contentPageHref(pages[0]) : null}
+      savedNotice={savedShown ? undefined : { title: ta(contentSavedEmptyKey(key)) }}
       back={{ href: ADMIN_CONTENT_HREF, label: ta('content.back') }}
     >
       <FormPanel title={ta('content.section')} desc={ta(`content.desc.${key}`)}>
@@ -171,21 +171,18 @@ export default function ContentBlockForm({ initial }: ContentBlockFormProps) {
         )}
         <div class="stack-sm">
           {editor('vi')}
-          {fallback && (
+          {empty !== 'hide' && defaultText !== null && (
             // Vùng status luôn có trong trang: xoá hết chữ thì câu mặc định được đọc lên. Không dùng
-            // FormNotice tone warn vì nó lấy focus khỏi ô đang gõ.
-            <div role="status">
+            // FormNotice tone warn vì nó lấy focus khỏi ô đang gõ. Trống thì không chiếm khoảng cách
+            // (`.default-note:empty`, admin.css).
+            <div class="default-note" role="status">
               {!willShow && (
                 <div class="notice notice--warn">
                   <svg class="icon" aria-hidden="true">
                     <use href="#i-alert" />
                   </svg>
                   <div class="notice-body">
-                    <p>
-                      {ta('content.default.notice', {
-                        text: `${t('topics.boundaryLead')} ${t('topics.boundaryDefault')}`,
-                      })}
-                    </p>
+                    <p>{ta(`content.defaultNotice.${empty}`, { text: defaultText })}</p>
                   </div>
                 </div>
               )}

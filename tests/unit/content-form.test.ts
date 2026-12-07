@@ -19,12 +19,14 @@ import type { SiteContentRecord } from '../../src/shared/api-types';
 import { SITE_CONTENT_KEYS, type SiteContentKey } from '../../src/shared/enums';
 import { fieldErrorsFromZod } from '../../src/shared/field-errors';
 import {
+  CONTENT_EMPTY,
   CONTENT_GROUPS,
   CONTENT_WHERE,
+  contentDefaultText,
   contentPageHref,
   contentStateKey,
 } from '../../src/shared/site-content-blocks';
-import { FakeDocument, FakeElement, resetFocus } from './helpers/fake-dom';
+import { FakeDocument, FakeElement, focusedElement, resetFocus } from './helpers/fake-dom';
 import { renderComponent } from './helpers/render';
 
 const T = '2026-12-01T00:00:00.000Z';
@@ -35,7 +37,14 @@ const rec = (key: SiteContentKey, value: SiteContentRecord['value']): SiteConten
   updated_at: T,
 });
 
+// Câu mặc định của trang công khai (TopicList, HomeContent, PackageDetail đọc cùng khoá i18n này).
 const DEFAULT_BOUNDARY = `${t('topics.boundaryLead')} ${t('topics.boundaryDefault')}`;
+const DEFAULT_TAGLINE = t('home.taglineDefault');
+const DEFAULT_ENERGY = t('package.energyConnectionFallback');
+const MIXED_EMPTY =
+  'Đang trống: Trang chủ và Quy trình ẩn phần này, trang riêng của từng gói dùng câu mặc định';
+const MIXED_NEXT =
+  'Sau khi bấm Lưu: Trang chủ và Quy trình ẩn phần này, trang riêng của từng gói dùng câu mặc định';
 
 describe('CONTENT_GROUPS, CONTENT_WHERE (bảng PG-19)', () => {
   it('mỗi khoá của SITE_CONTENT_KEYS nằm trong đúng một nhóm (thiếu hay trùng đều hỏng)', () => {
@@ -90,10 +99,37 @@ describe('CONTENT_GROUPS, CONTENT_WHERE (bảng PG-19)', () => {
     expect(contentPageHref('package')).toBeNull();
   });
 
-  it('trạng thái: scope_disclaimer trống → câu mặc định; khoá khác trống → website ẩn phần này', () => {
+  it('mỗi khoá của SITE_CONTENT_KEYS có việc website làm khi trống, khớp trang công khai', () => {
+    for (const key of SITE_CONTENT_KEYS) {
+      expect(['hide', 'default', 'mixed'], key).toContain(CONTENT_EMPTY[key]);
+      // Có câu mặc định khi và chỉ khi website không chỉ ẩn phần đó.
+      expect(contentDefaultText(key) !== null, key).toBe(CONTENT_EMPTY[key] !== 'hide');
+    }
+    expect(CONTENT_EMPTY).toEqual({
+      tagline: 'default',
+      reading_principles: 'hide',
+      mission: 'hide',
+      philosophy: 'hide',
+      process_steps: 'hide',
+      reader_choice_guidance: 'hide',
+      result_delivery: 'hide',
+      energy_connection: 'mixed',
+      payment_summary: 'hide',
+      scope_disclaimer: 'default',
+    });
+    expect(contentDefaultText('tagline')).toBe(DEFAULT_TAGLINE);
+    expect(contentDefaultText('scope_disclaimer')).toBe(DEFAULT_BOUNDARY);
+    expect(contentDefaultText('energy_connection')).toBe(DEFAULT_ENERGY);
+  });
+
+  it('trạng thái theo việc website làm khi trống: ẩn, câu mặc định, hoặc cả hai', () => {
     const text = (key: SiteContentKey, saved: boolean, next?: boolean) =>
       ta(contentStateKey(key, saved, next));
     expect(text('scope_disclaimer', false)).toBe('Đang trống, website dùng câu mặc định');
+    expect(text('tagline', false)).toBe('Đang trống, website dùng câu mặc định');
+    expect(text('tagline', true, false)).toBe('Sẽ dùng câu mặc định sau khi bấm Lưu');
+    expect(text('energy_connection', false)).toBe(MIXED_EMPTY);
+    expect(text('energy_connection', true, false)).toBe(MIXED_NEXT);
     expect(text('mission', false)).toBe('Đang trống, website ẩn phần này');
     expect(text('mission', true)).toBe('Đang hiện');
     expect(text('scope_disclaimer', true)).toBe('Đang hiện');
@@ -216,6 +252,33 @@ describe('ContentBlockForm (render phía server)', () => {
     expect(root.querySelector('.notice--warn')).toBeNull();
   });
 
+  it('tagline trống: "Đang trống, website dùng câu mặc định", thông báo chép câu mặc định của Trang chủ', async () => {
+    const root = await form('tagline', null);
+    expect(root.querySelector('.state-pill')?.text).toBe('Đang trống, website dùng câu mặc định');
+    expect(root.querySelector('#f-value-vi-hint')?.text).toContain(
+      'Để trống rồi bấm Lưu thì website dùng câu mặc định.',
+    );
+    expect(root.querySelector('.default-note .notice--warn')?.text).toContain(DEFAULT_TAGLINE);
+    expect(root.toString()).not.toContain('website ẩn phần này');
+  });
+
+  it('energy_connection trống: Trang chủ, Quy trình ẩn; trang gói dùng câu mặc định (chép nguyên câu)', async () => {
+    const root = await form('energy_connection', null);
+    expect(root.querySelector('.state-pill')?.text).toBe(MIXED_EMPTY);
+    expect(root.querySelector('#f-value-vi-hint')?.text).toContain(
+      'Để trống rồi bấm Lưu thì Trang chủ và Quy trình ẩn phần này, trang riêng của từng gói dùng câu mặc định.',
+    );
+    const note = root.querySelector('.default-note .notice--warn')?.text ?? '';
+    expect(note).toContain('trang riêng của từng gói dùng câu mặc định');
+    expect(note).toContain(DEFAULT_ENERGY);
+  });
+
+  it('khoá ẩn khi trống không có vùng câu mặc định', async () => {
+    const root = await form('mission', null);
+    expect(root.querySelector('.default-note')).toBeNull();
+    expect(root.querySelector('.notice--warn')).toBeNull();
+  });
+
   it('có nội dung: "Đang hiện"; nơi hiện là link tab mới theo PG-19, trang riêng của gói không có link', async () => {
     const root = await form('energy_connection', { vi: 'Nghe audio hướng dẫn.' });
     expect(root.querySelector('.state-pill')?.text).toBe('Đang hiện');
@@ -309,10 +372,20 @@ describe('ContentBlockForm trên DOM', () => {
     const { dom, fetchMock, area, pill } = await mount(
       rec('scope_disclaimer', { vi: '**Không xem về tình cảm.**' }),
     );
+    // Vùng status có sẵn và trống trước khi gõ (để trình đọc màn hình đọc khi có chữ).
+    const region = dom.root.findAll(
+      (el) => el.getAttribute('role') === 'status' && hasClass('default-note')(el),
+    )[0];
+    expect(region).toBeDefined();
+    expect(region?.textContent).toBe('');
     expect(dom.root.findAll(hasClass('notice--warn'))).toEqual([]);
+    area.focus();
     await type(area, ' ');
     expect(pill()?.textContent).toBe('Sẽ dùng câu mặc định sau khi bấm Lưu');
-    expect(dom.root.findAll(hasClass('notice--warn'))[0]?.textContent).toContain(DEFAULT_BOUNDARY);
+    // Câu mặc định hiện trong chính vùng đó; focus vẫn ở ô đang gõ.
+    const warn = region?.findAll(hasClass('notice--warn'))[0];
+    expect(warn?.textContent).toContain(DEFAULT_BOUNDARY);
+    expect(focusedElement()).toBe(area);
     fetchMock.mockResolvedValue(json(200, rec('scope_disclaimer', null)));
     await submit(dom);
     const success = dom.root.findAll(hasClass('notice--success'))[0];
@@ -337,6 +410,34 @@ describe('ContentBlockForm trên DOM', () => {
     expect(pill()?.textContent).toBe('Đang hiện');
     const success = dom.root.findAll(hasClass('notice--success'))[0];
     expect(success?.textContent).toContain('Đã lưu. Nội dung đã lên website.');
+    expect(success?.findAll((el) => el.localName === 'a')[0]?.getAttribute('href')).toBe('/');
+  });
+
+  it('energy_connection: xoá hết rồi lưu → câu thành công nói Trang chủ, Quy trình ẩn và trang gói dùng câu mặc định; vẫn có link', async () => {
+    const { dom, fetchMock, area, pill } = await mount(
+      rec('energy_connection', { vi: 'Nghe audio hướng dẫn.' }),
+    );
+    await type(area, '');
+    expect(pill()?.textContent).toBe(MIXED_NEXT);
+    fetchMock.mockResolvedValue(json(200, rec('energy_connection', null)));
+    await submit(dom);
+    const success = dom.root.findAll(hasClass('notice--success'))[0];
+    expect(success?.textContent).toContain(
+      'Trang chủ và Quy trình ẩn đi, trang riêng của từng gói dùng câu mặc định',
+    );
+    expect(success?.findAll((el) => el.localName === 'a')[0]?.getAttribute('href')).toBe(
+      '/quy-trinh',
+    );
+    expect(pill()?.textContent).toBe(MIXED_EMPTY);
+  });
+
+  it('tagline: xoá hết rồi lưu → "website dùng câu mặc định", link tới Trang chủ', async () => {
+    const { dom, fetchMock, area } = await mount(rec('tagline', { vi: 'Bạn đang ở đúng nơi' }));
+    await type(area, '');
+    fetchMock.mockResolvedValue(json(200, rec('tagline', null)));
+    await submit(dom);
+    const success = dom.root.findAll(hasClass('notice--success'))[0];
+    expect(success?.textContent).toContain('Phần này đang trống nên website dùng câu mặc định');
     expect(success?.findAll((el) => el.localName === 'a')[0]?.getAttribute('href')).toBe('/');
   });
 
