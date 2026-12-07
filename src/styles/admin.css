@@ -3932,9 +3932,15 @@ body.has-savebar {
   overflow-wrap: anywhere;
 }
 
+/* Vùng chạm ≥ 44 px như các nút, link khác của trang quản trị. */
 .log-name a {
-  display: inline-block;
-  padding-block: 2px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.log-window {
+  margin-top: var(--sp-5);
 }
 
 .log-gone {

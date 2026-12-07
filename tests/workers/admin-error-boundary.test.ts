@@ -1,6 +1,7 @@
 // Ranh giới lỗi của trang quản trị (T5.18, PG-24): lỗi khi render `/admin*` → log `error` có stack,
-// chuyển tới trang chặn 500 kèm request id, `no-store`, body không lộ stack. Trọn đường (Worker đã
-// build, D1 lỗi) ở tests/flows/admin-errors.test.ts.
+// chuyển tới trang chặn 500 kèm request id, `no-store`, body không lộ stack; lỗi giữa stream của body
+// (layout, component con render sau khi đã có Response) cũng vậy. Trọn đường (Worker đã build, D1 lỗi,
+// component lỗi) ở tests/flows/error-boundary.test.ts.
 import { describe, expect, it, vi } from 'vitest';
 import { adminErrorBoundary } from '../../src/server/lib/admin-boundary';
 
@@ -57,6 +58,34 @@ describe('adminErrorBoundary', () => {
     await expectGate500(res, h, 'D1_ERROR: no such table: audit_log');
   });
 
+  it('stream của body lỗi sau chunk đầu (layout, component con) → trang chặn 500, không trả 200 cụt', async () => {
+    const h = harness();
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        controller.enqueue(new TextEncoder().encode('<!doctype html><html><body>'));
+        controller.error(new Error('component-hong'));
+      },
+    });
+    const res = await adminErrorBoundary(
+      () => Promise.resolve(new Response(stream, { status: 200 })),
+      h.deps,
+    );
+    await expectGate500(res, h, 'component-hong');
+  });
+
+  it('body đọc hết: response trả về giữ status, header và nội dung', async () => {
+    const h = harness();
+    const res = await adminErrorBoundary(
+      () =>
+        Promise.resolve(new Response('<p>trang</p>', { status: 404, headers: { 'X-Thu': 'giu' } })),
+      h.deps,
+    );
+    expect(res.status).toBe(404);
+    expect(res.headers.get('X-Thu')).toBe('giu');
+    expect(await res.text()).toBe('<p>trang</p>');
+    expect(h.toGate).not.toHaveBeenCalled();
+  });
+
   it('lỗi không phải Error vẫn log và về trang chặn 500', async () => {
     const h = harness();
     const res = await adminErrorBoundary(() => Promise.reject('chuoi-loi'), h.deps);
@@ -64,10 +93,13 @@ describe('adminErrorBoundary', () => {
     expect(h.log.mock.calls[0]?.[2]).toMatchObject({ error: 'chuoi-loi', stack: undefined });
   });
 
-  it('run thành công → trả nguyên response, không log, không gọi toGate', async () => {
+  it('run thành công → cùng nội dung, không log, không gọi toGate; body null (chuyển hướng) trả nguyên', async () => {
     const h = harness();
     const ok = new Response('ok', { headers: { 'Cache-Control': 'no-store' } });
-    expect(await adminErrorBoundary(() => Promise.resolve(ok), h.deps)).toBe(ok);
+    const res = await adminErrorBoundary(() => Promise.resolve(ok), h.deps);
+    expect(await res.text()).toBe('ok');
+    const redirect = new Response(null, { status: 302, headers: { Location: '/admin' } });
+    expect(await adminErrorBoundary(() => Promise.resolve(redirect), h.deps)).toBe(redirect);
     expect(h.log).not.toHaveBeenCalled();
     expect(h.toGate).not.toHaveBeenCalled();
   });

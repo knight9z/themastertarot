@@ -288,7 +288,7 @@ export type HistoryPageView = {
   actors: { email: string; label: string }[];
   /** Nhật ký có ít nhất một dòng (không xét bộ lọc). */
   hasAny: boolean;
-  /** Số dòng khớp bộ lọc. */
+  /** Số dòng khớp bộ lọc (trong khung cũ hơn: số dòng cũ hơn mốc). */
   total: number;
   /** Số dòng đang hiện (trang cộng dồn). */
   shown: number;
@@ -296,6 +296,14 @@ export type HistoryPageView = {
   days: { key: string; label: string; items: HistoryRowView[] }[];
   /** Link "Xem thêm" giữ bộ lọc; `null` khi đã hiện hết hoặc tới trần. */
   moreHref: string | null;
-  /** Tới trần số trang mà còn dòng chưa hiện. */
-  atCap: boolean;
+  /**
+   * Tới trần số trang mà còn dòng chưa hiện: "Xem các thay đổi cũ hơn" mở một khung mới bắt đầu ngay
+   * sau dòng cuối đã hiện (mốc keyset), giữ bộ lọc.
+   */
+  olderHref: string | null;
+  /**
+   * Đang xem khung cũ hơn: `since` là giờ của mốc (`dd/mm/yyyy HH:mm` giờ Việt Nam), `newestHref` về
+   * các thay đổi mới nhất với cùng bộ lọc. `null` ở khung mới nhất.
+   */
+  window: { since: string; newestHref: string } | null;
 };

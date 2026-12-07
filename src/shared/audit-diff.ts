@@ -1,9 +1,24 @@
 // So sánh ảnh chụp before/after của một dòng nhật ký thay đổi (CMP-79, TR-18). Hàm thuần: trả các
 // trường đổi theo đường dẫn chấm (`short_bio.vi`); object lồng nhau đi vào từng khoá, mảng so theo cả
 // giá trị. Giá trị thành chữ đọc được và ổn định; `null` là "trống" (hoặc phía không có: thêm, xoá).
-import { ta, type AdminKey } from '../i18n/t';
+// `auditValueText` đổi giá trị thành chữ như trang sửa hiện (tên Reader, tên file, "99.000đ", nhãn
+// enum), dùng nhãn của các mục được tham chiếu do server đọc sẵn (`AuditRefs`).
+import { t, ta, type AdminKey } from '../i18n/t';
+import {
+  DELIVERABLES,
+  GUIDE_METHODS,
+  MEDIA_KINDS,
+  PACKAGE_METHODS,
+  SITE_CONTENT_KEYS,
+  TOOL_TYPES,
+  type EntityType,
+} from './enums';
+import { formatFileSize, formatVnd } from './format';
 
 export type FieldChange = { path: string; before: string | null; after: string | null };
+
+/** Chữ của một giá trị (không trống) tại `path`. */
+export type ValueFormat = (path: string, value: unknown) => string;
 
 type Plain = Record<string, unknown>;
 
@@ -27,12 +42,14 @@ function scalarText(value: unknown): string {
   return stableJson(value);
 }
 
-/** Chữ hiển thị của một giá trị lá; trống (`null`, `undefined`, chuỗi rỗng, mảng rỗng) → `null`. */
-function display(value: unknown): string | null {
-  if (value === null || value === undefined) return null;
-  const text = Array.isArray(value) ? value.map(scalarText).join('\n') : scalarText(value);
-  return text === '' ? null : text;
+/** Chữ chung của một giá trị lá: mảng mỗi phần tử một dòng, phần tử object là JSON ổn định. */
+function genericText(value: unknown): string {
+  return Array.isArray(value) ? value.map(scalarText).join('\n') : scalarText(value);
 }
+
+/** Trống: `null`, `undefined`, chuỗi rỗng, mảng rỗng. */
+const isEmpty = (value: unknown): boolean =>
+  value === null || value === undefined || genericText(value) === '';
 
 /** Khoá của hai phía: theo thứ tự của `after`, rồi các khoá chỉ có ở `before`. */
 function keysOf(before: Plain | null, after: Plain | null): string[] {
@@ -41,35 +58,163 @@ function keysOf(before: Plain | null, after: Plain | null): string[] {
   return keys;
 }
 
-function walk(before: unknown, after: unknown, path: string, out: FieldChange[]): void {
+function walk(
+  before: unknown,
+  after: unknown,
+  path: string,
+  out: FieldChange[],
+  format: ValueFormat,
+): void {
   const objectOrEmpty = (v: unknown) => isPlain(v) || v === null || v === undefined;
   if ((isPlain(before) || isPlain(after)) && objectOrEmpty(before) && objectOrEmpty(after)) {
     const b = isPlain(before) ? before : null;
     const a = isPlain(after) ? after : null;
     for (const key of keysOf(b, a)) {
-      walk(b?.[key], a?.[key], path === '' ? key : `${path}.${key}`, out);
+      walk(b?.[key], a?.[key], path === '' ? key : `${path}.${key}`, out, format);
     }
     return;
   }
-  const shownBefore = display(before);
-  const shownAfter = display(after);
-  if (
-    shownBefore === shownAfter &&
-    (shownBefore === null || stableJson(before) === stableJson(after))
-  )
-    return;
-  out.push({ path, before: shownBefore, after: shownAfter });
+  const emptyBefore = isEmpty(before);
+  const emptyAfter = isEmpty(after);
+  if (emptyBefore && emptyAfter) return;
+  if (!emptyBefore && !emptyAfter && stableJson(before) === stableJson(after)) return;
+  out.push({
+    path,
+    before: emptyBefore ? null : format(path, before),
+    after: emptyAfter ? null : format(path, after),
+  });
 }
 
 /**
- * Các trường khác nhau giữa hai ảnh chụp. `before = null` (thêm) thì mọi trường có giá trị nằm ở
- * `after`; `after = null` (xoá) thì ngược lại. Mảng so theo toàn bộ giá trị, hiện mỗi phần tử một
- * dòng (phần tử object là JSON ổn định).
+ * Các trường khác nhau giữa hai ảnh chụp (so trên giá trị gốc). `before = null` (thêm) thì mọi trường
+ * có giá trị nằm ở `after`; `after = null` (xoá) thì ngược lại. Mảng so theo toàn bộ giá trị. `format`
+ * đổi giá trị thành chữ; mặc định mỗi phần tử mảng một dòng, phần tử object là JSON ổn định.
  */
-export function diffFields(before: unknown, after: unknown): FieldChange[] {
+export function diffFields(
+  before: unknown,
+  after: unknown,
+  format: ValueFormat = (_path, value) => genericText(value),
+): FieldChange[] {
   const out: FieldChange[] = [];
-  walk(before, after, '', out);
+  walk(before, after, '', out, format);
   return out;
+}
+
+// --- Mục được tham chiếu trong ảnh chụp (id → tên) ---
+
+export type AuditRefType = 'reader' | 'tool' | 'lineage' | 'category' | 'media';
+
+/** Tên hiện tại của các mục được tham chiếu; id không có trong map là mục đã bị xoá. */
+export type AuditRefs = Record<AuditRefType, ReadonlyMap<string, string>>;
+
+export type AuditRefIds = Record<AuditRefType, Set<string>>;
+
+/** Trường chứa id (một id hoặc mảng id) và loại mục được tham chiếu. */
+const REF_FIELDS: Record<string, AuditRefType> = {
+  lineage_id: 'lineage',
+  category_id: 'category',
+  tool_ids: 'tool',
+  thumbnail_id: 'media',
+  intro_audio_id: 'media',
+  connection_audio_id: 'media',
+  deck_photo_ids: 'media',
+  photo_ids: 'media',
+  infographic_ids: 'media',
+};
+
+const asIds = (value: unknown): string[] =>
+  (Array.isArray(value) ? value : [value]).filter((v): v is string => typeof v === 'string');
+
+const offeringReaderIds = (value: unknown): string[] =>
+  Array.isArray(value) ? value.flatMap((o) => asIds(isPlain(o) ? o.reader_id : null)) : [];
+
+export const emptyRefIds = (): AuditRefIds => ({
+  reader: new Set(),
+  tool: new Set(),
+  lineage: new Set(),
+  category: new Set(),
+  media: new Set(),
+});
+
+/** Gom id được tham chiếu trong các ảnh chụp (trường id, mảng id, `offerings[].reader_id`). */
+export function auditRefIds(snapshots: unknown[]): AuditRefIds {
+  const out = emptyRefIds();
+  for (const snapshot of snapshots) {
+    if (!isPlain(snapshot)) continue;
+    for (const [field, value] of Object.entries(snapshot)) {
+      const type = Object.hasOwn(REF_FIELDS, field) ? REF_FIELDS[field] : undefined;
+      if (type) for (const id of asIds(value)) out[type].add(id);
+    }
+    for (const id of offeringReaderIds(snapshot.offerings)) out.reader.add(id);
+  }
+  return out;
+}
+
+const oneOf = <T extends string>(values: readonly T[], value: unknown): value is T =>
+  (values as readonly unknown[]).includes(value);
+
+/**
+ * Chữ đọc được của giá trị trường `path` trong ảnh chụp của `entityType`, như trang sửa hiện: id →
+ * tên (mục đã xoá: "id (đã xoá)"), Reader nhận gói (đang tắt có ghi chú), giá "99.000đ", dung lượng,
+ * Đang bật/Đang tắt, nhãn enum. Trường khác (gồm LocText) hiện như `diffFields` mặc định.
+ */
+export function auditValueText(
+  entityType: EntityType,
+  refs: AuditRefs,
+  path: string,
+  value: unknown,
+): string {
+  const refLabel = (type: AuditRefType, id: string) =>
+    refs[type].get(id) ?? ta('history.goneRef', { id });
+  const lines = (items: string[]) => items.join('\n');
+  const field = path.includes('.') ? null : path;
+  const refType = field !== null && Object.hasOwn(REF_FIELDS, field) ? REF_FIELDS[field] : null;
+
+  if (refType) return lines(asIds(value).map((id) => refLabel(refType, id)));
+  switch (field) {
+    case 'offerings':
+      if (!Array.isArray(value)) break;
+      return lines(
+        value.filter(isPlain).map((o) => {
+          const name = refLabel('reader', String(o.reader_id));
+          return o.is_active === false ? ta('history.value.offeringOff', { name }) : name;
+        }),
+      );
+    case 'price_vnd':
+      if (typeof value === 'number') return formatVnd(value);
+      break;
+    case 'size_bytes':
+      if (typeof value === 'number') return formatFileSize(value);
+      break;
+    case 'is_active':
+      if (typeof value === 'boolean') {
+        return ta(value ? 'history.value.active' : 'history.value.inactive');
+      }
+      break;
+    case 'deliverables':
+      if (!Array.isArray(value)) break;
+      return lines(value.map((d) => (oneOf(DELIVERABLES, d) ? t(`deliverable.${d}`) : String(d))));
+    case 'method':
+      if (entityType === 'package' && oneOf(PACKAGE_METHODS, value)) {
+        return ta(`package.method.${value}`);
+      }
+      if (entityType === 'draw_guide' && oneOf(GUIDE_METHODS, value)) {
+        return ta(`guide.method.${value}`);
+      }
+      break;
+    case 'type':
+      if (entityType === 'tool' && oneOf(TOOL_TYPES, value)) return ta(`toolType.${value}`);
+      break;
+    case 'kind':
+      if (entityType === 'media' && oneOf(MEDIA_KINDS, value)) return ta(`library.filter.${value}`);
+      break;
+    case 'key':
+      if (entityType === 'site_content' && oneOf(SITE_CONTENT_KEYS, value)) {
+        return ta(`content.label.${value}`);
+      }
+      break;
+  }
+  return genericText(value);
 }
 
 // Nhãn dễ hiểu của trường cấp đầu trong ảnh chụp (tên cột snake_case của API, mục 3.1).

@@ -113,11 +113,28 @@ describe('/admin/history', () => {
     expect(html).toContain('bởi da-xoa@example.vn');
 
     expect(html).toContain('Xem thay đổi (1 mục)');
+    // Tên mục trong tên đọc được của summary (các summary không trùng chữ nhau).
+    expect(html).toContain('<span class="sr-only">, Mèo</span>');
+    // Ô Trước/Sau cuộn được bằng bàn phím, có tên vùng.
+    expect(html).toMatch(
+      /<div class="diff-val diff-val--before" role="region" tabindex="0" aria-label="Mô tả ngắn, nội dung trước">/,
+    );
+    expect(html).toMatch(
+      /<div class="diff-val diff-val--after" role="region" tabindex="0" aria-label="Mô tả ngắn, nội dung sau">/,
+    );
     expect(html).toContain('<dt>Mô tả ngắn</dt>');
     expect(html).toContain('<span class="diff-text">Mô tả cũ</span>');
     expect(html).toContain('<span class="diff-text">Mô tả mới</span>');
     expect(html).toContain('Xem nội dung trước khi xoá');
     expect(html).toContain('data-copy-before');
+    expect(html).toContain(
+      'data-copy-failed="Không chép được, hãy chọn chữ trong ô Trước rồi chép tay."',
+    );
+    // Bộ lọc chỉ áp dụng khi bấm Lọc (WCAG 3.2.2): nút luôn có, không nằm trong noscript.
+    expect(html).toMatch(
+      /<button type="submit" class="btn btn-outline btn-sm">\s*Lọc\s*<\/button>/,
+    );
+    expect(html).not.toContain('<noscript>');
     expect(html).toContain('Chép lại nội dung cũ');
     // Không có nút khôi phục (ĐX).
     expect(html).not.toMatch(/khôi phục|Khôi phục|restore/);
@@ -199,6 +216,62 @@ describe('/admin/history', () => {
     const owner = await page('/admin/history');
     expect(owner.html).toContain(secret);
     expect(owner.html).toMatch(/<a class="link" href="\/admin\/settings">\s*Cài đặt chung/);
+  });
+
+  it('giá trị đọc được: Reader nhận gói theo tên, giá "99.000đ", bật/tắt; ô Trước chép được chữ đó', async () => {
+    await seed([
+      {
+        at: '2026-12-01T00:00:01.000Z',
+        type: 'package',
+        id: 'tarot-basic',
+        before: {
+          price_vnd: 99000,
+          is_active: false,
+          offerings: [{ reader_id: 'meo', is_active: true }],
+        },
+        after: {
+          price_vnd: 120000,
+          is_active: true,
+          offerings: [
+            { reader_id: 'meo', is_active: true },
+            { reader_id: 'jane', is_active: false },
+          ],
+        },
+      },
+    ]);
+    const { html } = await page('/admin/history');
+    expect(html).toContain('<span class="diff-text">99.000đ</span>');
+    expect(html).toContain('<span class="diff-text">120.000đ</span>');
+    expect(html).toContain('<span class="diff-text">Đang tắt</span>');
+    expect(html).toContain('<span class="diff-text">Mèo\nJane (đang tắt)</span>');
+    expect(html).not.toContain('reader_id');
+  });
+
+  it('dòng 301 trở đi: "Xem các thay đổi cũ hơn" mở khung mới giữ bộ lọc, có link về mới nhất', async () => {
+    await seed(
+      Array.from({ length: 305 }, (_, i) => ({
+        at: `2026-12-01T${String(Math.floor(i / 60)).padStart(2, '0')}:${String(i % 60).padStart(2, '0')}:00.000Z`,
+        actor: MEO,
+      })),
+    );
+    const first = await page('/admin/history?action=update&page=10');
+    expect(rowIds(first.html)).toHaveLength(300);
+    expect(first.html).toContain('Mỗi lần trang hiện tối đa 300 thay đổi.');
+    const older =
+      /<a class="btn btn-outline btn-sm" href="([^"]+)">\s*Xem các thay đổi cũ hơn/.exec(
+        decode(first.html),
+      )?.[1];
+    expect(older).toMatch(/^\/admin\/history\?action=update&before=[^&#]+_\d+$/);
+
+    const next = await page(older!);
+    const ids = rowIds(next.html);
+    expect(ids).toHaveLength(5);
+    expect(new Set([...rowIds(first.html), ...ids]).size).toBe(305);
+    expect(next.html).toContain('Đang xem các thay đổi trước');
+    expect(next.html).toMatch(
+      /<a class="link" href="\/admin\/history\?action=update">\s*Về các thay đổi mới nhất/,
+    );
+    expect(next.html).toMatch(/<option value="update" selected[^>]*>/);
   });
 
   it('nhật ký trống: không có bộ lọc, chỗ trống "Chưa có thay đổi nào"; bộ lọc không khớp: Bỏ lọc', async () => {

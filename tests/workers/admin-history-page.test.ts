@@ -14,7 +14,7 @@ import { adminUsers, auditLog } from '../../src/server/db/schema';
 import type { AuditRow } from '../../src/server/modules/audit/service';
 import type { AdminUser } from '../../src/shared/api-types';
 import { LIMITS } from '../../src/shared/limits';
-import { addAdminUser, db, snapshotDb } from './fixtures';
+import { addAdminUser, addMedia, db, snapshotDb } from './fixtures';
 
 const OWNER: AdminUser = {
   id: 1,
@@ -32,7 +32,13 @@ const MEO: AdminUser = {
 };
 
 const NOW = new Date('2026-12-02T05:00:00.000Z'); // 12:00 ngày 02/12/2026 giờ Việt Nam
-const ALL: HistoryQuery = { entityType: null, actorEmail: null, action: null, page: 1 };
+const ALL: HistoryQuery = {
+  entityType: null,
+  actorEmail: null,
+  action: null,
+  before: null,
+  page: 1,
+};
 const query = (search: string) => parseHistoryQuery(new URLSearchParams(search));
 
 type Seed = {
@@ -88,8 +94,33 @@ describe('parseHistoryQuery', () => {
       entityType: 'reader',
       actorEmail: 'meo@example.vn',
       action: 'delete',
+      before: null,
       page: 3,
     });
+  });
+
+  it('before: mốc `<occurred_at>_<id>` đúng dạng; sai dạng → bỏ qua', () => {
+    expect(query('before=2026-12-01T00%3A00%3A00.000Z_42').before).toEqual({
+      occurredAt: '2026-12-01T00:00:00.000Z',
+      id: 42,
+    });
+    expect(query('before=2026-12-01T00:00:00Z_7').before).toEqual({
+      occurredAt: '2026-12-01T00:00:00Z',
+      id: 7,
+    });
+    for (const bad of [
+      '',
+      '42',
+      '2026-12-01T00:00:00.000Z',
+      '2026-12-01T00:00:00.000Z_0',
+      '2026-12-01T00:00:00.000Z_-1',
+      '2026-12-01T00:00:00.000Z_1.5',
+      '2026-13-45T99:00:00.000Z_1',
+      "2026-12-01T00:00:00.000Z_1' OR 1=1",
+      '2026-12-01 00:00:00_1',
+    ]) {
+      expect(query(`before=${encodeURIComponent(bad)}`).before).toBeNull();
+    }
   });
 
   it('giá trị lạ → không lọc (viết hoa, rỗng, khoá của object, có dấu cách)', () => {
@@ -203,7 +234,12 @@ describe('loadHistoryPage (PG-23)', () => {
       `/admin/history?entity_type=reader&actor_email=meo%40example.vn&action=update&page=2#log-${nextId}`,
     );
 
-    const page2 = await loadHistoryPage(db(), OWNER, { ...view.filters, page: 2 }, NOW);
+    const page2 = await loadHistoryPage(
+      db(),
+      OWNER,
+      { ...view.filters, before: null, page: 2 },
+      NOW,
+    );
     expect(page2.shown).toBe(35);
     expect(page2.moreHref).toBeNull();
   });
@@ -321,7 +357,7 @@ describe('loadHistoryPage (PG-23)', () => {
     });
   });
 
-  it(`?page quá lớn: D1 trả nhiều nhất ${LIMITS.historyMaxPages} × ${LIMITS.historyPage} dòng, không có "Xem thêm", ghi rõ trần`, async () => {
+  it(`?page quá lớn: D1 trả nhiều nhất ${LIMITS.historyMaxPages} × ${LIMITS.historyPage} dòng; dòng thứ ${LIMITS.historyMaxPages * LIMITS.historyPage + 1} trở đi tới được qua "Xem các thay đổi cũ hơn" (cùng occurred_at, không trùng, không sót)`, async () => {
     const cap = LIMITS.historyMaxPages * LIMITS.historyPage;
     // Mỗi dòng một thông điệp khác nhau: kiểm cả truy vấn "mục còn tồn tại" với hơn 100 id một loại.
     await db().run(
@@ -334,6 +370,104 @@ describe('loadHistoryPage (PG-23)', () => {
     expect(view.shown).toBe(cap);
     expect(view.total).toBe(cap + 5);
     expect(view.moreHref).toBeNull();
-    expect(view.atCap).toBe(true);
+    expect(view.window).toBeNull();
+    const firstIds = view.days.flatMap((d) => d.items.map((r) => r.id));
+    const lastShown = firstIds.at(-1)!;
+    expect(view.olderHref).toBe(`/admin/history?before=2026-12-01T00%3A00%3A00.000Z_${lastShown}`);
+
+    const olderQuery = parseHistoryQuery(new URL(view.olderHref!, 'https://x.vn').searchParams);
+    const older = await loadHistoryPage(db(), OWNER, olderQuery, NOW);
+    const olderIds = older.days.flatMap((d) => d.items.map((r) => r.id));
+    expect(older.total).toBe(5);
+    expect(older.shown).toBe(5);
+    expect(older.olderHref).toBeNull();
+    expect(older.moreHref).toBeNull();
+    expect(older.window).toEqual({ since: '01/12/2026 07:00', newestHref: '/admin/history' });
+
+    const all = (await db().select({ id: auditLog.id }).from(auditLog)).map((r) => r.id);
+    const seen = [...firstIds, ...olderIds];
+    expect(new Set(seen).size).toBe(seen.length);
+    expect([...seen].sort((a, b) => a - b)).toEqual([...all].sort((a, b) => a - b));
+    // Thứ tự liên tục qua mốc: id giảm dần (cùng occurred_at).
+    expect(seen).toEqual([...seen].sort((a, b) => b - a));
+  });
+
+  it('khung cũ hơn giữ bộ lọc; "Xem thêm" trong khung giữ cả mốc', async () => {
+    await seed(
+      Array.from({ length: 40 }, (_, i) => ({
+        at: `2026-12-01T00:${String(i).padStart(2, '0')}:00.000Z`,
+        type: 'reader' as const,
+        id: 'meo',
+      })),
+    );
+    await seed([{ at: '2026-11-30T00:00:00.000Z', type: 'topic' }]);
+    const [pivot] = await db()
+      .select({ id: auditLog.id })
+      .from(auditLog)
+      .where(sql`${auditLog.occurredAt} = '2026-12-01T00:39:00.000Z'`);
+    const view = await loadHistoryPage(
+      db(),
+      OWNER,
+      query(`entity_type=reader&before=2026-12-01T00%3A39%3A00.000Z_${pivot!.id}`),
+      NOW,
+    );
+    expect(view.total).toBe(39);
+    expect(view.shown).toBe(30);
+    expect(view.days.flatMap((d) => d.items).every((r) => r.entityType === 'reader')).toBe(true);
+    expect(view.moreHref).toMatch(
+      new RegExp(
+        `^/admin/history\\?entity_type=reader&before=2026-12-01T00%3A39%3A00\\.000Z_${pivot!.id}&page=2#log-\\d+$`,
+      ),
+    );
+    expect(view.window?.newestHref).toBe('/admin/history?entity_type=reader');
+  });
+
+  it('giá trị đọc được: Reader nhận gói theo tên (đã xoá có id), file media theo tên, giá', async () => {
+    const thumb = await addMedia('image');
+    await db().run(
+      sql`update media set original_filename = 'meo-dai-dien.webp' where id = ${thumb}`,
+    );
+    await seed([
+      {
+        at: '2026-12-01T00:00:01.000Z',
+        type: 'package',
+        id: 'tarot-basic',
+        before: {
+          name: { vi: 'Tarot basic' },
+          price_vnd: 99000,
+          offerings: [{ reader_id: 'meo', is_active: true }],
+        },
+        after: {
+          name: { vi: 'Tarot basic' },
+          price_vnd: 120000,
+          offerings: [
+            { reader_id: 'meo', is_active: true },
+            { reader_id: 'jane', is_active: false },
+            { reader_id: 'da-xoa', is_active: true },
+          ],
+        },
+      },
+      {
+        at: '2026-12-01T00:00:02.000Z',
+        type: 'reader',
+        id: 'meo',
+        before: { thumbnail_id: 'media-da-xoa' },
+        after: { thumbnail_id: thumb },
+      },
+    ]);
+    const [reader, pkg] = (await loadHistoryPage(db(), OWNER, ALL, NOW)).days.flatMap(
+      (d) => d.items,
+    );
+    expect(pkg?.changes).toEqual([
+      { label: 'Giá (đồng)', before: '99.000đ', after: '120.000đ' },
+      { label: 'Reader nhận gói', before: 'Mèo', after: 'Mèo\nJane (đang tắt)\nda-xoa (đã xoá)' },
+    ]);
+    expect(reader?.changes).toEqual([
+      {
+        label: 'Ảnh đại diện',
+        before: 'media-da-xoa (đã xoá)',
+        after: 'meo-dai-dien.webp',
+      },
+    ]);
   });
 });

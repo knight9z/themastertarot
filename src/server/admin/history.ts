@@ -2,10 +2,15 @@
 // (T4.5), không có SQL riêng. Bộ lọc và "Xem thêm" là link (`?entity_type=…&actor_email=…&action=…&page=N`),
 // không có API đọc: trang N lấy một lần N × 30 dòng mới nhất (cộng dồn, như /admin/blessings). Giá trị
 // trước/sau của Cài đặt chung chỉ tới người sửa được cài đặt chung (F-AD10): lọc ở đây, phía server.
-import { auditFieldLabel, diffFields } from '../../shared/audit-diff';
+import {
+  auditFieldLabel,
+  auditValueText,
+  diffFields,
+  type AuditRefs,
+} from '../../shared/audit-diff';
 import type { HistoryChangeView, HistoryPageView, HistoryRowView } from '../../shared/admin-views';
 import type { AdminUser } from '../../shared/api-types';
-import { vnDateDisplay, vnTimeDisplay } from '../../shared/dates';
+import { vnDateDisplay, vnDateTimeDisplay, vnTimeDisplay } from '../../shared/dates';
 import {
   AUDIT_ACTIONS,
   ENTITY_TYPES,
@@ -30,18 +35,26 @@ import {
   adminHistoryHref,
   adminPackageHref,
   adminReaderHref,
+  historyCursorParam,
   isGuideMethod,
 } from '../../shared/routes';
 import { ta } from '../../i18n/t';
 import type { Database } from '../db/client';
-import { listAuditActors } from '../modules/audit/repository';
-import { listAuditLog, type AuditRow } from '../modules/audit/service';
+import {
+  listAuditActors,
+  listAuditLog,
+  resolveAuditRefs,
+  type AuditCursor,
+  type AuditRow,
+} from '../modules/audit/service';
 import { can } from '../modules/auth/can';
 
 export type HistoryQuery = {
   entityType: EntityType | null;
   actorEmail: string | null;
   action: AuditAction | null;
+  /** Mốc "cũ hơn" (`?before=<occurred_at>_<id>`); `null` = khung mới nhất. */
+  before: AuditCursor | null;
   page: number;
 };
 
@@ -53,12 +66,22 @@ const HIDDEN_PATHS = new Set(['updated_at', 'created_at']);
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** `<occurred_at>_<id>`: giờ ISO 8601 UTC như cột occurred_at, id nguyên dương. */
+const CURSOR = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z)_([1-9]\d{0,14})$/;
+
+function parseCursor(raw: string | null): AuditCursor | null {
+  const match = raw === null ? null : CURSOR.exec(raw);
+  if (!match?.[1] || !match[2] || Number.isNaN(Date.parse(match[1]))) return null;
+  return { occurredAt: match[1], id: Number(match[2]) };
+}
+
 const oneOf = <T extends string>(values: readonly T[], value: string | null): T | null =>
   (values as readonly (string | null)[]).includes(value) ? (value as T) : null;
 
 /**
  * Tham số của `/admin/history`. Loại nội dung và thao tác phải đúng một giá trị enum, khác đi → không
- * lọc. `actor_email` ở đây chỉ kiểm độ dài; loader so với danh sách người làm. `page` chỉ nhận số
+ * lọc. `actor_email` ở đây chỉ kiểm độ dài; loader so với danh sách người làm. `before` phải đúng dạng
+ * `<occurred_at>_<id>`, sai thì bỏ qua (khung mới nhất). `page` chỉ nhận số
  * nguyên dương viết bằng chữ số; khác đi → 1; lớn hơn LIMITS.historyMaxPages → trần đó, để một request
  * không bao giờ đòi D1 trả số dòng không giới hạn.
  */
@@ -70,6 +93,7 @@ export function parseHistoryQuery(params: URLSearchParams): HistoryQuery {
     entityType: oneOf(ENTITY_TYPES, params.get('entity_type')),
     actorEmail: actor !== '' && actor.length <= MAX_EMAIL_LENGTH ? actor : null,
     action: oneOf(AUDIT_ACTIONS, params.get('action')),
+    before: parseCursor(params.get('before')),
     page: Math.min(Math.max(page, 1), LIMITS.historyMaxPages),
   };
 }
@@ -110,14 +134,20 @@ export function auditEntityHref(row: AuditRow, viewer: AdminUser): string | null
   }
 }
 
-function changesOf(row: AuditRow): HistoryChangeView[] {
-  return diffFields(row.before, row.after)
+function changesOf(row: AuditRow, refs: AuditRefs): HistoryChangeView[] {
+  const format = (path: string, value: unknown) =>
+    auditValueText(row.entityType, refs, path, value);
+  return diffFields(row.before, row.after, format)
     .filter((c) => !HIDDEN_PATHS.has(c.path))
     .map((c) => ({ label: auditFieldLabel(c.path), before: c.before, after: c.after }));
 }
 
-function toRowView(row: AuditRow, viewer: AdminUser): HistoryRowView {
-  const ownerOnly = row.entityType === 'site_settings' && !can(viewer, 'update', 'site_settings');
+/** Cài đặt chung với người không sửa được cài đặt chung (F-AD10): không có giá trị trước/sau. */
+const isOwnerOnly = (row: AuditRow, viewer: AdminUser) =>
+  row.entityType === 'site_settings' && !can(viewer, 'update', 'site_settings');
+
+function toRowView(row: AuditRow, viewer: AdminUser, refs: AuditRefs): HistoryRowView {
+  const ownerOnly = isOwnerOnly(row, viewer);
   const at = new Date(row.occurredAt);
   return {
     id: row.id,
@@ -131,7 +161,7 @@ function toRowView(row: AuditRow, viewer: AdminUser): HistoryRowView {
     actorEmail: row.actorEmail,
     actorName: row.actorDisplayName,
     // Không so sánh, không đưa giá trị nào vào dữ liệu trang khi người xem không được thấy.
-    changes: ownerOnly ? [] : changesOf(row),
+    changes: ownerOnly ? [] : changesOf(row, refs),
     ownerOnly,
   };
 }
@@ -145,9 +175,12 @@ function dayLabel(date: string, now: Date): string {
 }
 
 /**
- * Trang N: N × 30 dòng mới nhất khớp bộ lọc, nhóm theo ngày giờ Việt Nam. Đọc thêm một dòng để biết
- * dòng đầu tiên của lần "Xem thêm" kế tiếp; ở trang trần thì không đọc thêm và không có "Xem thêm".
- * `actor_email` chỉ lọc khi khớp (không phân biệt hoa thường) một người trong nhật ký.
+ * Trang N của một khung: N × 30 dòng mới nhất khớp bộ lọc (cũ hơn mốc `before` nếu có), nhóm theo ngày
+ * giờ Việt Nam. Đọc thêm một dòng để biết dòng đầu tiên của lần "Xem thêm" kế tiếp; ở trang trần thì
+ * không đọc thêm: còn dòng thì "Xem các thay đổi cũ hơn" mở khung mới từ dòng cuối đã hiện (keyset theo
+ * occurred_at rồi id, đúng thứ tự sắp xếp), nên mọi dòng đều tới được mà mỗi request đọc có giới hạn.
+ * `actor_email` chỉ lọc khi khớp (không phân biệt hoa thường) một người trong nhật ký. Tên các mục được
+ * tham chiếu (Reader, công cụ, file…) đọc thêm một batch.
  */
 export async function loadHistoryPage(
   db: Database,
@@ -163,6 +196,7 @@ export async function loadHistoryPage(
     actorEmail: actor?.email ?? null,
     action: query.action,
   };
+  const before = query.before ? historyCursorParam(query.before.occurredAt, query.before.id) : null;
 
   const pageSize = query.page * LIMITS.historyPage;
   const canMore = query.page < LIMITS.historyMaxPages;
@@ -170,11 +204,17 @@ export async function loadHistoryPage(
     ...(filters.entityType ? { entityType: filters.entityType } : {}),
     ...(filters.actorEmail ? { actorEmail: filters.actorEmail } : {}),
     ...(filters.action ? { action: filters.action } : {}),
+    ...(query.before ? { before: query.before } : {}),
     page: 1,
     pageSize: canMore ? pageSize + 1 : pageSize,
   });
   const rows = result.items.slice(0, pageSize);
   const next = canMore ? result.items[pageSize] : undefined;
+  const last = rows.at(-1);
+  const refs = await resolveAuditRefs(
+    db,
+    rows.filter((row) => !isOwnerOnly(row, viewer)),
+  );
 
   const days: HistoryPageView['days'] = [];
   for (const row of rows) {
@@ -184,7 +224,7 @@ export async function loadHistoryPage(
       day = { key, label: dayLabel(key, now), items: [] };
       days.push(day);
     }
-    day.items.push(toRowView(row, viewer));
+    day.items.push(toRowView(row, viewer, refs));
   }
 
   return {
@@ -194,7 +234,18 @@ export async function loadHistoryPage(
     total: result.total,
     shown: rows.length,
     days,
-    moreHref: next ? adminHistoryHref(filters, query.page + 1, next.id) : null,
-    atCap: !canMore && rows.length < result.total,
+    moreHref: next
+      ? adminHistoryHref(filters, { before, page: query.page + 1, anchorId: next.id })
+      : null,
+    olderHref:
+      !canMore && last && rows.length < result.total
+        ? adminHistoryHref(filters, { before: historyCursorParam(last.occurredAt, last.id) })
+        : null,
+    window: query.before
+      ? {
+          since: vnDateTimeDisplay(new Date(query.before.occurredAt)),
+          newestHref: adminHistoryHref(filters),
+        }
+      : null,
   };
 }

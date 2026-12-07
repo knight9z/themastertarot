@@ -1,8 +1,17 @@
 // Đọc nhật ký thay đổi cho trang /admin/history (PG-23).
+import { auditRefIds, type AuditRefs } from '../../../shared/audit-diff';
 import { auditEntityLabel } from '../../../shared/audit-label';
 import type { AuditAction, EntityType } from '../../../shared/enums';
 import type { Database } from '../../db/client';
-import { auditPageStatements, existingEntityIds, type AuditFilter } from './repository';
+import {
+  auditPageStatements,
+  existingEntityIds,
+  listAuditActors as listActorRows,
+  referenceLabels,
+  type AuditFilter,
+} from './repository';
+
+export type { AuditCursor, AuditFilter } from './repository';
 
 export type AuditRow = {
   id: number;
@@ -58,4 +67,19 @@ export async function listAuditLog(
     };
   });
   return { items, page, pageSize, total: Number(countRows[0]?.total ?? 0) };
+}
+
+/** Người đã từng ghi nhật ký, gồm cả người đã bị xoá khỏi admin_users (bộ lọc "Người làm"). */
+export function listAuditActors(
+  db: Database,
+): Promise<{ email: string; displayName: string | null }[]> {
+  return listActorRows(db);
+}
+
+/**
+ * Tên hiện tại của các mục mà ảnh chụp của `rows` tham chiếu (Reader nhận gói, công cụ, dòng chảy,
+ * nhóm dịch vụ, file media), đọc trong một batch. Mục đã bị xoá không có trong kết quả.
+ */
+export function resolveAuditRefs(db: Database, rows: AuditRow[]): Promise<AuditRefs> {
+  return referenceLabels(db, auditRefIds(rows.flatMap((row) => [row.before, row.after])));
 }

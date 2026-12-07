@@ -119,6 +119,28 @@ describe('trang quản trị lỗi → trang chặn 500 (PG-24)', () => {
   });
 });
 
+describe('lỗi sau khi trang đã bắt đầu stream (component, island SSR) → trang chặn 500', () => {
+  it('island ReaderForm lỗi khi render phía server (dữ liệu D1 lệch kiểu): 500 có mã request, không phải 200 cụt', async () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    // CHECK của D1 chỉ bắt `specialties.vi` là mảng; phần tử không phải chữ làm ListEditor ném lỗi
+    // khi render island, lúc đó trang đã có Response và đang stream.
+    await env.DB.prepare(`UPDATE readers SET specialties = '{"vi":[1]}' WHERE id = 'meo'`).run();
+    try {
+      const res = await fetchPage('/admin/readers/meo', {
+        headers: { 'Cf-Access-Jwt-Assertion': await sign(OWNER), 'cf-ray': 'ray-stream' },
+      });
+      await expectAdmin500(res, 'ray-stream', /trim is not a function/);
+    } finally {
+      await restore();
+    }
+    const lines = errorLogs(errors);
+    expect(lines.map((l) => l.msg)).toEqual(['admin_render_failed']);
+    expect(lines[0]).toMatchObject({ request_id: 'ray-stream', path: '/admin/readers/meo' });
+    expect(String(lines[0]?.stack)).toContain('trim');
+    errors.mockRestore();
+  });
+});
+
 describe('/api không có route → JSON NOT_FOUND (mục 3.4, 7), không đọc D1', () => {
   async function expectJson404(res: Response): Promise<void> {
     expect(res.status).toBe(404);
@@ -201,8 +223,15 @@ describe('500 từ lỗi ném lại: header bảo mật, X-Request-Id, no-store'
       expect(res.headers.get('Cache-Control')).toBe('no-store');
       expect(res.headers.get('X-Content-Type-Options')).toBe('nosniff');
       expect(res.headers.get('Content-Security-Policy')).toContain("frame-ancestors 'none'");
-      expect(h1(await res.text())).toBe('Trang chưa tải được');
+      const html = await res.text();
+      expect(h1(html)).toBe('Trang chưa tải được');
+      // Mã sự cố trên trang trùng header và dòng log (request id giữ qua lần render lại /500).
+      expect(/<code class="err-ref[^"]*"[^>]*>([^<]+)<\/code>/.exec(html)?.[1]).toBe(
+        'ray-public-500',
+      );
+      expect(html).not.toMatch(/site_content|no such table|D1_ERROR/);
     });
+    expect(errorLogs(errors)[0]).toMatchObject({ request_id: 'ray-public-500', path: '/' });
     errors.mockRestore();
   });
 });

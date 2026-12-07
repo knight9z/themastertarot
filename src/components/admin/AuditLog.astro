@@ -1,9 +1,10 @@
 ---
 // Nhật ký thay đổi chỉ xem (CMP-79, PG-23), render phía server: bộ lọc GET (Nội dung, Người làm, Thao
 // tác), nhóm theo ngày giờ Việt Nam, mỗi dòng giờ, thao tác (có chữ), loại, tên mục (link, hoặc
-// "(đã xoá)"), người làm, "Xem thay đổi" Trước/Sau từng trường; cuối là LoadMore chế độ `href`. Không
-// có nút khôi phục (ĐX): ô Trước có nút "Chép lại nội dung cũ". Script nhỏ cuối file (Astro đóng gói,
-// CSP cho phép theo `script-src 'self'`): đổi bộ lọc là áp dụng (không JS thì có nút Lọc), nút chép.
+// "(đã xoá)"), người làm, "Xem thay đổi" Trước/Sau từng trường; cuối là LoadMore chế độ `href`, và ở
+// trần số trang là "Xem các thay đổi cũ hơn" (khung mới từ dòng cuối). Bộ lọc áp dụng khi bấm Lọc (không
+// tự tải lại khi đổi lựa chọn, WCAG 3.2.2). Không có nút khôi phục (ĐX): ô Trước có nút "Chép lại nội
+// dung cũ" (script nhỏ cuối file, Astro đóng gói, CSP cho phép theo `script-src 'self'`).
 import { ta } from '../../i18n/t';
 import type { HistoryPageView, HistoryRowView } from '../../shared/admin-views';
 import { AUDIT_ACTIONS, ENTITY_TYPES } from '../../shared/enums';
@@ -20,9 +21,9 @@ interface Props {
 const { view } = Astro.props;
 const { filters } = view;
 const filtered = !!(filters.entityType || filters.actorEmail || filters.action);
-const countText = ta(filtered ? 'history.countFiltered' : 'history.count', {
-  n: formatInteger(view.total),
-});
+const countText = view.window
+  ? ta('history.countOlder', { n: formatInteger(view.total), since: view.window.since })
+  : ta(filtered ? 'history.countFiltered' : 'history.count', { n: formatInteger(view.total) });
 const moreCount = ta('history.moreCount', {
   shown: formatInteger(view.shown),
   total: formatInteger(view.total),
@@ -32,6 +33,9 @@ const summaryOf = (row: HistoryRowView) =>
   row.action === 'update'
     ? ta('history.more.update', { n: row.changes.length })
     : ta(`history.more.${row.action}`);
+const capHint = ta('history.capHint', {
+  max: formatInteger(LIMITS.historyMaxPages * LIMITS.historyPage),
+});
 ---
 
 {view.hasAny ? (
@@ -41,7 +45,6 @@ const summaryOf = (row: HistoryRowView) =>
     action={ADMIN_HISTORY_HREF}
     role="search"
     aria-label={ta('history.filter.label')}
-    data-history-filters
   >
     <div class="filter-grid">
       <div class="field">
@@ -108,11 +111,9 @@ const summaryOf = (row: HistoryRowView) =>
           {ta('history.filter.clear')}
         </a>
       )}
-      <noscript>
-        <button type="submit" class="btn btn-outline btn-sm">
-          {ta('history.filter.submit')}
-        </button>
-      </noscript>
+      <button type="submit" class="btn btn-outline btn-sm">
+        {ta('history.filter.submit')}
+      </button>
     </div>
   </form>
 ) : (
@@ -122,6 +123,15 @@ const summaryOf = (row: HistoryRowView) =>
     title={ta('history.empty.title')}
     text={ta('history.empty.text')}
   />
+)}
+
+{view.window && (
+  <p class="log-window">
+    {ta('history.window', { since: view.window.since })}{' '}
+    <a class="link" href={view.window.newestHref}>
+      {ta('history.window.newest')}
+    </a>
+  </p>
 )}
 
 {view.hasAny && view.total === 0 && (
@@ -174,6 +184,7 @@ const summaryOf = (row: HistoryRowView) =>
                 <details class="log-more">
                   <summary>
                     {summaryOf(row)}
+                    <span class="sr-only">{ta('history.more.of', { name: row.entityLabel })}</span>
                     <svg class="icon" aria-hidden="true">
                       <use href="#i-chevron-down" />
                     </svg>
@@ -185,7 +196,14 @@ const summaryOf = (row: HistoryRowView) =>
                         <dd class:list={[{ 'diff-one': row.action !== 'update' }]}>
                           {row.action !== 'create' && (
                             <div class="diff-side">
-                              <div class="diff-val diff-val--before">
+                              <div
+                                class="diff-val diff-val--before"
+                                role="region"
+                                tabindex="0"
+                                aria-label={ta('history.diff.regionBefore', {
+                                  field: change.label,
+                                })}
+                              >
                                 <span class="diff-k">{ta('history.diff.before')}</span>
                                 {change.before === null ? (
                                   <span class="diff-empty">{ta('history.diff.empty')}</span>
@@ -213,7 +231,12 @@ const summaryOf = (row: HistoryRowView) =>
                           )}
                           {row.action !== 'delete' && (
                             <div class="diff-side">
-                              <div class="diff-val diff-val--after">
+                              <div
+                                class="diff-val diff-val--after"
+                                role="region"
+                                tabindex="0"
+                                aria-label={ta('history.diff.regionAfter', { field: change.label })}
+                              >
                                 <span class="diff-k">{ta('history.diff.after')}</span>
                                 {change.after === null ? (
                                   <span class="diff-empty">{ta('history.diff.empty')}</span>
@@ -243,31 +266,22 @@ const summaryOf = (row: HistoryRowView) =>
   view.shown < view.total && (
     <div class="more-row">
       <p class="meta">{moreCount}</p>
-      {view.atCap && (
-        <p class="hint">
-          {ta('history.capHint', {
-            max: formatInteger(LIMITS.historyMaxPages * LIMITS.historyPage),
-          })}
-        </p>
+      {view.olderHref && (
+        <>
+          <p class="hint">{capHint}</p>
+          <a class="btn btn-outline btn-sm" href={view.olderHref}>
+            {ta('history.older')}
+          </a>
+        </>
       )}
     </div>
   )
 )}
 
 <script>
-  // Bộ lọc: đổi là áp dụng (tải lại trang với tham số GET, bỏ mục "Mọi …"); không có JS thì dùng
-  // nút Lọc trong noscript. Nút "Chép lại nội dung cũ" chỉ hiện khi có JS.
+  // "Chép lại nội dung cũ": chỉ hiện khi có JS. Không có Clipboard API hoặc trình duyệt từ chối thì báo
+  // qua Snackbar (vùng status của trang) để người dùng chọn chữ trong ô Trước rồi chép tay.
   import { showSnackbar } from './lib/snackbar';
-
-  const form = document.querySelector<HTMLFormElement>('form[data-history-filters]');
-  form?.addEventListener('change', () => {
-    const params = new URLSearchParams();
-    for (const [name, value] of new FormData(form)) {
-      if (typeof value === 'string' && value !== '') params.set(name, value);
-    }
-    const search = params.toString();
-    location.assign(search === '' ? form.action : `${form.action}?${search}`);
-  });
 
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy-before]')) {
     button.hidden = false;
@@ -277,9 +291,13 @@ const summaryOf = (row: HistoryRowView) =>
     const button = target?.closest<HTMLButtonElement>('[data-copy-before]');
     if (!button) return;
     const text = button.parentElement?.querySelector('.diff-text')?.textContent ?? '';
-    navigator.clipboard.writeText(text).then(
-      () => showSnackbar(button.dataset.copied ?? ''),
-      () => showSnackbar(button.dataset.copyFailed ?? ''),
-    );
+    const failed = () => showSnackbar(button.dataset.copyFailed ?? '');
+    if (typeof navigator.clipboard?.writeText !== 'function') {
+      failed();
+      return;
+    }
+    navigator.clipboard
+      .writeText(text)
+      .then(() => showSnackbar(button.dataset.copied ?? ''), failed);
   });
 </script>

@@ -140,9 +140,13 @@ export const adminMediaHref = (kind: MediaKind | null): string =>
 /** Neo của một dòng nhật ký thay đổi (`li#log-<id>`, mục đầu tiên mới hiện của "Xem thêm"). */
 export const historyAnchor = (id: number): string => `log-${id}`;
 
+/** Tham số `before` của `/admin/history`: mốc keyset `<occurred_at>_<id>` của dòng cuối đã hiện. */
+export const historyCursorParam = (occurredAt: string, id: number): string => `${occurredAt}_${id}`;
+
 /**
- * `/admin/history` với bộ lọc và số trang cộng dồn (`?entity_type=…&actor_email=…&action=…&page=N`, bỏ
- * mục không lọc và trang 1); `anchorId`: nhảy tới dòng đó (`#log-<id>`).
+ * `/admin/history` với bộ lọc, mốc "cũ hơn" và số trang cộng dồn
+ * (`?entity_type=…&actor_email=…&action=…&before=…&page=N`, bỏ mục không lọc và trang 1);
+ * `anchorId`: nhảy tới dòng đó (`#log-<id>`).
  */
 export function adminHistoryHref(
   filters: {
@@ -150,13 +154,14 @@ export function adminHistoryHref(
     actorEmail: string | null;
     action: AuditAction | null;
   },
-  page = 1,
-  anchorId: number | null = null,
+  opts: { before?: string | null; page?: number; anchorId?: number | null } = {},
 ): string {
+  const { before = null, page = 1, anchorId = null } = opts;
   const params = new URLSearchParams();
   if (filters.entityType) params.set('entity_type', filters.entityType);
   if (filters.actorEmail) params.set('actor_email', filters.actorEmail);
   if (filters.action) params.set('action', filters.action);
+  if (before) params.set('before', before);
   if (page > 1) params.set('page', String(page));
   const search = params.toString();
   const query = search === '' ? '' : `?${search}`;

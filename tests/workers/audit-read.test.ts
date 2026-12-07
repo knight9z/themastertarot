@@ -1,9 +1,15 @@
 // Đọc audit_log có lọc, phân trang, nhãn thực thể và lần lưu cuối (T4.5).
 import { beforeEach, describe, expect, it } from 'vitest';
-import { auditLog } from '../../src/server/db/schema';
-import { lastSaved, listAuditActors } from '../../src/server/modules/audit/repository';
+import { sql } from 'drizzle-orm';
+import { auditLog, blessings } from '../../src/server/db/schema';
+import {
+  existingEntityIds,
+  lastSaved,
+  listAuditActors,
+  referenceLabels,
+} from '../../src/server/modules/audit/repository';
 import { listAuditLog } from '../../src/server/modules/audit/service';
-import { addActiveReader, addAdminUser, countingDb, db } from './fixtures';
+import { addActiveReader, addAdminUser, addMedia, countingDb, db } from './fixtures';
 
 type Seed = {
   at: string;
@@ -198,5 +204,49 @@ describe('listAuditActors', () => {
     expect(actors).toHaveLength(2);
     expect(actors).toContainEqual({ email: 'act-t45@example.vn', displayName: 'Có tên' });
     expect(actors).toContainEqual({ email: 'gone@example.vn', displayName: null });
+  });
+});
+
+describe('tra nhiều id qua nhiều lô (D1 nhận tối đa 100 tham số mỗi lệnh)', () => {
+  const range = (from: number, to: number) =>
+    Array.from({ length: to - from + 1 }, (_, i) => String(from + i));
+
+  it('existingEntityIds: id còn và id đã xoá ở cả lô đầu và lô sau đều đúng', async () => {
+    await db().delete(blessings);
+    await db().run(
+      sql`insert into blessings (id, text) values
+          (5, json_object('vi', 'năm')), (120, json_object('vi', 'một trăm hai mươi')),
+          (140, json_object('vi', 'một trăm bốn mươi'))`,
+    );
+    const wanted = new Map([
+      ['blessing' as const, new Set(range(1, 150))],
+      ['reader' as const, new Set(['meo', 'da-xoa'])],
+    ]);
+    const found = await existingEntityIds(db(), wanted);
+    expect(found.get('blessing')).toEqual(new Set(['5', '120', '140']));
+    expect(found.get('reader')).toEqual(new Set(['meo']));
+  });
+
+  it('referenceLabels: tên của mục còn ở cả hai lô, mục đã xoá không có', async () => {
+    const mediaIds = range(1, 130).map((i) => `khong-co-${i}`);
+    const kept = [await addMedia('image'), await addMedia('audio')];
+    await db().run(sql`update media set original_filename = 'anh.webp' where id = ${kept[0]}`);
+    const wanted = {
+      reader: new Set(['meo', 'da-xoa']),
+      tool: new Set<string>(),
+      lineage: new Set(['greek']),
+      category: new Set<string>(),
+      media: new Set([kept[0]!, ...mediaIds, kept[1]!]),
+    };
+    const labels = await referenceLabels(db(), wanted);
+    expect(labels.reader).toEqual(new Map([['meo', 'Mèo']]));
+    expect(labels.lineage.get('greek')).toBeTruthy();
+    // Không có tên file gốc thì dùng id.
+    expect(labels.media).toEqual(
+      new Map([
+        [kept[0], 'anh.webp'],
+        [kept[1], kept[1]],
+      ]),
+    );
   });
 });

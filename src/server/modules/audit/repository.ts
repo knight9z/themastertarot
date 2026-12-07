@@ -2,6 +2,7 @@
 import { and, desc, eq, getTableColumns, inArray, sql, type Column, type SQL } from 'drizzle-orm';
 import type { BatchItem } from 'drizzle-orm/batch';
 import type { LastSaved } from '../../../shared/api-types';
+import type { AuditRefType } from '../../../shared/audit-diff';
 import type { AuditAction, EntityType } from '../../../shared/enums';
 import type { Database } from '../../db/client';
 import {
@@ -87,7 +88,16 @@ export function auditInsertStatements(
 
 // Chỉ có hàm đọc và chèn: audit_log không có đường sửa hay xoá (AR-07).
 
-export type AuditFilter = { entityType?: EntityType; actorEmail?: string; action?: AuditAction };
+/** Mốc keyset theo đúng thứ tự sắp xếp (occurred_at giảm dần, rồi id giảm dần). */
+export type AuditCursor = { occurredAt: string; id: number };
+
+export type AuditFilter = {
+  entityType?: EntityType;
+  actorEmail?: string;
+  action?: AuditAction;
+  /** Chỉ các dòng đứng sau mốc này trong thứ tự sắp xếp (cũ hơn). */
+  before?: AuditCursor;
+};
 
 // admin_users.email là NOCASE: đặt cột này bên trái để phép so sánh không phân biệt hoa thường.
 const actorJoin = eq(adminUsers.email, auditLog.actorEmail);
@@ -102,6 +112,12 @@ function filterWhere(filter: AuditFilter): SQL | undefined {
     conditions.push(sql`${auditLog.actorEmail} = ${filter.actorEmail} COLLATE NOCASE`);
   }
   if (filter.action) conditions.push(eq(auditLog.action, filter.action));
+  if (filter.before) {
+    const { occurredAt, id } = filter.before;
+    conditions.push(
+      sql`(${auditLog.occurredAt} < ${occurredAt} OR (${auditLog.occurredAt} = ${occurredAt} AND ${auditLog.id} < ${id}))`,
+    );
+  }
   return conditions.length > 0 ? and(...conditions) : undefined;
 }
 
@@ -175,6 +191,59 @@ export async function existingEntityIds(
   const results = (await db.batch([first, ...rest])) as unknown as { id: string }[][];
   types.forEach((type, i) => {
     for (const { id } of results[i] ?? []) out.get(type)?.add(id);
+  });
+  return out;
+}
+
+// Cột id và cột tên của các mục được ảnh chụp tham chiếu (tên như trang quản trị hiện).
+const REF_SOURCES = {
+  reader: { id: readers.id, label: sql<string>`${readers.displayName}` },
+  tool: { id: tools.id, label: sql<string>`json_extract(${tools.name}, '$.vi')` },
+  lineage: { id: lineages.id, label: sql<string>`json_extract(${lineages.name}, '$.vi')` },
+  category: { id: categories.id, label: sql<string>`json_extract(${categories.name}, '$.vi')` },
+  media: { id: media.id, label: sql<string>`coalesce(${media.originalFilename}, ${media.id})` },
+} as const satisfies Record<AuditRefType, unknown>;
+
+/**
+ * Tên hiện tại của các mục được tham chiếu, theo từng loại: một batch, mỗi loại một truy vấn cho mỗi
+ * lô IDS_PER_STATEMENT id. Id không có trong kết quả là mục đã bị xoá.
+ */
+export async function referenceLabels(
+  db: Database,
+  wanted: Record<AuditRefType, Set<string>>,
+): Promise<Record<AuditRefType, Map<string, string>>> {
+  const out: Record<AuditRefType, Map<string, string>> = {
+    reader: new Map(),
+    tool: new Map(),
+    lineage: new Map(),
+    category: new Map(),
+    media: new Map(),
+  };
+  const types: AuditRefType[] = [];
+  const queries: BatchItem<'sqlite'>[] = [];
+  for (const type of Object.keys(REF_SOURCES) as AuditRefType[]) {
+    const source = REF_SOURCES[type];
+    for (const chunk of chunks([...wanted[type]], IDS_PER_STATEMENT)) {
+      types.push(type);
+      queries.push(
+        db
+          .select({
+            id: sql<string>`${source.id}`.as('ref_id'),
+            label: source.label.as('ref_label'),
+          })
+          .from(source.id.table as typeof readers)
+          .where(inArray(source.id, chunk)),
+      );
+    }
+  }
+  const [first, ...rest] = queries;
+  if (!first) return out;
+  const results = (await db.batch([first, ...rest])) as unknown as {
+    id: string;
+    label: string;
+  }[][];
+  types.forEach((type, i) => {
+    for (const { id, label } of results[i] ?? []) out[type].set(id, label);
   });
   return out;
 }

@@ -31,4 +31,20 @@ describe('auditEntityLabel', () => {
   it('không có tên thì trả chuỗi rỗng', () => {
     expect(auditEntityLabel('media', null, null)).toBe('');
   });
+
+  it('media dùng tên file gốc, hướng dẫn dùng tiêu đề, nội dung chung dùng nhãn của khoá', () => {
+    expect(
+      auditEntityLabel('media', null, { id: 'uuid-1', original_filename: 'jane-dai-dien.webp' }),
+    ).toBe('jane-dai-dien.webp');
+    expect(
+      auditEntityLabel(
+        'draw_guide',
+        { method: 'tarot', title: { vi: 'Hướng dẫn bốc bài Tarot' } },
+        null,
+      ),
+    ).toBe('Hướng dẫn bốc bài Tarot');
+    expect(auditEntityLabel('site_content', null, { key: 'mission', value: null })).toBe(
+      'Mục đích phục vụ',
+    );
+  });
 });
