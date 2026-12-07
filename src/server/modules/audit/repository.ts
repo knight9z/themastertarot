@@ -141,7 +141,13 @@ const ENTITY_KEY = {
   media: media.id,
 } as const;
 
-/** Một truy vấn cho mỗi loại có mặt: các id còn tồn tại, theo từng loại. */
+/** Số id trong một `IN (…)`: D1 nhận tối đa 100 tham số mỗi lệnh. */
+const IDS_PER_STATEMENT = 99;
+
+/**
+ * Các id còn tồn tại, theo từng loại: một batch, mỗi loại có mặt một truy vấn cho mỗi lô
+ * IDS_PER_STATEMENT id (trang nhật ký cộng dồn có thể có hàng trăm id một loại).
+ */
 export async function existingEntityIds(
   db: Database,
   wanted: Map<EntityType, Set<string>>,
@@ -153,18 +159,23 @@ export async function existingEntityIds(
     if (type === 'site_settings' || ids.size === 0) continue;
     const column = ENTITY_KEY[type];
     const key = sql<string>`cast(${column} as text)`;
-    types.push(type);
-    queries.push(
-      db
-        .select({ id: key.as('entity_id') })
-        .from(column.table as typeof readers)
-        .where(inArray(key, [...ids])),
-    );
+    out.set(type, new Set());
+    for (const chunk of chunks([...ids], IDS_PER_STATEMENT)) {
+      types.push(type);
+      queries.push(
+        db
+          .select({ id: key.as('entity_id') })
+          .from(column.table as typeof readers)
+          .where(inArray(key, chunk)),
+      );
+    }
   }
   const [first, ...rest] = queries;
   if (!first) return out;
   const results = (await db.batch([first, ...rest])) as unknown as { id: string }[][];
-  types.forEach((type, i) => out.set(type, new Set((results[i] ?? []).map((r) => r.id))));
+  types.forEach((type, i) => {
+    for (const { id } of results[i] ?? []) out.get(type)?.add(id);
+  });
   return out;
 }
 

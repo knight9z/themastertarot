@@ -20,6 +20,11 @@ const ROUTE_MANAGED_CACHE = new Set(['/api/blessing/today']);
 const underPrefix = (pathname: string, prefix: string) =>
   pathname === prefix || pathname.startsWith(`${prefix}/`);
 
+/** `/api` và mọi đường dẫn dưới `/api/`. */
+export function isApiPath(pathname: string): boolean {
+  return underPrefix(pathname, '/api');
+}
+
 /** `/admin*` và `/api/admin/*`. */
 export function isAdminPath(pathname: string): boolean {
   return underPrefix(pathname, '/admin') || underPrefix(pathname, '/api/admin');
@@ -33,7 +38,7 @@ export function isAdminApiPath(pathname: string): boolean {
 /** Header cache theo loại đường dẫn; `null` = giữ header do route đặt. */
 export function cachePolicy(pathname: string, status: number): CachePolicy | null {
   if (ROUTE_MANAGED_CACHE.has(pathname)) return null;
-  if (isAdminPath(pathname) || underPrefix(pathname, '/api')) return NO_STORE;
+  if (isAdminPath(pathname) || isApiPath(pathname)) return NO_STORE;
   if (status === 200) return PUBLIC_HTML;
   if (status === 404) return PUBLIC_NOT_FOUND;
   return NO_STORE;

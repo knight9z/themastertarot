@@ -1,7 +1,14 @@
 import { localizedPath } from '../i18n/routes';
 import type { UiKey } from '../i18n/t';
 import type { Usage } from './api-types';
-import type { BlessingFilter, GuideMethod, MediaKind, SiteContentKey } from './enums';
+import type {
+  AuditAction,
+  BlessingFilter,
+  EntityType,
+  GuideMethod,
+  MediaKind,
+  SiteContentKey,
+} from './enums';
 
 export const READER_LIST_HREF = `${localizedPath('about', 'vi')}#reader`;
 
@@ -63,6 +70,12 @@ export const ADMIN_CATALOG_LINEAGES_HREF = `${ADMIN_CATALOG_HREF}#dong-chay`;
 export const ADMIN_CATALOG_TOOLS_HREF = `${ADMIN_CATALOG_HREF}#cong-cu`;
 export const ADMIN_CATALOG_CATEGORIES_HREF = `${ADMIN_CATALOG_HREF}#nhom-dich-vu`;
 
+/** Chủ đề (PG-16). */
+export const ADMIN_TOPICS_HREF = '/admin/topics';
+
+/** Cài đặt chung (PG-22); chỉ người sửa được cài đặt chung thấy (F-AD10). */
+export const ADMIN_SETTINGS_HREF = '/admin/settings';
+
 /** Trang chặn: middleware chuyển `/admin*` bị chặn tới đây bằng `next()` kèm `locals.gate`. */
 export const ADMIN_GATE_PATH = '/admin/gate';
 
@@ -123,6 +136,33 @@ export const ADMIN_MEDIA_HREF = '/admin/media';
 /** `/admin/media` với bộ lọc loại file (`?kind=image|audio`; tất cả thì không có tham số). */
 export const adminMediaHref = (kind: MediaKind | null): string =>
   kind === null ? ADMIN_MEDIA_HREF : `${ADMIN_MEDIA_HREF}?kind=${kind}`;
+
+/** Neo của một dòng nhật ký thay đổi (`li#log-<id>`, mục đầu tiên mới hiện của "Xem thêm"). */
+export const historyAnchor = (id: number): string => `log-${id}`;
+
+/**
+ * `/admin/history` với bộ lọc và số trang cộng dồn (`?entity_type=…&actor_email=…&action=…&page=N`, bỏ
+ * mục không lọc và trang 1); `anchorId`: nhảy tới dòng đó (`#log-<id>`).
+ */
+export function adminHistoryHref(
+  filters: {
+    entityType: EntityType | null;
+    actorEmail: string | null;
+    action: AuditAction | null;
+  },
+  page = 1,
+  anchorId: number | null = null,
+): string {
+  const params = new URLSearchParams();
+  if (filters.entityType) params.set('entity_type', filters.entityType);
+  if (filters.actorEmail) params.set('actor_email', filters.actorEmail);
+  if (filters.action) params.set('action', filters.action);
+  if (page > 1) params.set('page', String(page));
+  const search = params.toString();
+  const query = search === '' ? '' : `?${search}`;
+  const hash = anchorId === null ? '' : `#${historyAnchor(anchorId)}`;
+  return `${ADMIN_HISTORY_HREF}${query}${hash}`;
+}
 
 /** Neo của một thông điệp trong danh sách quản trị (`li#b-<id>`). */
 export const blessingAnchor = (id: number): string => `b-${id}`;

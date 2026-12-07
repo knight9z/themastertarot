@@ -8,6 +8,8 @@ import {
   ADMIN_GUIDES_HREF,
   ADMIN_HISTORY_HREF,
   ADMIN_READERS_HREF,
+  ADMIN_SETTINGS_HREF,
+  ADMIN_TOPICS_HREF,
 } from './routes';
 
 /** Mục đang mở của khung quản trị (`aria-current`). `profile`: "Hồ sơ của tôi". */
@@ -70,7 +72,7 @@ export const ADMIN_SECTION_GROUPS: readonly AdminSectionGroup[] = [
     items: [
       {
         key: 'topics',
-        href: '/admin/topics',
+        href: ADMIN_TOPICS_HREF,
         icon: 'i-list',
         label: 'nav.topics',
         desc: 'nav.topics.desc',
@@ -110,7 +112,7 @@ export const ADMIN_SECTION_GROUPS: readonly AdminSectionGroup[] = [
       },
       {
         key: 'settings',
-        href: '/admin/settings',
+        href: ADMIN_SETTINGS_HREF,
         icon: 'i-settings',
         label: 'nav.settings',
         desc: 'nav.settings.desc',

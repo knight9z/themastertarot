@@ -16,7 +16,14 @@ import type {
   ToolRecord,
   TopicRecord,
 } from './api-types';
-import type { BlessingFilter, GuideMethod, MediaKind, SiteContentKey } from './enums';
+import type {
+  AuditAction,
+  BlessingFilter,
+  EntityType,
+  GuideMethod,
+  MediaKind,
+  SiteContentKey,
+} from './enums';
 import type { LastSavedView } from './last-saved';
 
 /** Thẻ "Hồ sơ của tôi" (CMP-76). */
@@ -239,4 +246,56 @@ export type BlessingsPageView = {
 export type MediaPageView = {
   initial: Paged<MediaListItem>;
   kind: MediaKind | null;
+};
+
+/** Bộ lọc đang áp dụng của `/admin/history` (`null` = không lọc theo mục đó). */
+export type HistoryFilters = {
+  entityType: EntityType | null;
+  actorEmail: string | null;
+  action: AuditAction | null;
+};
+
+/** Một trường đổi trong "Xem thay đổi": nhãn dễ hiểu, giá trị trước và sau (`null` = trống). */
+export type HistoryChangeView = { label: string; before: string | null; after: string | null };
+
+/** Một dòng nhật ký (CMP-79). */
+export type HistoryRowView = {
+  /** `audit_log.id`: neo `#log-<id>` của "Xem thêm". */
+  id: number;
+  /** `HH:mm` giờ Việt Nam; `iso` giữ UTC cho `<time datetime>`. */
+  time: string;
+  iso: string;
+  action: AuditAction;
+  entityType: EntityType;
+  entityLabel: string;
+  /** Trang quản trị của mục; `null` khi mục đã xoá hoặc người xem không mở được (Cài đặt chung). */
+  href: string | null;
+  /** Mục không còn tồn tại: ghi "(đã xoá)". */
+  gone: boolean;
+  actorEmail: string;
+  /** `admin_users.display_name`; `null` khi người làm đã bị xoá khỏi admin_users. */
+  actorName: string | null;
+  /** Các trường đổi; rỗng khi `ownerOnly`. */
+  changes: HistoryChangeView[];
+  /** Cài đặt chung với người không sửa được (F-AD10): không có giá trị trước/sau. */
+  ownerOnly: boolean;
+};
+
+/** Trang Nhật ký thay đổi `/admin/history` (PG-23). */
+export type HistoryPageView = {
+  filters: HistoryFilters;
+  /** Bộ lọc "Người làm": mọi người từng ghi nhật ký, kể cả người đã bị xoá (nhãn là email). */
+  actors: { email: string; label: string }[];
+  /** Nhật ký có ít nhất một dòng (không xét bộ lọc). */
+  hasAny: boolean;
+  /** Số dòng khớp bộ lọc. */
+  total: number;
+  /** Số dòng đang hiện (trang cộng dồn). */
+  shown: number;
+  /** Nhóm theo ngày giờ Việt Nam, mới nhất trước: "Hôm nay, dd/mm/yyyy", "Hôm qua, …", "dd/mm/yyyy". */
+  days: { key: string; label: string; items: HistoryRowView[] }[];
+  /** Link "Xem thêm" giữ bộ lọc; `null` khi đã hiện hết hoặc tới trần. */
+  moreHref: string | null;
+  /** Tới trần số trang mà còn dòng chưa hiện. */
+  atCap: boolean;
 };

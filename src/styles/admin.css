@@ -3819,3 +3819,272 @@ body.has-savebar {
     padding: var(--sp-5);
   }
 }
+
+/* ---- Nhật ký thay đổi /admin/history (CMP-79, PG-23) ---- */
+.filters {
+  padding: var(--sp-4);
+}
+
+.filter-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+
+.filter-grid > :first-child {
+  grid-column: 1 / -1;
+}
+
+.filter-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-3);
+  margin-top: var(--sp-2);
+  min-height: 44px;
+}
+
+.filters + .list-blank {
+  margin-top: var(--sp-5);
+}
+
+/* Nhóm theo ngày */
+.day {
+  margin-top: var(--sp-6);
+}
+
+.day-title {
+  margin-bottom: var(--sp-3);
+  font-family: var(--font-body);
+  font-size: var(--fs-14);
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.log-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--paper);
+  border: 1px solid var(--lilac-200);
+  border-radius: var(--r-panel);
+}
+
+/* Mỗi thay đổi một hàng: giờ bên trái, nội dung bên phải */
+.log {
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr);
+  gap: var(--sp-1) var(--sp-3);
+  padding: var(--sp-4);
+}
+
+.log + .log {
+  border-top: 1px solid var(--lilac-100);
+}
+
+.log-time {
+  font-size: var(--fs-14);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.6;
+}
+
+.log-body {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.log-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-2);
+}
+
+.log-act {
+  font-weight: 600;
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+
+.log-act[data-action='create'] {
+  color: var(--success-700);
+  border-color: var(--success-700);
+  background: var(--success-50);
+}
+
+.log-act[data-action='delete'] {
+  color: var(--danger-700);
+  border-color: var(--danger-700);
+  background: var(--danger-50);
+}
+
+.log-type {
+  font-size: var(--fs-14);
+  color: var(--ink-soft);
+}
+
+.log-name {
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.log-name a {
+  display: inline-block;
+  padding-block: 2px;
+}
+
+.log-gone {
+  margin-left: 0.3em;
+  font-weight: 400;
+  font-size: var(--fs-14);
+  color: var(--ink-soft);
+}
+
+.log-who {
+  font-size: var(--fs-14);
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+
+.log-private {
+  margin-top: var(--sp-1);
+}
+
+/* Xem thay đổi: trước và sau từng mục */
+.log-more {
+  margin-top: var(--sp-1);
+}
+
+.log-more summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-height: 44px;
+  font-size: var(--fs-14);
+  font-weight: 500;
+  cursor: pointer;
+  list-style: none;
+  text-decoration: underline;
+  text-decoration-color: var(--lilac-300);
+  text-underline-offset: 4px;
+}
+
+.log-more summary::-webkit-details-marker {
+  display: none;
+}
+
+.log-more summary .icon {
+  width: 18px;
+  height: 18px;
+  transition: transform 0.2s ease;
+}
+
+.log-more[open] summary .icon {
+  transform: rotate(180deg);
+}
+
+.diff {
+  display: grid;
+  gap: var(--sp-4);
+  margin: var(--sp-2) 0 var(--sp-1);
+}
+
+.diff-row {
+  display: grid;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.diff dt {
+  font-size: var(--fs-14);
+  font-weight: 600;
+}
+
+.diff dd {
+  margin: 0;
+  display: grid;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.diff-side {
+  display: grid;
+  gap: var(--sp-1);
+  align-content: start;
+  justify-items: start;
+  min-width: 0;
+}
+
+/* Chữ dài (Markdown 20.000 ký tự, link dài) xuống dòng trong khung và cuộn, không đẩy vỡ bố cục. */
+.diff-val {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  justify-self: stretch;
+  min-width: 0;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--lilac-200);
+  border-radius: var(--r-field);
+  font-size: var(--fs-14);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  max-height: 12.5em;
+  overflow: auto;
+}
+
+.diff-text {
+  white-space: pre-wrap;
+}
+
+.diff-val--before {
+  background: var(--lilac-50);
+  color: var(--ink-soft);
+}
+
+.diff-val--after {
+  background: var(--paper);
+  border-color: var(--line-strong);
+}
+
+.diff-k {
+  font-size: var(--fs-12);
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.diff-empty {
+  font-style: italic;
+}
+
+@media (min-width: 600px) {
+  .filters {
+    padding: var(--sp-5);
+  }
+
+  .log {
+    grid-template-columns: 4rem minmax(0, 1fr);
+    padding: var(--sp-4) var(--sp-5);
+  }
+}
+
+@media (min-width: 768px) {
+  .filter-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .filter-grid > :first-child {
+    grid-column: auto;
+  }
+
+  .diff dd {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .diff dd.diff-one {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

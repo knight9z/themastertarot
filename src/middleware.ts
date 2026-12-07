@@ -4,13 +4,17 @@ import type { APIContext, MiddlewareNext } from 'astro';
 import { defineMiddleware } from 'astro:middleware';
 import { getConfig } from './config/env';
 import { getDb } from './server/db/client';
+import { adminErrorBoundary } from './server/lib/admin-boundary';
+import { ApiError, errorResponse } from './server/lib/errors';
 import { adminGate } from './server/modules/auth/authenticate';
 import { accessJwks } from './server/modules/auth/jwt';
 import {
   applyAstroScriptSrc,
   cachePolicy,
   DEV_SCRIPT_SRC,
+  isAdminApiPath,
   isAdminPath,
+  isApiPath,
   requestIdFrom,
   securityHeaders,
 } from './server/lib/http-headers';
@@ -44,6 +48,9 @@ function applyHeaders(
   }
   headers.set('X-Request-Id', args.requestId);
 }
+
+/** Route của trang 404 khi Astro render lại vì không có route khớp. */
+const NOT_FOUND_ROUTE = '/404';
 
 // Request mở chính trang chặn: route đã khớp và đường dẫn gốc đều là /admin/gate.
 function isGateRequest(context: APIContext): boolean {
@@ -95,10 +102,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const { pathname } = context.url;
   const fields = { request_id: requestId, method: context.request.method, path: pathname };
 
-  let response: Response;
-  try {
-    response = (await guardAdmin(context, next, pathname, requestId)) ?? (await next());
-  } catch (err) {
+  const logError = (err: unknown) =>
     log('error', 'unhandled_error', {
       ...fields,
       status: 500,
@@ -106,7 +110,44 @@ export const onRequest = defineMiddleware(async (context, next) => {
       error: err instanceof Error ? err.message : String(err),
       stack: err instanceof Error ? err.stack : undefined,
     });
-    throw err;
+
+  const run = async (): Promise<Response> => {
+    const blocked = await guardAdmin(context, next, pathname, requestId);
+    if (blocked) return blocked;
+    // Đường dẫn /api không có route (hoặc route không có phương thức này): Astro render lại trang
+    // /404 qua middleware. API trả JSON NOT_FOUND (api-specification.md mục 3.4, 7), không render
+    // trang 404 công khai (trang đó đọc D1). /api/admin/* đã qua cổng xác thực ở trên: chưa đăng nhập
+    // nhận 401 trước, không lộ đường dẫn nào có thật.
+    if (isApiPath(pathname) && context.routePattern === NOT_FOUND_ROUTE) {
+      return errorResponse(new ApiError(404, 'NOT_FOUND'), requestId);
+    }
+    return next();
+  };
+
+  let response: Response;
+  try {
+    if (isAdminPath(pathname) && !isAdminApiPath(pathname)) {
+      // Trang quản trị: lỗi xác thực (D1 lỗi) hay lỗi render → trang chặn 500 có mã request, không
+      // đọc D1 (PG-24). `next(ADMIN_GATE_PATH)` không chạy lại middleware nên không xác thực lại.
+      response = await adminErrorBoundary(run, {
+        requestId,
+        log: (level, msg, extra) =>
+          log(level, msg, { ...fields, status: 500, duration_ms: Date.now() - started, ...extra }),
+        toGate: (gate) => {
+          context.locals.gate = gate;
+          return next(ADMIN_GATE_PATH);
+        },
+      });
+    } else {
+      response = await run();
+    }
+  } catch (err) {
+    logError(err);
+    // Trang công khai: ném tiếp, Astro render /500 qua middleware (cùng `locals`, cùng request id).
+    // API: JSON 500 INTERNAL_ERROR ngay tại đây. Ném tiếp thì Astro render trang 500 HTML và chạy lại
+    // middleware; với /api/admin/* lần đó xác thực lại, D1 lỗi thì response mất mọi header.
+    if (!isApiPath(pathname)) throw err;
+    response = errorResponse(err, requestId);
   }
 
   const args = {
