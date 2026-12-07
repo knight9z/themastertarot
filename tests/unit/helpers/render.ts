@@ -23,3 +23,15 @@ export async function renderComponent(
   const html = await container.renderToString(component as Renderable, { props });
   return parse(html);
 }
+
+/** Render một trang Astro thành Response (status, header) bằng Container API, kèm `locals`. */
+export async function renderPage(
+  page: unknown,
+  options: { locals?: Partial<App.Locals>; url?: string } = {},
+): Promise<Response> {
+  const container = await getContainer();
+  return container.renderToResponse(page as Renderable, {
+    locals: options.locals as App.Locals,
+    request: new Request(options.url ?? 'https://example.com/admin'),
+  });
+}

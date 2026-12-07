@@ -1,0 +1,247 @@
+/* Style trang quản trị (design-system 15, component-library CMP-02, CMP-82). Token lấy từ
+   tokens.css (qua global.css), gồm token riêng của quản trị. Nguồn: prototype/assets/admin.css.
+   T3.5 tạo phần nền tảng, thanh trên rút gọn và trang chặn (.gate*); T5.7 bổ sung khung đầy đủ. */
+
+/* ---------- Nền tảng ---------- */
+body {
+  background: var(--lilac-50);
+  line-height: 1.6;
+}
+
+.skip-link {
+  position: absolute;
+  left: var(--sp-4);
+  top: -100px;
+  z-index: 60;
+  background: var(--ink);
+  color: var(--paper);
+  padding: var(--sp-2) var(--sp-4);
+  border-radius: var(--r-panel);
+}
+
+.skip-link:focus {
+  top: var(--sp-2);
+}
+
+.icon {
+  width: 24px;
+  height: 24px;
+  flex: none;
+}
+
+/* ---------- Nút và liên kết ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  min-height: 48px;
+  padding: 0 var(--sp-5);
+  border: 1px solid transparent;
+  border-radius: var(--r-pill);
+  font: 600 var(--fs-16) / 1.2 var(--font-body);
+  text-decoration: none;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.btn .icon {
+  width: 20px;
+  height: 20px;
+}
+
+/* Nút chính không phải Lưu (mở hồ sơ, tải lại, xác nhận) */
+.btn-ink {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.btn-ink:hover {
+  background: var(--ink-soft);
+}
+
+.btn-outline {
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--ink);
+}
+
+.btn-outline:hover {
+  background: var(--lilac-50);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--ink);
+  padding-inline: var(--sp-3);
+  text-decoration: underline;
+  text-decoration-color: var(--lilac-300);
+  text-underline-offset: 4px;
+  font-weight: 500;
+}
+
+.btn-ghost:hover {
+  background: var(--lilac-100);
+}
+
+.btn-sm {
+  min-height: 44px;
+  padding: 0 var(--sp-4);
+  font-size: var(--fs-14);
+}
+
+.link {
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--gold-500);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+
+.link:hover {
+  text-decoration-color: var(--ink);
+}
+
+/* ---------- Thanh trên cùng ---------- */
+.admin-bar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  height: var(--header-h);
+  background: var(--paper);
+  border-bottom: 1px solid var(--lilac-200);
+}
+
+.admin-bar-row {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding-inline: var(--gutter);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 44px;
+  text-decoration: none;
+  min-width: 0;
+}
+
+.wordmark {
+  font-family: var(--font-display);
+  font-size: 1.1875rem;
+  font-weight: 520;
+  line-height: 1;
+  letter-spacing: 0.004em;
+  white-space: nowrap;
+  font-variation-settings: 'SOFT' 100;
+}
+
+.brand-tag {
+  padding: 3px 8px;
+  border: 1px solid var(--gold-500);
+  border-radius: var(--r-pill);
+  font-size: var(--fs-12);
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+@media (max-width: 389px) {
+  .wordmark {
+    font-size: 1.0625rem;
+  }
+
+  .admin-bar-row {
+    gap: var(--sp-2);
+  }
+}
+
+/* ---------- Trang chặn và trang lỗi (CMP-82) ---------- */
+.gate {
+  display: grid;
+  place-items: center;
+  min-height: calc(100vh - var(--header-h));
+  padding: var(--sp-6) var(--gutter);
+}
+
+.gate-card {
+  width: 100%;
+  max-width: 28rem;
+  display: grid;
+  gap: var(--sp-4);
+  padding: var(--sp-6) var(--sp-5);
+  background: var(--paper);
+  border: 1px solid var(--lilac-200);
+  border-radius: var(--r-panel);
+}
+
+.gate-card .icon-lg {
+  width: 32px;
+  height: 32px;
+  color: var(--gold-700);
+}
+
+.gate-title {
+  font-size: var(--fs-30);
+  font-weight: 400;
+}
+
+.gate-actions {
+  display: grid;
+  gap: var(--sp-3);
+  justify-items: start;
+  margin-top: var(--sp-2);
+}
+
+.gate-actions .link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+@media (min-width: 600px) {
+  .gate-card {
+    padding: var(--sp-7) var(--sp-6);
+  }
+}
+
+/* 404 và "chỉ chủ dự án": thẻ trong cột nội dung của khung quản trị */
+.gate-card--inline {
+  margin-inline: auto;
+  margin-top: var(--sp-4);
+}
+
+@media (min-width: 1024px) {
+  .gate-card--inline {
+    margin-inline: 0;
+  }
+}
+
+.err-code {
+  margin-bottom: calc(var(--sp-3) * -1);
+  font-size: var(--fs-14);
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.err-id {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+}
+
+.err-id strong {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  font-size: var(--fs-16);
+  padding: 4px 8px;
+  background: var(--lilac-50);
+  border: 1px solid var(--lilac-200);
+  border-radius: var(--r-mini);
+}

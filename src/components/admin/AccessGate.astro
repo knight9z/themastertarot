@@ -1,0 +1,219 @@
+---
+// Trang chặn và trang lỗi quản trị (CMP-82, PG-24). 401, 403, 500: trang riêng thay cả khung
+// (GateShell). 404 và `owner_only`: thẻ đặt trong cột nội dung của AdminLayout (T5.7).
+// Chỉ ghi "người bảo trì kỹ thuật", không ghi tên hay thông tin liên lạc.
+import '../../styles/admin.css';
+import { localizedPath } from '../../i18n/routes';
+import { ta } from '../../i18n/t';
+import { ADMIN_HISTORY_HREF, ADMIN_HOME_HREF, LOGOUT_HREF } from '../../shared/routes';
+import GateShell from './GateShell.astro';
+
+interface Props {
+  kind: 401 | 403 | 404 | 500 | 'owner_only';
+  /** Email đang đăng nhập; chỉ dùng ở 403. */
+  email?: string;
+  /** Mã request; chỉ dùng ở 500. */
+  requestId?: string;
+}
+
+const { kind, email, requestId } = Astro.props;
+
+const TITLES = {
+  401: ta('gate.401.title'),
+  403: ta('gate.403.title'),
+  404: ta('gate.404.title'),
+  500: ta('gate.500.title'),
+  owner_only: ta('gate.ownerOnly.title'),
+} as const;
+
+const title = TITLES[kind];
+const isPage = kind === 401 || kind === 403 || kind === 500;
+const Wrapper = isPage ? GateShell : Fragment;
+const wrapperProps = isPage ? { title } : {};
+const lockIcon = kind === 401 || kind === 403 || kind === 'owner_only';
+---
+
+<Wrapper {...wrapperProps}>
+  <div class:list={['gate-card', { 'gate-card--inline': !isPage }]}>
+    {lockIcon ? (
+      <svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true">
+        <rect
+          x="5"
+          y="10.5"
+          width="14"
+          height="9.5"
+          rx="2"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+        />
+        <path
+          d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+        />
+      </svg>
+    ) : (
+      <svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6" />
+        <path
+          d="M12 7.5v5.5"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+        />
+        <circle cx="12" cy="16.3" r="1.1" fill="currentColor" />
+      </svg>
+    )}
+    {kind === 404 && <p class="err-code">{ta('gate.404.code')}</p>}
+    {kind === 500 && <p class="err-code">{ta('gate.500.code')}</p>}
+    <h1 class="gate-title">{title}</h1>
+
+    {kind === 401 && (
+      <>
+        <p>{ta('gate.401.body')}</p>
+        <div class="gate-actions">
+          <a class="btn btn-ink" href={ADMIN_HOME_HREF}>
+            {ta('gate.401.login')}
+          </a>
+          <a class="link" href={localizedPath('home', 'vi')}>
+            {ta('gate.website')}
+          </a>
+        </div>
+      </>
+    )}
+
+    {kind === 403 && (
+      <>
+        {email && (
+          <p>
+            {ta('gate.403.emailBefore')} <strong>{email}</strong>
+            {ta('gate.403.emailAfter')}
+          </p>
+        )}
+        <p>{ta('gate.403.contact')}</p>
+        <div class="gate-actions">
+          <a class="btn btn-outline" href={LOGOUT_HREF}>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M10 4.5H6a1.5 1.5 0 0 0-1.5 1.5v12A1.5 1.5 0 0 0 6 19.5h4M14.5 8l4 4-4 4M18.5 12H9.5"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+            {ta('gate.403.logout')}
+          </a>
+          <a class="link" href={localizedPath('home', 'vi')}>
+            {ta('gate.website')}
+          </a>
+        </div>
+      </>
+    )}
+
+    {kind === 404 && (
+      <>
+        <p>{ta('gate.404.body')}</p>
+        <div class="gate-actions">
+          <a class="btn btn-ink" href={ADMIN_HOME_HREF}>
+            {ta('gate.home')}
+          </a>
+          <a class="link" href={ADMIN_HISTORY_HREF}>
+            {ta('gate.404.history')}
+          </a>
+        </div>
+      </>
+    )}
+
+    {kind === 500 && (
+      <>
+        <p>{ta('gate.500.body')}</p>
+        <p>{ta('gate.500.sendId')}</p>
+        <p class="err-id">
+          <strong>{requestId}</strong>
+          <button
+            type="button"
+            class="btn btn-ghost btn-sm"
+            data-copy-id={requestId}
+            data-copied={ta('gate.500.copied', { id: requestId ?? '' })}
+          >
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <rect
+                x="8.5"
+                y="8.5"
+                width="11"
+                height="11"
+                rx="2"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+              />
+              <path
+                d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+              />
+            </svg>
+            {ta('gate.500.copy')}
+          </button>
+          <span role="status" data-copy-status />
+        </p>
+        <div class="gate-actions">
+          <button type="button" class="btn btn-ink" data-reload-page>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3L19.5 9M19.5 4.5V9H15"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+            {ta('gate.500.reload')}
+          </button>
+          <a class="link" href={ADMIN_HOME_HREF}>
+            {ta('gate.home')}
+          </a>
+        </div>
+      </>
+    )}
+
+    {kind === 'owner_only' && (
+      <>
+        <p>{ta('gate.ownerOnly.body')}</p>
+        <p>{ta('gate.ownerOnly.hint')}</p>
+        <div class="gate-actions">
+          <a class="btn btn-ink" href={ADMIN_HOME_HREF}>
+            {ta('gate.home')}
+          </a>
+        </div>
+      </>
+    )}
+  </div>
+  <script>
+    // Trang 500: "Sao chép mã" và "Tải lại trang" (PG-24). Không có JS thì mã vẫn hiện để chép tay.
+    // Đặt trong khung để Astro render script trong <body> của trang chặn.
+    document.addEventListener('click', (event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      if (target?.closest('[data-reload-page]')) {
+        location.reload();
+        return;
+      }
+      const copy = target?.closest('[data-copy-id]');
+      if (!(copy instanceof HTMLElement)) return;
+      const status = copy.parentElement?.querySelector('[data-copy-status]');
+      navigator.clipboard
+        .writeText(copy.dataset.copyId ?? '')
+        .then(() => {
+          if (status) status.textContent = copy.dataset.copied ?? '';
+        })
+        .catch(() => {});
+    });
+  </script>
+</Wrapper>

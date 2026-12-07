@@ -1,9 +1,8 @@
 // Middleware chung: request id, xác thực quản trị, header bảo mật, header cache, một dòng log
 // mỗi request (system-architecture.md mục 9.1, 9.4; api-specification.md mục 2.1, 3.7).
-import type { APIContext } from 'astro';
+import type { APIContext, MiddlewareNext } from 'astro';
 import { defineMiddleware } from 'astro:middleware';
 import { getConfig } from './config/env';
-import { te } from './i18n/t';
 import { getDb } from './server/db/client';
 import { adminGate } from './server/modules/auth/authenticate';
 import { accessJwks } from './server/modules/auth/jwt';
@@ -16,6 +15,7 @@ import {
   securityHeaders,
 } from './server/lib/http-headers';
 import { log } from './server/lib/logger';
+import { ADMIN_GATE_PATH } from './shared/routes';
 
 function applyHeaders(
   headers: Headers,
@@ -45,23 +45,19 @@ function applyHeaders(
   headers.set('X-Request-Id', args.requestId);
 }
 
-// Trả lời tối giản cho trang `/admin*` bị chặn. TODO(T3.5): thay bằng trang chặn
-// (401 kèm link đăng nhập lại, 403 hiện email chưa được cấp quyền).
-function gatePlaceholder(gate: { kind: 401 | 403 }): Response {
-  return new Response(te(gate.kind === 401 ? 'UNAUTHENTICATED' : 'FORBIDDEN'), {
-    status: gate.kind,
-    headers: { 'Content-Type': 'text/plain; charset=utf-8' },
-  });
-}
-
 // Cổng xác thực quản trị (api-specification.md mục 2.1): `/admin*` và `/api/admin/*`.
+// Trang bị chặn: đặt `locals.gate` rồi render /admin/gate (PG-24, F32).
 async function guardAdmin(
   context: APIContext,
+  next: MiddlewareNext,
   pathname: string,
   requestId: string,
 ): Promise<Response | null> {
   // Đường dẫn công khai không dựng db/jwks (ngân sách CPU, AR-02).
   if (!isAdminPath(pathname)) return null;
+  // Đã chặn (rewrite tới trang chặn) thì không xác thực lại. Mở /admin/gate trực tiếp không cần
+  // xác thực: trang trả 404 khi không có `locals.gate`, không lộ gì.
+  if (context.locals.gate || pathname === ADMIN_GATE_PATH) return null;
   const cfg = getConfig();
   const gate = await adminGate(context.request, pathname, {
     db: getDb(),
@@ -75,7 +71,8 @@ async function guardAdmin(
     return null;
   }
   if ('response' in gate) return gate.response;
-  return gatePlaceholder(gate.gate);
+  context.locals.gate = { ...gate.gate, requestId };
+  return next(ADMIN_GATE_PATH);
 }
 
 export const onRequest = defineMiddleware(async (context, next) => {
@@ -87,7 +84,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
 
   let response: Response;
   try {
-    response = (await guardAdmin(context, pathname, requestId)) ?? (await next());
+    response = (await guardAdmin(context, next, pathname, requestId)) ?? (await next());
   } catch (err) {
     log('error', 'unhandled_error', {
       ...fields,
