@@ -82,15 +82,16 @@ export function uploadRejectMessage(code: UploadRejectCode, ctx: UploadContext):
 }
 
 /**
- * Câu báo lỗi của một lần tải. `snackbar`: lỗi tạm thời, báo bằng Snackbar; `session`: hết phiên, cần
- * đăng nhập lại (kèm link), nên báo lâu dài tại chỗ, không chỉ Snackbar.
+ * Câu báo lỗi của một lần tải. `snackbar`: lỗi tạm thời, báo bằng Snackbar; `inline`: lỗi máy chủ
+ * báo bằng Snackbar và vẫn giữ câu (kèm mã `X-Request-Id`) tại dòng của file để chép mã; `session`:
+ * hết phiên, cần đăng nhập lại (kèm link), nên báo lâu dài tại chỗ, không chỉ Snackbar.
  */
-export type UploadNotice = { message: string; snackbar: boolean; session?: true };
+export type UploadNotice = { message: string; snackbar: boolean; inline?: true; session?: true };
 
 /**
  * Cách báo kết quả lỗi: lỗi của chính file (sai loại, quá dung lượng, dữ liệu sai) và hết phiên hiện
- * tại dòng của file (`snackbar: false`); lỗi tạm thời (mạng, máy chủ) báo bằng Snackbar, lỗi máy chủ
- * kèm mã `X-Request-Id`. Huỷ và thành công không cần báo lỗi (`null`).
+ * tại dòng của file (`snackbar: false`); mất mạng báo bằng Snackbar; lỗi máy chủ báo bằng Snackbar
+ * và tại dòng, kèm mã `X-Request-Id`. Huỷ và thành công không cần báo lỗi (`null`).
  */
 export function uploadNotice(result: UploadResult, ctx: UploadContext): UploadNotice | null {
   if (result.ok) return null;
@@ -119,14 +120,14 @@ export function uploadNotice(result: UploadResult, ctx: UploadContext): UploadNo
       return { message: result.error?.error.message ?? te('FORBIDDEN'), snackbar: true };
     default: {
       const id = result.requestId ? ` ${ta('notice.load.serverId')} ${result.requestId}` : '';
-      return { message: `${ta('form.action.server')}${id}`, snackbar: true };
+      return { message: `${ta('form.action.server')}${id}`, snackbar: true, inline: true };
     }
   }
 }
 
 /**
  * Báo kết quả theo `uploadNotice`: lỗi tạm thời đi qua Snackbar; trả thông báo cần hiện tại dòng của
- * file (hoặc `null`). `snack` chỉ để test thay.
+ * file (lỗi của file, hết phiên, lỗi máy chủ), hoặc `null`. `snack` chỉ để test thay.
  */
 export function reportUpload(
   result: UploadResult,
@@ -135,11 +136,8 @@ export function reportUpload(
 ): UploadNotice | null {
   const notice = uploadNotice(result, ctx);
   if (!notice) return null;
-  if (notice.snackbar) {
-    snack(notice.message);
-    return null;
-  }
-  return notice;
+  if (notice.snackbar) snack(notice.message);
+  return !notice.snackbar || notice.inline ? notice : null;
 }
 
 /** Kích thước ảnh do trình duyệt giải mã; không đọc được (hoặc không có DOM) thì `null`. */
@@ -185,16 +183,20 @@ function responseResult(xhr: UploadXhr): ApiResult<MediaRecord> {
   return failureFrom(xhr.status, body, requestId);
 }
 
+/**
+ * Kiểm ở trình duyệt trước khi gửi: file sai loại so với `kind` (hoặc `kind` không đoán được) hay quá
+ * `LIMITS.uploadBytes` thì trả mã lỗi; `null` là file sẽ được gửi.
+ */
+export function uploadRejectCode(file: File, kind: MediaKind | null): UploadRejectCode | null {
+  const format = matchMediaFormat(file.name, file.type);
+  if (kind === null || !format || format.kind !== kind) return 'UNSUPPORTED_FILE_TYPE';
+  return file.size > LIMITS.uploadBytes ? 'FILE_TOO_LARGE' : null;
+}
+
 /** Tải `file` lên làm media loại `kind`; `cancel()` huỷ (kể cả khi đang gửi). */
 export function uploadFile(file: File, kind: MediaKind, deps: UploadDeps): UploadHandle {
   const ctx: UploadContext = { kind, sizeBytes: file.size };
-  const format = matchMediaFormat(file.name, file.type);
-  const rejectCode: UploadRejectCode | null =
-    !format || format.kind !== kind
-      ? 'UNSUPPORTED_FILE_TYPE'
-      : file.size > LIMITS.uploadBytes
-        ? 'FILE_TOO_LARGE'
-        : null;
+  const rejectCode = uploadRejectCode(file, kind);
   if (rejectCode) {
     const message = uploadRejectMessage(rejectCode, ctx);
     return { promise: Promise.resolve({ ok: false, kind: 'rejected', message }), cancel() {} };

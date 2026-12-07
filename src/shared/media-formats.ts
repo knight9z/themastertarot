@@ -79,28 +79,33 @@ function mimeOf(type: string): string | null {
 }
 
 // Loại chắc chắn không nhận (server không nhận theo magic bytes), kèm kind người dùng định tải để
-// chọn câu báo. Đuôi, type khác ngoài các danh sách này là "chưa rõ": để server quyết.
-const REJECTED_EXTENSIONS: Readonly<Record<string, MediaKind>> = {
-  heic: 'image',
-  heif: 'image',
-  avif: 'image',
-  gif: 'image',
-  svg: 'image',
-  bmp: 'image',
-  tif: 'image',
-  tiff: 'image',
-  wav: 'audio',
-  wave: 'audio',
-  aif: 'audio',
-  aiff: 'audio',
-  flac: 'audio',
-  ogg: 'audio',
-  oga: 'audio',
-  opus: 'audio',
-  amr: 'audio',
-  caf: 'audio',
-  wma: 'audio',
-};
+// chọn câu báo. Map (không phải object) để đuôi như `constructor` không khớp thuộc tính prototype.
+const REJECTED_EXTENSIONS: ReadonlyMap<string, MediaKind> = new Map(
+  Object.entries({
+    heic: 'image',
+    heif: 'image',
+    avif: 'image',
+    gif: 'image',
+    svg: 'image',
+    bmp: 'image',
+    tif: 'image',
+    tiff: 'image',
+    wav: 'audio',
+    wave: 'audio',
+    aif: 'audio',
+    aiff: 'audio',
+    flac: 'audio',
+    ogg: 'audio',
+    oga: 'audio',
+    opus: 'audio',
+    amr: 'audio',
+    caf: 'audio',
+    wma: 'audio',
+  } satisfies Record<string, MediaKind>),
+);
+
+/** `type` chung chung: trình duyệt không biết loại (rỗng cũng vậy, xem `mimeOf`). */
+const GENERIC_MIME_TYPES = new Set(['application/octet-stream', 'binary/octet-stream']);
 
 const REJECTED_MIME_TYPES = new Set([
   'image/heic',
@@ -127,31 +132,34 @@ const REJECTED_MIME_TYPES = new Set([
 ]);
 
 /**
- * `file.type` nói gì về loại file: loại không nhận (`rejected`), ảnh, audio, video (loại khác), hoặc
- * `null` khi chung chung, chưa rõ (`application/octet-stream`). `video/mp4` là vỏ MP4 như M4A.
+ * `file.type` nói gì về loại file: loại không nhận (`rejected`), ảnh, audio, video, `other` (rõ là
+ * không phải media: PDF, văn bản, zip…), hoặc `null` khi chung chung (`application/octet-stream`).
+ * `video/mp4` là vỏ MP4 như M4A.
  */
-function mimeKind(mime: string): MediaKind | 'video' | 'rejected' | null {
+function mimeKind(mime: string): MediaKind | 'video' | 'other' | 'rejected' | null {
   const format = MEDIA_FORMATS.find((f) => f.mimeTypes.includes(mime));
   if (format) return format.kind;
   if (REJECTED_MIME_TYPES.has(mime)) return 'rejected';
+  if (GENERIC_MIME_TYPES.has(mime)) return null;
   if (mime === 'video/mp4') return 'audio';
   if (mime.startsWith('image/')) return 'image';
   if (mime.startsWith('audio/')) return 'audio';
   if (mime.startsWith('video/')) return 'video';
-  return null;
+  return 'other';
 }
 
 /**
  * Loại nhận được của file theo đuôi và `file.type`; không nhận thì `null`. Đuôi là chính: điện thoại
  * báo `type` của file ghi âm M4A theo nhiều cách (rỗng, `audio/aac`, `video/mp4`,
  * `application/octet-stream`), nên `type` chỉ làm từ chối khi là loại chắc chắn không nhận (HEIC,
- * WAV) hoặc rõ là loại kia (ảnh mang type audio). Không có đuôi (hoặc đuôi lạ) thì theo `type`.
+ * WAV), rõ là loại kia (ảnh mang type audio) hoặc rõ không phải media (`application/pdf`); chỉ type
+ * rỗng và octet-stream là chung chung. Không có đuôi (hoặc đuôi lạ) thì theo `type`.
  * Server vẫn quyết theo magic bytes.
  */
 export function matchMediaFormat(name: string, type: string): MediaFormat | null {
   const ext = extensionOf(name);
   const mime = mimeOf(type);
-  if (ext !== null && ext in REJECTED_EXTENSIONS) return null;
+  if (ext !== null && REJECTED_EXTENSIONS.has(ext)) return null;
   const said = mime === null ? null : mimeKind(mime);
   if (said === 'rejected') return null;
   const byExt =
@@ -171,7 +179,7 @@ export function guessMediaKind(name: string, type: string): MediaKind | null {
   if (mime?.startsWith('image/')) return 'image';
   if (mime?.startsWith('audio/')) return 'audio';
   const ext = extensionOf(name);
-  return ext === null ? null : (REJECTED_EXTENSIONS[ext] ?? null);
+  return ext === null ? null : (REJECTED_EXTENSIONS.get(ext) ?? null);
 }
 
 /**

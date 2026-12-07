@@ -4,9 +4,11 @@
 // Ảnh đang tải là hàng tạm `.photo--uploading` có thanh tiến độ và nút Huỷ. Lỗi của từng file (sai
 // loại, quá 20 MB, hết phiên kèm link đăng nhập lại) và câu "Đã đủ" hiện thành danh sách dưới ảnh,
 // cùng lỗi của form, tất cả nối vào `aria-describedby`; lần chọn sau (hoặc chọn từ thư viện) xoá lỗi
-// cũ. Mất mạng, lỗi máy chủ báo bằng Snackbar. Vùng trạng thái báo khi một ảnh bắt đầu tải, xong
-// hoặc lỗi. Focus ở lại chỗ hợp lý sau mỗi thao tác như ListEditor; tải xong chỉ dời focus khi focus
-// sắp mất hoặc còn trong khối (`mayMoveFocus`).
+// cũ; câu hết phiên chỉ một lần cho cả danh sách. Mất mạng báo bằng Snackbar; lỗi máy chủ báo bằng
+// Snackbar và tại danh sách (kèm mã `X-Request-Id`). Vùng trạng thái báo khi một ảnh bắt đầu tải,
+// xong hoặc lỗi; huỷ hoặc mất mạng thì xoá câu "Đang tải". Focus ở lại chỗ hợp lý sau mỗi thao tác
+// như ListEditor; tải xong chỉ dời focus khi `mayRestoreFocus` (người dùng đang ở một nút của hàng
+// khác hay ô khác thì để yên).
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { ta } from '../../i18n/t';
 import type { MediaRef } from '../../shared/api-types';
@@ -17,7 +19,7 @@ import { describedBy, FieldErrorText, FieldHint, fieldIds, OptionalMark } from '
 import { SessionLoginLink } from './FormNotice';
 import MediaChooserDialog from './MediaChooserDialog';
 import ProgressBar from './ProgressBar';
-import { mayMoveFocus } from './lib/focus';
+import { mayRestoreFocus } from './lib/focus';
 import { moveItem } from './lib/reorder';
 import { showSnackbar } from './lib/snackbar';
 import { reportUpload, toMediaRef, uploadFile, type UploadDeps } from './lib/upload';
@@ -66,7 +68,8 @@ export default function PhotoRows({
   const root = useRef<HTMLFieldSetElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const nodes = useRef(new Map<string, HTMLElement>());
-  const pending = useRef<string | null>(null);
+  // Nút nhận focus sau lần render tới; `settle`: vì lần tải kết thúc, chỉ dời khi `mayRestoreFocus`.
+  const pending = useRef<{ key: string; settle: boolean } | null>(null);
   const nextKey = useRef(0);
   // Giá trị mới nhất: nhiều ảnh tải xong gần nhau không ghi đè nhau.
   const latest = useRef<MediaRef[]>([...photos]);
@@ -74,12 +77,12 @@ export default function PhotoRows({
   const handles = useRef(new Map<number, () => void>());
 
   useEffect(() => {
-    const key = pending.current;
-    if (!key) return;
+    const next = pending.current;
+    if (!next) return;
     pending.current = null;
-    if (!mayMoveFocus(root.current)) return;
+    if (next.settle && !mayRestoreFocus(root.current)) return;
     // Nút đích đang tắt (vd. Thêm ảnh khi vừa đủ 20 ảnh): focus cả nhóm để không rơi về trang.
-    const el = nodes.current.get(key) as HTMLButtonElement | undefined;
+    const el = nodes.current.get(next.key) as HTMLButtonElement | undefined;
     if (el && !el.disabled) el.focus({ preventScroll: true });
     else root.current?.focus({ preventScroll: true });
   });
@@ -109,13 +112,16 @@ export default function PhotoRows({
     const to = index + dir;
     const last = photos.length - 1;
     const target = dir === 1 ? (to === last ? 'up' : 'down') : to === 0 ? 'down' : 'up';
-    pending.current = `${to}-${target}`;
+    pending.current = { key: `${to}-${target}`, settle: false };
     commit(moveItem(photos, index, dir));
   };
 
   const remove = (index: number) => {
     const rest = photos.filter((_, i) => i !== index);
-    pending.current = rest.length ? `${Math.min(index, rest.length - 1)}-remove` : 'add';
+    pending.current = {
+      key: rest.length ? `${Math.min(index, rest.length - 1)}-remove` : 'add',
+      settle: false,
+    };
     commit(rest);
   };
 
@@ -136,19 +142,30 @@ export default function PhotoRows({
     announce(file, ta('upload.progress', { pct: 0 }));
     void handle.promise.then((result) => {
       finishUpload(key);
-      pending.current = 'add';
+      pending.current = { key: 'add', settle: true };
       if (result.ok) {
         announce(file, ta('photos.newNote'));
         commit([...latest.current, toMediaRef(result.data)]);
         return;
       }
       const notice = reportUpload(result, { kind: 'image', sizeBytes: file.size });
-      if (!notice) return;
-      const text = notice.session
-        ? notice.message
-        : ta('media.fileError', { name: file.name, message: notice.message });
-      setUploadErrors((list) => [...list, { text, session: notice.session === true }]);
+      if (!notice) {
+        // Huỷ, mất mạng (Snackbar đã báo): bỏ câu "Đang tải lên" của vùng trạng thái.
+        setStatus('');
+        return;
+      }
       announce(file, notice.message);
+      if (notice.session) {
+        // Hết phiên không phải lỗi của từng file: một câu, một link cho cả danh sách.
+        setUploadErrors((list) =>
+          list.some((err) => err.session)
+            ? list
+            : [...list, { text: notice.message, session: true }],
+        );
+        return;
+      }
+      const text = ta('media.fileError', { name: file.name, message: notice.message });
+      setUploadErrors((list) => [...list, { text, session: false }]);
     });
   };
 
@@ -257,7 +274,7 @@ export default function PhotoRows({
                   class="btn btn-ghost btn-sm"
                   aria-label={ta('media.cancelAria', { name: u.name })}
                   onClick={() => {
-                    pending.current = 'add';
+                    pending.current = { key: 'add', settle: false };
                     u.cancel();
                   }}
                 >

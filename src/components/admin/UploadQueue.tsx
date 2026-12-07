@@ -1,7 +1,8 @@
 // Hàng đợi tải file lên thư viện (CMP-55, PG-21 phần tải lên): nút "Chọn ảnh hoặc audio" chọn được
 // nhiều file; mỗi file một hàng có tiến độ, %, Huỷ. Tối đa `MAX_ACTIVE` file tải cùng lúc (mạng điện
 // thoại yếu); file khác "Đang chờ tải lên", huỷ được trước khi gửi. Loại và dung lượng kiểm ở trình
-// duyệt trước (`uploadFile`), server kiểm lại. Lỗi của file (sai loại, quá 20 MB, server từ chối)
+// duyệt ngay khi chọn (`uploadRejectCode`): file bị chặn báo lỗi ngay, không xếp hàng; server kiểm
+// lại. Lỗi của file (sai loại, quá 20 MB, server từ chối)
 // hiện tại hàng, nút Bỏ; hết phiên hiện tại hàng kèm link đăng nhập lại và nút Thử lại; mất mạng,
 // lỗi máy chủ (kèm mã `X-Request-Id`) báo bằng Snackbar và tại hàng, nút Thử lại. Xong: viền xanh
 // "Đã tải lên", nút Ẩn; trang thư viện (T5.16) thêm file vào danh sách qua `onUploaded`.
@@ -13,7 +14,13 @@ import { acceptAttr, guessMediaKind } from '../../shared/media-formats';
 import { SessionLoginLink } from './FormNotice';
 import ProgressBar from './ProgressBar';
 import { showSnackbar } from './lib/snackbar';
-import { uploadFile, uploadNotice, uploadRejectMessage, type UploadDeps } from './lib/upload';
+import {
+  uploadFile,
+  uploadNotice,
+  uploadRejectCode,
+  uploadRejectMessage,
+  type UploadDeps,
+} from './lib/upload';
 
 /** Số file gửi cùng lúc. */
 const MAX_ACTIVE = 2;
@@ -31,7 +38,8 @@ type Row = {
   session: boolean;
 };
 
-type Waiting = { key: number; file: File; kind: MediaKind | null };
+/** File đã qua bước kiểm ở trình duyệt: chắc chắn gửi request. */
+type Sendable = { key: number; file: File; kind: MediaKind };
 
 interface UploadQueueProps {
   /** File vừa tải lên xong (trang thư viện thêm vào đầu danh sách). */
@@ -51,7 +59,7 @@ export default function UploadQueue({ onUploaded, deps }: UploadQueueProps) {
   const actions = useRef(new Map<number, HTMLButtonElement>());
   // Các file đang gửi (huỷ được) và các file chờ, theo thứ tự chọn.
   const cancels = useRef(new Map<number, () => void>());
-  const waiting = useRef<Waiting[]>([]);
+  const waiting = useRef<Sendable[]>([]);
   const focusNext = useRef<number | 'pick' | null>(null);
   const nextKey = useRef(0);
 
@@ -84,14 +92,7 @@ export default function UploadQueue({ onUploaded, deps }: UploadQueueProps) {
     pump();
   };
 
-  const start = ({ key, file, kind }: Waiting) => {
-    if (kind === null) {
-      // Không đoán được ảnh hay audio: chắc chắn không nhận, không gửi request.
-      const text = uploadRejectMessage('UNSUPPORTED_FILE_TYPE', { kind, sizeBytes: file.size });
-      patch(key, { state: 'error', text, retry: false, session: false });
-      announce(file, text);
-      return;
-    }
+  const start = ({ key, file, kind }: Sendable) => {
     const progress = ta('upload.progress', { pct: 0 });
     patch(key, { state: 'uploading', percent: 0, text: progress });
     announce(file, progress);
@@ -133,8 +134,22 @@ export default function UploadQueue({ onUploaded, deps }: UploadQueueProps) {
     }
   };
 
-  const enqueue = (item: Waiting) => {
-    waiting.current.push(item);
+  /**
+   * Xếp file vào hàng chờ; file bị chặn ở trình duyệt (không đoán được loại, sai loại, quá dung
+   * lượng) báo lỗi ngay tại hàng, không chờ sau các file đang gửi.
+   */
+  const enqueue = (key: number, file: File, kind: MediaKind | null) => {
+    const code = uploadRejectCode(file, kind);
+    if (kind === null || code) {
+      const text = uploadRejectMessage(code ?? 'UNSUPPORTED_FILE_TYPE', {
+        kind,
+        sizeBytes: file.size,
+      });
+      patch(key, { state: 'error', text, retry: false, session: false });
+      announce(file, text);
+      return;
+    }
+    waiting.current.push({ key, file, kind });
     pump();
   };
 
@@ -151,7 +166,7 @@ export default function UploadQueue({ onUploaded, deps }: UploadQueueProps) {
     const kind = guessMediaKind(file.name, file.type);
     // Mới nhất lên đầu, như danh sách thư viện.
     setRows((list) => [{ key, file, kind, ...queued() }, ...list]);
-    enqueue({ key, file, kind });
+    enqueue(key, file, kind);
   };
 
   const onFiles = (e: Event) => {
@@ -171,7 +186,7 @@ export default function UploadQueue({ onUploaded, deps }: UploadQueueProps) {
   const retry = (row: Row) => {
     focusNext.current = row.key;
     patch(row.key, queued());
-    enqueue({ key: row.key, file: row.file, kind: row.kind });
+    enqueue(row.key, row.file, row.kind);
   };
 
   const action = (row: Row) => {

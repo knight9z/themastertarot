@@ -3,9 +3,10 @@
 // chỉ đổi giá trị của form; bấm Lưu mới gắn vào bản ghi (payload chỉ gửi `id`).
 // Đang tải: thanh tiến độ (`progressbar` có `aria-valuenow`) và nút Huỷ thay chỗ các nút. Lỗi của
 // file (sai loại, quá 20 MB, server từ chối) và hết phiên (kèm link đăng nhập lại ở tab mới) hiện
-// ngay dưới khối; mất mạng, lỗi máy chủ báo bằng Snackbar, file cũ giữ nguyên. Tải xong, focus về
-// nút Tải lên chỉ khi focus sắp mất hoặc còn trong khối (`mayMoveFocus`): người dùng đang gõ ở ô
-// khác thì để yên; vùng trạng thái báo kết quả. Nút Tải lên mang id `fieldId(path)` để tóm tắt lỗi
+// ngay dưới khối; mất mạng báo bằng Snackbar; lỗi máy chủ báo bằng Snackbar và dưới khối (kèm mã
+// `X-Request-Id`); file cũ giữ nguyên. Tải xong, focus về nút Tải lên chỉ khi `mayRestoreFocus`
+// (focus đã mất, hoặc nút Huỷ vừa biến mất): người dùng đang ở chỗ khác thì để yên; vùng trạng thái
+// báo kết quả. Nút Tải lên mang id `fieldId(path)` để tóm tắt lỗi
 // của form nhảy tới.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { ta } from '../../i18n/t';
@@ -16,7 +17,7 @@ import { describedBy, FieldErrorText, fieldIds } from './FieldParts';
 import { SessionLoginLink } from './FormNotice';
 import MediaChooserDialog from './MediaChooserDialog';
 import ProgressBar from './ProgressBar';
-import { mayMoveFocus } from './lib/focus';
+import { mayRestoreFocus } from './lib/focus';
 import { showSnackbar } from './lib/snackbar';
 import { reportUpload, toMediaRef, uploadFile, type UploadDeps } from './lib/upload';
 
@@ -70,15 +71,16 @@ export default function MediaPicker({
   const audio = useRef<HTMLAudioElement>(null);
   const cancelButton = useRef<HTMLButtonElement>(null);
   // Nút nhận focus sau lần render tới: nút đang bấm biến mất (Tải lên khi bắt đầu tải, Huỷ khi xong).
-  const focusNext = useRef<'pick' | 'cancel' | null>(null);
+  // `settle`: dời vì lần tải kết thúc (không do người dùng bấm), chỉ dời khi `mayRestoreFocus`.
+  const focusNext = useRef<{ target: 'pick' | 'cancel'; settle: boolean } | null>(null);
   const cancelRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
-    const target = focusNext.current;
-    if (!target) return;
+    const next = focusNext.current;
+    if (!next) return;
     focusNext.current = null;
-    if (!mayMoveFocus(root.current)) return;
-    (target === 'pick' ? pick : cancelButton).current?.focus({ preventScroll: true });
+    if (next.settle && !mayRestoreFocus(root.current)) return;
+    (next.target === 'pick' ? pick : cancelButton).current?.focus({ preventScroll: true });
   });
 
   // Đổi file: thời lượng và trạng thái phát của file cũ không còn đúng.
@@ -102,11 +104,11 @@ export default function MediaPicker({
       onProgress: (percent) => setPhase((p) => (p.name === 'uploading' ? { ...p, percent } : p)),
     });
     cancelRef.current = handle.cancel;
-    focusNext.current = 'cancel';
+    focusNext.current = { target: 'cancel', settle: false };
     setPhase({ name: 'uploading', file: file.name, percent: 0, cancel: handle.cancel });
     void handle.promise.then((result) => {
       cancelRef.current = null;
-      focusNext.current = 'pick';
+      focusNext.current = { target: 'pick', settle: true };
       if (result.ok) {
         setPhase({ name: 'idle' });
         setSaid(ta('media.uploaded', { name: file.name }));
@@ -137,7 +139,7 @@ export default function MediaPicker({
   };
 
   const remove = () => {
-    focusNext.current = 'pick';
+    focusNext.current = { target: 'pick', settle: false };
     setPhase({ name: 'idle' });
     setSaid('');
     onChange(null);

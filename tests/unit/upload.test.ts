@@ -280,10 +280,16 @@ describe('uploadFile: gửi và nhận', () => {
     xhr.respond(500, { error: { code: 'INTERNAL_ERROR', message: te('INTERNAL_ERROR') } });
     const result = await handle.promise;
     expect(result).toMatchObject({ ok: false, kind: 'server', requestId: 'req-1' });
-    expect(uploadNotice(result, { kind: 'image', sizeBytes: 10 })).toEqual({
+    const notice = {
       message: `${ta('form.action.server')} ${ta('notice.load.serverId')} req-1`,
       snackbar: true,
-    });
+      inline: true,
+    };
+    expect(uploadNotice(result, { kind: 'image', sizeBytes: 10 })).toEqual(notice);
+    // Snackbar báo ngay, câu kèm mã vẫn giữ tại dòng của file để chép mã.
+    const snack = vi.fn();
+    expect(reportUpload(result, { kind: 'image', sizeBytes: 10 }, snack)).toEqual(notice);
+    expect(snack).toHaveBeenCalledWith(notice.message);
   });
 
   it('401 hết phiên → báo tại chỗ, lâu dài (kèm link đăng nhập lại), không chỉ snackbar', async () => {
@@ -415,6 +421,9 @@ describe('media-formats: một danh sách loại nhận cho trình duyệt, kh�
     ['anh.jfif', 'image/jpeg', 'image'],
     ['anh.jpg', 'image/pjpeg', 'image'],
     ['anh.jpg', 'application/octet-stream', 'image'],
+    ['nhac.mp3', 'binary/octet-stream', 'audio'],
+    // Đuôi trùng tên thuộc tính của Object (prototype) không phải đuôi bị chặn.
+    ['anh.constructor', 'image/png', 'image'],
   ])('matchMediaFormat(%s, %s) → %s', (name, type, kind) => {
     expect(matchMediaFormat(name, type)?.kind).toBe(kind);
   });
@@ -433,6 +442,10 @@ describe('media-formats: một danh sách loại nhận cho trình duyệt, kh�
     ['anh.jpg', 'video/quicktime'],
     ['ghi-am.m4a', 'audio/wav'],
     ['anh.heif', 'application/octet-stream'],
+    // `type` rõ là loại khác (không phải media, không phải octet-stream) dù đuôi là ảnh, audio.
+    ['anh.jpg', 'application/pdf'],
+    ['nhac.mp3', 'text/plain'],
+    ['anh.png', 'application/zip'],
   ])('matchMediaFormat(%s, %s) → null', (name, type) => {
     expect(matchMediaFormat(name, type)).toBeNull();
   });
@@ -442,6 +455,8 @@ describe('media-formats: một danh sách loại nhận cho trình duyệt, kh�
     expect(guessMediaKind('ghi-am.wav', 'audio/wav')).toBe('audio');
     expect(guessMediaKind('ghi-am.m4a', '')).toBe('audio');
     expect(guessMediaKind('tai-lieu.pdf', 'application/pdf')).toBeNull();
+    expect(guessMediaKind('file.toString', '')).toBeNull();
+    expect(guessMediaKind('file.__proto__', '')).toBeNull();
   });
 
   it('accept: ảnh chỉ liệt kê MIME (iPhone tự đổi HEIC sang JPEG); audio thêm đuôi cho M4A ghi âm', () => {

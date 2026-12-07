@@ -815,3 +815,100 @@ describe('vòng sửa 1: focus, lỗi, trạng thái, hàng đợi', () => {
     expect(dom.snacks).toEqual([]);
   });
 });
+
+describe('vòng sửa 2: focus sau khi tải, lỗi hết phiên, vùng trạng thái, file bị chặn', () => {
+  const MB = 1024 * 1024;
+  const jpg = (name: string, size = 10) =>
+    new File([new Uint8Array(size)], name, { type: 'image/jpeg' });
+  const heic = (name: string) => new File([new Uint8Array(10)], name, { type: 'image/heic' });
+  const status = (scope: FakeElement) =>
+    scope
+      .findAll((el) => el.getAttribute('role') === 'status' && !el.closest('dialog'))
+      .map((el) => el.textContent);
+  const fileInput = () => first(dom, (el) => el.getAttribute('type') === 'file');
+  const errors = () => dom.root.findAll(hasClass('field-error')).map((el) => el.textContent);
+  const links = () => dom.root.findAll((el) => el.localName === 'a');
+
+  it('PhotoRows: người dùng đang ở nút "Đưa xuống" của một hàng khi ảnh tải xong → focus ở yên', async () => {
+    const { made, make } = xhrFactory();
+    await mount(dom, h(Rows, { initial: [ref('p1', 'a.jpg'), ref('p2', 'b.jpg')], make }));
+    await choose(fileInput(), [jpg('x.jpg')]);
+    const down = first(dom, byLabel(ta('photos.down', { name: 'a.jpg' })));
+    down.focus();
+    await made[0]?.respond(201, record('n1', 'x.jpg'));
+    expect(dom.root.findAll(hasClass('photo-row'))).toHaveLength(3);
+    expect(focusedElement()).toBe(down);
+  });
+
+  it('PhotoRows: Huỷ hoặc tải lỗi (mạng) → vùng trạng thái không còn "Đang tải lên 0%"', async () => {
+    const { made, make } = xhrFactory();
+    await mount(dom, h(Rows, { initial: [], make }));
+    const block = first(dom, hasClass('photo-block'));
+    await choose(fileInput(), [jpg('x.jpg')]);
+    expect(status(block)[0]).toBe(
+      ta('upload.statusLine', { name: 'x.jpg', text: ta('upload.progress', { pct: 0 }) }),
+    );
+    await click(first(dom, byLabel(ta('media.cancelAria', { name: 'x.jpg' }))));
+    await flush();
+    expect(status(block)).toEqual(['']);
+
+    await choose(fileInput(), [jpg('y.jpg')]);
+    await made[1]?.fail();
+    expect(dom.snacks).toEqual([ta('form.action.network')]);
+    expect(status(block)).toEqual(['']);
+  });
+
+  it('PhotoRows: nhiều ảnh cùng hết phiên → câu hết phiên và link đăng nhập lại chỉ một lần', async () => {
+    const { made, make } = xhrFactory();
+    await mount(dom, h(Rows, { initial: [], make }));
+    await choose(fileInput(), [jpg('x.jpg'), jpg('y.jpg')]);
+    const unauth = { error: { code: 'UNAUTHENTICATED', message: 'x' } };
+    await made[0]?.respond(401, unauth);
+    await made[1]?.respond(401, unauth);
+    expect(errors().filter((t) => t.includes(ta('form.action.session')))).toHaveLength(1);
+    expect(links()).toHaveLength(1);
+    expect(links()[0]?.getAttribute('target')).toBe('_blank');
+    expect(dom.snacks).toEqual([]);
+  });
+
+  it('lỗi máy chủ → Snackbar và câu kèm mã X-Request-Id vẫn ở tại khối (MediaPicker, PhotoRows)', async () => {
+    const fail = { error: { code: 'INTERNAL_ERROR', message: 'x' } };
+    const picker = xhrFactory();
+    await mount(dom, h(Picker, { kind: 'image', initial: null, make: picker.make }));
+    await choose(fileInput(), [jpg('moi.jpg')]);
+    await picker.made[0]?.respond(500, fail);
+    expect(dom.snacks).toHaveLength(1);
+    expect(dom.snacks[0]).toContain('req-9');
+    expect(first(dom, hasClass('field-error')).textContent).toContain('req-9');
+    expect(status(first(dom, hasClass('media')))[0]).toContain('req-9');
+
+    await act(() => render(null, dom.root as unknown as Element));
+    dom.snacks.length = 0;
+    const rows = xhrFactory();
+    await mount(dom, h(Rows, { initial: [], make: rows.make }));
+    await choose(fileInput(), [jpg('x.jpg')]);
+    await rows.made[0]?.respond(500, fail);
+    expect(dom.snacks).toHaveLength(1);
+    expect(errors()).toEqual([expect.stringContaining('req-9')]);
+    expect(errors()[0]).toContain('x.jpg');
+  });
+
+  it('UploadQueue: file bị chặn ở trình duyệt (sai loại, quá 20 MB) báo lỗi ngay, không chờ sau 2 file đang tải', async () => {
+    const { made, make } = xhrFactory();
+    await mount(dom, h(UploadQueue, { deps: { xhr: make, dimensions: dims } }));
+    await choose(fileInput(), [jpg('a.jpg'), jpg('b.jpg'), heic('c.heic'), jpg('d.jpg', 21 * MB)]);
+    await flush();
+    expect(made).toHaveLength(2);
+    const state = (name: string) =>
+      dom.root
+        .findAll(hasClass('up-row'))
+        .find((r) => r.textContent.includes(name))
+        ?.getAttribute('data-state');
+    expect(state('c.heic')).toBe('error');
+    expect(state('d.jpg')).toBe('error');
+    expect(dom.root.findAll(byText(ta('upload.queued')))).toHaveLength(0);
+    expect(first(dom, (el) => el.textContent === 'd.jpg').parentNode?.textContent).toContain(
+      '20 MB',
+    );
+  });
+});
