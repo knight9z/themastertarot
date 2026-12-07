@@ -1,0 +1,116 @@
+import { describe, expect, it } from 'vitest';
+import { secondsUntilVnMidnight, vnDateString } from '../../src/shared/dates';
+import { formatVnd } from '../../src/shared/format';
+import { LIMITS } from '../../src/shared/limits';
+import { locListSchema, localize, localizeList, locTextSchema } from '../../src/shared/localized';
+import { localizedPath } from '../../src/i18n/routes';
+import {
+  GUIDE_ANCHORS,
+  READER_LIST_HREF,
+  packageHref,
+  readerAnchor,
+} from '../../src/shared/routes';
+import { suggestSlug } from '../../src/shared/slug';
+import { isRomanceTopic, normalizeVi } from '../../src/shared/topics';
+
+describe('isRomanceTopic', () => {
+  it.each([
+    'Tình cảm',
+    'tình yêu',
+    'Người yêu',
+    'hẹn hò',
+    'Love',
+    'tinh cam',
+    'HẸN HÒ',
+    'Romance',
+    'Dating',
+    'Self-love',
+  ])('%s là chủ đề tình cảm', (n) => expect(isRomanceTopic(n)).toBe(true));
+  it.each([
+    'Phát triển bản thân',
+    'Công việc',
+    'Kinh doanh',
+    'Gia đình',
+    'Các mối quan hệ',
+    'Tài chính',
+  ])('%s không phải chủ đề tình cảm', (n) => expect(isRomanceTopic(n)).toBe(false));
+  it('normalizeVi bỏ dấu, đổi đ, gộp khoảng trắng', () => {
+    expect(normalizeVi('  Đạo  Trương ')).toBe('dao truong');
+  });
+});
+
+describe('formatVnd', () => {
+  it('nhóm hàng nghìn bằng dấu chấm', () => {
+    expect(formatVnd(99000)).toBe('99.000đ');
+    expect(formatVnd(1500000)).toBe('1.500.000đ');
+    expect(formatVnd(0)).toBe('0đ');
+  });
+});
+
+describe('localized', () => {
+  it('chọn bản dịch, thiếu en thì dùng vi', () => {
+    expect(localize({ vi: 'Xin chào' }, 'en')).toBe('Xin chào');
+    expect(localize({ vi: 'a', en: 'b' }, 'en')).toBe('b');
+    expect(localize({ vi: 'a', en: 'b' }, 'vi')).toBe('a');
+    expect(localize(null, 'vi')).toBeNull();
+  });
+  it('localizeList', () => {
+    expect(localizeList(null, 'vi')).toEqual([]);
+    expect(localizeList({ vi: ['a'] }, 'en')).toEqual(['a']);
+    expect(localizeList({ vi: ['a'], en: ['b'] }, 'en')).toEqual(['b']);
+  });
+  it('schema yêu cầu vi khác rỗng', () => {
+    expect(locTextSchema.safeParse({ vi: '  ' }).success).toBe(false);
+    expect(locTextSchema.safeParse({ vi: 'x' }).success).toBe(true);
+    expect(locTextSchema.safeParse({ en: 'x' }).success).toBe(false);
+    expect(locListSchema.safeParse({ vi: ['a'] }).success).toBe(true);
+    expect(locListSchema.safeParse({}).success).toBe(false);
+  });
+});
+
+describe('dates (giờ Việt Nam)', () => {
+  it('vnDateString đổi ngày lúc 17:00 UTC', () => {
+    expect(vnDateString(new Date('2026-12-01T16:59:59Z'))).toBe('2026-12-01');
+    expect(vnDateString(new Date('2026-12-01T17:00:00Z'))).toBe('2026-12-02');
+  });
+  it('secondsUntilVnMidnight', () => {
+    expect(secondsUntilVnMidnight(new Date('2026-12-01T16:59:00Z'))).toBe(60);
+    expect(secondsUntilVnMidnight(new Date('2026-12-01T17:00:00Z'))).toBe(86400);
+  });
+});
+
+describe('suggestSlug', () => {
+  it('bỏ dấu và ký tự lạ', () => {
+    expect(suggestSlug('Lan Uyên')).toBe('lan-uyen');
+    expect(suggestSlug('Đạo  Trương Quả Lão!')).toBe('dao-truong-qua-lao');
+  });
+  it('cắt 64 ký tự, không để - ở cuối', () => {
+    expect(suggestSlug('a'.repeat(100))).toHaveLength(64);
+    expect(suggestSlug('a'.repeat(63) + ' b')).toBe('a'.repeat(63));
+  });
+  it('không bao giờ trả "new"', () => {
+    expect(suggestSlug('New')).toBe('new-1');
+    expect(suggestSlug(' new! ')).toBe('new-1');
+  });
+});
+
+describe('routes và limits', () => {
+  it('READER_LIST_HREF dựng từ ROUTES', () => {
+    expect(READER_LIST_HREF.startsWith(localizedPath('about', 'vi'))).toBe(true);
+    expect(READER_LIST_HREF.endsWith('#reader')).toBe(true);
+  });
+  it('packageHref, readerAnchor, GUIDE_ANCHORS', () => {
+    expect(packageHref('tarot-basic')).toBe(`${localizedPath('services', 'vi')}/tarot-basic`);
+    expect(readerAnchor('meo')).toBe('reader-meo');
+    expect(GUIDE_ANCHORS).toEqual({
+      tarot: 'tarot',
+      astrology: 'ban-do-sao',
+      i_ching: 'kinh-dich',
+    });
+  });
+  it('LIMITS', () => {
+    expect(LIMITS.uploadBytes).toBe(20971520);
+    expect(LIMITS.jsonBodyBytes).toBe(262144);
+    expect(LIMITS.displayName).toBe(80);
+  });
+});

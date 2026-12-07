@@ -25,9 +25,8 @@ import {
   SITE_CONTENT_KEYS,
   TOOL_TYPES,
   type Deliverable,
-  type LocList,
-  type LocText,
 } from '../../shared/enums';
+import type { LocList, LocText } from '../../shared/localized';
 
 // --- Ràng buộc dùng lại (mục 2.1, 2.2) ---
 

@@ -59,7 +59,3 @@ export const MEDIA_CONTENT_TYPES = [
   'audio/mp4',
 ] as const;
 export type MediaContentType = (typeof MEDIA_CONTENT_TYPES)[number];
-
-// Kiểu JSON đa ngôn ngữ (database-design.md mục 2.1). Tạm đặt ở đây; T2.2 chuyển sang localized.ts.
-export type LocText = { vi: string; en?: string };
-export type LocList = { vi: string[]; en?: string[] };
