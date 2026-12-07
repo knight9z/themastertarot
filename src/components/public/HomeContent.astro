@@ -1,7 +1,7 @@
 ---
 // Thân Trang chủ (PG-01), thứ tự DS-120: khối mở đầu (CMP-25: tagline trong `h1`, câu dẫn, tối đa
-// ba lá bài Reader đầu theo `sort_order`, ReaderListLink) → chỗ của khối Thông điệp vũ trụ
-// (`[data-blessing]`, BlessingBlock do T5.5 làm) → Về chúng tôi (sứ mệnh, ReaderSummary) → Gói
+// ba lá bài Reader đầu theo `sort_order`, ReaderListLink) → Thông điệp vũ trụ (`#thong-diep`,
+// BlessingBlock: ẩn tới khi có thông điệp, EX-13) → Về chúng tôi (sứ mệnh, ReaderSummary) → Gói
 // dịch vụ (TopicList, nhóm gói bản gọn) → Cách đăng ký (các bước, đoạn chọn Reader, ReaderListLink,
 // kết quả và quy định cùng khoá với `/quy-trinh`, tóm tắt hướng dẫn bốc bài) → Nguyên tắc trải
 // bài. Khoá NULL thì ẩn phần đó, trừ `scope_disclaimer` (câu mặc định của TopicList). Trang chủ
@@ -11,6 +11,7 @@ import { localizedPath } from '../../i18n/routes';
 import { unwrapParagraphs } from '../../shared/markdown';
 import { readerAnchor } from '../../shared/routes';
 import type { HomePageView } from '../../shared/views';
+import BlessingBlock from './BlessingBlock.astro';
 import EmptyState from './EmptyState.astro';
 import GuideSection from './GuideSection.astro';
 import Intuition from './Intuition.astro';
@@ -88,8 +89,7 @@ const hasGuides = guides.length > 0 || energyConnectionHtml !== null;
   </div>
 </section>
 
-<!-- Khối Thông điệp vũ trụ (BlessingBlock, CMP-46) do T5.5 làm; đến lúc đó giữ chỗ, ẩn. -->
-<section id="thong-diep" data-blessing hidden></section>
+<BlessingBlock variant="home" />
 
 <section id="ve-chung-toi" class="section" aria-labelledby="about-title">
   <div class="wrap">
