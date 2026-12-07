@@ -409,7 +409,7 @@ Ghi R2 với key `images/<uuid>.<ext>` hoặc `audio/<uuid>.<mp3|m4a>`, `Content
 
 | Trường | Mô tả |
 |---|---|
-| `used_in` | Mảng `Usage` (mục 3.4): các nơi đang dùng file này (thumbnail, audio, ảnh bộ bài, ảnh công cụ, infographic). Tính theo tập cho cả trang bằng một câu lệnh `UNION ALL` trong batch đọc, không truy vấn từng file |
+| `used_in` | Mảng `Usage` (mục 3.4): các nơi đang dùng file này (thumbnail, audio, ảnh bộ bài, ảnh công cụ, infographic). Tính theo tập cho cả trang bằng một câu lệnh `UNION ALL` không có tham số trong batch đọc, lọc theo các file của trang trong bộ nhớ; không truy vấn từng file (chi tiết: database-design.md mục 7; theo quyết định của người bảo trì kỹ thuật (07/12/2026)) |
 | `uploaded_by` | Email người upload (cột `media.uploaded_by`) |
 
 `uploaded_by` cũng có trong response 201 của `POST` (bản ghi media ở trên).
