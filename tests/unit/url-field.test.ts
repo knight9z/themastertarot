@@ -1,6 +1,8 @@
 // urlFieldState (T5.8, CMP-61): lỗi của ô link và nút "Mở thử" (VAL-23, EX-20).
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { urlFieldState } from '../../src/components/admin/lib/url-field';
+import { siteSettingsUpdateSchema } from '../../src/shared/schemas/site-settings';
+import { canParseUrl } from '../../src/shared/url';
 
 describe('urlFieldState', () => {
   it('trống mà bắt buộc → required, không mở thử được', () => {
@@ -22,6 +24,13 @@ describe('urlFieldState', () => {
 
   it('không bắt đầu bằng https:// → not_https', () => {
     expect(urlFieldState('forms.gle/x', { required: true })).toEqual({
+      canTry: false,
+      error: 'not_https',
+    });
+  });
+
+  it('HTTPS:// viết hoa → not_https, khớp schema của server (phân biệt hoa thường)', () => {
+    expect(urlFieldState('HTTPS://forms.gle/x', { required: true })).toEqual({
       canTry: false,
       error: 'not_https',
     });
@@ -49,5 +58,48 @@ describe('urlFieldState', () => {
       error: null,
     });
     expect(urlFieldState('', { required: true, saving: true }).error).toBe('required');
+  });
+});
+
+describe('canParseUrl: không dựa vào URL.canParse (WebKit trước Safari 17 chưa có, NFR-03)', () => {
+  const original = URL.canParse;
+  afterEach(() => {
+    URL.canParse = original;
+  });
+
+  function withoutCanParse() {
+    // Mô phỏng iOS 16, trình duyệt trong app Zalo, Facebook.
+    (URL as unknown as { canParse: undefined }).canParse = undefined;
+  }
+
+  it('đúng dạng → true; sai dạng → false', () => {
+    withoutCanParse();
+    expect(canParseUrl('https://forms.gle/x')).toBe(true);
+    expect(canParseUrl('https://')).toBe(false);
+    expect(canParseUrl('không phải link')).toBe(false);
+  });
+
+  it('urlFieldState chạy được khi không có URL.canParse', () => {
+    withoutCanParse();
+    expect(urlFieldState('https://forms.gle/x', { required: true })).toEqual({
+      canTry: true,
+      error: null,
+    });
+    expect(urlFieldState('https://', { required: true }).error).toBe('invalid');
+  });
+
+  it('schema cài đặt chung (chạy cả ở trình duyệt) không ném lỗi khi không có URL.canParse', () => {
+    withoutCanParse();
+    const base = {
+      booking_form_url: 'https://forms.gle/x',
+      fanpage_url: null,
+      messenger_url: null,
+      contact_email: null,
+      expected_updated_at: '2026-12-01T00:00:00.000Z',
+    };
+    expect(siteSettingsUpdateSchema.safeParse(base).success).toBe(true);
+    expect(
+      siteSettingsUpdateSchema.safeParse({ ...base, booking_form_url: 'https://' }).success,
+    ).toBe(false);
   });
 });

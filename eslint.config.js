@@ -30,7 +30,10 @@ export default defineConfig(
           paths: [{ name: 'cloudflare:workers', message: ISLAND_BOUNDARY }],
           patterns: [
             {
-              regex: '^(?:\\.{1,2}/)+(?:.*/)?(?:server|config)(?:/|$)',
+              // Chỉ các bước `../` rồi thẳng tới thư mục `server` hoặc `config` (src/server/,
+              // src/config/); thư mục cùng tên nằm trong cây admin (vd. `./lib/config`) không bị chặn.
+              regex: '^(?:\\.\\./)+(?:server|config)(?:/|$)',
+              caseSensitive: true,
               message: ISLAND_BOUNDARY,
             },
           ],

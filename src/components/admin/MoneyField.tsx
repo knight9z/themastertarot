@@ -3,13 +3,7 @@
 import type { ComponentChildren } from 'preact';
 import { ta } from '../../i18n/t';
 import { formatVnd } from '../../shared/format';
-import NumberField, { parseWholeNumber } from './NumberField';
-
-/** Chữ trong ô giá → số đồng; `error` là câu hiện dưới ô khi không phải số hợp lệ. */
-export function parseMoney(text: string): { value: number | null; error: string | null } {
-  const { value, invalid } = parseWholeNumber(text, 1);
-  return { value, error: invalid ? ta('money.invalid') : null };
-}
+import NumberField from './NumberField';
 
 /** 99000 → "99.000" (trong ô; đơn vị "đ" nằm sau ô). */
 const inField = (n: number) => formatVnd(n).slice(0, -1);

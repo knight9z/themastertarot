@@ -2,7 +2,7 @@
 // nút an toàn đứng trước và nhận focus, Esc đóng (= Huỷ), đóng thì focus trả về nút đã mở hộp.
 // Không truyền `confirmLabel` thì chỉ có một nút đóng (hộp giải thích "Chưa xoá được", 409 IN_USE).
 import type { ComponentChildren } from 'preact';
-import { useEffect, useId, useRef } from 'preact/hooks';
+import { useId, useLayoutEffect, useRef } from 'preact/hooks';
 import { ta } from '../../i18n/t';
 
 interface ConfirmDialogProps {
@@ -16,7 +16,10 @@ interface ConfirmDialogProps {
   confirmLabel?: string;
   /** `danger`: nút đỏ (xoá); `ink`: nút mực (ẩn). */
   tone?: 'danger' | 'ink';
-  /** Đang xoá: nút xác nhận `aria-busy`, hai nút tắt. */
+  /**
+   * Đang xoá: nút xác nhận `aria-busy`, hai nút `aria-disabled` và không bấm được (không dùng
+   * `disabled` để focus ở lại trong hộp).
+   */
   busy?: boolean;
   onConfirm?: () => void;
   /** Huỷ, Esc, hoặc nút đóng duy nhất. */
@@ -39,7 +42,10 @@ export default function ConfirmDialog({
   const safe = useRef<HTMLButtonElement>(null);
   const opener = useRef<Element | null>(null);
 
-  useEffect(() => {
+  // Layout effect: hộp đóng (và focus về nút mở) ngay khi render xong, trước các useEffect. Thông báo
+  // lỗi vừa hiện cùng lúc (vd. xoá lỗi) chuyển focus trong useEffect của nó, sau khi hộp đã đóng; nếu
+  // hộp còn mở, phần ngoài hộp bị inert và thông báo không nhận được focus.
+  useLayoutEffect(() => {
     const el = dialog.current;
     if (!el || typeof el.showModal !== 'function') return;
     if (open && !el.open) {
@@ -48,9 +54,18 @@ export default function ConfirmDialog({
       safe.current?.focus();
     } else if (!open && el.open) {
       el.close();
-      if (opener.current instanceof HTMLElement) opener.current.focus();
+      const back = opener.current as HTMLElement | null;
+      if (back && typeof back.focus === 'function') back.focus();
     }
   }, [open]);
+
+  const guard = (run?: () => void) => (e: Event) => {
+    if (busy) {
+      e.preventDefault();
+      return;
+    }
+    run?.();
+  };
 
   return (
     <dialog
@@ -73,8 +88,8 @@ export default function ConfirmDialog({
             type="button"
             class="btn btn-outline"
             ref={safe}
-            disabled={busy}
-            onClick={onCancel}
+            aria-disabled={busy ? 'true' : undefined}
+            onClick={guard(onCancel)}
           >
             {cancelLabel}
           </button>
@@ -82,9 +97,9 @@ export default function ConfirmDialog({
             <button
               type="button"
               class={tone === 'danger' ? 'btn btn-danger-solid' : 'btn btn-ink'}
-              disabled={busy}
+              aria-disabled={busy ? 'true' : undefined}
               aria-busy={busy ? 'true' : undefined}
-              onClick={onConfirm}
+              onClick={guard(onConfirm)}
             >
               {confirmLabel}
             </button>

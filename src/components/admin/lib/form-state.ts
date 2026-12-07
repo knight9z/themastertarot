@@ -14,6 +14,19 @@ export type FormStatus = 'idle' | 'dirty' | 'saving' | 'saved' | 'invalid' | 'st
 /** Lý do không lưu được; `FormNotice` chọn biến thể theo đây (CMP-84). */
 export type FailReason = 'network' | 'server' | 'session' | 'not_found';
 
+/**
+ * Lỗi của một thao tác khác trên cùng form (vd. Xoá, CMP-69): hiện ở vùng thông báo của form và nhận
+ * focus như lỗi lưu, nhưng không đổi trạng thái lưu (bản đang sửa vẫn lưu được).
+ */
+export type ActionError = {
+  /** Tiêu đề do màn hình đặt, vd. "Chưa xoá được". */
+  title: string;
+  message: string;
+  requestId: string | null;
+  /** Hết phiên: kèm link đăng nhập lại ở tab mới. */
+  session: boolean;
+};
+
 export type FormState<T = unknown> = {
   status: FormStatus;
   /** Giá trị đang sửa. */
@@ -25,6 +38,7 @@ export type FormState<T = unknown> = {
   /** Lỗi không gắn trường (vd. 413, 415, 409 LAST_ACTIVE_BLESSING): một thông báo chung. */
   message: string | null;
   failure: { reason: FailReason; requestId: string | null } | null;
+  actionError: ActionError | null;
   /** Bản đang sửa lúc nhận 409 STALE_WRITE, hiện ở ô chỉ đọc để sao chép. */
   draftSnapshot: T | null;
   canSave: boolean;
@@ -41,7 +55,8 @@ export type FormAction<T = unknown> =
   | { type: 'save' }
   | { type: 'invalid'; errors: FieldError[]; message?: string | null }
   | { type: 'stale' }
-  | { type: 'failed'; reason: FailReason; requestId: string | null };
+  | { type: 'failed'; reason: FailReason; requestId: string | null }
+  | { type: 'actionFailed'; title: string; result: ApiFailure };
 
 export function initialFormState<T>(value: T): FormState<T> {
   return {
@@ -51,6 +66,7 @@ export function initialFormState<T>(value: T): FormState<T> {
     errors: [],
     message: null,
     failure: null,
+    actionError: null,
     draftSnapshot: null,
     canSave: false,
     savedAt: null,
@@ -98,6 +114,7 @@ export function formReducer<T>(state: FormState<T>, action: FormAction<T>): Form
           errors: [],
           message: null,
           failure: null,
+          actionError: null,
         };
       }
       return { ...state, value: action.value, status: 'dirty', canSave: true };
@@ -111,6 +128,7 @@ export function formReducer<T>(state: FormState<T>, action: FormAction<T>): Form
         errors: [],
         message: null,
         failure: null,
+        actionError: null,
         canSave: false,
       };
     }
@@ -121,6 +139,7 @@ export function formReducer<T>(state: FormState<T>, action: FormAction<T>): Form
         errors: action.errors,
         message: action.message ?? null,
         failure: null,
+        actionError: null,
         canSave: false,
         seq: state.seq + 1,
       };
@@ -130,6 +149,7 @@ export function formReducer<T>(state: FormState<T>, action: FormAction<T>): Form
         status: 'stale',
         draftSnapshot: state.value,
         failure: null,
+        actionError: null,
         canSave: false,
         seq: state.seq + 1,
       };
@@ -138,9 +158,32 @@ export function formReducer<T>(state: FormState<T>, action: FormAction<T>): Form
         ...state,
         status: 'failed',
         failure: { reason: action.reason, requestId: action.requestId },
+        actionError: null,
         canSave: action.reason !== 'not_found',
         seq: state.seq + 1,
       };
+    case 'actionFailed':
+      return {
+        ...state,
+        actionError: actionErrorOf(action.title, action.result),
+        seq: state.seq + 1,
+      };
+  }
+}
+
+/** Câu lỗi của thao tác khác (xoá…): mất mạng, máy chủ, hết phiên có câu riêng; còn lại theo mã. */
+function actionErrorOf(title: string, result: ApiFailure): ActionError {
+  const body = result.error?.error;
+  const base = { title, requestId: result.requestId, session: false };
+  switch (result.kind) {
+    case 'network':
+      return { ...base, message: ta('form.action.network') };
+    case 'server':
+      return { ...base, message: ta('form.action.server') };
+    case 'auth':
+      return { ...base, message: ta('form.action.session'), session: true };
+    default:
+      return { ...base, message: body ? te(body.code) : te('INTERNAL_ERROR') };
   }
 }
 
@@ -177,6 +220,51 @@ export function fieldErrorFor(errors: readonly FieldError[], path: string): stri
 export function fieldId(path: string): string {
   return `f-${path.replace(/\./g, '-')}`;
 }
+
+/**
+ * `path` rồi các path cha, gần nhất trước: `specialties.vi.2` → `specialties.vi.2`, `specialties.vi`,
+ * `specialties`. Lỗi của một dòng tìm được nhãn và ô của trường cha đã khai báo.
+ */
+export function pathAncestors(path: string): string[] {
+  const parts = path.split('.');
+  return parts.map((_, i) => parts.slice(0, parts.length - i).join('.'));
+}
+
+type Depth = [never, 0, 1, 2, 3, 4, 5];
+
+/**
+ * Mọi path dạng chấm của `T` (vd. `name.vi`, `specialties.vi.2`); phần tử mảng là số. Đủ cho dữ liệu
+ * form (object, mảng, giá trị đơn, `null`); sâu tối đa 6 bậc.
+ */
+export type Path<T, D extends number = 6> = [D] extends [never]
+  ? never
+  : NonNullable<T> extends readonly (infer U)[]
+    ? `${number}` | `${number}.${Path<U, Depth[D]>}`
+    : NonNullable<T> extends object
+      ? {
+          [K in keyof NonNullable<T> & string]:
+            | K
+            | (Path<NonNullable<T>[K], Depth[D]> extends infer R extends string
+                ? [R] extends [never]
+                  ? never
+                  : `${K}.${R}`
+                : never);
+        }[keyof NonNullable<T> & string]
+      : never;
+
+/** Kiểu giá trị ở `path` của `T`. */
+export type PathValue<T, P extends string> = P extends `${infer K}.${infer Rest}`
+  ? PathValue<Step<T, K>, Rest>
+  : Step<T, P>;
+
+type Step<T, K extends string> =
+  NonNullable<T> extends readonly (infer U)[]
+    ? K extends `${number}`
+      ? U
+      : never
+    : K extends keyof NonNullable<T>
+      ? NonNullable<T>[K]
+      : never;
 
 /** Đọc giá trị theo path dạng chấm; thiếu ở bước nào thì `undefined`. */
 export function getAt(source: unknown, path: string): unknown {

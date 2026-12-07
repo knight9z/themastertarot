@@ -2,7 +2,7 @@
 // dòng lỗi dưới ô. Id: ô `fieldId(path)`, lỗi `…-err`, gợi ý `…-hint`, xem trước `…-preview`; tóm
 // tắt lỗi đầu form (EntityForm) link tới `#fieldId(path)`.
 import { ta } from '../../i18n/t';
-import { fieldId } from './lib/form-state';
+import { fieldId, pathAncestors } from './lib/form-state';
 
 export type FieldIds = { id: string; err: string; hint: string; preview: string };
 
@@ -37,4 +37,36 @@ export function FieldErrorText({ id, error }: { id: string; error?: string | und
       <span>{error}</span>
     </p>
   );
+}
+
+/** Gợi ý dưới ô; ô nối tới nó bằng `aria-describedby`. */
+export function FieldHint({ id, hint }: { id: string; hint?: string | undefined }) {
+  if (!hint) return null;
+  return (
+    <p class="hint" id={id}>
+      {hint}
+    </p>
+  );
+}
+
+/**
+ * Link tới một trường (tóm tắt lỗi đầu form, mục thiếu của ReadinessChecklist): mở phần mở rộng chứa
+ * trường, cuộn tới và đặt focus. Không có phần tử của `path` thì thử trường cha gần nhất. Nhóm
+ * (`fieldset` của ListEditor, ChoiceList) nhận focus chính nó để trình đọc màn hình đọc lỗi của nhóm.
+ */
+export function jumpToField(path: string, e: Event) {
+  let el: HTMLElement | null = null;
+  for (const p of pathAncestors(path)) {
+    el = document.getElementById(fieldId(p));
+    if (el) break;
+  }
+  if (!el) return;
+  e.preventDefault();
+  const details = el.closest('details');
+  if (details) details.open = true;
+  el.scrollIntoView({ block: 'center' });
+  const control = el.matches('input, select, textarea, fieldset')
+    ? el
+    : (el.querySelector<HTMLElement>('input, select, textarea, button') ?? el);
+  control.focus({ preventScroll: true });
 }

@@ -2,7 +2,7 @@
 // trước khi lưu. Lỗi theo urlFieldState hiện sau khi rời ô (hoặc khi server báo lỗi).
 import { useState } from 'preact/hooks';
 import { ta } from '../../i18n/t';
-import { describedBy, FieldErrorText, fieldIds, OptionalMark } from './FieldParts';
+import { describedBy, FieldErrorText, FieldHint, fieldIds, OptionalMark } from './FieldParts';
 import { urlFieldState } from './lib/url-field';
 
 interface UrlFieldProps {
@@ -69,11 +69,7 @@ export default function UrlField({
         </button>
       </div>
       <FieldErrorText id={ids.err} error={shownError} />
-      {hint && (
-        <p class="hint" id={ids.hint}>
-          {hint}
-        </p>
-      )}
+      <FieldHint id={ids.hint} hint={hint} />
     </div>
   );
 }

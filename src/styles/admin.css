@@ -753,12 +753,6 @@ body.no-scroll {
   font-weight: 440;
 }
 
-.panel-desc {
-  font-size: var(--fs-14);
-  color: var(--ink-soft);
-  max-width: var(--measure);
-}
-
 .stack {
   display: grid;
   gap: var(--sp-5);
@@ -1124,13 +1118,16 @@ body.no-scroll {
   background: var(--paper);
 }
 
-.switch:disabled {
+/* Khoá vì chưa đủ nội dung: `aria-disabled` (vẫn focus được, lý do nối bằng aria-describedby). */
+.switch:disabled,
+.switch[aria-disabled='true'] {
   background: var(--lilac-100);
   border-color: var(--lilac-300);
   cursor: not-allowed;
 }
 
-.switch:disabled::after {
+.switch:disabled::after,
+.switch[aria-disabled='true']::after {
   background: var(--lilac-300);
 }
 
@@ -1333,6 +1330,10 @@ body.no-scroll {
 }
 
 .save-link {
+  /* Đứng riêng trên thanh lưu nên cần đủ vùng chạm 44 px (không thuộc ngoại lệ chữ trong câu). */
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   font-size: var(--fs-14);
   margin-left: 16px;
   text-underline-offset: 3px;
@@ -1542,14 +1543,14 @@ body.no-scroll {
     display: grid;
   }
 
-  .seg span,
-  .seg a {
+  .seg span {
     padding: 0 8px;
     gap: 4px;
   }
 
   .seg a {
     padding: 0 4px;
+    gap: 4px;
     white-space: normal;
   }
 }

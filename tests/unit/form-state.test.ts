@@ -1,5 +1,5 @@
 // formReducer và các hàm thuần của bộ form quản trị (T5.8; CMP-56, CMP-67, CMP-84; DS-137; D-19).
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import type { ApiFailure } from '../../src/components/admin/lib/api';
 import {
   actionForFailure,
@@ -15,6 +15,8 @@ import {
   setAt,
   type FailReason,
   type FormState,
+  type Path,
+  type PathValue,
 } from '../../src/components/admin/lib/form-state';
 import type { ApiErrorBody } from '../../src/shared/api-types';
 
@@ -340,5 +342,96 @@ describe('blocksUnload và reloadLatest (D-19)', () => {
     const reload = vi.fn(() => calls.push('reload'));
     reloadLatest({ disableUnloadGuard, reload });
     expect(calls).toEqual(['guard', 'reload']);
+  });
+});
+
+describe('actionForFailure: 413/415 không có body JSON', () => {
+  it('mã suy từ status → câu đúng theo mã, không phải "thử lại sau"', () => {
+    const r: ApiFailure = {
+      ok: false,
+      kind: 'validation',
+      error: { error: { code: 'PAYLOAD_TOO_LARGE', message: 'x' } },
+      requestId: null,
+    };
+    expect(actionForFailure(r)).toEqual({
+      type: 'invalid',
+      errors: [],
+      message: 'Dữ liệu gửi lên quá lớn.',
+    });
+  });
+});
+
+describe('formReducer: lỗi của thao tác khác trên form (xoá) — actionFailed', () => {
+  const failure = (kind: ApiFailure['kind'], extra: Partial<ApiFailure> = {}): ApiFailure => ({
+    ok: false,
+    kind,
+    error: null,
+    requestId: null,
+    ...extra,
+  });
+
+  it('giữ trạng thái lưu và bản đang sửa; gắn thông báo riêng, tăng seq', () => {
+    const before = dirty();
+    const after = formReducer(before, {
+      type: 'actionFailed',
+      title: 'Chưa xoá được',
+      result: failure('conflict', {
+        error: { error: { code: 'ACTIVE_CANNOT_DELETE', message: 'x' } },
+      }),
+    });
+    expect(after).toMatchObject({ status: 'dirty', canSave: true, value: EDITED });
+    expect(after.actionError).toEqual({
+      title: 'Chưa xoá được',
+      message: 'Cần tắt trước khi xoá.',
+      requestId: null,
+      session: false,
+    });
+    expect(after.seq).toBe(before.seq + 1);
+  });
+
+  it('mất mạng, lỗi máy chủ (kèm mã), hết phiên → câu riêng của thao tác', () => {
+    const s = initialFormState(INITIAL);
+    const net = formReducer(s, { type: 'actionFailed', title: 'T', result: failure('network') });
+    expect(net.actionError?.message).toContain('wifi hoặc 4G');
+    const srv = formReducer(s, {
+      type: 'actionFailed',
+      title: 'T',
+      result: failure('server', { requestId: 'req-9' }),
+    });
+    expect(srv.actionError?.requestId).toBe('req-9');
+    const auth = formReducer(s, { type: 'actionFailed', title: 'T', result: failure('auth') });
+    expect(auth.actionError?.session).toBe(true);
+    expect(auth.status).toBe('idle');
+  });
+
+  it('bấm Lưu hoặc có kết quả lưu mới → bỏ thông báo của thao tác cũ', () => {
+    const failed = formReducer(dirty(), {
+      type: 'actionFailed',
+      title: 'T',
+      result: failure('network'),
+    });
+    expect(formReducer(failed, { type: 'save' }).actionError).toBeNull();
+  });
+});
+
+describe('Path, PathValue: set(path, value) có kiểu', () => {
+  type Pkg = {
+    name: { vi: string; en: string | null };
+    price_vnd: number | null;
+    reader_ids: string[];
+    lines: { vi: string[] };
+  };
+
+  it('path hợp lệ và kiểu giá trị theo path', () => {
+    expectTypeOf<'name.vi'>().toExtend<Path<Pkg>>();
+    expectTypeOf<'lines.vi.2'>().toExtend<Path<Pkg>>();
+    expectTypeOf<'reader_ids'>().toExtend<Path<Pkg>>();
+    expectTypeOf<PathValue<Pkg, 'name.vi'>>().toEqualTypeOf<string>();
+    expectTypeOf<PathValue<Pkg, 'name.en'>>().toEqualTypeOf<string | null>();
+    expectTypeOf<PathValue<Pkg, 'price_vnd'>>().toEqualTypeOf<number | null>();
+    expectTypeOf<PathValue<Pkg, 'lines.vi.2'>>().toEqualTypeOf<string>();
+    expectTypeOf<PathValue<Pkg, 'reader_ids'>>().toEqualTypeOf<string[]>();
+    // @ts-expect-error path không có trong kiểu
+    expectTypeOf<'name.fr'>().toExtend<Path<Pkg>>();
   });
 });

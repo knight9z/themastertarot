@@ -1,6 +1,7 @@
 // Body ghi của cài đặt chung (api-specification.md mục 6.6, VAL-23). Chỉ chủ dự án gọi được.
 // Bắt buộc gửi đủ bốn trường (kể cả `null`): thiếu trường thì báo lỗi thay vì lặng lẽ xoá link.
 import { z } from 'zod';
+import { canParseUrl } from '../url';
 import { expectedUpdatedAtSchema } from './common';
 
 const URL_MAX = 2048;
@@ -13,7 +14,7 @@ const httpsUrl = z
   .min(1)
   .max(URL_MAX)
   .pipe(
-    z.string().refine((value) => /^https:\/\/\S+$/.test(value) && URL.canParse(value), {
+    z.string().refine((value) => /^https:\/\/\S+$/.test(value) && canParseUrl(value), {
       message: 'invalid_format',
     }),
   );

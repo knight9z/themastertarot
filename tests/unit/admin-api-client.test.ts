@@ -130,6 +130,23 @@ describe('adminFetch: lỗi', () => {
     expect(r.error?.error.fields).toBeUndefined();
   });
 
+  it.each([
+    [400, 'VALIDATION_FAILED'],
+    [413, 'PAYLOAD_TOO_LARGE'],
+    [415, 'UNSUPPORTED_MEDIA_TYPE'],
+  ] as const)(
+    '%i không có body JSON (proxy, giới hạn nền tảng) → validation, mã suy từ status: %s',
+    async (status, code) => {
+      const fetch = vi.fn(
+        async () => new Response('<html>Request too large</html>', { status }),
+      ) as unknown as typeof globalThis.fetch;
+      const r = await adminFetch('POST', '/x', {}, { fetch });
+      if (r.ok) throw new Error('phải lỗi');
+      expect(r.kind).toBe('validation');
+      expect(r.error?.error.code).toBe(code);
+    },
+  );
+
   it('401 → auth', async () => {
     const r = await adminFetch(
       'PUT',

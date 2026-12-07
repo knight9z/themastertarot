@@ -16,7 +16,7 @@ import EntityForm from '../../src/components/admin/EntityForm';
 import { ConflictNotice } from '../../src/components/admin/FormNotice';
 import ListEditor from '../../src/components/admin/ListEditor';
 import LoadMore from '../../src/components/admin/LoadMore';
-import MoneyField, { parseMoney } from '../../src/components/admin/MoneyField';
+import MoneyField from '../../src/components/admin/MoneyField';
 import NumberField, { parseWholeNumber } from '../../src/components/admin/NumberField';
 import RangeField, { rangeError } from '../../src/components/admin/RangeField';
 import ReadinessChecklist from '../../src/components/admin/ReadinessChecklist';
@@ -61,6 +61,8 @@ function staticForm(...actions: FormAction<Bio>[]): EntityFormApi<Bio> {
     fieldError: (path) => fieldErrorFor(state.errors, path),
     submit: async () => {},
     reloadLatest: () => {},
+    fail: () => {},
+    leave: () => {},
   };
 }
 
@@ -273,7 +275,9 @@ describe('EntityForm: trạng thái lưu (CMP-56, CMP-67, CMP-84)', () => {
     expect(items[0]?.querySelector('label')?.text).toBe('Mô tả ngắn');
     const copy = items[0]?.querySelector('textarea');
     expect(copy?.hasAttribute('readonly')).toBe(true);
-    expect(copy?.text || copy?.getAttribute('value')).toBe('Mới');
+    expect(copy?.text).toBe('Mới');
+    // Vùng báo "chưa sao chép được" gắn sẵn, trống tới khi cần (vùng trực tiếp phải có trước chữ).
+    expect(notice?.querySelector('[role="status"]')?.text).toBe('');
     const actions = notice?.querySelectorAll('.notice-actions button').map((b) => b.text.trim());
     expect(actions).toEqual(['Tải lại bản mới nhất', 'Sao chép phần đã sửa']);
     expect(root.querySelector('.savebar button')?.hasAttribute('disabled')).toBe(true);
@@ -357,21 +361,6 @@ describe('ConflictNotice (CMP-84)', () => {
 });
 
 describe('MoneyField, NumberField (CMP-59)', () => {
-  it('parseMoney: "99k" → lỗi "Chỉ nhập chữ số…"; trống → null; 99.000 → 99000; 0 → lỗi', () => {
-    expect(parseMoney('99k')).toEqual({
-      value: null,
-      error: 'Chỉ nhập chữ số, vd. 99.000. Để trống nếu muốn website hiện Liên hệ.',
-    });
-    expect(parseMoney('')).toEqual({ value: null, error: null });
-    expect(parseMoney('  ')).toEqual({ value: null, error: null });
-    expect(parseMoney('99.000')).toEqual({ value: 99000, error: null });
-    expect(parseMoney('1 200 000')).toEqual({ value: 1200000, error: null });
-    expect(parseMoney('99,000')).toEqual({ value: 99000, error: null });
-    expect(parseMoney('0').error).not.toBeNull();
-    expect(parseMoney('9.9').error).not.toBeNull();
-    expect(parseMoney('-5').error).not.toBeNull();
-  });
-
   it('parseWholeNumber: chỉ chữ số, dưới min là lỗi', () => {
     expect(parseWholeNumber('3', 1)).toEqual({ value: 3, invalid: false });
     expect(parseWholeNumber('', 1)).toEqual({ value: null, invalid: false });
@@ -591,13 +580,15 @@ describe('ActiveToggle, ReadinessChecklist (CMP-66)', () => {
     const root = await renderComponent(ActiveToggle, {
       checked: false,
       savedActive: false,
-      ready: false,
       onChange: () => {},
+      readiness: { items: [{ label: 'Mô tả ngắn', ok: false, path: 'short_bio.vi' }] },
     });
     const input = root.querySelector('input.switch');
     expect(input?.getAttribute('role')).toBe('switch');
     expect(input?.getAttribute('type')).toBe('checkbox');
-    expect(input?.hasAttribute('disabled')).toBe(true);
+    expect(input?.hasAttribute('disabled')).toBe(false);
+    expect(input?.getAttribute('aria-disabled')).toBe('true');
+    expect(root.querySelector('details.ready')).not.toBeNull();
     expect(root.querySelector('.state-pill')?.text).toBe('Đang ẩn');
     expect(root.querySelector('label.label')?.getAttribute('for')).toBe(input?.id);
   });
@@ -606,7 +597,6 @@ describe('ActiveToggle, ReadinessChecklist (CMP-66)', () => {
     const on = await renderComponent(ActiveToggle, {
       checked: true,
       savedActive: false,
-      ready: true,
       onChange: () => {},
     });
     expect(on.querySelector('.state-pill')?.text).toBe('Sẽ hiện sau khi bấm Lưu');
@@ -614,7 +604,6 @@ describe('ActiveToggle, ReadinessChecklist (CMP-66)', () => {
     const off = await renderComponent(ActiveToggle, {
       checked: false,
       savedActive: true,
-      ready: true,
       onChange: () => {},
     });
     expect(off.querySelector('.state-pill')?.text).toBe('Sẽ ẩn sau khi bấm Lưu');
@@ -624,8 +613,8 @@ describe('ActiveToggle, ReadinessChecklist (CMP-66)', () => {
     const root = await renderComponent(ReadinessChecklist, {
       active: true,
       items: [
-        { label: 'Ảnh đại diện', ok: true, href: '#m-thumb' },
-        { label: 'Mô tả ngắn', ok: false, href: '#f-short_bio-vi' },
+        { label: 'Ảnh đại diện', ok: true, path: 'thumbnail_media_id' },
+        { label: 'Mô tả ngắn', ok: false, path: 'short_bio.vi' },
       ],
     });
     const details = root.querySelector('details.ready');
@@ -637,7 +626,7 @@ describe('ActiveToggle, ReadinessChecklist (CMP-66)', () => {
     expect(root.querySelector('li.is-missing a')?.getAttribute('href')).toBe('#f-short_bio-vi');
     const ok = await renderComponent(ReadinessChecklist, {
       active: false,
-      items: [{ label: 'Ảnh đại diện', ok: true, href: '#m-thumb' }],
+      items: [{ label: 'Ảnh đại diện', ok: true, path: 'thumbnail_media_id' }],
     });
     expect(ok.querySelector('details')?.hasAttribute('open')).toBe(false);
     expect(ok.querySelector('summary')?.text).toContain('Đã đủ nội dung để hiện trên website');
@@ -783,6 +772,8 @@ describe('AdminEmptyState (CMP-87)', () => {
     });
     expect(link.querySelector('a.btn-text')?.getAttribute('href')).toBe('/admin/media');
     expect(link.querySelector('a.btn-text')?.text).toBe('Xem tất cả');
+    // @ts-expect-error biến thể lọc phải có một cách bỏ lọc (onShowAll hoặc showAllHref)
+    void h(AdminEmptyState, { variant: 'filtered', title: 't', text: 'x' });
   });
 
   it('trong form: .list-empty; nhóm gói trống: .ent-group-empty', async () => {
@@ -805,11 +796,12 @@ describe('Skeleton (CMP-86)', () => {
     const form = await renderComponent(FormSkeleton, { label: 'Đang tải hồ sơ' });
     expect(form.querySelector('.skel-page')?.getAttribute('aria-hidden')).toBe('true');
     expect(form.querySelectorAll('.skel-panel').length).toBeGreaterThan(0);
-    expect(form.querySelector('.sr-only')?.text).toBe('Đang tải hồ sơ');
+    // Vùng role=status gắn sẵn và trống; chữ điền sau khi gắn (xem admin-kit-dom.test.ts).
+    expect(form.querySelector('[role="status"]')?.text).toBe('');
     const list = await renderComponent(ListSkeleton, { rows: 3, variant: 'package' });
     expect(list.querySelector('.skel-list')?.getAttribute('aria-hidden')).toBe('true');
     expect(list.querySelectorAll('.skel-ent.skel-ent--pkg')).toHaveLength(3);
-    expect(list.querySelector('.sr-only')?.text).toBe('Đang tải');
+    expect(list.querySelector('[role="status"]')).not.toBeNull();
   });
 
   it('CSS: khung xương chỉ nhấp nháy khi người dùng không bật giảm chuyển động', () => {

@@ -3,8 +3,8 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { ta } from '../../i18n/t';
-import { describedBy, FieldErrorText, fieldIds } from './FieldParts';
-import { parseWholeNumber } from './NumberField';
+import { describedBy, FieldErrorText, FieldHint, fieldIds } from './FieldParts';
+import { numberFromText, textOfNumber } from './NumberField';
 
 const valid = (n: number | null): n is number => n !== null && Number.isInteger(n) && n >= 1;
 
@@ -15,11 +15,9 @@ export function rangeError(min: number | null, max: number | null): string | nul
   return null;
 }
 
-const toText = (n: number | null) => (n === null || Number.isNaN(n) ? '' : String(n));
-const toValue = (text: string) => {
-  const p = parseWholeNumber(text, 0);
-  return p.invalid ? Number.NaN : p.value;
-};
+// Cận dưới 0 ở đây: số < 1 vẫn là số, `rangeError` báo lỗi chung của khoảng.
+const toText = (n: number | null) => textOfNumber(n);
+const toValue = (text: string) => numberFromText(text, 0);
 
 interface RangeFieldProps {
   legend: string;
@@ -91,11 +89,7 @@ export default function RangeField({
   return (
     <fieldset class="field" id={`${minIds.id}-range`}>
       <legend class="label">{legend}</legend>
-      {hint && (
-        <p class="hint" id={hintId}>
-          {hint}
-        </p>
-      )}
+      <FieldHint id={hintId} hint={hint} />
       <div class="range-row">
         <label class="range-part" for={minIds.id}>
           <span>{ta('range.from')}</span>

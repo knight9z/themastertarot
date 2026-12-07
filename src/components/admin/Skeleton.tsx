@@ -1,12 +1,17 @@
 // Khung xương giữ chỗ khi island tải lại dữ liệu (CMP-86): FormSkeleton cho form, ListSkeleton cho
 // danh sách. Lần tải đầu render phía server nên không dùng. Khung `aria-hidden`, kèm một dòng chữ ẩn
 // `role="status"` cho trình đọc màn hình; nhấp nháy chỉ khi không bật giảm chuyển động (admin.css).
+import { useEffect, useState } from 'preact/hooks';
 import { ta } from '../../i18n/t';
 
+/** Vùng trực tiếp gắn sẵn khi trống, chữ điền sau khi gắn: trình đọc màn hình mới đọc thay đổi. */
 function Status({ label }: { label: string | undefined }) {
+  const [text, setText] = useState('');
+  const next = label ?? ta('skeleton.loading');
+  useEffect(() => setText(next), [next]);
   return (
     <p class="sr-only" role="status">
-      {label ?? ta('skeleton.loading')}
+      {text}
     </p>
   );
 }

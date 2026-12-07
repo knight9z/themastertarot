@@ -2,7 +2,7 @@
 // thành một `kind` để form và danh sách chọn đúng thông báo (CMP-84). Không ném lỗi: mất mạng cũng
 // là một kết quả. Trình duyệt tự gửi `Origin` (kiểm tra ở mục 3.6); request id đọc từ `X-Request-Id`.
 import { te } from '../../../i18n/t';
-import type { ApiErrorBody } from '../../../shared/api-types';
+import type { ApiErrorBody, ErrorCode } from '../../../shared/api-types';
 
 export type ApiMethod = 'GET' | 'POST' | 'PUT' | 'DELETE';
 
@@ -55,6 +55,21 @@ function kindOf(status: number, code: string | undefined): ApiFailureKind {
   }
 }
 
+/**
+ * 400/413/415 không có body JSON (vd. nền tảng chặn body quá lớn trước khi tới Worker): suy mã từ
+ * status để form báo đúng câu ("Dữ liệu gửi lên quá lớn.") thay vì "Có lỗi xảy ra".
+ */
+const CODE_BY_STATUS: Partial<Record<number, ErrorCode>> = {
+  400: 'VALIDATION_FAILED',
+  413: 'PAYLOAD_TOO_LARGE',
+  415: 'UNSUPPORTED_MEDIA_TYPE',
+};
+
+function fallbackBody(status: number): ApiErrorBody | null {
+  const code = CODE_BY_STATUS[status];
+  return code ? { error: { code, message: te(code) } } : null;
+}
+
 /** 409 `ID_TAKEN` không có `fields`: gắn lỗi vào ô `id` để form hiện ngay dưới ô đường dẫn. */
 function withIdField(body: ApiErrorBody): ApiErrorBody {
   return {
@@ -100,7 +115,7 @@ export async function adminFetch<T>(
     }
   }
 
-  const error = await readErrorBody(res);
+  const error = (await readErrorBody(res)) ?? fallbackBody(res.status);
   const code = error?.error.code;
   return {
     ok: false,

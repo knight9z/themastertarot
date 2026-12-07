@@ -65,6 +65,26 @@ export default function FormNotice({
   );
 }
 
+/** " Mã lỗi: req-…" sau câu lỗi máy chủ (người dùng gửi mã này cho người bảo trì). */
+export function RequestIdLine({ requestId }: { requestId: string | null | undefined }) {
+  if (!requestId) return null;
+  return (
+    <>
+      {' '}
+      {ta('notice.load.serverId')} <strong>{requestId}</strong>
+    </>
+  );
+}
+
+/** "Đăng nhập lại" mở trang đầu quản trị ở tab mới (Access hỏi mã), giữ nội dung ở tab này. */
+export function SessionLoginLink() {
+  return (
+    <a class="btn btn-outline btn-sm" href={ADMIN_HOME_HREF} target="_blank" rel="noopener">
+      {ta('notice.load.session.login')} <span class="sr-only">{ta('admin.newTab')}</span>
+    </a>
+  );
+}
+
 export type LoadErrorKind = 'network' | 'server' | 'session' | 'not_found';
 
 interface LoadErrorProps {
@@ -127,9 +147,7 @@ export function LoadError({ kind, title, requestId, onRetry, back }: LoadErrorPr
         title={title ?? ta('notice.load.session.title')}
         actions={
           <>
-            <a class="btn btn-outline btn-sm" href={ADMIN_HOME_HREF} target="_blank" rel="noopener">
-              {ta('notice.load.session.login')} <span class="sr-only">{ta('admin.newTab')}</span>
-            </a>
+            <SessionLoginLink />
             {retry}
           </>
         }
@@ -151,12 +169,7 @@ export function LoadError({ kind, title, requestId, onRetry, back }: LoadErrorPr
       ) : (
         <p>
           {ta('notice.load.server')}
-          {requestId && (
-            <>
-              {' '}
-              {ta('notice.load.serverId')} <strong>{requestId}</strong>
-            </>
-          )}
+          <RequestIdLine requestId={requestId} />
         </p>
       )}
     </FormNotice>
@@ -239,11 +252,10 @@ export function ConflictNotice({ items, onReload, title }: ConflictNoticeProps) 
           )}
         </div>
       </details>
-      {copyFailed && (
-        <p class="hint" role="status">
-          {ta('conflict.copyFailed')}
-        </p>
-      )}
+      {/* Vùng trực tiếp gắn sẵn khi trống: chữ thêm vào sau mới được đọc. */}
+      <p class={copyFailed ? 'hint' : 'sr-only'} role="status">
+        {copyFailed && ta('conflict.copyFailed')}
+      </p>
     </FormNotice>
   );
 }

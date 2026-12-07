@@ -1,7 +1,7 @@
 // Danh sách checkbox hoặc radio dạng hàng cao 56 px (CMP-62): công cụ, audio kết nối, kết quả nhận
 // được, Reader nhận gói. Lỗi đặt ở cả nhóm (`fieldset` + dòng lỗi).
 import type { ComponentChildren } from 'preact';
-import { describedBy, FieldErrorText, fieldIds, OptionalMark } from './FieldParts';
+import { describedBy, FieldErrorText, FieldHint, fieldIds, OptionalMark } from './FieldParts';
 
 export type ChoiceOption = {
   value: string;
@@ -62,11 +62,7 @@ export default function ChoiceList({
         {legend}
         {optional && <OptionalMark />}
       </legend>
-      {hint && (
-        <p class="hint" id={ids.hint}>
-          {hint}
-        </p>
-      )}
+      <FieldHint id={ids.hint} hint={hint} />
       <div class="choice-list">
         {options.map((option, i) => {
           const id = `${ids.id}-${i}`;

@@ -6,7 +6,7 @@ import { useEffect, useRef } from 'preact/hooks';
 import { ta, te } from '../../i18n/t';
 import { LIMITS } from '../../shared/limits';
 import AdminEmptyState from './AdminEmptyState';
-import { describedBy, FieldErrorText, fieldIds, OptionalMark } from './FieldParts';
+import { describedBy, FieldErrorText, FieldHint, fieldIds, OptionalMark } from './FieldParts';
 import { moveItem } from './lib/reorder';
 
 type Target = 'input' | 'up' | 'down' | 'remove' | 'add';
@@ -88,16 +88,18 @@ export default function ListEditor({
   };
 
   return (
-    <fieldset class="field" id={ids.id} tabIndex={-1}>
+    // Lỗi của cả danh sách đọc được khi nhóm nhận focus (link trong tóm tắt lỗi nhảy tới fieldset).
+    <fieldset
+      class="field"
+      id={ids.id}
+      tabIndex={-1}
+      aria-describedby={describedBy(error && ids.err, hint && ids.hint)}
+    >
       <legend class="label">
         {legend}
         {optional && <OptionalMark />}
       </legend>
-      {hint && (
-        <p class="hint" id={ids.hint}>
-          {hint}
-        </p>
-      )}
+      <FieldHint id={ids.hint} hint={hint} />
       <div class="list-ed">
         <div class="list-rows">
           {items.map((item, i) => {

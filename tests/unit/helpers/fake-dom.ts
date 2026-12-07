@@ -110,6 +110,36 @@ export class FakeElement extends FakeNode {
   focus(): void {
     focus.current = this;
   }
+
+  /** Chỉ hỗ trợ danh sách tên thẻ, vd. `input, select, textarea`. */
+  matches(selector: string): boolean {
+    return selector
+      .split(',')
+      .map((tag) => tag.trim())
+      .includes(this.localName);
+  }
+
+  closest(selector: string): FakeElement | null {
+    if (this.matches(selector)) return this;
+    return this.parentNode?.closest(selector) ?? null;
+  }
+
+  querySelector(selector: string): FakeElement | null {
+    return this.findAll((el) => el.matches(selector))[0] ?? null;
+  }
+
+  scrollIntoView(): void {}
+
+  // `<dialog>`: đủ cho ConfirmDialog (mở bằng showModal, đóng bằng close).
+  open = false;
+
+  showModal(): void {
+    this.open = true;
+  }
+
+  close(): void {
+    this.open = false;
+  }
 }
 
 const focus: { current: FakeElement | null } = { current: null };
@@ -125,6 +155,15 @@ export function resetFocus(): void {
 
 export class FakeDocument extends EventTarget {
   readonly documentElement = new FakeElement('html');
+
+  get activeElement(): FakeElement | null {
+    return focus.current;
+  }
+
+  /** Tìm trong `documentElement`: render vào một phần tử con của nó để dùng được. */
+  getElementById(id: string): FakeElement | null {
+    return this.documentElement.findAll((el) => el.getAttribute('id') === id)[0] ?? null;
+  }
 
   createElement(tag: string): FakeElement {
     return new FakeElement(tag);

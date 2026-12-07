@@ -1,7 +1,7 @@
 // Chọn một giá trị trong danh sách (CMP-58): select của hệ điều hành, chevron vẽ bằng icon, dòng xem
 // trước "Website hiện: ..." khi cần.
 import type { ComponentChildren } from 'preact';
-import { describedBy, FieldErrorText, fieldIds, OptionalMark } from './FieldParts';
+import { describedBy, FieldErrorText, FieldHint, fieldIds, OptionalMark } from './FieldParts';
 
 interface SelectFieldProps {
   path: string;
@@ -64,11 +64,7 @@ export default function SelectField({
         </svg>
       </div>
       <FieldErrorText id={ids.err} error={error} />
-      {hint && (
-        <p class="hint" id={ids.hint}>
-          {hint}
-        </p>
-      )}
+      <FieldHint id={ids.hint} hint={hint} />
       {hasPreview && (
         <p class="preview" id={ids.preview}>
           {preview}

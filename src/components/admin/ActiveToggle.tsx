@@ -1,11 +1,13 @@
 // Công tắc "Hiện trên website" (`is_active`, CMP-66). Khoá khi bản ghi đang tắt mà chưa đủ nội dung
-// (VAL-13, `packages_active_complete`) để người dùng biết trước vì sao chưa bật được; danh sách kiểm
-// tra (ReadinessChecklist) truyền vào `children`. Tắt một bản ghi đang hiện phải qua ConfirmDialog.
+// (VAL-13, `packages_active_complete`) để người dùng biết trước vì sao chưa bật được. Khoá bằng
+// `aria-disabled` (vẫn focus được) và chặn bấm; lý do là dòng tóm tắt của ReadinessChecklist, nối bằng
+// `aria-describedby`. Tắt một bản ghi đang hiện phải qua ConfirmDialog.
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { ta } from '../../i18n/t';
 import ConfirmDialog from './ConfirmDialog';
-import { describedBy, fieldIds } from './FieldParts';
+import { describedBy, FieldHint, fieldIds } from './FieldParts';
+import ReadinessChecklist, { type ReadinessItem } from './ReadinessChecklist';
 
 interface ActiveToggleProps {
   path?: string;
@@ -13,11 +15,14 @@ interface ActiveToggleProps {
   checked: boolean;
   /** Giá trị đã lưu: viên trạng thái ghi "Đang hiện" / "Sẽ hiện sau khi bấm Lưu"... */
   savedActive: boolean;
-  /** Đủ nội dung để hiện; chưa đủ và đang tắt thì công tắc khoá. */
-  ready: boolean;
   onChange: (checked: boolean) => void;
   label?: string;
   hint?: string;
+  /**
+   * Danh sách kiểm tra đủ nội dung (hiện dưới công tắc). Còn mục thiếu và đang tắt thì công tắc khoá.
+   * Không truyền: luôn bật được.
+   */
+  readiness?: { items: readonly ReadinessItem[]; okText?: string };
   /** Hộp xác nhận khi tắt bản ghi đang hiện (vd. "Ẩn Mèo khỏi website?"). */
   confirmOff?: {
     title: string;
@@ -25,8 +30,6 @@ interface ActiveToggleProps {
     cancelLabel: string;
     confirmLabel: string;
   };
-  /** ReadinessChecklist. */
-  children?: ComponentChildren;
 }
 
 function stateText(checked: boolean, savedActive: boolean): string {
@@ -38,15 +41,17 @@ export default function ActiveToggle({
   path = 'is_active',
   checked,
   savedActive,
-  ready,
   onChange,
   label = ta('active.label'),
   hint,
+  readiness,
   confirmOff,
-  children,
 }: ActiveToggleProps) {
   const ids = fieldIds(path);
+  const readyId = `${ids.id}-ready`;
   const [confirming, setConfirming] = useState(false);
+  const ready = readiness ? readiness.items.every((item) => item.ok) : true;
+  const locked = !checked && !ready;
 
   return (
     <div class="stack-sm">
@@ -66,26 +71,37 @@ export default function ActiveToggle({
           id={ids.id}
           name={path}
           checked={checked}
-          disabled={!checked && !ready}
-          aria-describedby={describedBy(hint && ids.hint)}
+          aria-disabled={locked ? 'true' : undefined}
+          aria-describedby={describedBy(hint && ids.hint, locked && readyId)}
+          onClick={(e) => {
+            // Khoá: không đổi ô (preventDefault trên click của checkbox hoàn lại trạng thái).
+            if (locked) e.preventDefault();
+          }}
           onChange={(e) => {
-            const next = (e.currentTarget as HTMLInputElement).checked;
-            if (!next && savedActive && confirmOff) {
+            const input = e.currentTarget as HTMLInputElement;
+            if (locked) {
+              input.checked = false;
+              return;
+            }
+            if (!input.checked && savedActive && confirmOff) {
               // Giữ công tắc bật cho tới khi xác nhận; Huỷ thì không đổi gì.
-              (e.currentTarget as HTMLInputElement).checked = true;
+              input.checked = true;
               setConfirming(true);
               return;
             }
-            onChange(next);
+            onChange(input.checked);
           }}
         />
       </div>
-      {hint && (
-        <p class="hint" id={ids.hint}>
-          {hint}
-        </p>
+      <FieldHint id={ids.hint} hint={hint} />
+      {readiness && (
+        <ReadinessChecklist
+          items={readiness.items}
+          okText={readiness.okText}
+          active={checked}
+          summaryId={readyId}
+        />
       )}
-      {children}
       {confirmOff && (
         <ConfirmDialog
           open={confirming}

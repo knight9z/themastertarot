@@ -1,10 +1,11 @@
 // Hook của mọi form sửa một bản ghi (T5.8, CMP-56): giữ FormState, kiểm tra bằng schema zod trước khi
-// gửi, gọi `save`, chặn rời trang khi còn thay đổi chưa lưu, "Tải lại bản mới nhất" (D-19).
+// gửi, gọi `save`, chặn rời trang khi còn thay đổi chưa lưu, "Tải lại bản mới nhất" (D-19). Thao tác
+// khác trên form (Xoá, CMP-69) báo lỗi qua `fail` và rời trang qua `leave`.
 // Màn hình truyền `save` (thường là `adminFetch('PUT', …)` rồi đổi bản ghi trả về thành giá trị form).
 import { useEffect, useReducer, useRef } from 'preact/hooks';
 import type { ZodType } from 'zod';
 import { fieldErrorsFromZod } from '../../../shared/field-errors';
-import type { ApiResult } from './api';
+import type { ApiFailure, ApiResult } from './api';
 import {
   actionForFailure,
   blocksUnload,
@@ -15,12 +16,14 @@ import {
   setAt,
   type FormAction,
   type FormState,
+  type Path,
+  type PathValue,
 } from './form-state';
 
 export type EntityFormApi<T> = {
   state: FormState<T>;
-  /** Đổi một trường theo path dạng chấm (vd. `short_bio.vi`). */
-  set: (path: string, value: unknown) => void;
+  /** Đổi một trường theo path dạng chấm (vd. `short_bio.vi`); kiểu giá trị theo path. */
+  set: <P extends Path<T>>(path: P, value: PathValue<T, P>) => void;
   /** Đổi giá trị bằng hàm (nhiều trường một lúc, danh sách). */
   update: (fn: (value: T) => T) => void;
   /** Lỗi của đúng trường `path`, để truyền vào prop `error` của ô. */
@@ -29,6 +32,13 @@ export type EntityFormApi<T> = {
   submit: () => Promise<void>;
   /** "Tải lại bản mới nhất": tắt chặn rời trang rồi tải lại trang. */
   reloadLatest: () => void;
+  /**
+   * Thao tác khác (vd. DELETE) lỗi: thông báo `title` + câu theo lỗi ở vùng thông báo của form, nhận
+   * focus; trạng thái lưu và bản đang sửa giữ nguyên.
+   */
+  fail: (title: string, result: ApiFailure) => void;
+  /** Rời trang sau thao tác thành công (vd. xoá xong → danh sách): tắt chặn rời trang rồi chuyển. */
+  leave: (href: string) => void;
 };
 
 export function useEntityForm<T>(opts: {
@@ -55,6 +65,9 @@ export function useEntityForm<T>(opts: {
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
       if (unloadGuardOff.current || !blocksUnload(current.current)) return;
       e.preventDefault();
+      // Trình duyệt cũ (Safari trước 17, Chrome trước 119) chỉ hỏi khi có returnValue.
+      // (Thuộc tính đã cũ trong kiểu DOM nên gán qua kiểu rộng hơn.)
+      (e as unknown as { returnValue: string }).returnValue = '';
     };
     window.addEventListener('beforeunload', onBeforeUnload);
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
@@ -74,7 +87,9 @@ export function useEntityForm<T>(opts: {
       const s = current.current;
       if (!s.canSave || inFlight.current) return;
       const value = latest.current;
-      const parsed = optsRef.current.schema.safeParse(value);
+      // `reportInput`: issue giữ giá trị đã nhập nên `NaN` ("99k") báo "Định dạng chưa đúng" như
+      // server (src/server/lib/http.ts), không phải "Không được để trống".
+      const parsed = optsRef.current.schema.safeParse(value, { reportInput: true });
       if (!parsed.success) {
         dispatch({ type: 'invalid', errors: fieldErrorsFromZod(parsed.error) });
         return;
@@ -103,5 +118,10 @@ export function useEntityForm<T>(opts: {
         },
         reload: () => location.reload(),
       }),
+    fail: (title, result) => dispatch({ type: 'actionFailed', title, result }),
+    leave: (href) => {
+      unloadGuardOff.current = true;
+      location.assign(href);
+    },
   };
 }

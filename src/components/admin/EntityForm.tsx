@@ -7,9 +7,16 @@ import type { ComponentChildren } from 'preact';
 import { useEffect } from 'preact/hooks';
 import { ta } from '../../i18n/t';
 import { ADMIN_HOME_HREF } from '../../shared/routes';
-import FormNotice, { ConflictNotice } from './FormNotice';
+import { jumpToField } from './FieldParts';
+import FormNotice, { ConflictNotice, RequestIdLine, SessionLoginLink } from './FormNotice';
 import SaveBar from './SaveBar';
-import { changedTexts, fieldId, saveBarView, type FieldMeta } from './lib/form-state';
+import {
+  changedTexts,
+  fieldId,
+  pathAncestors,
+  saveBarView,
+  type FieldMeta,
+} from './lib/form-state';
 import type { EntityFormApi } from './lib/use-entity-form';
 
 interface EntityFormProps<T> {
@@ -29,28 +36,11 @@ interface EntityFormProps<T> {
 
 /** Trường đã khai báo của `path`, hoặc trường cha gần nhất (vd. `specialties.vi.2` → `specialties.vi`). */
 function metaFor(path: string, fields: readonly FieldMeta[]): FieldMeta | undefined {
-  for (let p = path; p !== ''; p = p.includes('.') ? p.slice(0, p.lastIndexOf('.')) : '') {
+  for (const p of pathAncestors(path)) {
     const found = fields.find((f) => f.path === p);
     if (found) return found;
   }
   return undefined;
-}
-
-/** Link trong tóm tắt lỗi: mở phần mở rộng chứa ô, cuộn tới và đặt con trỏ vào ô. */
-function jumpToField(path: string, e: MouseEvent) {
-  let el: HTMLElement | null = null;
-  for (let p = path; !el && p !== ''; p = p.includes('.') ? p.slice(0, p.lastIndexOf('.')) : '') {
-    el = document.getElementById(fieldId(p));
-  }
-  if (!el) return;
-  e.preventDefault();
-  const details = el.closest('details');
-  if (details) details.open = true;
-  el.scrollIntoView({ block: 'center' });
-  const control = el.matches('input, select, textarea')
-    ? el
-    : (el.querySelector<HTMLElement>('input, select, textarea, button') ?? el);
-  control.focus({ preventScroll: true });
 }
 
 function SaveNotice<T>({
@@ -61,6 +51,19 @@ function SaveNotice<T>({
   back,
 }: Omit<EntityFormProps<T>, 'children' | 'submitLabel'>) {
   const { state } = form;
+
+  // Mới nhất: mọi kết quả lưu sau đó đều xoá `actionError`.
+  if (state.actionError) {
+    const { title, message, requestId, session } = state.actionError;
+    return (
+      <FormNotice tone="error" title={title} actions={session && <SessionLoginLink />}>
+        <p>
+          {message}
+          <RequestIdLine requestId={requestId} />
+        </p>
+      </FormNotice>
+    );
+  }
 
   if (state.status === 'saved') {
     return (
@@ -107,12 +110,7 @@ function SaveNotice<T>({
         <FormNotice tone="error" title={ta('form.server.title')} actions={retry}>
           <p>
             {ta('form.server.body')}
-            {state.failure.requestId && (
-              <>
-                {' '}
-                {ta('notice.load.serverId')} <strong>{state.failure.requestId}</strong>
-              </>
-            )}
+            <RequestIdLine requestId={state.failure.requestId} />
           </p>
         </FormNotice>
       );
@@ -122,11 +120,7 @@ function SaveNotice<T>({
           tone="error"
           icon="i-lock"
           title={ta('form.session.title')}
-          actions={
-            <a class="btn btn-outline btn-sm" href={ADMIN_HOME_HREF} target="_blank" rel="noopener">
-              {ta('notice.load.session.login')} <span class="sr-only">{ta('admin.newTab')}</span>
-            </a>
-          }
+          actions={<SessionLoginLink />}
         >
           <p>{ta('form.session.body')}</p>
         </FormNotice>

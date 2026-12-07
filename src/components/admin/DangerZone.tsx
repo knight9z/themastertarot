@@ -1,7 +1,9 @@
 // Khối "Xoá hồ sơ" / "Xoá gói" cuối form (CMP-69). Chỉ xoá được bản đã lưu đang ẩn (409
 // ACTIVE_CANNOT_DELETE): nút tắt kèm lý do và cách gỡ (DS-82). Bấm Xoá mở ConfirmDialog; xác nhận thì
-// gọi `onConfirm` (màn hình gọi DELETE, xong quay về danh sách; lỗi báo ở FormNotice), hộp giữ nút
-// xác nhận `aria-busy` tới khi xong. Màn hình không render khối này khi tạo mới.
+// gọi `onConfirm`, hộp giữ nút xác nhận `aria-busy` tới khi xong rồi đóng. Màn hình gọi DELETE:
+// thành công thì `form.leave(danh sách)` (tắt chặn rời trang rồi chuyển); lỗi thì
+// `form.fail('Chưa xoá được', kết quả)`: thông báo ở vùng thông báo của form, nhận focus sau khi hộp
+// đóng (ConfirmDialog đóng trong layout effect). Màn hình không render khối này khi tạo mới.
 import type { ComponentChildren } from 'preact';
 import { useId, useState } from 'preact/hooks';
 import ConfirmDialog from './ConfirmDialog';

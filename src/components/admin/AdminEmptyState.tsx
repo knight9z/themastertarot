@@ -10,16 +10,10 @@ type Action = { href: string; label: string };
 
 type AdminEmptyStateProps =
   | { variant: 'blank'; title: string; text: string; icon?: string; action?: Action }
-  | {
-      variant: 'filtered';
-      title: string;
-      text: string;
-      /** Bỏ lọc tại chỗ (island). */
-      onShowAll?: () => void;
-      /** Bỏ lọc bằng link (bộ lọc theo địa chỉ). */
-      showAllHref?: string;
-      showAllLabel?: string;
-    }
+  | ({ variant: 'filtered'; title: string; text: string; showAllLabel?: string } & (
+      | { /** Bỏ lọc tại chỗ (island). */ onShowAll: () => void; showAllHref?: never }
+      | { /** Bỏ lọc bằng link (bộ lọc theo địa chỉ). */ showAllHref: string; onShowAll?: never }
+    ))
   | { variant: 'inline'; text: string }
   | { variant: 'group'; text: string; action?: Action };
 

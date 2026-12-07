@@ -1,6 +1,7 @@
 // Thanh lưu dính đáy (CMP-67): dòng trạng thái `role="status"`, link Xem trên website sau khi lưu,
 // nút Lưu vàng (vàng chỉ dành cho "lưu lên website", DS-111). Trong EntityForm là nút submit; ở chế
-// độ đổi thứ tự của danh sách truyền `onSave` ("Lưu thứ tự").
+// độ đổi thứ tự của danh sách truyền `onSave` ("Lưu thứ tự"). Chưa có thay đổi: `disabled` thật. Đang
+// lưu: `aria-disabled` và chặn bấm, để focus ở lại nút (nút `disabled` làm mất focus về `<body>`).
 import { ta } from '../../i18n/t';
 import type { SaveTone } from './lib/form-state';
 
@@ -42,9 +43,16 @@ export default function SaveBar({
       <button
         type={onSave ? 'button' : 'submit'}
         class="btn btn-gold"
-        disabled={disabled || busy}
+        disabled={disabled && !busy}
+        aria-disabled={busy ? 'true' : undefined}
         aria-busy={busy ? 'true' : undefined}
-        onClick={onSave}
+        onClick={(e) => {
+          if (busy) {
+            e.preventDefault();
+            return;
+          }
+          onSave?.();
+        }}
       >
         {busy ? ta('form.saving') : label}
       </button>
