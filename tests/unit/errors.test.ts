@@ -83,6 +83,55 @@ describe('fromZodError', () => {
   });
 });
 
+describe('fromZodError: out_of_range', () => {
+  function first(schema: z.ZodType, input: unknown) {
+    const r = schema.safeParse(input);
+    if (r.success) throw new Error('phải lỗi');
+    return fromZodError(r.error).fields?.[0];
+  }
+
+  it('chỉ có cận dưới thì thông báo chỉ nêu cận dưới', () => {
+    const f = first(z.number().int().min(1), 0);
+    expect(f?.code).toBe('out_of_range');
+    expect(f?.message).toBe('Phải từ 1 trở lên.');
+  });
+
+  it('chỉ có cận trên thì thông báo chỉ nêu cận trên', () => {
+    const f = first(z.number().max(5), 9);
+    expect(f?.code).toBe('out_of_range');
+    expect(f?.message).toBe('Phải từ 5 trở xuống.');
+  });
+
+  it('refine nêu cả hai cận thì dùng dạng từ đến', () => {
+    const schema = z.number().refine((n) => n >= 1 && n <= 5, {
+      message: 'out_of_range',
+      params: { min: 1, max: 5 },
+    });
+    const f = first(schema, 9);
+    expect(f?.code).toBe('out_of_range');
+    expect(f?.message).toBe('Giá trị phải từ 1 đến 5.');
+  });
+
+  it('refine với message là mã trường nhưng không có cận thì dùng thông báo chung', () => {
+    const f = first(
+      z.number().refine(() => false, { message: 'out_of_range' }),
+      1,
+    );
+    expect(f?.code).toBe('out_of_range');
+    expect(f?.message).not.toMatch(/[{}]|\b0\b/);
+    expect(f?.message).toBe('Giá trị chưa hợp lệ.');
+  });
+
+  it('refine với mã trường khác giữ nguyên mã', () => {
+    expect(
+      first(
+        z.string().refine(() => false, { message: 'duplicate' }),
+        'a',
+      )?.code,
+    ).toBe('duplicate');
+  });
+});
+
 describe('log', () => {
   it('bỏ khoá nhạy cảm, in JSON một dòng', () => {
     const spy = vi.spyOn(console, 'log').mockImplementation(() => {});

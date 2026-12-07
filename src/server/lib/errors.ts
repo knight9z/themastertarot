@@ -1,5 +1,5 @@
 import type { ZodError } from 'zod';
-import { te } from '../../i18n/t';
+import { te, type ErrorKey } from '../../i18n/t';
 import {
   FIELD_ERROR_CODES,
   type ApiErrorBody,
@@ -45,7 +45,21 @@ function isFieldErrorCode(value: string): value is FieldErrorCode {
   return (FIELD_ERROR_CODES as readonly string[]).includes(value);
 }
 
-type Mapped = { code: FieldErrorCode; params?: Record<string, number> };
+type Mapped = { code: FieldErrorCode; key?: ErrorKey; params?: Record<string, number> };
+
+// Thông báo cho out_of_range chỉ nêu những cận đã biết, không bao giờ in cận thiếu.
+function outOfRange(min?: number, max?: number): Mapped {
+  const code = 'out_of_range';
+  if (min !== undefined && max !== undefined) return { code, params: { min, max } };
+  if (min !== undefined) return { code, key: 'out_of_range_min', params: { min } };
+  if (max !== undefined) return { code, key: 'out_of_range_max', params: { max } };
+  return { code, key: 'out_of_range_any' };
+}
+
+function numberParam(params: unknown, name: string): number | undefined {
+  const value = (params as Record<string, unknown> | undefined)?.[name];
+  return typeof value === 'number' ? value : undefined;
+}
 
 function mapIssue(issue: ZodError['issues'][number]): Mapped {
   switch (issue.code) {
@@ -55,17 +69,22 @@ function mapIssue(issue: ZodError['issues'][number]): Mapped {
       if (issue.origin === 'string' || issue.origin === 'array') {
         return { code: 'too_long', params: { max: Number(issue.maximum) } };
       }
-      // Zod chỉ báo một phía của khoảng; số trong schema của dự án là số đếm không âm.
-      return { code: 'out_of_range', params: { min: 0, max: Number(issue.maximum) } };
+      return outOfRange(undefined, Number(issue.maximum));
     case 'too_small':
       if (issue.origin === 'string' && Number(issue.minimum) <= 1) return { code: 'required' };
       if (issue.origin === 'string' || issue.origin === 'array') {
         return { code: 'min_items', params: { min: Number(issue.minimum) } };
       }
-      return { code: 'out_of_range', params: { min: Number(issue.minimum), max: 0 } };
-    case 'custom':
+      return outOfRange(Number(issue.minimum), undefined);
+    case 'custom': {
       // Schema chủ động đặt `message` là một mã trường (vd. 'romance_topic', 'duplicate').
-      return { code: isFieldErrorCode(issue.message) ? issue.message : 'invalid_format' };
+      if (!isFieldErrorCode(issue.message)) return { code: 'invalid_format' };
+      if (issue.message === 'out_of_range') {
+        // Refine có thể đưa cận qua `params: { min, max }`.
+        return outOfRange(numberParam(issue.params, 'min'), numberParam(issue.params, 'max'));
+      }
+      return { code: issue.message };
+    }
     default:
       return { code: 'invalid_format' };
   }
@@ -73,11 +92,11 @@ function mapIssue(issue: ZodError['issues'][number]): Mapped {
 
 export function fromZodError(error: ZodError): ApiError {
   const fields: FieldError[] = error.issues.map((issue) => {
-    const { code, params } = mapIssue(issue);
+    const { code, key, params } = mapIssue(issue);
     return {
       path: issue.path.map(String).join('.'),
       code,
-      message: te(code, params),
+      message: te(key ?? code, params),
     };
   });
   return new ApiError(400, 'VALIDATION_FAILED', fields);

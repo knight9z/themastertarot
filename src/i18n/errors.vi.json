@@ -23,5 +23,8 @@
   "duplicate": "Giá trị bị trùng.",
   "min_items": "Cần ít nhất {min} mục.",
   "out_of_range": "Giá trị phải từ {min} đến {max}.",
+  "out_of_range_min": "Phải từ {min} trở lên.",
+  "out_of_range_max": "Phải từ {max} trở xuống.",
+  "out_of_range_any": "Giá trị chưa hợp lệ.",
   "romance_topic": "Không nhận chủ đề tình cảm."
 }
