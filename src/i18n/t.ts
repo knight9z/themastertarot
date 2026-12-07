@@ -27,5 +27,7 @@ export function ta(key: AdminKey, params?: Params): string {
 }
 
 export function te(code: ErrorCode | FieldErrorCode, params?: Params): string {
-  return format(errors[code], code, params);
+  // Mã lạ (vd. mã mới của server chưa có bản dịch) thì dùng thông báo chung, không ném lỗi.
+  const template = (errors as Record<string, string>)[code] ?? errors.INTERNAL_ERROR;
+  return format(template, code, params);
 }

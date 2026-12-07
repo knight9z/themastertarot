@@ -36,6 +36,16 @@ describe('errors.vi.json', () => {
   it('te() điền tham số của mẫu theo trường', () => {
     expect(te('too_long', { max: 120 })).toBe('Tối đa 120 ký tự.');
   });
+
+  it('te() với mã lạ dùng thông báo INTERNAL_ERROR thay vì ném lỗi', () => {
+    // Ép kiểu chỉ trong test: mô phỏng mã mới của server chưa có bản dịch.
+    expect(te('MA_MOI_CUA_SERVER' as 'INTERNAL_ERROR')).toBe(errors.INTERNAL_ERROR);
+  });
+
+  it('te() vẫn kiểm tra khoá lúc biên dịch', () => {
+    // @ts-expect-error mã không thuộc ErrorCode hay FieldErrorCode
+    expect(te('khong-co')).toBe(errors.INTERNAL_ERROR);
+  });
 });
 
 describe('localizedPath()', () => {

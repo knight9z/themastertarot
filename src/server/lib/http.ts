@@ -1,0 +1,54 @@
+import type { ZodType } from 'zod';
+import { LIMITS } from '../../shared/limits';
+import { ApiError, fromZodError } from './errors';
+
+export async function readJson<T>(request: Request, schema: ZodType<T>): Promise<T> {
+  const mime = (request.headers.get('Content-Type') ?? '').split(';')[0]?.trim().toLowerCase();
+  if (mime !== 'application/json') throw new ApiError(415, 'UNSUPPORTED_MEDIA_TYPE');
+
+  const declared = Number(request.headers.get('Content-Length'));
+  if (Number.isFinite(declared) && declared > LIMITS.jsonBodyBytes) {
+    throw new ApiError(413, 'PAYLOAD_TOO_LARGE');
+  }
+  // Content-Length có thể vắng hoặc sai, nên đếm lại byte thật.
+  const bytes = await request.arrayBuffer();
+  if (bytes.byteLength > LIMITS.jsonBodyBytes) throw new ApiError(413, 'PAYLOAD_TOO_LARGE');
+
+  let data: unknown;
+  try {
+    data = JSON.parse(new TextDecoder().decode(bytes));
+  } catch {
+    throw new ApiError(400, 'INVALID_JSON');
+  }
+  const parsed = schema.safeParse(data);
+  if (!parsed.success) throw fromZodError(parsed.error);
+  return parsed.data;
+}
+
+export function json(data: unknown, status = 200): Response {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
+  });
+}
+
+export function noContent(): Response {
+  return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
+}
+
+const DEFAULT_PAGE_SIZE = 30;
+const MAX_PAGE_SIZE = 100;
+
+function intParam(value: string | null, fallback: number): number {
+  const n = Number.parseInt(value ?? '', 10);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+export function parsePaging(url: URL): { page: number; pageSize: number } {
+  const page = Math.max(1, intParam(url.searchParams.get('page'), 1));
+  const pageSize = Math.min(
+    MAX_PAGE_SIZE,
+    Math.max(1, intParam(url.searchParams.get('page_size'), DEFAULT_PAGE_SIZE)),
+  );
+  return { page, pageSize };
+}

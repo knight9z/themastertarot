@@ -1,0 +1,89 @@
+import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
+import { ApiError } from '../../src/server/lib/errors';
+import { json, noContent, parsePaging, readJson } from '../../src/server/lib/http';
+
+const schema = z.object({ display_name: z.string().min(1) });
+
+function req(body: string, contentType = 'application/json') {
+  return new Request('https://x/api', {
+    method: 'POST',
+    headers: { 'Content-Type': contentType },
+    body,
+  });
+}
+
+async function fail(p: Promise<unknown>): Promise<ApiError> {
+  try {
+    await p;
+  } catch (e) {
+    return e as ApiError;
+  }
+  throw new Error('phải ném lỗi');
+}
+
+describe('readJson', () => {
+  it('đọc JSON hợp lệ (có charset)', async () => {
+    const r = await readJson(
+      req('{"display_name":"A"}', 'application/json; charset=utf-8'),
+      schema,
+    );
+    expect(r).toEqual({ display_name: 'A' });
+  });
+
+  it('text/plain là 415', async () => {
+    const e = await fail(readJson(req('{}', 'text/plain'), schema));
+    expect([e.status, e.code]).toEqual([415, 'UNSUPPORTED_MEDIA_TYPE']);
+  });
+
+  it('body 300 KB là 413', async () => {
+    const e = await fail(readJson(req('x'.repeat(300 * 1024)), schema));
+    expect([e.status, e.code]).toEqual([413, 'PAYLOAD_TOO_LARGE']);
+  });
+
+  it('JSON hỏng là 400 INVALID_JSON', async () => {
+    const e = await fail(readJson(req('{'), schema));
+    expect([e.status, e.code]).toEqual([400, 'INVALID_JSON']);
+  });
+
+  it('sai schema là 400 VALIDATION_FAILED với fields', async () => {
+    const e = await fail(readJson(req('{}'), schema));
+    expect([e.status, e.code]).toEqual([400, 'VALIDATION_FAILED']);
+    expect(e.fields?.[0]).toMatchObject({ path: 'display_name', code: 'required' });
+  });
+});
+
+describe('parsePaging', () => {
+  it('kẹp về khoảng hợp lệ', () => {
+    expect(parsePaging(new URL('https://x/?page=0&page_size=500'))).toEqual({
+      page: 1,
+      pageSize: 100,
+    });
+  });
+  it('mặc định 1 và 30, bỏ qua giá trị rác', () => {
+    expect(parsePaging(new URL('https://x/'))).toEqual({ page: 1, pageSize: 30 });
+    expect(parsePaging(new URL('https://x/?page=abc&page_size=-3'))).toEqual({
+      page: 1,
+      pageSize: 1,
+    });
+    expect(parsePaging(new URL('https://x/?page=3&page_size=10'))).toEqual({
+      page: 3,
+      pageSize: 10,
+    });
+  });
+});
+
+describe('json / noContent', () => {
+  it('json đặt no-store và status', async () => {
+    const res = json({ a: 1 }, 201);
+    expect(res.status).toBe(201);
+    expect(res.headers.get('Cache-Control')).toBe('no-store');
+    expect(res.headers.get('Content-Type')).toContain('application/json');
+    expect(await res.json()).toEqual({ a: 1 });
+  });
+  it('noContent là 204 không body', async () => {
+    const res = noContent();
+    expect(res.status).toBe(204);
+    expect(await res.text()).toBe('');
+  });
+});

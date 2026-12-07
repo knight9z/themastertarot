@@ -1,3 +1,5 @@
+import type { AdminRole } from './enums';
+
 // Mã lỗi API (api-specification.md mục 7). Dùng chung cho server và trình duyệt.
 export const ERROR_CODES = [
   'INVALID_JSON',
@@ -32,3 +34,27 @@ export const FIELD_ERROR_CODES = [
 
 export type ErrorCode = (typeof ERROR_CODES)[number];
 export type FieldErrorCode = (typeof FIELD_ERROR_CODES)[number];
+
+export type FieldError = { path: string; code: FieldErrorCode; message: string };
+
+// Nơi còn dùng một mục khi xoá bị chặn (409 IN_USE, D-17).
+export type Usage = {
+  entity_type: 'reader' | 'package' | 'tool' | 'draw_guide';
+  entity_id: string;
+  label: string;
+};
+
+// Dạng lỗi chung của mọi endpoint (api-specification.md mục 3.4).
+export type ApiErrorBody = {
+  error: { code: ErrorCode; message: string; fields?: FieldError[]; usages?: Usage[] };
+};
+
+export type Paged<T> = { items: T[]; page: number; page_size: number; total: number };
+
+export type AdminUser = {
+  id: number;
+  email: string;
+  displayName: string;
+  role: AdminRole;
+  readerId: string | null;
+};
