@@ -10,3 +10,5 @@ docs/
 *.md
 # Token giữ nguyên như design-system.md; test tokens.test.ts so khớp từng giá trị.
 src/styles/tokens.css
+# Snapshot và journal do drizzle-kit sinh lại mỗi lần `npm run db:generate`.
+migrations/meta/
