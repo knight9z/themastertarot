@@ -1,5 +1,5 @@
 // Route danh mục (T4.7), chủ đề (T4.8), Reader (T4.9), gói (T4.10), sắp thứ tự (T4.11), hướng dẫn và
-// nội dung chung (T4.12) trên Worker đã build: nối middleware, `withAdmin`, D1 và audit.
+// nội dung chung (T4.12), cài đặt chung (T4.13), thông điệp vũ trụ (T4.14) trên Worker đã build: nối middleware, `withAdmin`, D1 và audit.
 // JWKS của Access được giả lập bằng cách chặn fetch tới /cdn-cgi/access/certs (như admin-media).
 import { exports } from 'cloudflare:workers';
 import { and, asc, eq } from 'drizzle-orm';
@@ -8,6 +8,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   adminUsers,
   auditLog,
+  blessings,
   drawGuides,
   lineages,
   siteContent,
@@ -15,6 +16,7 @@ import {
 } from '../../src/server/db/schema';
 import type {
   ApiErrorBody,
+  BlessingAdminItem,
   CategoryRecord,
   DrawGuideRecord,
   LineageRecord,
@@ -408,5 +410,41 @@ describe('/api/admin/site-settings trên Worker đã build (T4.13)', () => {
       const other = await send(method, 'site-settings', method === 'POST' ? {} : undefined);
       expect(other.status).toBeGreaterThanOrEqual(400);
     }
+  });
+});
+
+describe('/api/admin/blessings trên Worker đã build (T4.14)', () => {
+  it('thêm → tắt cái đang bật cuối cùng 409 → thêm cái thứ hai → tắt 200 → xoá 204; không có GET', async () => {
+    await db().delete(blessings);
+    const first = await send('POST', 'blessings', { text: { vi: 'Thông điệp thử' } });
+    expect(first.status).toBe(201);
+    expect(first.headers.get('Cache-Control')).toBe('no-store');
+    const a = (await first.json()) as BlessingAdminItem;
+    expect(a).toMatchObject({ text: { vi: 'Thông điệp thử' }, is_active: true });
+
+    const off = { text: a.text, is_active: false, expected_updated_at: a.updated_at };
+    const last = await send('PUT', `blessings/${a.id}`, off);
+    expect(last.status).toBe(409);
+    expect(((await last.json()) as ApiErrorBody).error.code).toBe('LAST_ACTIVE_BLESSING');
+    expect((await send('DELETE', `blessings/${a.id}`)).status).toBe(409);
+
+    expect((await send('POST', 'blessings', { text: { vi: 'Cái thứ hai' } })).status).toBe(201);
+    const disabled = await send('PUT', `blessings/${a.id}`, off);
+    expect(disabled.status).toBe(200);
+    expect(((await disabled.json()) as BlessingAdminItem).is_active).toBe(false);
+    expect((await send('DELETE', `blessings/${a.id}`)).status).toBe(204);
+    expect((await send('DELETE', 'blessings/abc')).status).toBe(404);
+    expect((await send('GET', 'blessings')).status).toBeGreaterThanOrEqual(400);
+
+    const audit = await db()
+      .select()
+      .from(auditLog)
+      .where(and(eq(auditLog.entityType, 'blessing'), eq(auditLog.entityId, String(a.id))))
+      .orderBy(asc(auditLog.id));
+    expect(audit.map((r) => [r.action, r.actorEmail])).toEqual([
+      ['create', 'owner@example.vn'],
+      ['update', 'owner@example.vn'],
+      ['delete', 'owner@example.vn'],
+    ]);
   });
 });

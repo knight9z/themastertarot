@@ -215,6 +215,23 @@ export type SiteContentRecord = { key: SiteContentKey; value: LocText | null; up
 // Dữ liệu ban đầu của `ContentBlockForm` (PG-19).
 export type SiteContentEditView = { record: SiteContentRecord; last_saved: LastSaved | null };
 
+// Thông điệp vũ trụ (api-specification.md mục 6.8): dạng trả về của POST/PUT, cũng là ảnh chụp ghi
+// vào audit_log. `id` là số nguyên (mục 3.1).
+export type BlessingAdminItem = {
+  id: number;
+  text: LocText;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+// Dữ liệu ban đầu của `BlessingList` (PG-20, T5.15): `total` là số dòng khớp bộ lọc (phân trang);
+// `all_count`, `active_count` không phụ thuộc bộ lọc (đầu trang "n thông điệp, m đang bật").
+export type BlessingAdminPage = Paged<BlessingAdminItem> & {
+  all_count: number;
+  active_count: number;
+};
+
 // Cài đặt chung (api-specification.md mục 6.6): dòng duy nhất của `site_settings`.
 export type SiteSettingsRecord = {
   booking_form_url: string;
