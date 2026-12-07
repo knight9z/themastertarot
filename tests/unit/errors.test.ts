@@ -2,10 +2,24 @@ import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { te } from '../../src/i18n/t';
 import { FIELD_ERROR_CODES, type ApiErrorBody } from '../../src/shared/api-types';
-import { ApiError, errorResponse, fromZodError } from '../../src/server/lib/errors';
+import { ApiError, AuthError, errorResponse, fromZodError } from '../../src/server/lib/errors';
 import { log } from '../../src/server/lib/logger';
 
 describe('errorResponse', () => {
+  it('AuthError 403 giữ email trên đối tượng lỗi nhưng không đưa vào JSON', async () => {
+    const err = new AuthError(403, 'FORBIDDEN', 'stranger@example.vn');
+    expect(err).toBeInstanceOf(ApiError);
+    expect(err.email).toBe('stranger@example.vn');
+    const res = errorResponse(err, 'req-auth');
+    expect(res.status).toBe(403);
+    const text = await res.text();
+    expect(text).not.toContain('stranger@example.vn');
+    expect((JSON.parse(text) as ApiErrorBody).error).toEqual({
+      code: 'FORBIDDEN',
+      message: te('FORBIDDEN'),
+    });
+  });
+
   it('lỗi lạ thành 500 INTERNAL_ERROR, không lộ message', async () => {
     const res = errorResponse(new Error('SELECT * FROM secret'), 'req-1');
     expect(res.status).toBe(500);

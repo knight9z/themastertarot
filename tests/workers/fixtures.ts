@@ -3,8 +3,10 @@ import { env } from 'cloudflare:workers';
 import type { AppConfig } from '../../src/config/config';
 import { eq } from 'drizzle-orm';
 import { createDb, type Database } from '../../src/server/db/client';
-import { siteSettings } from '../../src/server/db/schema';
+import { adminUsers, siteSettings } from '../../src/server/db/schema';
 import type { SiteLinks } from '../../src/server/modules/settings/repository';
+import type { AdminUser } from '../../src/shared/api-types';
+import type { AdminRole } from '../../src/shared/enums';
 
 export const testCfg: AppConfig = {
   siteName: 'The Masters Tarot',
@@ -27,4 +29,32 @@ export async function setSettings(patch: Partial<SiteLinks>): Promise<void> {
 
 export function setBookingFormUrl(url: string): Promise<void> {
   return setSettings({ bookingFormUrl: url });
+}
+
+/** Thêm một người dùng quản trị; mọi test cần `admin_users` dùng fixture này. */
+export async function addAdminUser(input: {
+  email: string;
+  displayName?: string;
+  role: AdminRole;
+  readerId?: string | null;
+  isActive?: boolean;
+}): Promise<AdminUser> {
+  const [row] = await db()
+    .insert(adminUsers)
+    .values({
+      email: input.email,
+      displayName: input.displayName ?? input.email.split('@')[0] ?? input.email,
+      role: input.role,
+      readerId: input.readerId ?? null,
+      isActive: input.isActive ?? true,
+    })
+    .returning();
+  if (!row) throw new Error('Không thêm được admin_users');
+  return {
+    id: row.id,
+    email: row.email,
+    displayName: row.displayName,
+    role: row.role,
+    readerId: row.readerId,
+  };
 }

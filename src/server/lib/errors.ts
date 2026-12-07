@@ -24,6 +24,22 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * Lỗi xác thực quản trị (api-specification.md mục 2.1). 403 mang email đăng nhập (JWT hoặc
+ * DEV_ADMIN_EMAIL) để trang chặn hiện cho người dùng; `errorResponse` không đưa email vào JSON.
+ */
+export class AuthError extends ApiError {
+  constructor(
+    status: 401 | 403,
+    code: Extract<ErrorCode, 'UNAUTHENTICATED' | 'FORBIDDEN'>,
+    public email?: string,
+    detail?: string,
+  ) {
+    super(status, code, undefined, undefined, detail);
+    this.name = 'AuthError';
+  }
+}
+
 export function errorResponse(err: unknown, requestId: string): Response {
   const apiError = err instanceof ApiError ? err : new ApiError(500, 'INTERNAL_ERROR');
   const body: ApiErrorBody = {

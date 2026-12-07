@@ -1,7 +1,12 @@
-// Middleware chung: request id, header bảo mật, header cache, một dòng log mỗi request
-// (system-architecture.md mục 9.1, 9.4; api-specification.md mục 3.7).
+// Middleware chung: request id, xác thực quản trị, header bảo mật, header cache, một dòng log
+// mỗi request (system-architecture.md mục 9.1, 9.4; api-specification.md mục 2.1, 3.7).
+import type { APIContext } from 'astro';
 import { defineMiddleware } from 'astro:middleware';
 import { getConfig } from './config/env';
+import { te } from './i18n/t';
+import { getDb } from './server/db/client';
+import { adminGate } from './server/modules/auth/authenticate';
+import { accessJwks } from './server/modules/auth/jwt';
 import {
   applyAstroScriptSrc,
   cachePolicy,
@@ -40,6 +45,37 @@ function applyHeaders(
   headers.set('X-Request-Id', args.requestId);
 }
 
+// Trả lời tối giản cho trang `/admin*` bị chặn. TODO(T3.5): thay bằng trang chặn
+// (401 kèm link đăng nhập lại, 403 hiện email chưa được cấp quyền).
+function gatePlaceholder(gate: { kind: 401 | 403 }): Response {
+  return new Response(te(gate.kind === 401 ? 'UNAUTHENTICATED' : 'FORBIDDEN'), {
+    status: gate.kind,
+    headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+  });
+}
+
+// Cổng xác thực quản trị (api-specification.md mục 2.1): `/admin*` và `/api/admin/*`.
+async function guardAdmin(
+  context: APIContext,
+  pathname: string,
+  requestId: string,
+): Promise<Response | null> {
+  const cfg = getConfig();
+  const gate = await adminGate(context.request, pathname, {
+    db: getDb(),
+    cfg,
+    jwks: cfg.accessTeamDomain ? accessJwks(cfg.accessTeamDomain) : null,
+    requestId,
+  });
+  if (!gate) return null;
+  if ('user' in gate) {
+    context.locals.user = gate.user;
+    return null;
+  }
+  if ('response' in gate) return gate.response;
+  return gatePlaceholder(gate.gate);
+}
+
 export const onRequest = defineMiddleware(async (context, next) => {
   const started = Date.now();
   const requestId = requestIdFrom(context.request.headers);
@@ -49,7 +85,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
 
   let response: Response;
   try {
-    response = await next();
+    response = (await guardAdmin(context, pathname, requestId)) ?? (await next());
   } catch (err) {
     log('error', 'unhandled_error', {
       ...fields,
@@ -76,6 +112,11 @@ export const onRequest = defineMiddleware(async (context, next) => {
     applyHeaders(response.headers, args);
   }
 
-  log('info', 'request', { ...fields, status: response.status, duration_ms: Date.now() - started });
+  log('info', 'request', {
+    ...fields,
+    actor: context.locals.user?.email,
+    status: response.status,
+    duration_ms: Date.now() - started,
+  });
   return response;
 });
