@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { ta } from '../../i18n/t';
 import type { MediaListItem, Paged } from '../../shared/api-types';
-import { vnDateTimeDisplay } from '../../shared/dates';
+import { vnDateDisplay } from '../../shared/dates';
 import type { MediaKind } from '../../shared/enums';
 import { mediaSpec } from '../../shared/media-formats';
 import AdminEmptyState from './AdminEmptyState';
@@ -171,7 +171,7 @@ export default function MediaChooserDialog({
                     <span class="mf-meta">{mediaSpec(media)}</span>
                     <span class="mf-meta">
                       {ta('chooser.uploaded', {
-                        date: vnDateTimeDisplay(new Date(media.created_at)).slice(0, 10),
+                        date: vnDateDisplay(new Date(media.created_at)),
                         by: media.uploaded_by,
                       })}
                     </span>

@@ -65,4 +65,19 @@ describe('applyToolbar', () => {
   it('vùng chọn ngược (selStart > selEnd) được đổi lại cho đúng', () => {
     expect(applyToolbar('abc', 3, 0, 'bold').text).toBe('**abc**');
   });
+
+  it('bold quanh khoảng trắng: bọc phần chữ, khoảng trắng để ngoài (Markdown mới in đậm được)', () => {
+    const r = applyToolbar('abc ', 0, 4, 'bold');
+    expect(r.text).toBe('**abc** ');
+    expect(selected(r)).toBe('abc');
+    const line = applyToolbar('line\n', 0, 5, 'italic');
+    expect(line.text).toBe('*line*\n');
+    expect(selected(line)).toBe('line');
+  });
+
+  it('heading ở vị trí 0 khi chữ bắt đầu bằng xuống dòng → thêm vào dòng đầu (trống)', () => {
+    const r = applyToolbar('\nabc', 0, 0, 'heading');
+    expect(r.text).toBe('## \nabc');
+    expect(r).toMatchObject({ selStart: 3, selEnd: 3 });
+  });
 });

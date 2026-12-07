@@ -20,11 +20,13 @@ export function metaDescription(text: string, max = 160): string {
 /**
  * Dung lượng file theo cách đọc của người Việt (dấu phẩy thập phân), cơ số 1024 như giới hạn
  * `LIMITS.uploadBytes` (20 MB = 20 × 1024 × 1024): "512 B", "96 KB", "1,8 MB", "21 MB".
+ * `round = 'up'`: làm tròn lên (file vượt giới hạn một chút ghi "20,1 MB", không ghi "20 MB").
  */
-export function formatFileSize(bytes: number): string {
+export function formatFileSize(bytes: number, round: 'nearest' | 'up' = 'nearest'): string {
+  const fit = round === 'up' ? Math.ceil : Math.round;
   if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
-  const mb = Math.round((bytes / (1024 * 1024)) * 10) / 10;
+  if (bytes < 1024 * 1024) return `${fit(bytes / 1024)} KB`;
+  const mb = fit((bytes / (1024 * 1024)) * 10) / 10;
   return `${String(mb).replace('.', ',')} MB`;
 }
 

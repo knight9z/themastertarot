@@ -1,6 +1,9 @@
 // Snackbar quản trị (CMP-83): thông báo ngắn cho thao tác phụ (đã gỡ ảnh, đã sao chép, đã lưu thứ
 // tự…). Mọi island gọi `showSnackbar`; Snackbar do AdminLayout gắn một lần nghe sự kiện và hiện
-// 4,2 giây, tin mới thay tin cũ. Lỗi không đi qua đây mà qua FormNotice.
+// 4,2 giây, tin mới thay tin cũ. Lỗi cần người dùng làm gì (sửa trường, đăng nhập lại, tải lại) không
+// đi qua đây mà qua FormNotice hoặc dòng lỗi tại chỗ. Ngoại lệ duy nhất (T5.9): lỗi tạm thời khi tải
+// file (mất mạng, lỗi máy chủ kèm mã `X-Request-Id`) báo bằng Snackbar, dòng của file vẫn giữ nút
+// Thử lại hoặc file cũ (`lib/upload.ts`, `uploadNotice`).
 
 export const SNACKBAR_EVENT = 'admin:snackbar';
 export const SNACKBAR_MS = 4200;

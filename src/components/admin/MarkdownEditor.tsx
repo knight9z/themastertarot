@@ -44,6 +44,8 @@ interface MarkdownEditorProps {
   /** Thêm câu gợi ý chèn video (F-G07, CMP-51) cho các trường Markdown chính. */
   videoHint?: boolean;
   error?: string | undefined;
+  /** Lần lưu đã báo `error` (`form.state.seq`): cùng câu lỗi ở lần lưu sau cũng về tab Soạn. */
+  errorSeq?: number;
   optional?: boolean;
   /** Ô tiếng Anh: `en` (vùng xem trước giữ cùng `lang`). */
   lang?: string;
@@ -59,6 +61,7 @@ export default function MarkdownEditor({
   hint,
   videoHint,
   error,
+  errorSeq,
   optional,
   lang,
   rows = 8,
@@ -79,7 +82,7 @@ export default function MarkdownEditor({
   // Lỗi mới khi đang xem trước: về tab Soạn để thấy viền đỏ và lời nhắn.
   useEffect(() => {
     if (error) setView('write');
-  }, [error]);
+  }, [error, errorSeq]);
 
   // `jumpToField` (tóm tắt lỗi, danh sách còn thiếu) focus ô soạn ngay sau sự kiện này: hiện panel
   // Soạn trực tiếp trên DOM để focus được ngay, rồi để render đồng bộ lại trạng thái.

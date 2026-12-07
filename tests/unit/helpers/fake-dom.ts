@@ -125,9 +125,28 @@ export class FakeElement extends FakeNode {
     });
   }
 
-  /** Ghi lại phần tử vừa nhận focus (đọc bằng `focusedElement()`). `<body>` không nhận focus. */
+  /** Thuộc tính `hidden` phản chiếu attribute như trình duyệt (Preact đặt qua thuộc tính). */
+  get hidden(): boolean {
+    return this.hasAttribute('hidden');
+  }
+
+  set hidden(value: boolean) {
+    if (value) this.setAttribute('hidden', '');
+    else this.removeAttribute('hidden');
+  }
+
+  /**
+   * Ghi lại phần tử vừa nhận focus (đọc bằng `focusedElement()`). `<body>` không nhận focus. Như
+   * trình duyệt: phần tử nằm trong `[hidden]` không nhận focus (focus giữ nguyên chỗ cũ).
+   */
   focus(): void {
+    if (this.inHidden) return;
     focus.current = this.localName === 'body' ? null : this;
+  }
+
+  /** Chính nó hoặc một tổ tiên mang thuộc tính `hidden`. */
+  get inHidden(): boolean {
+    return this.hasAttribute('hidden') || (this.parentNode?.inHidden ?? false);
   }
 
   /** Đủ cho `document.body.classList.add/remove` (lớp lưu trong thuộc tính `class`). */

@@ -12,7 +12,8 @@ const BULLET = '- ';
 const LINK_URL = 'https://';
 
 function lineStart(text: string, pos: number): number {
-  return text.lastIndexOf('\n', pos - 1) + 1;
+  // `lastIndexOf` với vị trí âm vẫn xét ký tự 0: chữ bắt đầu bằng xuống dòng sẽ nhảy sai dòng.
+  return pos <= 0 ? 0 : text.lastIndexOf('\n', pos - 1) + 1;
 }
 
 function replace(text: string, from: number, to: number, insert: string): string {
@@ -21,7 +22,8 @@ function replace(text: string, from: number, to: number, insert: string): string
 
 /**
  * Áp lệnh `cmd` lên vùng chọn `[selStart, selEnd)` của `text`.
- * - `bold`, `italic`: bọc vùng chọn bằng `**`, `*`; không chọn chữ thì chèn chữ mẫu và chọn nó để gõ đè.
+ * - `bold`, `italic`: bọc vùng chọn (bỏ khoảng trắng hai đầu ra ngoài) bằng `**`, `*`; không chọn chữ
+ *   thì chèn chữ mẫu và chọn nó để gõ đè.
  * - `link`: `[chữ](https://)`; đã chọn chữ thì chọn `https://` để dán link, chưa thì chọn chữ mẫu.
  * - `heading`: thêm `## ` ở đầu dòng có con trỏ; dòng đã là tiêu đề thì bỏ (bấm lần nữa để bỏ).
  * - `list`: thêm `- ` ở đầu mỗi dòng trong vùng chọn.
@@ -40,11 +42,15 @@ export function applyToolbar(
   switch (cmd) {
     case 'bold':
     case 'italic': {
+      // Khoảng trắng đầu, cuối vùng chọn để ngoài dấu: `**abc **` không in đậm trong Markdown.
       const mark = cmd === 'bold' ? '**' : '*';
-      const inner = selected || ta('md.sample');
-      const from = start + mark.length;
+      const lead = /^\s*/.exec(selected)?.[0] ?? '';
+      const core = selected.slice(lead.length).trimEnd();
+      const trail = selected.slice(lead.length + core.length);
+      const inner = core || ta('md.sample');
+      const from = start + lead.length + mark.length;
       return {
-        text: replace(text, start, end, `${mark}${inner}${mark}`),
+        text: replace(text, start, end, `${lead}${mark}${inner}${mark}${trail}`),
         selStart: from,
         selEnd: from + inner.length,
       };

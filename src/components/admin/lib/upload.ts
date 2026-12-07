@@ -68,10 +68,13 @@ export function toMediaRef(media: MediaRecord): MediaRef {
 /** Câu báo file sai loại hoặc quá dung lượng (chữ trong `errors.vi.json`). */
 export function uploadRejectMessage(code: UploadRejectCode, ctx: UploadContext): string {
   if (code === 'FILE_TOO_LARGE') {
-    return te('upload_too_large', {
-      size: formatFileSize(ctx.sizeBytes),
-      max: formatFileSize(LIMITS.uploadBytes),
-    });
+    const max = formatFileSize(LIMITS.uploadBytes);
+    let size = formatFileSize(ctx.sizeBytes);
+    // Vượt giới hạn một chút mà làm tròn ra bằng giới hạn ("20 MB, quá giới hạn 20 MB"): làm tròn lên.
+    if (ctx.sizeBytes > LIMITS.uploadBytes && size === max) {
+      size = formatFileSize(ctx.sizeBytes, 'up');
+    }
+    return te('upload_too_large', { size, max });
   }
   if (ctx.kind === 'image') return te('upload_type_image');
   if (ctx.kind === 'audio') return te('upload_type_audio');
@@ -79,14 +82,17 @@ export function uploadRejectMessage(code: UploadRejectCode, ctx: UploadContext):
 }
 
 /**
- * Cách báo kết quả lỗi: lỗi của chính file (sai loại, quá dung lượng, dữ liệu sai) hiện tại dòng của
- * file (`snackbar: false`); lỗi tạm thời (mạng, máy chủ, phiên) báo bằng Snackbar. Huỷ và thành công
- * không cần báo lỗi (`null`).
+ * Câu báo lỗi của một lần tải. `snackbar`: lỗi tạm thời, báo bằng Snackbar; `session`: hết phiên, cần
+ * đăng nhập lại (kèm link), nên báo lâu dài tại chỗ, không chỉ Snackbar.
  */
-export function uploadNotice(
-  result: UploadResult,
-  ctx: UploadContext,
-): { message: string; snackbar: boolean } | null {
+export type UploadNotice = { message: string; snackbar: boolean; session?: true };
+
+/**
+ * Cách báo kết quả lỗi: lỗi của chính file (sai loại, quá dung lượng, dữ liệu sai) và hết phiên hiện
+ * tại dòng của file (`snackbar: false`); lỗi tạm thời (mạng, máy chủ) báo bằng Snackbar, lỗi máy chủ
+ * kèm mã `X-Request-Id`. Huỷ và thành công không cần báo lỗi (`null`).
+ */
+export function uploadNotice(result: UploadResult, ctx: UploadContext): UploadNotice | null {
   if (result.ok) return null;
   switch (result.kind) {
     case 'cancelled':
@@ -108,30 +114,32 @@ export function uploadNotice(
     case 'network':
       return { message: ta('form.action.network'), snackbar: true };
     case 'auth':
-      return { message: ta('form.action.session'), snackbar: true };
+      return { message: ta('form.action.session'), snackbar: false, session: true };
     case 'forbidden':
       return { message: result.error?.error.message ?? te('FORBIDDEN'), snackbar: true };
-    default:
-      return { message: ta('form.action.server'), snackbar: true };
+    default: {
+      const id = result.requestId ? ` ${ta('notice.load.serverId')} ${result.requestId}` : '';
+      return { message: `${ta('form.action.server')}${id}`, snackbar: true };
+    }
   }
 }
 
 /**
- * Báo kết quả theo `uploadNotice`: lỗi tạm thời đi qua Snackbar; trả câu cần hiện tại dòng của file
- * (hoặc `null`). `snack` chỉ để test thay.
+ * Báo kết quả theo `uploadNotice`: lỗi tạm thời đi qua Snackbar; trả thông báo cần hiện tại dòng của
+ * file (hoặc `null`). `snack` chỉ để test thay.
  */
 export function reportUpload(
   result: UploadResult,
   ctx: UploadContext,
   snack: (message: string) => void = showSnackbar,
-): string | null {
+): UploadNotice | null {
   const notice = uploadNotice(result, ctx);
   if (!notice) return null;
   if (notice.snackbar) {
     snack(notice.message);
     return null;
   }
-  return notice.message;
+  return notice;
 }
 
 /** Kích thước ảnh do trình duyệt giải mã; không đọc được (hoặc không có DOM) thì `null`. */
@@ -203,7 +211,7 @@ export function uploadFile(file: File, kind: MediaKind, deps: UploadDeps): Uploa
     };
   });
 
-  const start = async () => {
+  const send = async () => {
     deps.onProgress(0);
     const read = deps.dimensions ?? readImageDimensions;
     const size = kind === 'image' ? await read(file).catch(() => null) : null;
@@ -235,7 +243,8 @@ export function uploadFile(file: File, kind: MediaKind, deps: UploadDeps): Uploa
     req.onabort = () => settle({ ok: false, kind: 'cancelled' });
     req.send(body);
   };
-  void start();
+  // Dựng request lỗi (trình duyệt chặn, XHR ném lỗi): coi như lỗi mạng, promise không treo.
+  void send().catch(() => settle({ ok: false, kind: 'network', error: null, requestId: null }));
 
   return {
     promise,

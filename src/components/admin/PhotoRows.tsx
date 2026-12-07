@@ -1,9 +1,12 @@
 // Danh sách ảnh dạng hàng (CMP-53): ảnh riêng của Reader, ảnh công cụ, infographic. Lên, xuống, gỡ
 // bằng nút (DS-115); Thêm ảnh (chọn được nhiều ảnh) và Chọn từ thư viện (D-10); tối đa `LIMITS.photos`.
 // Ảnh tải lên hay chọn xong chỉ đổi giá trị của form; bấm Lưu mới gắn (payload gửi danh sách id).
-// Ảnh đang tải là hàng tạm `.photo--uploading` có thanh tiến độ và nút Huỷ. Lỗi của file (sai loại,
-// quá 20 MB) hiện dưới danh sách; mất mạng, lỗi máy chủ báo bằng Snackbar. Focus ở lại chỗ hợp lý sau
-// mỗi thao tác như ListEditor.
+// Ảnh đang tải là hàng tạm `.photo--uploading` có thanh tiến độ và nút Huỷ. Lỗi của từng file (sai
+// loại, quá 20 MB, hết phiên kèm link đăng nhập lại) và câu "Đã đủ" hiện thành danh sách dưới ảnh,
+// cùng lỗi của form, tất cả nối vào `aria-describedby`; lần chọn sau (hoặc chọn từ thư viện) xoá lỗi
+// cũ. Mất mạng, lỗi máy chủ báo bằng Snackbar. Vùng trạng thái báo khi một ảnh bắt đầu tải, xong
+// hoặc lỗi. Focus ở lại chỗ hợp lý sau mỗi thao tác như ListEditor; tải xong chỉ dời focus khi focus
+// sắp mất hoặc còn trong khối (`mayMoveFocus`).
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { ta } from '../../i18n/t';
 import type { MediaRef } from '../../shared/api-types';
@@ -11,12 +14,17 @@ import { LIMITS } from '../../shared/limits';
 import { acceptAttr, mediaSpec } from '../../shared/media-formats';
 import AdminEmptyState from './AdminEmptyState';
 import { describedBy, FieldErrorText, FieldHint, fieldIds, OptionalMark } from './FieldParts';
+import { SessionLoginLink } from './FormNotice';
 import MediaChooserDialog from './MediaChooserDialog';
+import ProgressBar from './ProgressBar';
+import { mayMoveFocus } from './lib/focus';
 import { moveItem } from './lib/reorder';
 import { showSnackbar } from './lib/snackbar';
 import { reportUpload, toMediaRef, uploadFile, type UploadDeps } from './lib/upload';
 
 type Upload = { key: number; name: string; percent: number; cancel: () => void };
+/** Một lỗi của lần chọn file; `session`: hết phiên, hiện thêm link đăng nhập lại. */
+type UploadError = { text: string; session: boolean };
 
 interface PhotoRowsProps {
   /** Path của danh sách (vd. `deck_photo_ids`): fieldset mang id `fieldId(path)`. */
@@ -52,8 +60,10 @@ export default function PhotoRows({
 }: PhotoRowsProps) {
   const ids = fieldIds(path);
   const [uploads, setUploads] = useState<Upload[]>([]);
-  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [uploadErrors, setUploadErrors] = useState<UploadError[]>([]);
+  const [status, setStatus] = useState('');
   const [chooser, setChooser] = useState(false);
+  const root = useRef<HTMLFieldSetElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const nodes = useRef(new Map<string, HTMLElement>());
   const pending = useRef<string | null>(null);
@@ -67,10 +77,11 @@ export default function PhotoRows({
     const key = pending.current;
     if (!key) return;
     pending.current = null;
+    if (!mayMoveFocus(root.current)) return;
     // Nút đích đang tắt (vd. Thêm ảnh khi vừa đủ 20 ảnh): focus cả nhóm để không rơi về trang.
     const el = nodes.current.get(key) as HTMLButtonElement | undefined;
-    if (el && !el.disabled) el.focus();
-    else document.getElementById(ids.id)?.focus();
+    if (el && !el.disabled) el.focus({ preventScroll: true });
+    else root.current?.focus({ preventScroll: true });
   });
 
   // Rời trang khi đang tải: huỷ mọi request.
@@ -84,7 +95,8 @@ export default function PhotoRows({
   const used = photos.length + uploads.length;
   const full = used >= max;
   const fullId = `${ids.id}-full`;
-  const shownError = uploadError ?? error;
+  const uploadErrorId = (i: number) => `${ids.err}-upload-${i}`;
+  const errorIds = [error && ids.err, ...uploadErrors.map((_, i) => uploadErrorId(i))];
   const label = (photo: MediaRef, i: number) =>
     photo.original_filename ?? ta('photos.unnamed', { n: i + 1 });
 
@@ -121,36 +133,47 @@ export default function PhotoRows({
     });
     handles.current.set(key, handle.cancel);
     setUploads((list) => [...list, { key, name: file.name, percent: 0, cancel: handle.cancel }]);
+    announce(file, ta('upload.progress', { pct: 0 }));
     void handle.promise.then((result) => {
       finishUpload(key);
+      pending.current = 'add';
       if (result.ok) {
-        pending.current = 'add';
+        announce(file, ta('photos.newNote'));
         commit([...latest.current, toMediaRef(result.data)]);
         return;
       }
-      const message = reportUpload(result, { kind: 'image', sizeBytes: file.size });
-      if (message) setUploadError(ta('media.fileError', { name: file.name, message }));
-      pending.current = 'add';
+      const notice = reportUpload(result, { kind: 'image', sizeBytes: file.size });
+      if (!notice) return;
+      const text = notice.session
+        ? notice.message
+        : ta('media.fileError', { name: file.name, message: notice.message });
+      setUploadErrors((list) => [...list, { text, session: notice.session === true }]);
+      announce(file, notice.message);
     });
   };
+
+  const announce = (file: File, text: string) =>
+    setStatus(ta('upload.statusLine', { name: file.name, text }));
 
   const onFiles = (e: Event) => {
     const el = e.currentTarget as HTMLInputElement;
     const files = [...(el.files ?? [])];
     el.value = '';
-    setUploadError(null);
     // Chỉ nhận đủ số chỗ còn lại; nút Thêm ảnh tắt khi đã đủ.
     const room = Math.max(0, max - used);
-    if (files.length > room) setUploadError(ta('photos.full', { max }));
+    setUploadErrors(
+      files.length > room ? [{ text: ta('photos.full', { max }), session: false }] : [],
+    );
     files.slice(0, room).forEach(start);
   };
 
   return (
     <fieldset
+      ref={root}
       class="field photo-block"
       id={ids.id}
       tabIndex={-1}
-      aria-describedby={describedBy(shownError && ids.err, hint && ids.hint)}
+      aria-describedby={describedBy(...errorIds, hint && ids.hint)}
     >
       <legend class="label">
         {legend}
@@ -224,16 +247,10 @@ export default function PhotoRows({
                 {u.name}
                 <small>{ta('upload.progress', { pct: u.percent })}</small>
               </p>
-              <div
-                class="progress"
-                role="progressbar"
-                aria-label={ta('media.progressLabel', { name: u.name })}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={u.percent}
-              >
-                <div class="progress-fill" style={{ width: `${u.percent}%` }} />
-              </div>
+              <ProgressBar
+                label={ta('media.progressLabel', { name: u.name })}
+                percent={u.percent}
+              />
               <div class="photo-actions">
                 <button
                   type="button"
@@ -252,7 +269,18 @@ export default function PhotoRows({
         ))}
       </div>
       {used === 0 && <AdminEmptyState variant="inline" text={emptyText} />}
-      <FieldErrorText id={ids.err} error={shownError} />
+      <FieldErrorText id={ids.err} error={error} />
+      {uploadErrors.map((err, i) => (
+        <FieldErrorText key={i} id={uploadErrorId(i)} error={err.text} />
+      ))}
+      {uploadErrors.some((err) => err.session) && (
+        <p>
+          <SessionLoginLink />
+        </p>
+      )}
+      <p class="sr-only" role="status">
+        {status}
+      </p>
       <div class="list-foot">
         <input
           class="file-input"
@@ -269,7 +297,7 @@ export default function PhotoRows({
           class="btn btn-outline btn-sm"
           ref={register('add')}
           disabled={full}
-          aria-describedby={full ? fullId : undefined}
+          aria-describedby={describedBy(full && fullId, ...errorIds)}
           onClick={() => input.current?.click()}
         >
           <svg class="icon" aria-hidden="true">
@@ -306,7 +334,7 @@ export default function PhotoRows({
             showSnackbar(ta('photos.duplicate'));
             return;
           }
-          setUploadError(null);
+          setUploadErrors([]);
           commit([...latest.current, toMediaRef(media)]);
         }}
       />

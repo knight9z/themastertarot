@@ -236,7 +236,7 @@ describe('uploadFile: gửi và nhận', () => {
       snackbar: false,
     });
     const snack = vi.fn();
-    expect(reportUpload(result, ctx, snack)).toBe(uploadNotice(result, ctx)?.message);
+    expect(reportUpload(result, ctx, snack)).toEqual(uploadNotice(result, ctx));
     expect(snack).not.toHaveBeenCalled();
   });
 
@@ -274,25 +274,48 @@ describe('uploadFile: gửi và nhận', () => {
     });
   });
 
-  it('500 → kind "server", báo bằng snackbar', async () => {
+  it('500 → kind "server", báo bằng snackbar, câu có mã X-Request-Id để gửi người bảo trì', async () => {
     const { xhr, handle } = setup(file('anh.jpg', 'image/jpeg'));
     await sent();
     xhr.respond(500, { error: { code: 'INTERNAL_ERROR', message: te('INTERNAL_ERROR') } });
     const result = await handle.promise;
-    expect(result).toMatchObject({ ok: false, kind: 'server' });
+    expect(result).toMatchObject({ ok: false, kind: 'server', requestId: 'req-1' });
     expect(uploadNotice(result, { kind: 'image', sizeBytes: 10 })).toEqual({
-      message: ta('form.action.server'),
+      message: `${ta('form.action.server')} ${ta('notice.load.serverId')} req-1`,
       snackbar: true,
     });
   });
 
-  it('401 hết phiên → snackbar nhắc đăng nhập lại', async () => {
+  it('401 hết phiên → báo tại chỗ, lâu dài (kèm link đăng nhập lại), không chỉ snackbar', async () => {
     const { xhr, handle } = setup(file('anh.jpg', 'image/jpeg'));
     await sent();
     xhr.respond(401, { error: { code: 'UNAUTHENTICATED', message: te('UNAUTHENTICATED') } });
-    expect(uploadNotice(await handle.promise, { kind: 'image', sizeBytes: 10 })).toEqual({
+    const result = await handle.promise;
+    expect(uploadNotice(result, { kind: 'image', sizeBytes: 10 })).toEqual({
       message: ta('form.action.session'),
-      snackbar: true,
+      snackbar: false,
+      session: true,
+    });
+    const snack = vi.fn();
+    expect(reportUpload(result, { kind: 'image', sizeBytes: 10 }, snack)).toMatchObject({
+      session: true,
+    });
+    expect(snack).not.toHaveBeenCalled();
+  });
+
+  it('XHR ném lỗi khi dựng request → kết quả "network", promise không treo', async () => {
+    const handle = uploadFile(file('anh.jpg', 'image/jpeg'), 'image', {
+      xhr: () => {
+        throw new Error('blocked');
+      },
+      dimensions: () => Promise.resolve(null),
+      onProgress: () => {},
+    });
+    expect(await handle.promise).toEqual({
+      ok: false,
+      kind: 'network',
+      error: null,
+      requestId: null,
     });
   });
 
@@ -315,6 +338,14 @@ describe('uploadRejectMessage, uploadNotice', () => {
     expect(uploadRejectMessage('UNSUPPORTED_FILE_TYPE', { kind: null, sizeBytes: 1 })).toBe(
       te('UNSUPPORTED_FILE_TYPE'),
     );
+  });
+
+  it('quá giới hạn một chút: không ghi "20 MB, quá giới hạn 20 MB" (làm tròn lên)', () => {
+    const message = uploadRejectMessage('FILE_TOO_LARGE', {
+      kind: 'image',
+      sizeBytes: LIMITS.uploadBytes + 1,
+    });
+    expect(message).toBe(te('upload_too_large', { size: '20,1 MB', max: '20 MB' }));
   });
 
   it('quá dung lượng: "24,6 MB" và giới hạn "20 MB"', () => {
@@ -376,6 +407,14 @@ describe('media-formats: một danh sách loại nhận cho trình duyệt, kh�
     ['ghi-am.m4a', 'audio/x-m4a', 'audio'],
     ['nhac.mp3', 'audio/mpeg', 'audio'],
     ['khong-duoi', 'image/png', 'image'],
+    // Điện thoại báo `type` của M4A ghi âm theo nhiều cách: chung chung, của họ khác, hay video/mp4.
+    ['Ghi âm.m4a', 'audio/aac', 'audio'],
+    ['Ghi âm.m4a', 'video/mp4', 'audio'],
+    ['Ghi âm.m4a', 'application/octet-stream', 'audio'],
+    ['nhac.mp3', 'audio/mpeg3', 'audio'],
+    ['anh.jfif', 'image/jpeg', 'image'],
+    ['anh.jpg', 'image/pjpeg', 'image'],
+    ['anh.jpg', 'application/octet-stream', 'image'],
   ])('matchMediaFormat(%s, %s) → %s', (name, type, kind) => {
     expect(matchMediaFormat(name, type)?.kind).toBe(kind);
   });
@@ -389,6 +428,11 @@ describe('media-formats: một danh sách loại nhận cho trình duyệt, kh�
     ['anh.svg', 'image/svg+xml'],
     ['khong-duoi', ''],
     ['nhac.mp3', 'image/jpeg'],
+    ['Ghi âm.m4a', 'image/jpeg'],
+    ['anh.jpg', 'audio/mp4'],
+    ['anh.jpg', 'video/quicktime'],
+    ['ghi-am.m4a', 'audio/wav'],
+    ['anh.heif', 'application/octet-stream'],
   ])('matchMediaFormat(%s, %s) → null', (name, type) => {
     expect(matchMediaFormat(name, type)).toBeNull();
   });

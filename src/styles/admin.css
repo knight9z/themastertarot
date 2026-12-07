@@ -1600,7 +1600,8 @@ body.no-scroll {
   align-items: center;
   gap: var(--sp-3);
 }
-.media > .field-error {
+.media > .field-error,
+.media-session {
   grid-column: 1 / -1;
 }
 /* data-empty: chưa có file. data-state: idle | uploading | error. */

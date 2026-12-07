@@ -1,25 +1,37 @@
 // Hàng đợi tải file lên thư viện (CMP-55, PG-21 phần tải lên): nút "Chọn ảnh hoặc audio" chọn được
-// nhiều file; mỗi file một hàng có tiến độ, %, Huỷ. Loại và dung lượng kiểm ở trình duyệt trước
-// (`uploadFile`), server kiểm lại. Lỗi của file (sai loại, quá 20 MB, server từ chối) hiện tại hàng,
-// nút Bỏ; mất mạng, lỗi máy chủ báo bằng Snackbar và hàng có nút Thử lại. Xong: viền xanh "Đã tải
-// lên", nút Ẩn; trang thư viện (T5.16) thêm file vào danh sách qua `onUploaded`.
+// nhiều file; mỗi file một hàng có tiến độ, %, Huỷ. Tối đa `MAX_ACTIVE` file tải cùng lúc (mạng điện
+// thoại yếu); file khác "Đang chờ tải lên", huỷ được trước khi gửi. Loại và dung lượng kiểm ở trình
+// duyệt trước (`uploadFile`), server kiểm lại. Lỗi của file (sai loại, quá 20 MB, server từ chối)
+// hiện tại hàng, nút Bỏ; hết phiên hiện tại hàng kèm link đăng nhập lại và nút Thử lại; mất mạng,
+// lỗi máy chủ (kèm mã `X-Request-Id`) báo bằng Snackbar và tại hàng, nút Thử lại. Xong: viền xanh
+// "Đã tải lên", nút Ẩn; trang thư viện (T5.16) thêm file vào danh sách qua `onUploaded`.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { ta } from '../../i18n/t';
 import type { MediaRecord } from '../../shared/api-types';
 import type { MediaKind } from '../../shared/enums';
 import { acceptAttr, guessMediaKind } from '../../shared/media-formats';
-import { reportUpload, uploadFile, uploadRejectMessage, type UploadDeps } from './lib/upload';
+import { SessionLoginLink } from './FormNotice';
+import ProgressBar from './ProgressBar';
+import { showSnackbar } from './lib/snackbar';
+import { uploadFile, uploadNotice, uploadRejectMessage, type UploadDeps } from './lib/upload';
+
+/** Số file gửi cùng lúc. */
+const MAX_ACTIVE = 2;
 
 type Row = {
   key: number;
   file: File;
   kind: MediaKind | null;
-  state: 'uploading' | 'done' | 'error';
+  state: 'queued' | 'uploading' | 'done' | 'error';
   percent: number;
   text: string;
-  /** Lỗi tạm thời (mạng, máy chủ): nút Thử lại thay cho Bỏ. */
+  /** Lỗi tạm thời (mạng, máy chủ) hoặc hết phiên: nút Thử lại thay cho Bỏ. */
   retry: boolean;
+  /** Hết phiên: thêm link đăng nhập lại. */
+  session: boolean;
 };
+
+type Waiting = { key: number; file: File; kind: MediaKind | null };
 
 interface UploadQueueProps {
   /** File vừa tải lên xong (trang thư viện thêm vào đầu danh sách). */
@@ -37,18 +49,29 @@ export default function UploadQueue({ onUploaded, deps }: UploadQueueProps) {
   const input = useRef<HTMLInputElement>(null);
   const pick = useRef<HTMLButtonElement>(null);
   const actions = useRef(new Map<number, HTMLButtonElement>());
+  // Các file đang gửi (huỷ được) và các file chờ, theo thứ tự chọn.
   const cancels = useRef(new Map<number, () => void>());
+  const waiting = useRef<Waiting[]>([]);
   const focusNext = useRef<number | 'pick' | null>(null);
   const nextKey = useRef(0);
 
+  // Chỉ dời focus sau thao tác người dùng bấm (Huỷ, Ẩn, Bỏ, Thử lại), không sau khi tải xong.
   useEffect(() => {
     const target = focusNext.current;
     if (target === null) return;
     focusNext.current = null;
-    (target === 'pick' ? pick.current : actions.current.get(target))?.focus();
+    (target === 'pick' ? pick.current : actions.current.get(target))?.focus({
+      preventScroll: true,
+    });
   });
 
-  useEffect(() => () => cancels.current.forEach((cancel) => cancel()), []);
+  useEffect(
+    () => () => {
+      waiting.current = [];
+      cancels.current.forEach((cancel) => cancel());
+    },
+    [],
+  );
 
   const patch = (key: number, change: Partial<Row>) =>
     setRows((list) => list.map((r) => (r.key === key ? { ...r, ...change } : r)));
@@ -56,15 +79,22 @@ export default function UploadQueue({ onUploaded, deps }: UploadQueueProps) {
   const announce = (file: File, text: string) =>
     setStatus(ta('upload.statusLine', { name: file.name, text }));
 
-  const start = (key: number, file: File, kind: MediaKind | null) => {
+  const settled = (key: number) => {
+    cancels.current.delete(key);
+    pump();
+  };
+
+  const start = ({ key, file, kind }: Waiting) => {
     if (kind === null) {
       // Không đoán được ảnh hay audio: chắc chắn không nhận, không gửi request.
       const text = uploadRejectMessage('UNSUPPORTED_FILE_TYPE', { kind, sizeBytes: file.size });
-      patch(key, { state: 'error', text, retry: false });
+      patch(key, { state: 'error', text, retry: false, session: false });
       announce(file, text);
       return;
     }
-    announce(file, ta('upload.progress', { pct: 0 }));
+    const progress = ta('upload.progress', { pct: 0 });
+    patch(key, { state: 'uploading', percent: 0, text: progress });
+    announce(file, progress);
     const handle = uploadFile(file, kind, {
       ...deps,
       onProgress: (percent) =>
@@ -72,7 +102,7 @@ export default function UploadQueue({ onUploaded, deps }: UploadQueueProps) {
     });
     cancels.current.set(key, handle.cancel);
     void handle.promise.then((result) => {
-      cancels.current.delete(key);
+      settled(key);
       if (result.ok) {
         patch(key, { state: 'done', percent: 100, text: ta('upload.done'), retry: false });
         announce(file, ta('upload.done'));
@@ -80,29 +110,48 @@ export default function UploadQueue({ onUploaded, deps }: UploadQueueProps) {
         onUploaded?.(result.data);
         return;
       }
-      if (result.kind === 'cancelled') return;
-      const message = reportUpload(result, { kind, sizeBytes: file.size });
-      const text = message ?? ta('upload.failed');
-      patch(key, { state: 'error', text, retry: message === null });
-      announce(file, text);
+      const notice = uploadNotice(result, { kind, sizeBytes: file.size });
+      if (!notice) return;
+      if (notice.snackbar) showSnackbar(notice.message);
+      const session = notice.session === true;
+      patch(key, {
+        state: 'error',
+        text: notice.message,
+        retry: notice.snackbar || session,
+        session,
+      });
+      announce(file, notice.message);
     });
   };
+
+  /** Gửi file chờ tới khi đủ `MAX_ACTIVE` file đang gửi. */
+  const pump = () => {
+    while (cancels.current.size < MAX_ACTIVE) {
+      const next = waiting.current.shift();
+      if (!next) return;
+      start(next);
+    }
+  };
+
+  const enqueue = (item: Waiting) => {
+    waiting.current.push(item);
+    pump();
+  };
+
+  const queued = (): Pick<Row, 'state' | 'percent' | 'text' | 'retry' | 'session'> => ({
+    state: 'queued',
+    percent: 0,
+    text: ta('upload.queued'),
+    retry: false,
+    session: false,
+  });
 
   const add = (file: File) => {
     const key = nextKey.current++;
     const kind = guessMediaKind(file.name, file.type);
-    const row: Row = {
-      key,
-      file,
-      kind,
-      state: 'uploading',
-      percent: 0,
-      text: ta('upload.progress', { pct: 0 }),
-      retry: false,
-    };
     // Mới nhất lên đầu, như danh sách thư viện.
-    setRows((list) => [row, ...list]);
-    start(key, file, kind);
+    setRows((list) => [{ key, file, kind, ...queued() }, ...list]);
+    enqueue({ key, file, kind });
   };
 
   const onFiles = (e: Event) => {
@@ -113,26 +162,21 @@ export default function UploadQueue({ onUploaded, deps }: UploadQueueProps) {
   };
 
   const removeRow = (key: number) => {
+    waiting.current = waiting.current.filter((w) => w.key !== key);
     cancels.current.get(key)?.();
-    cancels.current.delete(key);
     focusNext.current = 'pick';
     setRows((list) => list.filter((r) => r.key !== key));
   };
 
   const retry = (row: Row) => {
     focusNext.current = row.key;
-    patch(row.key, {
-      state: 'uploading',
-      percent: 0,
-      text: ta('upload.progress', { pct: 0 }),
-      retry: false,
-    });
-    start(row.key, row.file, row.kind);
+    patch(row.key, queued());
+    enqueue({ key: row.key, file: row.file, kind: row.kind });
   };
 
   const action = (row: Row) => {
     const name = row.file.name;
-    if (row.state === 'uploading') {
+    if (row.state === 'uploading' || row.state === 'queued') {
       return {
         label: ta('upload.cancel'),
         aria: ta('upload.cancelAria', { name }),
@@ -207,18 +251,17 @@ export default function UploadQueue({ onUploaded, deps }: UploadQueueProps) {
               <div class="up-body">
                 <p class="up-name">{row.file.name}</p>
                 {row.state === 'uploading' && (
-                  <div
-                    class="progress"
-                    role="progressbar"
-                    aria-label={ta('upload.progressLabel', { name: row.file.name })}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-valuenow={row.percent}
-                  >
-                    <div class="progress-fill" style={{ width: `${row.percent}%` }} />
-                  </div>
+                  <ProgressBar
+                    label={ta('upload.progressLabel', { name: row.file.name })}
+                    percent={row.percent}
+                  />
                 )}
                 <p class="up-text">{row.text}</p>
+                {row.session && (
+                  <p>
+                    <SessionLoginLink />
+                  </p>
+                )}
               </div>
               <button
                 type="button"

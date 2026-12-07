@@ -2,8 +2,10 @@
 // Tải lên / Tải file khác, Chọn từ thư viện (D-10), Gỡ. File tải lên xong (hoặc chọn từ thư viện)
 // chỉ đổi giá trị của form; bấm Lưu mới gắn vào bản ghi (payload chỉ gửi `id`).
 // Đang tải: thanh tiến độ (`progressbar` có `aria-valuenow`) và nút Huỷ thay chỗ các nút. Lỗi của
-// file (sai loại, quá 20 MB, server từ chối) hiện ngay dưới khối, focus về nút Tải lên; mất mạng, lỗi
-// máy chủ báo bằng Snackbar, file cũ giữ nguyên. Nút Tải lên mang id `fieldId(path)` để tóm tắt lỗi
+// file (sai loại, quá 20 MB, server từ chối) và hết phiên (kèm link đăng nhập lại ở tab mới) hiện
+// ngay dưới khối; mất mạng, lỗi máy chủ báo bằng Snackbar, file cũ giữ nguyên. Tải xong, focus về
+// nút Tải lên chỉ khi focus sắp mất hoặc còn trong khối (`mayMoveFocus`): người dùng đang gõ ở ô
+// khác thì để yên; vùng trạng thái báo kết quả. Nút Tải lên mang id `fieldId(path)` để tóm tắt lỗi
 // của form nhảy tới.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { ta } from '../../i18n/t';
@@ -11,14 +13,17 @@ import type { MediaRef } from '../../shared/api-types';
 import type { MediaKind } from '../../shared/enums';
 import { acceptAttr, mediaSpec } from '../../shared/media-formats';
 import { describedBy, FieldErrorText, fieldIds } from './FieldParts';
+import { SessionLoginLink } from './FormNotice';
 import MediaChooserDialog from './MediaChooserDialog';
+import ProgressBar from './ProgressBar';
+import { mayMoveFocus } from './lib/focus';
 import { showSnackbar } from './lib/snackbar';
 import { reportUpload, toMediaRef, uploadFile, type UploadDeps } from './lib/upload';
 
 type Phase =
   | { name: 'idle' }
   | { name: 'uploading'; file: string; percent: number; cancel: () => void }
-  | { name: 'error'; message: string };
+  | { name: 'error'; message: string; session: boolean };
 
 interface MediaPickerProps {
   kind: MediaKind;
@@ -57,6 +62,9 @@ export default function MediaPicker({
   const [chooser, setChooser] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [duration, setDuration] = useState<number | null>(null);
+  // Câu của vùng trạng thái khi không tải: kết quả lần tải gần nhất.
+  const [said, setSaid] = useState('');
+  const root = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const pick = useRef<HTMLButtonElement>(null);
   const audio = useRef<HTMLAudioElement>(null);
@@ -69,7 +77,8 @@ export default function MediaPicker({
     const target = focusNext.current;
     if (!target) return;
     focusNext.current = null;
-    (target === 'pick' ? pick : cancelButton).current?.focus();
+    if (!mayMoveFocus(root.current)) return;
+    (target === 'pick' ? pick : cancelButton).current?.focus({ preventScroll: true });
   });
 
   // Đổi file: thời lượng và trạng thái phát của file cũ không còn đúng.
@@ -100,15 +109,22 @@ export default function MediaPicker({
       focusNext.current = 'pick';
       if (result.ok) {
         setPhase({ name: 'idle' });
+        setSaid(ta('media.uploaded', { name: file.name }));
         onChange(toMediaRef(result.data));
         return;
       }
-      const message = reportUpload(result, { kind, sizeBytes: file.size });
-      setPhase(
-        message
-          ? { name: 'error', message: ta('media.fileError', { name: file.name, message }) }
-          : { name: 'idle' },
-      );
+      const notice = reportUpload(result, { kind, sizeBytes: file.size });
+      if (!notice) {
+        setPhase({ name: 'idle' });
+        setSaid('');
+        return;
+      }
+      // Hết phiên không phải lỗi của file: giữ nguyên câu, kèm link đăng nhập lại.
+      const message = notice.session
+        ? notice.message
+        : ta('media.fileError', { name: file.name, message: notice.message });
+      setPhase({ name: 'error', message, session: notice.session === true });
+      setSaid(message);
     });
   };
 
@@ -123,6 +139,7 @@ export default function MediaPicker({
   const remove = () => {
     focusNext.current = 'pick';
     setPhase({ name: 'idle' });
+    setSaid('');
     onChange(null);
     showSnackbar(ta('media.removed', { what }));
   };
@@ -136,13 +153,15 @@ export default function MediaPicker({
 
   const uploading = phase.name === 'uploading' ? phase : null;
   const meta = value ? mediaSpec(value, duration) : (emptyNote ?? '');
-  // Vùng trạng thái gắn sẵn (trống) để trình đọc màn hình đọc khi bắt đầu tải; đọc theo bước 25%.
+  // Vùng trạng thái gắn sẵn (trống) để trình đọc màn hình đọc khi bắt đầu tải (theo bước 25%), khi
+  // tải xong và khi lỗi.
   const status = uploading
     ? ta('media.progress', { name: uploading.file, pct: Math.floor(uploading.percent / 25) * 25 })
-    : '';
+    : said;
 
   return (
     <div
+      ref={root}
       class="media"
       role="group"
       aria-label={what}
@@ -200,16 +219,10 @@ export default function MediaPicker({
       {uploading && (
         <div class="media-progress">
           <div class="media-progress-row">
-            <div
-              class="progress"
-              role="progressbar"
-              aria-label={ta('media.progressLabel', { name: uploading.file })}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={uploading.percent}
-            >
-              <div class="progress-fill" style={{ width: `${uploading.percent}%` }} />
-            </div>
+            <ProgressBar
+              label={ta('media.progressLabel', { name: uploading.file })}
+              percent={uploading.percent}
+            />
             <button
               type="button"
               class="btn btn-ghost btn-sm"
@@ -226,6 +239,11 @@ export default function MediaPicker({
         </div>
       )}
       <FieldErrorText id={ids.err} error={shownError} />
+      {phase.name === 'error' && phase.session && (
+        <p class="media-session">
+          <SessionLoginLink />
+        </p>
+      )}
       <div class="media-actions">
         <input
           class="file-input"
@@ -285,6 +303,7 @@ export default function MediaPicker({
         onPick={(media) => {
           setChooser(false);
           setPhase({ name: 'idle' });
+          setSaid('');
           onChange(toMediaRef(media));
           showSnackbar(ta('media.picked', { name: media.original_filename ?? media.id }));
         }}

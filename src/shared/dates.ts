@@ -25,3 +25,8 @@ export function vnDateTimeDisplay(at: Date): string {
   const iso = new Date(at.getTime() + VN_OFFSET_MS).toISOString();
   return `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)} ${iso.slice(11, 16)}`;
 }
+
+/** `dd/mm/yyyy` theo giờ Việt Nam (ngày tải lên của file media). */
+export function vnDateDisplay(at: Date): string {
+  return vnDateTimeDisplay(at).slice(0, 10);
+}

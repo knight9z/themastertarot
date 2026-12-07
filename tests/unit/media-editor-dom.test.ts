@@ -152,6 +152,51 @@ const listItem = (id: string, name: string): MediaListItem => ({
   used_in: [],
 });
 
+function Picker(props: {
+  kind: 'image' | 'audio';
+  initial: MediaRef | null;
+  make: () => UploadXhr;
+  onValue?: (v: MediaRef | null) => void;
+}) {
+  const [value, setValue] = useState(props.initial);
+  return h(MediaPicker, {
+    kind: props.kind,
+    value,
+    path: 'thumbnail_id',
+    what: 'ảnh đại diện',
+    savedId: props.initial?.id ?? null,
+    onChange: (v: MediaRef | null) => {
+      setValue(v);
+      props.onValue?.(v);
+    },
+    deps: { xhr: props.make, dimensions: dims },
+  });
+}
+
+function Rows(props: {
+  initial: MediaRef[];
+  make: () => UploadXhr;
+  onValue?: (v: MediaRef[]) => void;
+  error?: string;
+  max?: number;
+}) {
+  const [photos, setPhotos] = useState(props.initial);
+  return h(PhotoRows, {
+    path: 'deck_photo_ids',
+    legend: 'Ảnh bộ bài',
+    photos,
+    emptyText: 'Chưa có ảnh riêng.',
+    savedIds: props.initial.map((p) => p.id),
+    error: props.error,
+    max: props.max,
+    onChange: (v: MediaRef[]) => {
+      setPhotos(v);
+      props.onValue?.(v);
+    },
+    deps: { xhr: props.make, dimensions: dims },
+  });
+}
+
 let dom: Dom;
 beforeEach(() => {
   dom = setup();
@@ -282,15 +327,19 @@ describe('MarkdownEditor (CMP-64, DS-139)', () => {
     expect(dom.root.find('textarea')?.getAttribute('aria-invalid')).toBe('true');
   });
 
-  it('jumpToField khi đang xem trước: hiện lại ô soạn ngay và focus ô', async () => {
+  it('jumpToField khi đang xem trước: hiện lại ô soạn ngay (đồng bộ, trước khi render) và focus ô', async () => {
     await mount(dom, h(Harness, { initial: 'x' }));
     await click(first(dom, byText(ta('md.preview'))));
     const area = dom.root.find('textarea') as FakeElement;
-    await act(() => {
-      jumpToField('full_bio.vi', new Event('click', { cancelable: true }));
-    });
+    const write = first(dom, hasClass('md-write'));
+    expect(write.hasAttribute('hidden')).toBe(true);
+    // Không bọc act(): chưa có render nào chạy; DOM giả không cho focus phần tử nằm trong [hidden].
+    jumpToField('full_bio.vi', new Event('click', { cancelable: true }));
+    expect(write.hasAttribute('hidden')).toBe(false);
     expect(focusedElement()).toBe(area);
+    await flush();
     expect(first(dom, byText(ta('md.write'))).getAttribute('aria-selected')).toBe('true');
+    expect(first(dom, hasClass('md-preview')).hasAttribute('hidden')).toBe(true);
   });
 
   it('gợi ý có câu chèn video (F-G07) và giới hạn ký tự', async () => {
@@ -312,27 +361,6 @@ describe('MarkdownEditor (CMP-64, DS-139)', () => {
 });
 
 describe('MediaPicker (CMP-52)', () => {
-  function Picker(props: {
-    kind: 'image' | 'audio';
-    initial: MediaRef | null;
-    make: () => UploadXhr;
-    onValue?: (v: MediaRef | null) => void;
-  }) {
-    const [value, setValue] = useState(props.initial);
-    return h(MediaPicker, {
-      kind: props.kind,
-      value,
-      path: 'thumbnail_id',
-      what: 'ảnh đại diện',
-      savedId: props.initial?.id ?? null,
-      onChange: (v: MediaRef | null) => {
-        setValue(v);
-        props.onValue?.(v);
-      },
-      deps: { xhr: props.make, dimensions: dims },
-    });
-  }
-
   it('accept: ảnh chỉ JPG/PNG/WebP (thư viện ảnh trên điện thoại); audio nhận M4A ghi âm', async () => {
     const { make } = xhrFactory();
     await mount(dom, h(Picker, { kind: 'image', initial: null, make }));
@@ -523,26 +551,6 @@ describe('MediaChooserDialog (D-10)', () => {
 });
 
 describe('PhotoRows (CMP-53)', () => {
-  function Rows(props: {
-    initial: MediaRef[];
-    make: () => UploadXhr;
-    onValue?: (v: MediaRef[]) => void;
-  }) {
-    const [photos, setPhotos] = useState(props.initial);
-    return h(PhotoRows, {
-      path: 'deck_photo_ids',
-      legend: 'Ảnh bộ bài',
-      photos,
-      emptyText: 'Chưa có ảnh riêng.',
-      savedIds: props.initial.map((p) => p.id),
-      onChange: (v: MediaRef[]) => {
-        setPhotos(v);
-        props.onValue?.(v);
-      },
-      deps: { xhr: props.make, dimensions: dims },
-    });
-  }
-
   it('đưa xuống: đổi thứ tự, focus nút còn bấm được của hàng đã dời; gỡ: focus hàng kế', async () => {
     const { make } = xhrFactory();
     const onValue = vi.fn();
@@ -635,5 +643,175 @@ describe('UploadQueue (CMP-55)', () => {
     expect(made).toHaveLength(3);
     expect(first(dom, hasClass('up-row')).getAttribute('data-state')).toBe('uploading');
     expect(focusedElement()).toBe(first(dom, byLabel(ta('upload.cancelAria', { name: 'b.jpg' }))));
+  });
+});
+
+describe('vòng sửa 1: focus, lỗi, trạng thái, hàng đợi', () => {
+  const jpg = (name: string) => new File([new Uint8Array(10)], name, { type: 'image/jpeg' });
+  const heic = (name: string) => new File([new Uint8Array(10)], name, { type: 'image/heic' });
+  const outside = (d: Dom) => d.doc.getElementById('outside') as FakeElement;
+  // Vùng trạng thái của chính khối; hộp Chọn từ thư viện (đang đóng) có vùng riêng.
+  const status = (scope: FakeElement) =>
+    scope
+      .findAll((el) => el.getAttribute('role') === 'status' && !el.closest('dialog'))
+      .map((el) => el.textContent);
+  const fileInput = () => first(dom, (el) => el.getAttribute('type') === 'file');
+
+  it('MarkdownEditor: cùng câu lỗi ở lần lưu sau (errorSeq mới) khi đang xem trước → về tab Soạn', async () => {
+    function Seq() {
+      const [seq, setSeq] = useState(1);
+      return h('div', null, [
+        h('button', { type: 'button', id: 'again', onClick: () => setSeq((n) => n + 1) }),
+        h(MarkdownEditor, {
+          path: 'full_bio.vi',
+          label: 'Giới thiệu',
+          value: 'x',
+          maxLength: 20000,
+          error: 'Không được để trống.',
+          errorSeq: seq,
+          onChange: () => {},
+        }),
+      ]);
+    }
+    await mount(dom, h(Seq, null));
+    await click(first(dom, byText(ta('md.preview'))));
+    expect(first(dom, byText(ta('md.preview'))).getAttribute('aria-selected')).toBe('true');
+    await click(dom.doc.getElementById('again') as FakeElement);
+    expect(first(dom, byText(ta('md.write'))).getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('MediaPicker: tải xong khi người dùng đang ở ô khác → không lấy focus; vùng trạng thái báo đã tải', async () => {
+    const { made, make } = xhrFactory();
+    await mount(
+      dom,
+      h('div', null, [
+        h('input', { id: 'outside' }),
+        h(Picker, { kind: 'image', initial: null, make }),
+      ]),
+    );
+    await choose(fileInput(), [jpg('moi.jpg')]);
+    outside(dom).focus();
+    await made[0]?.respond(201, record('m9', 'moi.jpg'));
+    expect(focusedElement()).toBe(outside(dom));
+    expect(status(first(dom, hasClass('media')))).toEqual([
+      ta('media.uploaded', { name: 'moi.jpg' }),
+    ]);
+  });
+
+  it('MediaPicker: hết phiên → lỗi tại khối kèm link đăng nhập lại ở tab mới, không chỉ snackbar', async () => {
+    const { made, make } = xhrFactory();
+    await mount(dom, h(Picker, { kind: 'image', initial: null, make }));
+    await choose(fileInput(), [jpg('moi.jpg')]);
+    await made[0]?.respond(401, { error: { code: 'UNAUTHENTICATED', message: 'x' } });
+    expect(dom.snacks).toEqual([]);
+    expect(first(dom, hasClass('field-error')).textContent).toContain(ta('form.action.session'));
+    const login = first(
+      dom,
+      (el) => el.localName === 'a' && el.textContent.includes(ta('notice.load.session.login')),
+    );
+    expect(login.getAttribute('target')).toBe('_blank');
+  });
+
+  it('PhotoRows: chọn hai file sai loại → hiện lỗi của cả hai; lần chọn sau xoá lỗi cũ', async () => {
+    const { make } = xhrFactory();
+    await mount(dom, h(Rows, { initial: [], make }));
+    await choose(fileInput(), [heic('a.heic'), heic('b.heic')]);
+    await flush();
+    const errors = dom.root.findAll(hasClass('field-error')).map((el) => el.textContent);
+    expect(errors).toHaveLength(2);
+    expect(errors[0]).toContain('a.heic');
+    expect(errors[1]).toContain('b.heic');
+    await choose(fileInput(), [heic('c.heic')]);
+    await flush();
+    const after = dom.root.findAll(hasClass('field-error')).map((el) => el.textContent);
+    expect(after).toHaveLength(1);
+    expect(after[0]).toContain('c.heic');
+  });
+
+  it('PhotoRows: chọn quá số chỗ còn lại → câu "Đã đủ" cùng lỗi của file khác, không ghi đè nhau', async () => {
+    const { make } = xhrFactory();
+    await mount(dom, h(Rows, { initial: [ref('p1', 'a.jpg')], make, max: 2 }));
+    await choose(fileInput(), [heic('x.heic'), jpg('y.jpg')]);
+    await flush();
+    const errors = dom.root.findAll(hasClass('field-error')).map((el) => el.textContent);
+    expect(errors).toEqual(
+      expect.arrayContaining([expect.stringContaining('x.heic'), ta('photos.full', { max: 2 })]),
+    );
+  });
+
+  it('PhotoRows: lỗi của form và lỗi tải lên cùng hiện, cùng nối vào aria-describedby của nhóm và nút Thêm ảnh', async () => {
+    const { make } = xhrFactory();
+    await mount(dom, h(Rows, { initial: [], make, error: 'Cần ít nhất 1 ảnh.' }));
+    await choose(fileInput(), [heic('a.heic')]);
+    await flush();
+    const errs = dom.root.findAll(hasClass('field-error'));
+    expect(errs.map((e) => e.textContent)).toEqual(
+      expect.arrayContaining(['Cần ít nhất 1 ảnh.', expect.stringContaining('a.heic')]),
+    );
+    const ids = (el: FakeElement | null) => (el?.getAttribute('aria-describedby') ?? '').split(' ');
+    const groupIds = ids(dom.doc.getElementById('f-deck_photo_ids'));
+    const addIds = ids(first(dom, byText(ta('photos.add'))));
+    for (const err of errs) {
+      const id = err.getAttribute('id') ?? err.parentNode?.getAttribute('id') ?? '';
+      expect(id).not.toBe('');
+      expect(groupIds).toContain(id);
+      expect(addIds).toContain(id);
+    }
+  });
+
+  it('PhotoRows: tải xong khi người dùng đang ở ô khác → không lấy focus; vùng trạng thái báo ảnh đã thêm', async () => {
+    const { made, make } = xhrFactory();
+    await mount(
+      dom,
+      h('div', null, [h('input', { id: 'outside' }), h(Rows, { initial: [], make })]),
+    );
+    const block = first(dom, hasClass('photo-block'));
+    expect(status(block)).toEqual(['']);
+    await choose(fileInput(), [jpg('x.jpg')]);
+    outside(dom).focus();
+    await made[0]?.respond(201, record('n1', 'x.jpg'));
+    expect(focusedElement()).toBe(outside(dom));
+    expect(status(block)[0]).toBe(
+      ta('upload.statusLine', { name: 'x.jpg', text: ta('photos.newNote') }),
+    );
+  });
+
+  it('UploadQueue: tối đa 2 file cùng lúc; xong một file thì file kế bắt đầu; huỷ file đang chờ', async () => {
+    const { made, make } = xhrFactory();
+    await mount(dom, h(UploadQueue, { deps: { xhr: make, dimensions: dims } }));
+    await choose(fileInput(), [jpg('a.jpg'), jpg('b.jpg'), jpg('c.jpg'), jpg('d.jpg')]);
+    await flush();
+    expect(made).toHaveLength(2);
+    expect(dom.root.findAll(byText(ta('upload.queued')))).toHaveLength(2);
+    // Huỷ d.jpg đang chờ: không bao giờ gửi.
+    await click(first(dom, byLabel(ta('upload.cancelAria', { name: 'd.jpg' }))));
+    await made[0]?.respond(201, record('m1', 'a.jpg'));
+    await flush();
+    expect(made).toHaveLength(3);
+    expect((made[2]?.body?.get('file') as File | undefined)?.name).toBe('c.jpg');
+    await made[1]?.respond(201, record('m2', 'b.jpg'));
+    await made[2]?.respond(201, record('m3', 'c.jpg'));
+    await flush();
+    expect(made).toHaveLength(3);
+  });
+
+  it('UploadQueue: lỗi máy chủ → hàng có mã X-Request-Id; hết phiên → link đăng nhập lại, không snackbar', async () => {
+    const { made, make } = xhrFactory();
+    await mount(dom, h(UploadQueue, { deps: { xhr: make, dimensions: dims } }));
+    await choose(fileInput(), [jpg('a.jpg')]);
+    await made[0]?.respond(500, { error: { code: 'INTERNAL_ERROR', message: 'x' } });
+    expect(first(dom, hasClass('up-row')).textContent).toContain('req-9');
+    await click(first(dom, byText(ta('upload.retry'))));
+    await made[1]?.respond(201, record('m1', 'a.jpg'));
+    await click(first(dom, byText(ta('upload.hide'))));
+    dom.snacks.length = 0;
+
+    await choose(fileInput(), [jpg('b.jpg')]);
+    await made[2]?.respond(401, { error: { code: 'UNAUTHENTICATED', message: 'x' } });
+    const row = first(dom, hasClass('up-row'));
+    expect(row.textContent).toContain(ta('form.action.session'));
+    expect(row.findAll((el) => el.localName === 'a')).toHaveLength(1);
+    expect(row.textContent).toContain(ta('upload.retry'));
+    expect(dom.snacks).toEqual([]);
   });
 });
