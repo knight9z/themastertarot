@@ -44,6 +44,8 @@ describe('AccessGate: biến thể trang (thay cả khung)', () => {
     expectPageShell(root);
     expect(text(root.querySelector('h1'))).toBe('Tài khoản chưa được cấp quyền');
     expect(text(root.querySelector('.gate-card strong'))).toBe('la@example.com');
+    // Dấu phẩy liền sau email, đúng câu của PG-24 và bản mẫu.
+    expect(root.toString()).toContain('la@example.com</strong>, nhưng');
     const body = text(root.querySelector('.gate-card'));
     expect(body).toContain('người bảo trì kỹ thuật');
     expect(LOGOUT_HREF).toBe('/cdn-cgi/access/logout');

@@ -45,6 +45,14 @@ function applyHeaders(
   headers.set('X-Request-Id', args.requestId);
 }
 
+// Request mở chính trang chặn: route đã khớp và đường dẫn gốc đều là /admin/gate.
+function isGateRequest(context: APIContext): boolean {
+  return (
+    context.routePattern === ADMIN_GATE_PATH &&
+    new URL(context.request.url).pathname === ADMIN_GATE_PATH
+  );
+}
+
 // Cổng xác thực quản trị (api-specification.md mục 2.1): `/admin*` và `/api/admin/*`.
 // Trang bị chặn: đặt `locals.gate` rồi render /admin/gate (PG-24, F32).
 async function guardAdmin(
@@ -56,8 +64,11 @@ async function guardAdmin(
   // Đường dẫn công khai không dựng db/jwks (ngân sách CPU, AR-02).
   if (!isAdminPath(pathname)) return null;
   // Đã chặn (rewrite tới trang chặn) thì không xác thực lại. Mở /admin/gate trực tiếp không cần
-  // xác thực: trang trả 404 khi không có `locals.gate`, không lộ gì.
-  if (context.locals.gate || pathname === ADMIN_GATE_PATH) return null;
+  // xác thực: trang trả 404 khi không có `locals.gate`, không lộ gì. Không so bằng `pathname`:
+  // Astro chuẩn hoá context.url (giải mã nhiều lần, gộp mọi `//`) khác với lúc so route, nên
+  // `/admin//gate` hay `/admin/%2567ate` có pathname `/admin/gate` mà có thể khớp route khác.
+  // Chỉ bỏ qua khi cả route đã khớp lẫn đường dẫn gốc (chưa chuẩn hoá) đúng là /admin/gate.
+  if (context.locals.gate || isGateRequest(context)) return null;
   const cfg = getConfig();
   const gate = await adminGate(context.request, pathname, {
     db: getDb(),

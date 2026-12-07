@@ -89,8 +89,9 @@ const lockIcon = kind === 401 || kind === 403 || kind === 'owner_only';
       <>
         {email && (
           <p>
-            {ta('gate.403.emailBefore')} <strong>{email}</strong>
-            {ta('gate.403.emailAfter')}
+            {ta('gate.403.emailBefore')}{' '}
+            {/* Dấu phẩy phải liền sau email: hai phần nằm trong một biểu thức để không có khoảng trắng. */}
+            {[<strong>{email}</strong>, ta('gate.403.emailAfter')]}
           </p>
         )}
         <p>{ta('gate.403.contact')}</p>
