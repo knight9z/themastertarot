@@ -2,13 +2,15 @@
 // giao diện gọi `POST /api/admin/blessings` lần lượt (không có API riêng, api-specification mục 6.8).
 // - "Sẽ thêm n thông điệp"; đoạn quá 1.000 ký tự (VAL-17) chặn gửi và nêu rõ thứ mấy. Nút Lưu
 //   `aria-disabled` (vẫn trong thứ tự Tab) nêu lý do qua `aria-describedby`; ô trống thì nút tắt.
-// - Đang thêm: ProgressBar và vùng status (gắn sẵn khi trống) đọc "Đang thêm x/n"; ô chỉ đọc.
+// - Đang thêm: ProgressBar và vùng status (gắn sẵn khi trống) đọc "Đang thêm x/n"; ô chỉ đọc. Thêm
+//   xong, cũng vùng đó đọc "Đã lưu n thông điệp…" (thông báo xanh không lấy focus nên không tự đọc).
 // - Lỗi giữa chừng: dừng ở lỗi đầu tiên, phần chưa thêm còn lại trong ô (bấm Lưu lần nữa không thêm
 //   lặp), thông báo lỗi nêu đã thêm bao nhiêu. Ô còn chữ thì trình duyệt hỏi lại khi rời trang.
 // Mỗi thông điệp thêm được báo ngay cho danh sách (`onAdded`) để hiện lên đầu danh sách.
 import { useRef, useState } from 'preact/hooks';
 import { ta } from '../../i18n/t';
 import type { BlessingAdminItem } from '../../shared/api-types';
+import { formatInteger } from '../../shared/format';
 import { LIMITS } from '../../shared/limits';
 import { ActionNotice } from './EntityForm';
 import { describedBy, FieldErrorText, fieldIds } from './FieldParts';
@@ -28,12 +30,11 @@ const COUNT_ID = 'bulk-count';
 
 /** "Thông điệp thứ 2 dài 1.001 ký tự, tối đa 1.000. … Hãy rút gọn hoặc tách đôi." */
 function tooLongText(items: readonly string[], tooLong: readonly number[]): string {
-  const nf = new Intl.NumberFormat('vi-VN');
   const parts = tooLong.map((n) =>
     ta('blessings.bulk.tooLong', {
       n,
-      len: nf.format(items[n - 1]?.length ?? 0),
-      max: nf.format(LIMITS.blessing),
+      len: formatInteger(items[n - 1]?.length ?? 0),
+      max: formatInteger(LIMITS.blessing),
     }),
   );
   return [...parts, ta('blessings.bulk.tooLongEnd')].join(' ');
@@ -43,11 +44,13 @@ function submitLabel(n: number): string {
   return n > 0 ? ta('blessings.bulk.submitN', { n }) : ta('blessings.bulk.submit');
 }
 
-export default function BulkBlessingAdd({
-  onAdded,
-}: {
+interface BulkBlessingAddProps {
   onAdded: (item: BlessingAdminItem) => void;
-}) {
+  /** Danh sách đang lọc Đang tắt: thông điệp mới (đang bật) không hiện trong đó, nói rõ trong thông báo. */
+  notInFilter?: boolean;
+}
+
+export default function BulkBlessingAdd({ onAdded, notInFilter = false }: BulkBlessingAddProps) {
   const ids = fieldIds('bulk');
   const [text, setText] = useState('');
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
@@ -157,7 +160,11 @@ export default function BulkBlessingAdd({
           )}
           {/* Vùng status gắn sẵn khi trống: "Đang thêm x/n" thêm vào sau mới được đọc. */}
           <p class="meta" role="status">
-            {progress && ta('blessings.bulk.progress', progress)}
+            {progress
+              ? ta('blessings.bulk.progress', progress)
+              : result?.kind === 'saved' && (
+                  <span key={result.seq}>{ta('blessings.bulk.saved', { n: result.n })}</span>
+                )}
           </p>
         </div>
         <div class="notices">
@@ -167,7 +174,10 @@ export default function BulkBlessingAdd({
               tone="success"
               title={ta('blessings.bulk.saved', { n: result.n })}
             >
-              <p>{ta('blessings.bulk.savedBody')}</p>
+              <p>
+                {ta('blessings.bulk.savedBody')}
+                {notInFilter && ` ${ta('blessings.add.notInFilter')}`}
+              </p>
             </FormNotice>
           )}
           {result?.kind === 'failed' && (

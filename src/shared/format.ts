@@ -1,8 +1,13 @@
+/** 1500 -> "1.500" (số nguyên, nhóm hàng nghìn bằng dấu chấm). Không phụ thuộc dữ liệu ICU. */
+export function formatInteger(n: number): string {
+  const digits = String(Math.round(Math.abs(n)));
+  const grouped = digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return `${n < 0 ? '-' : ''}${grouped}`;
+}
+
 /** 99000 -> "99.000đ". Tự nhóm chữ số để không phụ thuộc dữ liệu ICU của runtime. */
 export function formatVnd(amount: number): string {
-  const digits = String(Math.round(Math.abs(amount)));
-  const grouped = digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  return `${amount < 0 ? '-' : ''}${grouped}đ`;
+  return `${formatInteger(amount)}đ`;
 }
 
 /**

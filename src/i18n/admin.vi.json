@@ -800,5 +800,9 @@
   "blessings.delete.keep": "Giữ thông điệp",
   "blessings.delete.confirm": "Xoá vĩnh viễn",
   "blessings.delete.failed": "Chưa xoá được thông điệp số {id}",
-  "blessings.deleted": "Đã xoá thông điệp số {id}."
+  "blessings.deleted": "Đã xoá thông điệp số {id}.",
+  "blessings.savedStatus": "Đã lưu thông điệp số {id}. Nội dung đã lên website.",
+  "blessings.toggleStale": "Bấm Tải lại bản mới nhất để xem trạng thái hiện tại của thông điệp, rồi bật hoặc tắt lại nếu cần.",
+  "blessings.capHint": "Trang này hiện tối đa {max} thông điệp mới nhất. Để thấy các thông điệp cũ hơn, hãy dùng bộ lọc Đang bật hoặc Đang tắt, hoặc xoá bớt thông điệp cũ không còn dùng.",
+  "blessings.delete.quoteLabel": "Nội dung thông điệp sẽ xoá"
 }

@@ -18,6 +18,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { ta } from '../../i18n/t';
 import type { BlessingAdminItem, BlessingAdminPage } from '../../shared/api-types';
 import { vnDateDisplay } from '../../shared/dates';
+import { formatInteger } from '../../shared/format';
 import { BLESSING_FILTERS, type BlessingFilter } from '../../shared/enums';
 import { LIMITS } from '../../shared/limits';
 import { adminBlessingsHref, BLESSING_PUBLIC_HREF, blessingAnchor } from '../../shared/routes';
@@ -94,6 +95,10 @@ function without<T>(record: Record<number, T>, id: number): Record<number, T> {
 
 const reloadPage = () => location.reload();
 
+/** Trạng thái đang hiện của công tắc: giá trị muốn đổi sang khi đang lưu, không thì bản đã lưu. */
+const isOn = (item: BlessingAdminItem, pending: Pending | null | undefined): boolean =>
+  pending?.kind === 'toggle' ? pending.want : item.is_active;
+
 interface BlessingListProps {
   /** Trang cộng dồn `page_size = N × 30` (loadBlessingsPage). */
   initial: BlessingAdminPage;
@@ -122,15 +127,14 @@ export default function BlessingList({
     item: null,
     open: false,
   });
+  // Câu "Đã lưu…" của vùng status cố định (luôn gắn trong danh sách): hàng vừa lưu đóng ô sửa (gỡ cả
+  // vùng status của ô), thông báo xanh trong hàng không được đọc. `seq` để cùng câu vẫn được đọc lại.
+  const [status, setStatus] = useState<{ text: string; seq: number }>({ text: '', seq: 0 });
   const latest = useRef(items);
   latest.current = items;
 
-  // Trang N: mục đầu tiên của lần tải gần nhất (vị trí (N - 1) × 30) nhận focus khi link "Xem thêm"
-  // nhảy tới `#b-<id>`. Tính một lần từ dữ liệu ban đầu.
   const pages = Math.max(1, Math.round(initial.page_size / LIMITS.blessingPage));
-  const [anchorId] = useState(() =>
-    pages > 1 ? (initial.items[(pages - 1) * LIMITS.blessingPage]?.id ?? null) : null,
-  );
+  const atCap = pages >= LIMITS.blessingMaxPages;
 
   const pendingFocus = useRef<(() => void) | null>(null);
   useEffect(() => {
@@ -187,6 +191,10 @@ export default function BlessingList({
     editDirty.current = false;
     setEditingId(null);
     showRowNotice(saved.id, { kind: 'saved' });
+    setStatus((prev) => ({
+      text: ta('blessings.savedStatus', { id: saved.id }),
+      seq: prev.seq + 1,
+    }));
     // Request vừa trả về: người dùng đã sang chỗ khác trên trang thì để yên focus.
     const toEdit = focusById(rowId(saved.id, 'edit'));
     pendingFocus.current = () => {
@@ -223,18 +231,40 @@ export default function BlessingList({
     setCounts((c) => ({ all: c.all - 1, active: c.active - (item.is_active ? 1 : 0) }));
     showSnackbar(ta('blessings.deleted', { id: item.id }));
     const next = rest[Math.min(index, rest.length - 1)];
-    pendingFocus.current = focusById(next ? rowId(next.id, 'edit') : LIST_TITLE_ID);
+    // Hàng kế đang mở ô sửa (không có nút Sửa): về ô chữ của nó.
+    const target =
+      next === undefined
+        ? LIST_TITLE_ID
+        : next.id === editingId
+          ? fieldIds(`${EDIT_PREFIX}.text.vi`).id
+          : rowId(next.id, 'edit');
+    pendingFocus.current = focusById(target);
   };
 
   const total = filterTotal(filter, counts.all, counts.active);
   const shown = items.filter((item) => inFilter(item, filter)).length;
+  const moreCount = ta('blessings.moreCount', {
+    shown: formatInteger(shown),
+    total: formatInteger(total),
+  });
+  // Khoá VAL-17 theo số đang bật sau khi các việc đang chạy xong: hai lần gạt nhanh liên tiếp không
+  // được tắt cả hai thông điệp cuối (rồi gặp 409 với câu "vừa bị tắt ở nơi khác").
+  const projectedActive = items.reduce((n, item) => {
+    const p = pending[item.id];
+    if (p?.kind === 'toggle') return n + Number(p.want) - Number(item.is_active);
+    if (p?.kind === 'delete') return n - Number(item.is_active);
+    return n;
+  }, counts.active);
   const deleting = dialog.item ? pending[dialog.item.id]?.kind === 'delete' : false;
 
   return (
     <div class="bl-page">
       <p class="meta bl-summary">
         {counts.all > 0
-          ? ta('blessings.summary', { all: counts.all, active: counts.active })
+          ? ta('blessings.summary', {
+              all: formatInteger(counts.all),
+              active: formatInteger(counts.active),
+            })
           : ta('blessings.summaryEmpty')}
       </p>
       {agreementNote && (
@@ -250,7 +280,7 @@ export default function BlessingList({
           <p class="panel-desc">{ta('blessings.add.desc')}</p>
         </div>
         <AddForm filter={filter} onAdded={onAdded} />
-        <BulkBlessingAdd onAdded={onAdded} />
+        <BulkBlessingAdd onAdded={onAdded} notInFilter={filter === 'inactive'} />
       </section>
       <section class="list-sec" ref={listRoot} aria-labelledby={LIST_TITLE_ID}>
         <div class="list-head">
@@ -271,17 +301,19 @@ export default function BlessingList({
           )}
         </div>
         {counts.all > 0 && <p class="hint list-order">{ta('blessings.list.order')}</p>}
+        <p class="sr-only bl-status" role="status">
+          {status.text && <span key={status.seq}>{status.text}</span>}
+        </p>
         {items.length > 0 ? (
           <ul class="bl-list" aria-labelledby={LIST_TITLE_ID}>
             {items.map((item) => (
               <Row
                 key={item.id}
                 item={item}
-                locked={item.is_active && counts.active <= 1}
+                locked={isOn(item, pending[item.id]) && projectedActive <= 1}
                 pending={pending[item.id] ?? null}
                 notice={notice?.id === item.id ? notice : null}
                 isNew={newIds.includes(item.id)}
-                anchor={item.id === anchorId}
                 editing={editingId === item.id}
                 onToggle={(want) => void toggle(item, want)}
                 onEdit={() => openEdit(item)}
@@ -298,7 +330,7 @@ export default function BlessingList({
               </Row>
             ))}
           </ul>
-        ) : counts.all === 0 || filter === 'all' ? (
+        ) : total > 0 ? null : filter === 'all' || counts.all === 0 ? (
           <AdminEmptyState
             variant="blank"
             icon="i-quote"
@@ -313,14 +345,29 @@ export default function BlessingList({
             showAllHref={adminBlessingsHref('all')}
           />
         )}
-        {nextId !== null && (
+        {nextId !== null ? (
           <LoadMore
             shown={shown}
             total={total}
             href={adminBlessingsHref(filter, pages + 1, nextId)}
             label={ta('blessings.more')}
-            countText={ta('blessings.moreCount', { shown, total })}
+            countText={moreCount}
           />
+        ) : (
+          // Không còn link (tới trần số trang, hoặc các dòng đã tải vừa bị xoá hết): vẫn nói đang hiện
+          // bao nhiêu; ở trần thì nói vì sao không xem thêm được.
+          shown < total && (
+            <div class="more-row">
+              <p class="meta">{moreCount}</p>
+              {atCap && (
+                <p class="hint bl-cap">
+                  {ta('blessings.capHint', {
+                    max: formatInteger(LIMITS.blessingMaxPages * LIMITS.blessingPage),
+                  })}
+                </p>
+              )}
+            </div>
+          )
         )}
       </section>
       {dialog.item && (
@@ -333,7 +380,15 @@ export default function BlessingList({
           onCancel={() => setDialog((d) => ({ ...d, open: false }))}
           onConfirm={() => dialog.item && void confirmDelete(dialog.item)}
         >
-          <blockquote class="dlg-quote">{dialog.item.text.vi}</blockquote>
+          {/* Khung cuộn khi thông điệp dài: nhận focus để cuộn được bằng bàn phím. */}
+          <blockquote
+            class="dlg-quote"
+            tabIndex={0}
+            role="region"
+            aria-label={ta('blessings.delete.quoteLabel')}
+          >
+            {dialog.item.text.vi}
+          </blockquote>
           <ul class="dlg-list">
             <li>{ta('blessings.delete.what')}</li>
             <li>{ta('blessings.delete.undo')}</li>
@@ -462,8 +517,6 @@ interface RowProps {
   pending: Pending | null;
   notice: RowNoticeState | null;
   isNew: boolean;
-  /** Mục đầu tiên của lần "Xem thêm" vừa tải: nhận focus khi link nhảy tới `#b-<id>`. */
-  anchor: boolean;
   editing: boolean;
   onToggle: (want: boolean) => void;
   onEdit: () => void;
@@ -484,7 +537,6 @@ function Row({
   pending,
   notice,
   isNew,
-  anchor,
   editing,
   onToggle,
   onEdit,
@@ -493,7 +545,7 @@ function Row({
 }: RowProps) {
   const { id } = item;
   const busy = pending !== null;
-  const on = pending?.kind === 'toggle' ? pending.want : item.is_active;
+  const on = isOn(item, pending);
   const lockId = rowId(id, 'lock');
   const blocked = locked || busy;
   const guard = (run: () => void) => (e: Event) => {
@@ -513,7 +565,8 @@ function Row({
       class={cls}
       data-active={String(on)}
       aria-busy={busy ? 'true' : undefined}
-      tabIndex={anchor ? -1 : undefined}
+      // Đích của link "Xem thêm" (`#b-<id>`) nhận focus; -1 không thêm hàng vào thứ tự Tab.
+      tabIndex={-1}
     >
       <div class="bl-head">
         <p class="bl-no">{ta('blessings.no', { id })}</p>
@@ -645,7 +698,9 @@ function RowMessage({ notice }: { notice: RowNoticeState }) {
       );
     case 'stale':
       // Công tắc không có chữ để sao chép: tải lại để thấy trạng thái mới nhất rồi bật/tắt lại.
-      return <ConflictNotice items={[]} onReload={reloadPage} />;
+      return (
+        <ConflictNotice items={[]} steps={ta('blessings.toggleStale')} onReload={reloadPage} />
+      );
     case 'error':
       return <ActionNotice error={{ ...notice.error, seq: notice.seq }} />;
   }

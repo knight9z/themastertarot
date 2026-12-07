@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { secondsUntilVnMidnight, vnDateString } from '../../src/shared/dates';
-import { formatVnd, metaDescription } from '../../src/shared/format';
+import { formatInteger, formatVnd, metaDescription } from '../../src/shared/format';
 import { LIMITS } from '../../src/shared/limits';
 import { locListSchema, localize, localizeList, locTextSchema } from '../../src/shared/localized';
 import { localizedPath } from '../../src/i18n/routes';
@@ -51,6 +51,15 @@ describe('formatVnd', () => {
     expect(formatVnd(99000)).toBe('99.000đ');
     expect(formatVnd(1500000)).toBe('1.500.000đ');
     expect(formatVnd(0)).toBe('0đ');
+  });
+});
+
+describe('formatInteger', () => {
+  it('nhóm hàng nghìn bằng dấu chấm, không phụ thuộc ICU', () => {
+    expect(formatInteger(1001)).toBe('1.001');
+    expect(formatInteger(1500)).toBe('1.500');
+    expect(formatInteger(999)).toBe('999');
+    expect(formatInteger(0)).toBe('0');
   });
 });
 

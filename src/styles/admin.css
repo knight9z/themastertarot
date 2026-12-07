@@ -3539,6 +3539,11 @@ body.has-savebar {
   .list-head > .seg {
     width: 100%;
   }
+
+  /* 600–1023 px (dưới 600 px .seg đã là lưới chia đều): các nút chia đều cả hàng. */
+  .list-head > .seg > a {
+    flex: 1;
+  }
 }
 
 /* ---------- Thông điệp vũ trụ (PG-20; CMP-77 BlessingList, CMP-78 BulkBlessingAdd) ---------- */
@@ -3556,7 +3561,8 @@ body.has-savebar {
 }
 
 .add-actions .save-status:empty {
-  display: none;
+  /* Vùng status gắn sẵn khi trống: không chiếm chỗ nhưng vẫn trong cây trợ năng (như .default-note). */
+  display: contents;
 }
 
 .bulk {
@@ -3610,7 +3616,7 @@ body.has-savebar {
 }
 
 .bulk-progress .meta:empty {
-  display: none;
+  display: contents;
 }
 
 /* Mỗi thông điệp một hàng, không bảng. */

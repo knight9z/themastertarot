@@ -136,7 +136,7 @@ describe('BlessingList (render phía server)', () => {
     expect(root.querySelector('[aria-disabled="true"]')).toBeNull();
   });
 
-  it('?page=2: hiện mục 1–60; "Xem thêm" trỏ page=3, giữ filter, neo #b-<mục mới đầu tiên>; mục đầu của lần tải vừa rồi tabindex=-1', async () => {
+  it('?page=2: hiện mục 1–60; "Xem thêm" trỏ page=3, giữ filter, neo #b-<mục mới đầu tiên>; mọi hàng tabindex=-1', async () => {
     const items = range(70, 11).map((id) => blessing(id));
     const root = await renderComponent(BlessingList, {
       initial: page(items, { all: 75, active: 75, pageSize: 60 }),
@@ -151,13 +151,12 @@ describe('BlessingList (render phía server)', () => {
     );
     expect(more?.querySelector('a')?.text).toBe('Xem thêm thông điệp');
     expect(more?.querySelector('.meta')?.text).toBe('Đang hiện 60/75 thông điệp');
-    // Mục thứ 31 (đầu trang 2) nhận focus khi link "Xem thêm" của trang 1 nhảy tới.
-    expect(rows.filter((r) => r.getAttribute('tabindex') === '-1').map((r) => r.id)).toEqual([
-      'b-40',
-    ]);
+    // Hàng nào cũng nhận được focus khi link "Xem thêm" nhảy tới `#b-<id>` (kể cả sau khi thêm, xoá
+    // làm lệch vị trí); -1 không đưa hàng vào thứ tự Tab.
+    expect(rows.every((r) => r.getAttribute('tabindex') === '-1')).toBe(true);
   });
 
-  it('bộ lọc Tất cả: "Xem thêm" không ghi filter; trang 1 không có mục tabindex', async () => {
+  it('bộ lọc Tất cả: "Xem thêm" không ghi filter', async () => {
     const root = await renderComponent(BlessingList, {
       initial: page(
         range(40, 11).map((id) => blessing(id)),
@@ -169,16 +168,33 @@ describe('BlessingList (render phía server)', () => {
     expect(root.querySelector('.more-row a')?.getAttribute('href')).toBe(
       '/admin/blessings?page=2#b-10',
     );
-    expect(root.querySelector('li[tabindex]')).toBeNull();
   });
 
-  it('nextId null (hết, hoặc tới trần số trang): không có "Xem thêm"', async () => {
+  it('nextId null và đã hiện hết: không có "Xem thêm", không có dòng đếm', async () => {
     const root = await renderComponent(BlessingList, {
       initial: page([blessing(1)], { all: 1, active: 1 }),
       filter: 'all',
       nextId: null,
     });
     expect(root.querySelector('.more-row')).toBeNull();
+  });
+
+  it('tới trần 50 trang (1.500 dòng) mà còn mục: giữ dòng đếm "Đang hiện 1.500/1.505", không có link, có câu giải thích', async () => {
+    const root = await renderComponent(BlessingList, {
+      initial: page(
+        range(1505, 6).map((id) => blessing(id)),
+        { all: 1505, active: 1505, pageSize: 1500 },
+      ),
+      filter: 'all',
+      nextId: null,
+    });
+    const more = root.querySelector('.more-row');
+    expect(more?.querySelector('.meta')?.text).toBe('Đang hiện 1.500/1.505 thông điệp');
+    expect(more?.querySelector('a')).toBeNull();
+    expect(more?.querySelector('.bl-cap')?.text).toContain(
+      'Trang này hiện tối đa 1.500 thông điệp mới nhất.',
+    );
+    expect(root.querySelector('.bl-summary')?.text).toBe('1.505 thông điệp, 1.505 đang bật');
   });
 
   it('bộ lọc Đang tắt khi không có → AdminEmptyState ListBlank (filtered) + link "Xem tất cả"', async () => {
@@ -295,7 +311,12 @@ async function flip(input: FakeElement) {
   });
 }
 
-const isOn = (input: FakeElement) => input.hasAttribute('checked');
+/**
+ * Công tắc đang bật? `flip` gán thuộc tính `checked` (như trình duyệt khi bấm); từ đó Preact ghi vào
+ * thuộc tính đó, nên đọc thuộc tính khi có, không thì attribute của lần render đầu.
+ */
+const isOn = (input: FakeElement) =>
+  (input as unknown as { checked?: boolean }).checked ?? input.hasAttribute('checked');
 /** Chữ trong ô: thuộc tính `value` khi test đã gõ vào ô (Preact ghi tiếp vào đó), không thì attribute. */
 const valueOf = (el: FakeElement) =>
   (el as unknown as { value?: string }).value ?? el.getAttribute('value');
@@ -325,14 +346,32 @@ describe('BlessingList trên DOM', () => {
   let dom: Dom;
   let fetchMock: ReturnType<typeof vi.fn>;
 
-  async function mount(initial: BlessingAdminPage, filter: BlessingFilter = 'all') {
+  async function mount(
+    initial: BlessingAdminPage,
+    filter: BlessingFilter = 'all',
+    nextId: number | null = null,
+  ) {
     dom = setup();
     fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
     await act(() =>
-      render(h(BlessingList, { initial, filter, nextId: null }), dom.root as unknown as Element),
+      render(h(BlessingList, { initial, filter, nextId }), dom.root as unknown as Element),
     );
   }
+
+  /** Request kế tiếp chờ tới khi gọi hàm trả về (để xem trạng thái lúc đang lưu). */
+  function holdNext(): (res: Response) => Promise<void> {
+    let release: (r: Response) => void = () => {};
+    fetchMock.mockImplementationOnce(() => new Promise<Response>((r) => (release = r)));
+    return async (res) => {
+      await act(async () => {
+        release(res);
+        for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0));
+      });
+    };
+  }
+
+  const listStatus = () => first(dom.root, hasClass('bl-status')).textContent;
 
   const summary = () => first(dom.root, hasClass('bl-summary')).textContent;
   const sentBody = (call = 0) =>
@@ -378,10 +417,15 @@ describe('BlessingList trên DOM', () => {
 
   it('409 LAST_ACTIVE_BLESSING (hai người cùng lúc): thông báo vàng trong hàng + Tải lại danh sách, công tắc trả về', async () => {
     await mount(page([blessing(2), blessing(1)], { all: 2, active: 2 }));
-    fetchMock.mockResolvedValue(lastActive());
+    const respond = holdNext();
     const sw = byId(dom, 'bl-2-switch');
-    await flip(sw);
     const row = byId(dom, 'b-2');
+    await flip(sw);
+    // Đang lưu: công tắc ở trạng thái muốn đổi sang, pill "Đang lưu…".
+    expect(isOn(sw)).toBe(false);
+    expect(row.getAttribute('data-active')).toBe('false');
+    expect(first(row, hasClass('state-pill')).textContent).toBe('Đang lưu…');
+    await respond(lastActive());
     const notice = first(row, hasClass('notice--warn'));
     expect(notice.textContent).toContain('Chưa tắt được: phải còn ít nhất một thông điệp đang bật');
     expect(focusedElement()).toBe(notice);
@@ -400,6 +444,24 @@ describe('BlessingList trên DOM', () => {
     const notice = first(row, hasClass('notice--warn'));
     expect(notice.textContent).toContain('Nội dung này vừa được lưu ở nơi khác');
     expect(first(notice, byButton('Tải lại bản mới nhất'))).toBeDefined();
+    // Bật/tắt không có chữ để sao chép: câu hướng dẫn riêng, không có ô "Phần bạn đã sửa".
+    expect(notice.textContent).toContain('rồi bật hoặc tắt lại nếu cần');
+    expect(notice.textContent).not.toContain('sao chép');
+    expect(notice.findAll((el) => el.localName === 'details')).toHaveLength(0);
+    expect(notice.findAll(byButton('Sao chép phần đã sửa'))).toHaveLength(0);
+  });
+
+  it('khoá theo số đang bật dự kiến: đang tắt một trong hai thông điệp đang bật thì hàng còn lại khoá ngay', async () => {
+    await mount(page([blessing(2), blessing(1)], { all: 2, active: 2 }));
+    const respond = holdNext();
+    await flip(byId(dom, 'bl-2-switch'));
+    expect(byId(dom, 'bl-1-switch').getAttribute('aria-disabled')).toBe('true');
+    expect(byId(dom, 'bl-1-del').getAttribute('aria-disabled')).toBe('true');
+    await flip(byId(dom, 'bl-1-switch'));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    // Lỗi: tắt không thành, hàng còn lại hết khoá.
+    await respond(new Response(null, { status: 500 }));
+    expect(byId(dom, 'bl-1-switch').hasAttribute('aria-disabled')).toBe(false);
   });
 
   it('bật/tắt mất mạng: ActionNotice trong hàng nêu số thông điệp', async () => {
@@ -416,7 +478,14 @@ describe('BlessingList trên DOM', () => {
     await click(byId(dom, 'bl-3-del'));
     const dialog = openDialog(dom) as FakeElement;
     expect(dialog.find('h2')?.textContent).toBe('Xoá thông điệp số 3?');
-    expect(dialog.find('blockquote')?.textContent).toBe('Thông điệp 3');
+    const quote = dialog.find('blockquote');
+    expect(quote?.textContent).toBe('Thông điệp 3');
+    // Khung cuộn được bằng bàn phím.
+    expect([
+      quote?.getAttribute('tabindex'),
+      quote?.getAttribute('role'),
+      quote?.getAttribute('aria-label'),
+    ]).toEqual(['0', 'region', 'Nội dung thông điệp sẽ xoá']);
     fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
     await click(first(dialog, byButton('Xoá vĩnh viễn')));
     expect(request()).toEqual(['/api/admin/blessings/3', 'DELETE']);
@@ -426,6 +495,30 @@ describe('BlessingList trên DOM', () => {
     expect(dom.snacks).toEqual(['Đã xoá thông điệp số 3.']);
     // Còn một thông điệp đang bật: nó bị khoá.
     expect(byId(dom, 'bl-1-del').getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('xoá khi hàng kế đang mở ô sửa: focus vào ô chữ của hàng đó', async () => {
+    await mount(page([blessing(3), blessing(2), blessing(1)], { all: 3, active: 3 }));
+    await click(byId(dom, 'bl-1-edit'));
+    await click(byId(dom, 'bl-2-del'));
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+    await click(first(openDialog(dom) as FakeElement, byButton('Xoá vĩnh viễn')));
+    expect(dom.doc.getElementById('b-2')).toBeNull();
+    expect(focusedElement()).toBe(byId(dom, 'f-edit-text-vi'));
+  });
+
+  it('xoá hết các dòng đã tải mà máy chủ còn mục: không hiện chỗ trống, giữ "Xem thêm" và số đếm', async () => {
+    await mount(page([blessing(40)], { all: 40, active: 40 }), 'all', 39);
+    await click(byId(dom, 'bl-40-del'));
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+    await click(first(openDialog(dom) as FakeElement, byButton('Xoá vĩnh viễn')));
+    expect(dom.root.findAll(hasClass('list-blank'))).toHaveLength(0);
+    const more = first(dom.root, hasClass('more-row'));
+    expect(more.textContent).toContain('Đang hiện 0/39 thông điệp');
+    expect(first(more, (el) => el.localName === 'a').getAttribute('href')).toBe(
+      '/admin/blessings?page=2#b-39',
+    );
+    expect(focusedElement()).toBe(byId(dom, 'bl-list-title'));
   });
 
   it('xoá gặp 409 LAST_ACTIVE_BLESSING: đóng hộp, thông báo vàng "Chưa xoá được" trong hàng, hàng còn nguyên', async () => {
@@ -464,6 +557,8 @@ describe('BlessingList trên DOM', () => {
     expect(first(row, hasClass('bl-text')).textContent).toBe('Bình an mỗi ngày');
     expect(first(row, hasClass('notice--success')).textContent).toContain('Đã lưu.');
     expect(focusedElement()).toBe(byId(dom, 'bl-2-edit'));
+    // Ô sửa (và vùng status của nó) đã gỡ: vùng status cố định của danh sách đọc câu đã lưu.
+    expect(listStatus()).toBe('Đã lưu thông điệp số 2. Nội dung đã lên website.');
   });
 
   it('sửa trong hàng: quá 1.000 ký tự báo dưới ô, không gửi; 409 STALE_WRITE giữ phần đã sửa để sao chép', async () => {
@@ -613,6 +708,7 @@ describe('BlessingList trên DOM', () => {
     const form = first(dom.root, hasClass('bulk-body'));
     const status = first(form, (el) => el.getAttribute('role') === 'status');
     expect(status.textContent).toBe('');
+    expect(listStatus()).toBe('');
     await submit(form);
     expect(status.textContent).toBe('Đang thêm 1/2');
     const bar = first(form, (el) => el.getAttribute('role') === 'progressbar');
@@ -621,7 +717,8 @@ describe('BlessingList trên DOM', () => {
       release(json(201, blessing(6)));
       for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0));
     });
-    expect(status.textContent).toBe('');
+    // Xong: cùng vùng status đọc kết quả (thông báo xanh không lấy focus nên không tự đọc).
+    expect(status.textContent).toBe('Đã lưu 2 thông điệp. Nội dung đã lên website.');
     expect(form.findAll((el) => el.getAttribute('role') === 'progressbar')).toHaveLength(0);
   });
 
@@ -635,5 +732,19 @@ describe('BlessingList trên DOM', () => {
     expect(first(dom.root, hasClass('notice--success')).textContent).toContain(
       'không có trong bộ lọc Đang tắt',
     );
+  });
+
+  it('bộ lọc Đang tắt: thêm nhiều thông điệp → thông báo nói vì sao chúng không hiện trong danh sách', async () => {
+    await mount(page([blessing(2, false)], { all: 3, active: 2, total: 1 }), 'inactive');
+    await type(byId(dom, 'f-bulk'), 'A\n\nB');
+    fetchMock
+      .mockResolvedValueOnce(json(201, blessing(8)))
+      .mockResolvedValueOnce(json(201, blessing(9)));
+    const form = first(dom.root, hasClass('bulk-body'));
+    await submit(form);
+    expect(dom.root.findAll(hasClass('bl-item')).map((r) => r.getAttribute('id'))).toEqual(['b-2']);
+    const notice = first(form, hasClass('notice--success'));
+    expect(notice.textContent).toContain('Đã lưu 2 thông điệp.');
+    expect(notice.textContent).toContain('không có trong bộ lọc Đang tắt');
   });
 });

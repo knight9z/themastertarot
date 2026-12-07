@@ -106,7 +106,7 @@ describe('/admin/blessings', () => {
     expect(rowIds(html)).toEqual([]);
   });
 
-  it('?page=2 với 65 thông điệp: hiện 60 mục mới nhất, "Xem thêm" tới page=3#b-<mục thứ 61>; mục thứ 31 tabindex=-1', async () => {
+  it('?page=2 với 65 thông điệp: hiện 60 mục mới nhất, "Xem thêm" tới page=3#b-<mục thứ 61>; hàng đích (mục thứ 31) tabindex=-1', async () => {
     const ids = await seedMany(65);
     const { html } = await page('/admin/blessings?page=2');
     expect(rowIds(html)).toEqual(ids.slice(0, 60).map((id) => `b-${id}`));

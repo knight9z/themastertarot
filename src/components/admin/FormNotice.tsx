@@ -182,6 +182,11 @@ interface ConflictNoticeProps {
   /** "Tải lại bản mới nhất" (D-19: tắt chặn rời trang rồi tải lại trang). */
   onReload: () => void;
   title?: string;
+  /**
+   * Thao tác không có chữ để sao chép (vd. bật/tắt ngay trong danh sách): câu hướng dẫn riêng thay
+   * cho "sao chép phần đã sửa…", không có ô "Phần bạn đã sửa" và nút Sao chép. `items` bị bỏ qua.
+   */
+  steps?: string;
 }
 
 /**
@@ -189,7 +194,7 @@ interface ConflictNoticeProps {
  * ở tab khác), giữ phần đã sửa trong ô chỉ đọc để sao chép. Không ghi tên người đã lưu vì API không
  * trả thông tin đó. Chỉ trường chữ được sao chép; lựa chọn, ảnh, thứ tự phải làm lại sau khi tải lại.
  */
-export function ConflictNotice({ items, onReload, title }: ConflictNoticeProps) {
+export function ConflictNotice({ items, onReload, title, steps }: ConflictNoticeProps) {
   const base = useId();
   const [copyFailed, setCopyFailed] = useState(false);
   const copy = async () => {
@@ -216,7 +221,7 @@ export function ConflictNotice({ items, onReload, title }: ConflictNoticeProps) 
             </svg>
             {ta('conflict.reload')}
           </button>
-          {items.length > 0 && (
+          {steps === undefined && items.length > 0 && (
             <button type="button" class="btn btn-outline btn-sm" onClick={() => void copy()}>
               <svg class="icon" aria-hidden="true">
                 <use href="#i-copy" />
@@ -228,34 +233,38 @@ export function ConflictNotice({ items, onReload, title }: ConflictNoticeProps) 
       }
     >
       <p>{ta('conflict.body')}</p>
-      <p>{ta('conflict.steps')}</p>
-      <details class="copy-box" open>
-        <summary>{ta('conflict.draft')}</summary>
-        <div class="stack-sm">
-          {items.length > 0 ? (
-            items.map((item, i) => (
-              <div class="copy-item" key={item.label}>
-                <label class="label" for={`${base}-${i}`}>
-                  {item.label}
-                </label>
-                <textarea
-                  class="textarea"
-                  id={`${base}-${i}`}
-                  rows={4}
-                  readOnly
-                  value={item.text}
-                />
-              </div>
-            ))
-          ) : (
-            <p class="hint">{ta('conflict.noText')}</p>
-          )}
-        </div>
-      </details>
-      {/* Vùng trực tiếp gắn sẵn khi trống: chữ thêm vào sau mới được đọc. */}
-      <p class={copyFailed ? 'hint' : 'sr-only'} role="status">
-        {copyFailed && ta('conflict.copyFailed')}
-      </p>
+      <p>{steps ?? ta('conflict.steps')}</p>
+      {steps === undefined && (
+        <>
+          <details class="copy-box" open>
+            <summary>{ta('conflict.draft')}</summary>
+            <div class="stack-sm">
+              {items.length > 0 ? (
+                items.map((item, i) => (
+                  <div class="copy-item" key={item.label}>
+                    <label class="label" for={`${base}-${i}`}>
+                      {item.label}
+                    </label>
+                    <textarea
+                      class="textarea"
+                      id={`${base}-${i}`}
+                      rows={4}
+                      readOnly
+                      value={item.text}
+                    />
+                  </div>
+                ))
+              ) : (
+                <p class="hint">{ta('conflict.noText')}</p>
+              )}
+            </div>
+          </details>
+          {/* Vùng trực tiếp gắn sẵn khi trống: chữ thêm vào sau mới được đọc. */}
+          <p class={copyFailed ? 'hint' : 'sr-only'} role="status">
+            {copyFailed && ta('conflict.copyFailed')}
+          </p>
+        </>
+      )}
     </FormNotice>
   );
 }
