@@ -1,9 +1,11 @@
 // Thư viện ảnh và audio (T5.16; PG-21, CMP-54): hàm thuần của danh sách (reducer, đường dẫn API,
 // trang kế khi đã xoá hoặc tải lên, thông báo 409 IN_USE với link nơi đang dùng).
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
+  fetchMoreMedia,
   initialMediaList,
   inUseNotice,
+  MORE_EXTRA_REQUESTS,
   mediaListReducer,
   mediaListUrl,
   nextMediaPage,
@@ -71,16 +73,17 @@ describe('mediaListReducer', () => {
       page: paged([item(4), item(3), item(2)], 2, 5, 2),
     });
     expect(ids(s)).toEqual(['m5', 'm4', 'm3', 'm2']);
-    expect(s).toMatchObject({ page: 2, total: 5, pageSize: 2 });
+    expect(s).toMatchObject({ total: 5, pageSize: 2 });
   });
 
-  it("setFilter('audio') reset trang và danh sách, đổi bộ lọc", () => {
+  it("setFilter('audio') reset các trang đã đọc (danh sách rỗng, tổng 0), đổi bộ lọc", () => {
     const before = mediaListReducer(state([item(2), item(1)], 40), {
       type: 'appendPage',
       page: paged([item(0)], 2, 40),
     });
     const s = mediaListReducer(before, { type: 'setFilter', kind: 'audio' });
-    expect(s).toMatchObject({ kind: 'audio', items: [], page: 0, total: 0 });
+    expect(s).toEqual({ kind: 'audio', items: [], pageSize: 30, total: 0 });
+    expect(nextMediaPage(s)).toBe(1);
   });
 
   it('addUploaded: file khớp bộ lọc lên đầu (chưa dùng ở đâu), tổng tăng; không khớp thì bỏ qua', () => {
@@ -144,6 +147,82 @@ describe('nextMediaPage', () => {
         ),
       ),
     ).toBe(2);
+  });
+});
+
+describe('fetchMoreMedia', () => {
+  /** Danh sách trên server (mới nhất trước) cắt thành trang `pageSize`. */
+  function server(list: MediaListItem[], pageSize = 30) {
+    const get = vi.fn(async (page: number) => ({
+      ok: true as const,
+      data: paged(list.slice((page - 1) * pageSize, page * pageSize), page, list.length, pageSize),
+    }));
+    return get;
+  }
+
+  /** Bấm "Xem thêm" một lần: đọc rồi appendPage từng trang như island. */
+  async function more(s: MediaListState, get: ReturnType<typeof server>) {
+    const { pages, failure } = await fetchMoreMedia(s, get);
+    expect(failure).toBeNull();
+    return pages.reduce((acc, page) => mediaListReducer(acc, { type: 'appendPage', page }), s);
+  }
+
+  const files = (from: number, to: number) =>
+    Array.from({ length: to - from + 1 }, (_, i) => item(from + i));
+
+  it('(i) 30 file đang hiện, người khác vừa tải lên một file: không kẹt, các lần bấm đi tới file sau #59', async () => {
+    const old = files(1, 100);
+    let s = state(old.slice(0, 30), 100);
+    const get = server([item(1000), ...old]);
+    s = await more(s, get);
+    // Trang 2 chỉ có 29 file mới: đọc tiếp trang 3 trong cùng lần bấm.
+    expect(get.mock.calls.map((c) => c[0])).toEqual([2, 3]);
+    expect(s.items).toHaveLength(89);
+    s = await more(s, get);
+    // Trang 3 toàn file đã hiện: đọc tiếp trang 4 (11 file mới), rồi trang 5 rỗng thì dừng. File
+    // người khác vừa tải lên nằm ở đầu danh sách trên server, chỉ thấy sau khi tải lại trang.
+    expect(get.mock.calls.map((c) => c[0])).toEqual([2, 3, 3, 4, 5]);
+    expect(ids(s)).toEqual(old.map((m) => m.id));
+    expect(s.total).toBe(101);
+  });
+
+  it('(ii) đã tự xoá 3 file của trang 1: một lần bấm thêm đủ một đợt, không chỉ 3 file', async () => {
+    const all = files(1, 100);
+    const shown = all.slice(0, 30).filter((m) => !['m4', 'm9', 'm20'].includes(m.id));
+    const get = server(all.filter((m) => !['m4', 'm9', 'm20'].includes(m.id)));
+    const s = await more(state(shown, 97), get);
+    expect(get.mock.calls.map((c) => c[0])).toEqual([1, 2]);
+    expect(s.items.length - shown.length).toBe(33);
+    expect(new Set(ids(s)).size).toBe(s.items.length);
+  });
+
+  it('(iii) trang rỗng thì dừng (tổng cũ lớn hơn số file còn trên server)', async () => {
+    const shown = files(1, 30);
+    const get = server(files(1, 30));
+    const s = await more(state(shown, 45), get);
+    expect(get).toHaveBeenCalledTimes(1);
+    expect(s.items).toHaveLength(30);
+    expect(s.total).toBe(30);
+  });
+
+  it(`dừng sau ${MORE_EXTRA_REQUESTS} request thêm; lỗi giữa chừng trả các trang đã đọc và lỗi`, async () => {
+    const shown = files(1, 30);
+    // Server luôn trả lại đúng các file đã hiện (không có gì mới) nhưng tổng lớn hơn.
+    const stuck = vi.fn(async (page: number) => ({
+      ok: true as const,
+      data: paged(shown.slice(0, 5), page, 60),
+    }));
+    await fetchMoreMedia(state(shown, 60), stuck);
+    expect(stuck).toHaveBeenCalledTimes(1 + MORE_EXTRA_REQUESTS);
+
+    const failure = { ok: false as const, kind: 'network' as const, error: null, requestId: null };
+    const flaky = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: true, data: paged(files(31, 40), 2, 100) })
+      .mockResolvedValueOnce(failure);
+    const result = await fetchMoreMedia(state(shown, 100), flaky);
+    expect(result.pages.map((p) => p.items.length)).toEqual([10]);
+    expect(result.failure).toBe(failure);
   });
 });
 

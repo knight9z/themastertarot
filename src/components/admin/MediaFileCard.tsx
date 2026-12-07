@@ -52,10 +52,17 @@ export default function MediaFileCard({
   const [playing, setPlaying] = useState(false);
   const [duration, setDuration] = useState<number | null>(null);
 
+  // Thẻ render phía server: trình duyệt có thể đã đọc xong metadata (và bắn `loadedmetadata`) trước
+  // khi island hydrate, nên đọc thời lượng có sẵn một lần khi gắn.
+  useEffect(() => {
+    const el = audio.current;
+    if (el && el.readyState >= 1 && Number.isFinite(el.duration)) setDuration(el.duration);
+  }, []);
+
   // Mỗi lúc một file (F-G05): file khác bắt đầu phát thì file này dừng.
   useEffect(() => {
     const el = audio.current;
-    if (!active && el && !el.paused) el.pause();
+    if (!active && el?.paused === false) el.pause();
   }, [active]);
 
   const setPlay = (value: boolean) => {
@@ -117,7 +124,7 @@ export default function MediaFileCard({
         <p class="mf-name">{name}</p>
         <p class="mf-meta">{mediaSpec(media, duration)}</p>
         <p class="mf-meta">
-          {ta('library.uploaded', {
+          {ta('chooser.uploaded', {
             date: vnDateDisplay(new Date(media.created_at)),
             by: media.uploaded_by,
           })}
@@ -125,8 +132,8 @@ export default function MediaFileCard({
         <div class="mf-use" data-used={String(used)}>
           <p class="mf-use-title">
             {used
-              ? ta('library.used', { n: formatInteger(media.used_in.length) })
-              : ta('library.unused')}
+              ? ta('chooser.used', { n: formatInteger(media.used_in.length) })
+              : ta('chooser.unused')}
           </p>
           {used && (
             <ul>

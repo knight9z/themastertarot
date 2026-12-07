@@ -5,19 +5,20 @@
 // Danh sách giữ một đoạn đầu của danh sách trên server (mới nhất trước): file vừa tải lên khớp bộ lọc
 // lên đầu, file vừa xoá bị bỏ. Vì vậy trang kế tính theo số file đang có (`nextMediaPage`), không
 // theo số trang đã đọc, và `appendPage` bỏ file đã có: không sót file dồn lên sau khi xoá, không
-// nhân đôi file bị đẩy xuống sau khi tải lên.
+// nhân đôi file bị đẩy xuống sau khi tải lên. Người khác tải lên hay xoá cùng lúc làm danh sách trên
+// server dịch đi: một lần "Xem thêm" (`fetchMoreMedia`) đọc tiếp các trang sau tới khi đủ một đợt.
 import { ta } from '../../../i18n/t';
 import type { MediaListItem, MediaRecord, Paged, Usage } from '../../../shared/api-types';
 import type { MediaKind } from '../../../shared/enums';
 import { mediaUsageHref } from '../../../shared/routes';
+import type { ApiFailure, ApiResult } from './api';
 import { MEDIA_API_PATH } from './upload';
 
 export type MediaListState = {
   /** Bộ lọc loại file; `null`: tất cả. */
   kind: MediaKind | null;
   items: MediaListItem[];
-  /** Trang đọc gần nhất (0: chưa đọc trang nào của bộ lọc này). */
-  page: number;
+  /** `page_size` của API (trang 1 do server render dùng cùng cỡ). */
   pageSize: number;
   /** Số file khớp bộ lọc trên server (`total` của API, cộng trừ theo thao tác trên trang này). */
   total: number;
@@ -35,7 +36,7 @@ export function initialMediaList(
   page: Paged<MediaListItem>,
   kind: MediaKind | null,
 ): MediaListState {
-  return { kind, items: page.items, page: page.page, pageSize: page.page_size, total: page.total };
+  return { kind, items: page.items, pageSize: page.page_size, total: page.total };
 }
 
 /** `GET /api/admin/media` của một bộ lọc, trang `page` (page_size mặc định của API). */
@@ -49,6 +50,40 @@ export function mediaListUrl(kind: MediaKind | null, page: number): string {
 /** Trang chứa file đầu tiên chưa hiện (vị trí `items.length` trên danh sách hiện tại của server). */
 export function nextMediaPage(state: MediaListState): number {
   return Math.floor(state.items.length / state.pageSize) + 1;
+}
+
+/** Số request thêm tối đa của một lần "Xem thêm" (ngoài request đầu). */
+export const MORE_EXTRA_REQUESTS = 3;
+
+/**
+ * Một lần "Xem thêm": đọc từ `nextMediaPage`, rồi đọc tiếp trang sau khi chưa đủ một đợt
+ * (`pageSize` file mới). Cần khi danh sách trên server đã dịch (người khác tải lên: trang kế toàn
+ * file đã hiện; chính mình xoá: trang kế chỉ còn vài file mới). Dừng khi đủ một đợt, khi đã hiện
+ * hết `total`, khi gặp trang rỗng, khi lỗi, hoặc sau `MORE_EXTRA_REQUESTS` request thêm. Trả các
+ * trang đã đọc (để `appendPage` lần lượt) và lỗi nếu có.
+ */
+export async function fetchMoreMedia(
+  state: MediaListState,
+  get: (page: number) => Promise<ApiResult<Paged<MediaListItem>>>,
+): Promise<{ pages: Paged<MediaListItem>[]; failure: ApiFailure | null }> {
+  const seen = new Set(state.items.map((m) => m.id));
+  const pages: Paged<MediaListItem>[] = [];
+  let added = 0;
+  let page = nextMediaPage(state);
+  for (let request = 0; request <= MORE_EXTRA_REQUESTS; request++, page++) {
+    const result = await get(page);
+    if (!result.ok) return { pages, failure: result };
+    pages.push(result.data);
+    for (const m of result.data.items) {
+      if (seen.has(m.id)) continue;
+      seen.add(m.id);
+      added++;
+    }
+    const done =
+      result.data.items.length === 0 || added >= state.pageSize || seen.size >= result.data.total;
+    if (done) break;
+  }
+  return { pages, failure: null };
 }
 
 const matches = (kind: MediaKind | null, media: { kind: MediaKind }) =>
@@ -69,13 +104,12 @@ export function mediaListReducer(state: MediaListState, action: MediaListAction)
       return {
         ...state,
         items: [...state.items, ...action.page.items.filter((m) => !seen.has(m.id))],
-        page: action.page.page,
         pageSize: action.page.page_size,
         total: action.page.total,
       };
     }
     case 'setFilter':
-      return { ...state, kind: action.kind, items: [], page: 0, total: 0 };
+      return { ...state, kind: action.kind, items: [], total: 0 };
     case 'addUploaded': {
       const { media } = action;
       if (!matches(state.kind, media) || state.items.some((m) => m.id === media.id)) return state;

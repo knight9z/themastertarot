@@ -14,24 +14,32 @@ type Common = {
   label?: string;
   /** Câu đếm riêng, vd. "Đang hiện 10/24 thông điệp"; mặc định "Đang hiện x/y". */
   countText?: string;
+  /** Id của nút hoặc link (danh sách đưa focus về đây, vd. sau Tải lại). */
+  id?: string;
 };
 
 type LoadMoreProps =
   | (Common & { href: string; onMore?: never })
-  | (Common & { onMore: () => Promise<void> | void; href?: never });
+  | (Common & {
+      onMore: () => Promise<void> | void;
+      /** Danh sách đang tải thêm vì lý do khác (vd. Tải lại sau lỗi): như lúc đang chờ `onMore`. */
+      busy?: boolean;
+      href?: never;
+    });
 
 export default function LoadMore(props: LoadMoreProps) {
   const { shown, total, label = ta('more.label') } = props;
-  const [busy, setBusy] = useState(false);
+  const [waiting, setWaiting] = useState(false);
   if (shown >= total) return null;
+  const busy = waiting || (props.href === undefined && props.busy === true);
 
   const more = async () => {
     if (busy || !props.onMore) return;
-    setBusy(true);
+    setWaiting(true);
     try {
       await props.onMore();
     } finally {
-      setBusy(false);
+      setWaiting(false);
     }
   };
 
@@ -39,13 +47,14 @@ export default function LoadMore(props: LoadMoreProps) {
     <div class="more-row">
       <p class="meta">{props.countText ?? ta('more.count', { shown, total })}</p>
       {props.href !== undefined ? (
-        <a class="btn btn-outline btn-sm" href={props.href}>
+        <a class="btn btn-outline btn-sm" id={props.id} href={props.href}>
           {label}
         </a>
       ) : (
         <button
           type="button"
           class="btn btn-outline btn-sm"
+          id={props.id}
           aria-disabled={busy ? 'true' : undefined}
           aria-busy={busy ? 'true' : undefined}
           onClick={() => void more()}

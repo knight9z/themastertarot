@@ -8,10 +8,23 @@ import { act } from 'preact/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import MediaLibrary from '../../src/components/admin/MediaLibrary';
 import { SNACKBAR_EVENT } from '../../src/components/admin/lib/snackbar';
-import type { MediaListItem, Paged, Usage } from '../../src/shared/api-types';
+import type { MediaListItem, MediaRecord, Paged, Usage } from '../../src/shared/api-types';
 import type { MediaKind } from '../../src/shared/enums';
 import { FakeDocument, FakeElement, focusedElement, resetFocus } from './helpers/fake-dom';
 import { renderComponent } from './helpers/render';
+
+// Tải lên giả: UploadQueue gọi `uploadFile`; test đặt bản ghi server trả về trong `upload.next`.
+const upload = vi.hoisted(() => ({ next: null as MediaRecord | null }));
+vi.mock('../../src/components/admin/lib/upload', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../src/components/admin/lib/upload')>();
+  return {
+    ...actual,
+    uploadFile: () => ({
+      promise: Promise.resolve({ ok: true, data: upload.next }),
+      cancel() {},
+    }),
+  };
+});
 
 const READER_JANE: Usage = { entity_type: 'reader', entity_id: 'jane', label: 'Jane' };
 const GUIDE_ASTRO: Usage = {
@@ -283,6 +296,7 @@ describe('MediaLibrary trên DOM', () => {
     await deleteViaDialog('m2');
     const notice = first(byId('mf-m2'), hasClass('notice--error'));
     expect(notice.textContent).toContain('Chưa xoá được file file-2.webp');
+    expect(focusedElement()).toBe(notice);
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
     await click(first(notice, byButton('Thử lại')));
     expect(request(1)).toEqual(['/api/admin/media/m2', 'DELETE']);
@@ -306,9 +320,15 @@ describe('MediaLibrary trên DOM', () => {
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
     await deleteViaDialog('m5');
     fetchMock.mockResolvedValueOnce(json(200, paged([item(4), item(3)], 3, 1, 2)));
+    fetchMock.mockResolvedValueOnce(json(200, paged([item(2)], 3, 2, 2)));
     await click(first(dom.root, byButton('Xem thêm file')));
-    expect(request(1)).toEqual(['/api/admin/media?page=1', 'GET']);
-    expect(cardIds()).toEqual(['mf-m4', 'mf-m3']);
+    // Trang 1 chỉ có một file mới: đọc tiếp trang 2 trong cùng lần bấm để đủ một đợt.
+    expect([request(1), request(2)]).toEqual([
+      ['/api/admin/media?page=1', 'GET'],
+      ['/api/admin/media?page=2', 'GET'],
+    ]);
+    expect(cardIds()).toEqual(['mf-m4', 'mf-m3', 'mf-m2']);
+    expect(focusedElement()).toBe(byId('mf-m3'));
   });
 
   it('"Xem thêm" lỗi: thông báo đỏ + Tải lại dưới danh sách, file đã hiện giữ nguyên; Tải lại thành công thì nối thêm', async () => {
@@ -352,5 +372,134 @@ describe('MediaLibrary trên DOM', () => {
     expect(replaceState).toHaveBeenCalledWith(null, '', '/admin/media');
     expect(cardIds()).toEqual(['mf-m1']);
     expect(focusedElement()).toBe(byId('mf-list-title'));
+  });
+  it('xoá gặp 404 (file đã bị xoá ở nơi khác): như xoá xong, Snackbar riêng, focus thẻ kế', async () => {
+    await mount(paged([item(2), item(1)], 2));
+    fetchMock.mockResolvedValue(json(404, { error: { code: 'NOT_FOUND', message: 'x' } }));
+    await deleteViaDialog('m2');
+    expect(cardIds()).toEqual(['mf-m1']);
+    expect(dom.root.findAll(hasClass('notice'))).toHaveLength(0);
+    expect(dom.snacks).toEqual([
+      'File file-2.webp đã được xoá trước đó (có thể ở tab khác hoặc bởi người khác).',
+    ]);
+    expect(focusedElement()).toBe(byId('mf-m1-del'));
+  });
+
+  it('Tải lại sau lỗi "Xem thêm": focus nút Xem thêm đang tải (aria-busy, bấm không gửi thêm)', async () => {
+    await mount(paged([item(5), item(4)], 4, 1, 2));
+    fetchMock.mockRejectedValueOnce(new TypeError('offline'));
+    await click(first(dom.root, byButton('Xem thêm file')));
+    let release: (r: Response) => void = () => {};
+    fetchMock.mockImplementationOnce(() => new Promise<Response>((r) => (release = r)));
+    await click(first(first(dom.root, hasClass('load-error')), byButton('Tải lại')));
+    const more = byId('mf-more');
+    expect(focusedElement()).toBe(more);
+    expect([more.textContent, more.getAttribute('aria-busy')]).toEqual(['Đang tải', 'true']);
+    await click(more);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    await act(async () => {
+      release(json(200, paged([item(3), item(2)], 4, 2, 2)));
+      await settle();
+    });
+    expect(cardIds()).toEqual(['mf-m5', 'mf-m4', 'mf-m3', 'mf-m2']);
+    expect(focusedElement()).toBe(byId('mf-m3'));
+  });
+
+  it('đổi bộ lọc hai lần nhanh, kết quả về ngược thứ tự: chỉ kết quả của lần cuối hiện', async () => {
+    await mount(paged([item(2), item(1)], 2));
+    const releases: ((r: Response) => void)[] = [];
+    fetchMock.mockImplementation(() => new Promise<Response>((r) => releases.push(r)));
+    const radio = (value: string) =>
+      first(dom.root, (el) => el.localName === 'input' && el.getAttribute('value') === value);
+    await act(async () => {
+      radio('audio').dispatchEvent(new Event('change'));
+      await settle();
+    });
+    await act(async () => {
+      radio('image').dispatchEvent(new Event('change'));
+      await settle();
+    });
+    expect([request(0)[0], request(1)[0]]).toEqual([
+      '/api/admin/media?kind=audio&page=1',
+      '/api/admin/media?kind=image&page=1',
+    ]);
+    await act(async () => {
+      releases[1]?.(json(200, paged([item(7)], 1)));
+      await settle();
+    });
+    await act(async () => {
+      releases[0]?.(json(200, paged([item(8, 'audio')], 1)));
+      await settle();
+    });
+    expect(cardIds()).toEqual(['mf-m7']);
+    expect(status()).toBe('Đang hiện 1/1 file');
+  });
+
+  /** Chọn một file ở ô chọn file của UploadQueue (upload giả trả `upload.next`). */
+  async function pickFile(media: MediaRecord) {
+    upload.next = media;
+    const input = first(
+      dom.root,
+      (el) => el.localName === 'input' && el.getAttribute('type') === 'file',
+    );
+    const file = new File([new Uint8Array(8)], media.original_filename ?? 'x', {
+      type: media.content_type,
+    });
+    await act(async () => {
+      Object.assign(input, { files: [file] });
+      input.dispatchEvent(new Event('change'));
+      await settle();
+    });
+  }
+
+  const uploaded = (n: number, kind: MediaKind): MediaRecord => {
+    const record: Partial<MediaListItem> = item(n, kind);
+    delete record.used_in;
+    return record as MediaRecord;
+  };
+
+  it('tải lên file khớp bộ lọc: lên đầu danh sách, viền vàng (is-new), không đọc lại danh sách', async () => {
+    await mount(paged([item(1)], 1));
+    await pickFile(uploaded(9, 'image'));
+    expect(cardIds()).toEqual(['mf-m9', 'mf-m1']);
+    expect(hasClass('is-new')(byId('mf-m9'))).toBe(true);
+    expect(hasClass('is-new')(byId('mf-m1'))).toBe(false);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('tải lên file khác loại đang lọc: về Tất cả, đọc lại trang 1, file mới có viền vàng', async () => {
+    await mount(paged([item(1, 'audio')], 1), 'audio');
+    fetchMock.mockResolvedValue(json(200, paged([item(9), item(1, 'audio')], 2)));
+    await pickFile(uploaded(9, 'image'));
+    expect(replaceState).toHaveBeenCalledWith(null, '', '/admin/media');
+    expect(request()).toEqual(['/api/admin/media?page=1', 'GET']);
+    expect(cardIds()).toEqual(['mf-m9', 'mf-m1']);
+    expect(hasClass('is-new')(byId('mf-m9'))).toBe(true);
+    const all = first(
+      dom.root,
+      (el) => el.localName === 'input' && el.getAttribute('value') === 'all',
+    );
+    expect((all as unknown as { checked?: boolean }).checked ?? all.hasAttribute('checked')).toBe(
+      true,
+    );
+  });
+
+  it('audio đã đọc xong metadata trước khi hydrate (readyState ≥ 1): thông số có thời lượng', async () => {
+    dom = setup();
+    vi.stubGlobal('fetch', vi.fn());
+    // Preact tạo phần tử bằng createElementNS.
+    const create = dom.doc.createElementNS.bind(dom.doc);
+    dom.doc.createElementNS = (ns: string | null, tag: string) => {
+      const el = create(ns, tag);
+      if (tag === 'audio') Object.assign(el, { readyState: 1, duration: 84, paused: true });
+      return el;
+    };
+    await act(() =>
+      render(
+        h(MediaLibrary, { initial: paged([item(2, 'audio')]), kind: null }),
+        dom.root as unknown as Element,
+      ),
+    );
+    expect(first(byId('mf-m2'), hasClass('mf-meta')).textContent).toBe('MP3, 1:24, 245 KB');
   });
 });

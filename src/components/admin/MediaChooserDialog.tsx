@@ -10,10 +10,10 @@ import type { MediaKind } from '../../shared/enums';
 import { mediaSpec } from '../../shared/media-formats';
 import AdminEmptyState from './AdminEmptyState';
 import ConfirmDialog from './ConfirmDialog';
-import { LoadError, type LoadErrorKind } from './FormNotice';
+import { LoadError, loadErrorKindOf } from './FormNotice';
 import LoadMore from './LoadMore';
 import { adminFetch, type ApiFailure } from './lib/api';
-import { MEDIA_API_PATH } from './lib/upload';
+import { mediaListUrl } from './lib/media-list';
 
 interface MediaChooserDialogProps {
   kind: MediaKind;
@@ -34,17 +34,6 @@ type ListState = {
 
 const EMPTY: ListState = { items: [], page: 0, total: 0, status: 'loading', failure: null };
 
-function loadErrorKind(failure: ApiFailure): LoadErrorKind {
-  if (failure.kind === 'network') return 'network';
-  if (failure.kind === 'auth') return 'session';
-  return 'server';
-}
-
-/** Đường dẫn danh sách media một loại, trang `page`. */
-export function mediaChooserUrl(kind: MediaKind, page: number): string {
-  return `${MEDIA_API_PATH}?kind=${kind}&page=${page}`;
-}
-
 export default function MediaChooserDialog({
   kind,
   open,
@@ -63,7 +52,7 @@ export default function MediaChooserDialog({
     setList((prev) => ({ ...prev, status: 'loading', failure: null }));
     const result = await adminFetch<Paged<MediaListItem>>(
       'GET',
-      mediaChooserUrl(kind, page),
+      mediaListUrl(kind, page),
       undefined,
       fetchImpl ? { fetch: fetchImpl } : undefined,
     );
@@ -129,7 +118,7 @@ export default function MediaChooserDialog({
       )}
       {list.status === 'error' && list.failure && (
         <LoadError
-          kind={loadErrorKind(list.failure)}
+          kind={loadErrorKindOf(list.failure)}
           title={ta('chooser.loadError')}
           requestId={list.failure.requestId ?? undefined}
           onRetry={() => void load(list.page + 1)}

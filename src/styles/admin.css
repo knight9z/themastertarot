@@ -2012,6 +2012,11 @@ body.no-scroll {
   min-height: 44px;
   text-underline-offset: 4px;
 }
+/* Email người tải lên, tên file dài trong dòng phụ và tiêu đề thông báo của thẻ hẹp. */
+.mf-meta,
+.mf-msg .notice-title {
+  overflow-wrap: anywhere;
+}
 /* Hộp xoá file: tên file. */
 .dlg-file {
   font-weight: 600;

@@ -2,11 +2,14 @@
 // `/admin/media`: panel "Tải file lên" (UploadQueue, nhiều file) và danh sách "Các file".
 //
 // - Trang 1 do server render theo `?kind=`; đổi bộ lọc (radio tại chỗ, địa chỉ đổi theo bằng
-//   `history.replaceState`) và "Xem thêm" đọc `GET /api/admin/media` (mediaListUrl, nextMediaPage).
-//   Kết quả về muộn của lần đọc cũ bị bỏ. "Xem thêm" lỗi: thông báo đỏ có Tải lại dưới danh sách, các
-//   file đã hiện giữ nguyên; xong thì focus thẻ đầu tiên mới hiện.
-// - File vừa tải lên khớp bộ lọc lên đầu danh sách (viền vàng).
-// - Xoá qua ConfirmDialog. Xong: bỏ khỏi danh sách, Snackbar, focus sang nút Xoá của thẻ kế (Mở file
+//   `history.replaceState`) và "Xem thêm" đọc `GET /api/admin/media` (mediaListUrl; "Xem thêm" đọc
+//   một hoặc vài trang tới khi đủ một đợt, fetchMoreMedia). Kết quả về muộn của lần đọc cũ bị bỏ.
+//   "Xem thêm" lỗi: thông báo đỏ có Tải lại dưới danh sách, các file đã hiện giữ nguyên; Tải lại thì
+//   focus nút "Xem thêm" đang tải; xong thì focus thẻ đầu tiên mới hiện.
+// - File vừa tải lên khớp bộ lọc lên đầu danh sách (viền vàng); khác loại đang lọc thì về Tất cả,
+//   đọc lại trang 1 (file mới vẫn có viền vàng).
+// - Xoá qua ConfirmDialog. Xong (hoặc 404: file đã bị xoá ở nơi khác): bỏ khỏi danh sách, Snackbar,
+//   focus sang nút Xoá của thẻ kế (Mở file
 //   nếu thẻ kế đang dùng), hết thẻ thì về tiêu đề "Các file". 409 IN_USE (vừa được gắn ở nơi khác):
 //   thẻ khoá Xoá theo `usages` và hiện thông báo vàng có link nơi dùng (inUseNotice). Mất mạng, lỗi
 //   máy chủ, hết phiên: thông báo đỏ trong thẻ + Thử lại.
@@ -23,9 +26,9 @@ import AdminEmptyState from './AdminEmptyState';
 import ConfirmDialog from './ConfirmDialog';
 import FormNotice, {
   LoadError,
+  loadErrorKindOf,
   RequestIdLine,
   SessionLoginLink,
-  type LoadErrorKind,
 } from './FormNotice';
 import LoadMore from './LoadMore';
 import MediaFileCard, { mediaCardId, mediaName } from './MediaFileCard';
@@ -38,13 +41,14 @@ import {
   initialMediaList,
   inUseNotice,
   mediaListReducer,
+  fetchMoreMedia,
   mediaListUrl,
-  nextMediaPage,
 } from './lib/media-list';
 import { showSnackbar } from './lib/snackbar';
 import { MEDIA_API_PATH } from './lib/upload';
 
 const LIST_TITLE_ID = 'mf-list-title';
+const MORE_ID = 'mf-more';
 const FILTERS = ['all', ...MEDIA_KINDS] as const;
 type Filter = (typeof FILTERS)[number];
 
@@ -56,12 +60,6 @@ const focusById = (id: string) => {
   el?.scrollIntoView?.({ block: 'center' });
   el?.focus({ preventScroll: true });
 };
-
-function loadErrorKind(failure: ApiFailure): LoadErrorKind {
-  if (failure.kind === 'network') return 'network';
-  if (failure.kind === 'auth') return 'session';
-  return 'server';
-}
 
 /** Thông báo trong thẻ sau lần xoá gần nhất (mỗi lúc một thẻ). */
 type CardNotice =
@@ -97,41 +95,61 @@ export default function MediaLibrary({ initial, kind }: MediaLibraryProps) {
   latest.current = list;
   const loadSeq = useRef(0);
 
-  const pendingFocus = useRef<string | null>(null);
+  // Đích focus sau lần render tới: phần tử đầu tiên còn trên trang trong danh sách id.
+  const pendingFocus = useRef<readonly string[] | null>(null);
   useEffect(() => {
-    const target = pendingFocus.current;
+    const targets = pendingFocus.current;
     pendingFocus.current = null;
-    if (target) focusById(target);
+    const id = targets?.find((t) => document.getElementById(t));
+    if (id) focusById(id);
   });
 
   const announce = (text: string) => setStatus((prev) => ({ text, seq: prev.seq + 1 }));
   const countText = (shown: number, total: number) =>
-    ta('library.count', { shown: formatInteger(shown), total: formatInteger(total) });
+    ta('chooser.count', { shown: formatInteger(shown), total: formatInteger(total) });
+  const getPage = (kind: MediaKind | null, page: number) =>
+    adminFetch<Paged<MediaListItem>>('GET', mediaListUrl(kind, page));
 
-  /**
-   * `replace`: trang 1 của bộ lọc `kind` (vừa đổi bộ lọc, hoặc Tải lại sau lỗi); `more`: trang chứa
-   * file đầu tiên chưa hiện của bộ lọc hiện tại.
-   */
-  const fetchPage = async (mode: 'replace' | 'more', kind = latest.current.kind) => {
+  /** Trang 1 của bộ lọc `kind` (vừa đổi bộ lọc, hoặc Tải lại sau lỗi). */
+  const loadFirst = async (kind: MediaKind | null) => {
     const seq = ++loadSeq.current;
-    const page = mode === 'replace' ? 1 : nextMediaPage(latest.current);
-    setLoad({ status: 'loading', mode });
-    if (mode === 'replace') announce(ta('library.loading'));
-    const result = await adminFetch<Paged<MediaListItem>>('GET', mediaListUrl(kind, page));
+    setLoad({ status: 'loading', mode: 'replace' });
+    announce(ta('chooser.loading'));
+    const result = await getPage(kind, 1);
     // Đã đổi bộ lọc hoặc đọc lại trong lúc chờ: bỏ kết quả cũ.
     if (seq !== loadSeq.current) return;
     if (!result.ok) {
-      setLoad({ status: 'error', mode, failure: result });
+      setLoad({ status: 'error', mode: 'replace', failure: result });
       return;
     }
-    // Đổi bộ lọc: danh sách đã bị xoá trắng (`setFilter`), dù lần render sau đó có thể chưa chạy.
-    const seen = new Set(mode === 'replace' ? [] : latest.current.items.map((m) => m.id));
-    const firstNew = result.data.items.find((m) => !seen.has(m.id));
+    // Danh sách đã bị xoá trắng (`setFilter`), dù lần render sau đó có thể chưa chạy.
     dispatch({ type: 'appendPage', page: result.data });
     setLoad({ status: 'idle' });
-    const shown = seen.size + result.data.items.filter((m) => !seen.has(m.id)).length;
-    announce(countText(shown, result.data.total));
-    if (mode === 'more' && firstNew) pendingFocus.current = mediaCardId(firstNew.id);
+    announce(countText(result.data.items.length, result.data.total));
+  };
+
+  /** "Xem thêm": một hoặc vài trang tới khi đủ một đợt file mới (fetchMoreMedia). */
+  const loadMore = async () => {
+    const seq = ++loadSeq.current;
+    const state = latest.current;
+    setLoad({ status: 'loading', mode: 'more' });
+    const { pages, failure } = await fetchMoreMedia(state, (page) => getPage(state.kind, page));
+    if (seq !== loadSeq.current) return;
+    const seen = new Set(latest.current.items.map((m) => m.id));
+    const firstNew = pages.flatMap((p) => p.items).find((m) => !seen.has(m.id));
+    for (const page of pages) {
+      dispatch({ type: 'appendPage', page });
+      for (const m of page.items) seen.add(m.id);
+    }
+    // Lỗi giữa chừng: giữ các trang đã đọc; thông báo lỗi tự nhận focus.
+    if (failure) {
+      setLoad({ status: 'error', mode: 'more', failure });
+      return;
+    }
+    setLoad({ status: 'idle' });
+    if (firstNew) pendingFocus.current = [mediaCardId(firstNew.id)];
+    const last = pages[pages.length - 1];
+    announce(countText(seen.size, last?.total ?? state.total));
   };
 
   const changeFilter = (value: string) => {
@@ -140,12 +158,15 @@ export default function MediaLibrary({ initial, kind }: MediaLibraryProps) {
     setNotice(null);
     dispatch({ type: 'setFilter', kind: next });
     if (typeof history !== 'undefined') history.replaceState(null, '', adminMediaHref(next));
-    void fetchPage('replace', next);
+    void loadFirst(next);
   };
 
   const onUploaded = (media: MediaRecord) => {
-    dispatch({ type: 'addUploaded', media });
     setNewIds((ids) => [...ids, media.id]);
+    const { kind } = latest.current;
+    // File khác loại đang lọc: về Tất cả (trang 1 đọc lại có file mới ở đầu), như bản mẫu.
+    if (kind !== null && media.kind !== kind) changeFilter('all');
+    else dispatch({ type: 'addUploaded', media });
   };
 
   const askDelete = (media: MediaListItem) => {
@@ -161,7 +182,9 @@ export default function MediaLibrary({ initial, kind }: MediaLibraryProps) {
     setDeleting((ids) => ids.filter((x) => x !== media.id));
     setDialog((d) => ({ ...d, open: false }));
     const name = mediaName(media);
-    if (!result.ok) {
+    // 404: file đã bị xoá ở nơi khác (tab khác, người khác): kết quả như xoá xong.
+    const gone = !result.ok && result.kind === 'not_found';
+    if (!result.ok && !gone) {
       const usages = result.error?.error.code === 'IN_USE' ? result.error.error.usages : undefined;
       if (usages && usages.length > 0) {
         dispatch({ type: 'markInUse', id: media.id, usages });
@@ -182,12 +205,13 @@ export default function MediaLibrary({ initial, kind }: MediaLibraryProps) {
     const rest = before.filter((m) => m.id !== media.id);
     dispatch({ type: 'removeItem', id: media.id });
     if (playingId === media.id) setPlayingId(null);
-    showSnackbar(ta('library.deleted', { name }));
+    showSnackbar(ta(gone ? 'library.alreadyDeleted' : 'library.deleted', { name }));
     const next = rest[Math.min(index, rest.length - 1)];
-    pendingFocus.current =
+    pendingFocus.current = [
       next === undefined
         ? LIST_TITLE_ID
-        : mediaCardId(next.id, next.used_in.length > 0 ? 'open' : 'del');
+        : mediaCardId(next.id, next.used_in.length > 0 ? 'open' : 'del'),
+    ];
   };
 
   const filter: Filter = list.kind ?? 'all';
@@ -211,11 +235,7 @@ export default function MediaLibrary({ initial, kind }: MediaLibraryProps) {
         <UploadQueue onUploaded={onUploaded} />
       </section>
 
-      <section
-        class="list-sec"
-        aria-labelledby={LIST_TITLE_ID}
-        aria-busy={load.status === 'loading' ? 'true' : undefined}
-      >
+      <section class="list-sec" aria-labelledby={LIST_TITLE_ID}>
         <div class="list-head">
           <h2 class="list-title" id={LIST_TITLE_ID} tabIndex={-1}>
             {ta('library.list.title')}
@@ -235,58 +255,61 @@ export default function MediaLibrary({ initial, kind }: MediaLibraryProps) {
           {status.text && <span key={status.seq}>{status.text}</span>}
         </p>
 
-        {replacing && load.status === 'loading' && (
-          <ul class="mf-list mf-skel" aria-hidden="true">
-            {[0, 1, 2, 3].map((i) => (
-              <li class="mf" key={i}>
-                <span class="skel mf-thumb" />
-                <div class="mf-body">
-                  <span class="skel skel-line" />
-                  <span class="skel skel-line skel-line--short" />
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-        {replacing && load.status === 'error' && (
-          <LoadError
-            kind={loadErrorKind(load.failure)}
-            title={ta('library.loadError')}
-            requestId={load.failure.requestId ?? undefined}
-            onRetry={() => void fetchPage('replace')}
-          />
-        )}
+        {/* Khung xương và danh sách: `aria-busy` khi đang đọc (vùng status, "Xem thêm" ở ngoài). */}
+        <div class="mf-files" aria-busy={load.status === 'loading' ? 'true' : undefined}>
+          {replacing && load.status === 'loading' && (
+            <ul class="mf-list mf-skel" aria-hidden="true">
+              {[0, 1, 2, 3].map((i) => (
+                <li class="mf" key={i}>
+                  <span class="skel mf-thumb" />
+                  <div class="mf-body">
+                    <span class="skel skel-line" />
+                    <span class="skel skel-line skel-line--short" />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          {replacing && load.status === 'error' && (
+            <LoadError
+              kind={loadErrorKindOf(load.failure)}
+              title={ta('chooser.loadError')}
+              requestId={load.failure.requestId ?? undefined}
+              onRetry={() => void loadFirst(list.kind)}
+            />
+          )}
 
-        {list.items.length > 0 && (
-          <ul class="mf-list" aria-labelledby={LIST_TITLE_ID}>
-            {list.items.map((media) => (
-              <MediaFileCard
-                key={media.id}
-                media={media}
-                isNew={newIds.includes(media.id)}
-                deleting={deleting.includes(media.id)}
-                active={playingId === media.id}
-                onPlayChange={(playing) =>
-                  setPlayingId((id) => (playing ? media.id : id === media.id ? null : id))
-                }
-                onDelete={() => askDelete(media)}
-              >
-                {notice?.id === media.id && (
-                  <CardMessage
-                    key={notice.seq}
-                    notice={notice}
-                    media={media}
-                    onRetry={() => {
-                      // Thông báo (và nút Thử lại) biến mất: focus nút Xoá đang bận của thẻ.
-                      pendingFocus.current = mediaCardId(media.id, 'del');
-                      void confirmDelete(media);
-                    }}
-                  />
-                )}
-              </MediaFileCard>
-            ))}
-          </ul>
-        )}
+          {list.items.length > 0 && (
+            <ul class="mf-list" aria-labelledby={LIST_TITLE_ID}>
+              {list.items.map((media) => (
+                <MediaFileCard
+                  key={media.id}
+                  media={media}
+                  isNew={newIds.includes(media.id)}
+                  deleting={deleting.includes(media.id)}
+                  active={playingId === media.id}
+                  onPlayChange={(playing) =>
+                    setPlayingId((id) => (playing ? media.id : id === media.id ? null : id))
+                  }
+                  onDelete={() => askDelete(media)}
+                >
+                  {notice?.id === media.id && (
+                    <CardMessage
+                      key={notice.seq}
+                      notice={notice}
+                      media={media}
+                      onRetry={() => {
+                        // Thông báo (và nút Thử lại) biến mất: focus nút Xoá đang bận của thẻ.
+                        pendingFocus.current = [mediaCardId(media.id, 'del')];
+                        void confirmDelete(media);
+                      }}
+                    />
+                  )}
+                </MediaFileCard>
+              ))}
+            </ul>
+          )}
+        </div>
 
         {ready &&
           list.items.length === 0 &&
@@ -305,7 +328,7 @@ export default function MediaLibrary({ initial, kind }: MediaLibraryProps) {
               text={ta('library.empty.filtered')}
               onShowAll={() => {
                 // Nút "Xem tất cả" biến mất cùng chỗ trống: focus về tiêu đề danh sách.
-                pendingFocus.current = LIST_TITLE_ID;
+                pendingFocus.current = [LIST_TITLE_ID];
                 changeFilter('all');
               }}
             />
@@ -313,19 +336,25 @@ export default function MediaLibrary({ initial, kind }: MediaLibraryProps) {
 
         {load.status === 'error' && load.mode === 'more' ? (
           <LoadError
-            kind={loadErrorKind(load.failure)}
+            kind={loadErrorKindOf(load.failure)}
             title={ta('library.moreError')}
             requestId={load.failure.requestId ?? undefined}
-            onRetry={() => void fetchPage('more')}
+            onRetry={() => {
+              // Thông báo (và nút Tải lại) biến mất: focus "Xem thêm" (đang tải), không còn thì tiêu đề.
+              pendingFocus.current = [MORE_ID, LIST_TITLE_ID];
+              void loadMore();
+            }}
           />
         ) : (
           !replacing && (
             <LoadMore
               shown={list.items.length}
               total={list.total}
-              label={ta('library.more')}
+              label={ta('chooser.more')}
               countText={countText(list.items.length, list.total)}
-              onMore={() => fetchPage('more')}
+              id={MORE_ID}
+              busy={load.status === 'loading' && load.mode === 'more'}
+              onMore={loadMore}
             />
           )
         )}

@@ -8,6 +8,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import { ta } from '../../i18n/t';
 import { ADMIN_HOME_HREF } from '../../shared/routes';
+import type { ApiFailure } from './lib/api';
 import { showSnackbar } from './lib/snackbar';
 
 export type NoticeTone = 'success' | 'error' | 'warn' | 'info';
@@ -86,6 +87,13 @@ export function SessionLoginLink() {
 }
 
 export type LoadErrorKind = 'network' | 'server' | 'session' | 'not_found';
+
+/** Lỗi đọc danh sách từ API (island) → dạng LoadError: mất mạng, hết phiên, còn lại là lỗi máy chủ. */
+export function loadErrorKindOf(failure: Pick<ApiFailure, 'kind'>): LoadErrorKind {
+  if (failure.kind === 'network') return 'network';
+  if (failure.kind === 'auth') return 'session';
+  return 'server';
+}
 
 interface LoadErrorProps {
   kind: LoadErrorKind;
