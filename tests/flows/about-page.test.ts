@@ -1,8 +1,9 @@
 // Trang Về chúng tôi (PG-02, T5.2) trên Worker đã build, đọc D1 thật: trạng thái lúc ra mắt
 // (dữ liệu khởi tạo chưa có Reader đang hiện) và test bắt buộc 1 phần thẻ Reader (CLAUDE.md).
+// Mỗi test bắt đầu từ cùng trạng thái D1 (`snapshotDb`), không phụ thuộc thứ tự chạy.
 import { exports } from 'cloudflare:workers';
-import { describe, expect, it } from 'vitest';
-import { addActiveReader, setBookingFormUrl, setSettings } from '../workers/fixtures';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { addActiveReader, setBookingFormUrl, setSettings, snapshotDb } from '../workers/fixtures';
 
 async function getAbout(): Promise<{ status: number; html: string }> {
   const res = await exports.default.fetch('https://example.com/ve-chung-toi');
@@ -15,6 +16,14 @@ function bookingHrefs(html: string): string[] {
     (m) => /\shref="([^"]*)"/.exec(m[1] ?? '')?.[1] ?? '',
   );
 }
+
+let restore: () => Promise<void>;
+beforeAll(async () => {
+  restore = await snapshotDb();
+});
+beforeEach(async () => {
+  await restore();
+});
 
 describe('GET /ve-chung-toi', () => {
   it('dữ liệu khởi tạo: 200, title, danh sách #reader trống, Messenger NULL → link /dich-vu', async () => {

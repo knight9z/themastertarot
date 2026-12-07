@@ -99,6 +99,81 @@ describe('PriceTag', () => {
     expect(root.querySelector('a')).toBeNull();
     expect(root.toString()).not.toContain('href="null"');
   });
+
+  it('maxQuestions = 3 → "Tối đa 3 câu hỏi"; null hoặc không truyền → không có dòng này', async () => {
+    const three = await renderComponent(PriceTag, {
+      priceVnd: 99000,
+      messengerUrl: null,
+      maxQuestions: 3,
+    });
+    expect(three.querySelector('.pkg-unit')!.text.trim()).toBe('Tối đa 3 câu hỏi');
+
+    for (const maxQuestions of [null, undefined]) {
+      const root = await renderComponent(PriceTag, {
+        priceVnd: 99000,
+        messengerUrl: null,
+        maxQuestions,
+      });
+      expect(root.querySelector('.pkg-unit')).toBeNull();
+      expect(root.text).not.toContain('câu hỏi');
+    }
+  });
+
+  it('priceVnd = null vẫn hiện dòng số câu hỏi dưới "Liên hệ" (VAL-22)', async () => {
+    for (const messengerUrl of ['https://m.me/themasterstarot', null]) {
+      const root = await renderComponent(PriceTag, {
+        priceVnd: null,
+        messengerUrl,
+        maxQuestions: 2,
+      });
+      const slot = root.querySelector('.price-slot')!;
+      expect(slot.text).toContain('Liên hệ');
+      expect(slot.lastElementChild!.classList.contains('pkg-unit')).toBe(true);
+      expect(slot.lastElementChild!.text.trim()).toBe('Tối đa 2 câu hỏi');
+    }
+  });
+
+  it('mặc định size = "row": .price-slot, không có .price-tag', async () => {
+    const root = await renderComponent(PriceTag, { priceVnd: 99000, messengerUrl: null });
+    expect(root.querySelector('.price-slot')).not.toBeNull();
+    expect(root.querySelector('.price-tag')).toBeNull();
+  });
+
+  it('size = "page" có giá: .price-tag "99.000đ"', async () => {
+    const root = await renderComponent(PriceTag, {
+      priceVnd: 99000,
+      messengerUrl: 'https://m.me/themasterstarot',
+      size: 'page',
+    });
+    expect(root.querySelector('.price-tag')!.text.trim()).toBe('99.000đ');
+    expect(root.querySelector('a')).toBeNull();
+    expect(root.querySelector('.price-slot')).toBeNull();
+  });
+
+  it('size = "page", giá null, có Messenger: a.price-contact "Liên hệ" + "Hỏi giá qua Messenger"', async () => {
+    const root = await renderComponent(PriceTag, {
+      priceVnd: null,
+      messengerUrl: 'https://m.me/themasterstarot',
+      size: 'page',
+    });
+    const a = root.querySelector('a.price-contact')!;
+    expect(a.getAttribute('href')).toBe('https://m.me/themasterstarot');
+    expect(a.getAttribute('target')).toBe('_blank');
+    expect(a.getAttribute('rel')).toContain('noopener');
+    expect(a.querySelector('.price-tag.price-tag--contact')!.text.trim()).toBe('Liên hệ');
+    expect(a.querySelector('.price-contact-hint')!.text.trim()).toBe('Hỏi giá qua Messenger');
+    expect(a.text).toContain('(mở ở tab mới)');
+  });
+
+  it('size = "page", giá null, không Messenger: "Liên hệ" chữ thường, không có <a>', async () => {
+    const root = await renderComponent(PriceTag, {
+      priceVnd: null,
+      messengerUrl: null,
+      size: 'page',
+    });
+    expect(root.querySelector('a')).toBeNull();
+    expect(root.querySelector('.price-tag--plain')!.text.trim()).toBe('Liên hệ');
+  });
 });
 
 describe('AudioPlayer (D-06: nâng cấp dần)', () => {

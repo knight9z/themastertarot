@@ -1,34 +1,48 @@
 ---
 // Khối tiêu đề đầu trang con (CMP-20): một `<h1>` duy nhất, câu dẫn, link nhảy trong trang.
 // Trang tự lọc link tới mục đang NULL (khoá `site_content`) trước khi truyền vào; danh sách
-// rỗng thì bỏ cả hàng.
+// rỗng thì bỏ cả hàng. Biến thể trang gói (CMP-33): slot `before` (Breadcrumb) trên `h1`, slot
+// `meta` (nhóm, "Sắp ra mắt") giữa `h1` và câu dẫn, slot `aside` (PackageKeyFacts) thành cột
+// phải từ 1024 px, căn đáy.
 interface Props {
   title: string;
   lead?: string;
   links?: { label: string; href: string }[];
   /** Id của `h1` (đích của `aria-labelledby`). */
   id?: string;
+  class?: string;
 }
 
-const { title, lead, links = [], id = 'page-title' } = Astro.props;
+const { title, lead, links = [], id = 'page-title', class: className, ...rest } = Astro.props;
+const split = Astro.slots.has('aside');
+const Copy = split ? 'div' : Fragment;
 ---
 
-<section class="page-intro" aria-labelledby={id}>
+<section
+  class:list={['page-intro', { 'page-intro--split': split }, className]}
+  aria-labelledby={id}
+  {...rest}
+>
   <div class="wrap">
-    <h1 class="page-title" id={id}>
-      {title}
-    </h1>
-    {lead && <p class="page-lead">{lead}</p>}
-    {links.length > 0 && (
-      <p class="page-intro-links">
-        {links.map((link) => (
-          <a class="link link--standalone" href={link.href}>
-            {link.label}
-          </a>
-        ))}
-      </p>
-    )}
-    <slot />
+    <Copy {...(split ? { class: 'page-intro-copy' } : {})}>
+      <slot name="before" />
+      <h1 class="page-title" id={id}>
+        {title}
+      </h1>
+      <slot name="meta" />
+      {lead && <p class="page-lead">{lead}</p>}
+      {links.length > 0 && (
+        <p class="page-intro-links">
+          {links.map((link) => (
+            <a class="link link--standalone" href={link.href}>
+              {link.label}
+            </a>
+          ))}
+        </p>
+      )}
+      <slot />
+    </Copy>
+    <slot name="aside" />
   </div>
 </section>
 
@@ -72,9 +86,33 @@ const { title, lead, links = [], id = 'page-title' } = Astro.props;
     margin-top: var(--sp-5);
   }
 
+  /* Biến thể có cột phải (trang gói): breadcrumb sát trên, hai cột 7fr/5fr từ 1024 px. */
+  .page-intro--split {
+    padding-top: var(--sp-3);
+  }
+
+  .page-intro--split .wrap {
+    display: grid;
+    gap: var(--sp-6);
+  }
+
+  .page-intro--split .page-title {
+    margin-top: var(--sp-1);
+  }
+
   @media (min-width: 1024px) {
     .page-intro {
       padding-block: var(--sp-8) var(--sp-7);
+    }
+
+    .page-intro--split {
+      padding-top: var(--sp-5);
+    }
+
+    .page-intro--split .wrap {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      column-gap: var(--sp-9);
+      align-items: end;
     }
   }
 </style>

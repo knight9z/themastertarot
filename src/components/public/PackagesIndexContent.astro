@@ -1,0 +1,147 @@
+---
+// Thân trang Gói dịch vụ (PG-03): PageIntro; dải lilac `#goi` gồm cột chủ đề và ranh giới (đứng
+// trước danh sách gói trên điện thoại, dính khi cuộn từ 1024 px) và các nhóm gói bản đầy đủ;
+// `#nhan-ket-qua`: khác biệt giữa các Reader kèm ReaderListLink (F-S05, Q-M22) và "Nhận kết quả
+// và thanh toán" (TermsBlock, cùng khoá với `/quy-trinh`). Không có gói nào thì EmptyState, chủ
+// đề, ranh giới và khối Nhận kết quả vẫn hiện.
+import { t } from '../../i18n/t';
+import { localizedPath } from '../../i18n/routes';
+import type { PackagesIndexView } from '../../shared/views';
+import EmptyState from './EmptyState.astro';
+import PackageGroups from './PackageGroups.astro';
+import PageIntro from './PageIntro.astro';
+import ReaderListLink from './ReaderListLink.astro';
+import TermsBlock from './TermsBlock.astro';
+import TopicList from './TopicList.astro';
+
+interface Props {
+  view: PackagesIndexView;
+}
+
+const { view } = Astro.props;
+const { categories, topics, scopeDisclaimerHtml, resultDeliveryHtml, paymentSummaryHtml, links } =
+  view;
+const hasTerms = resultDeliveryHtml !== null || paymentSummaryHtml !== null;
+const processPath = localizedPath('process', 'vi');
+---
+
+<PageIntro
+  title={t('services.title')}
+  lead={t('services.lead')}
+  links={[
+    { label: t('services.topicsLink'), href: '#chu-de' },
+    { label: t('services.termsLink'), href: '#nhan-ket-qua' },
+  ]}
+/>
+
+<section id="goi" class="section band" aria-label={t('services.catalogLabel')}>
+  <div class="wrap catalog-layout">
+    <TopicList
+      as="aside"
+      id="chu-de"
+      class="catalog-aside"
+      topics={topics}
+      scopeDisclaimerHtml={scopeDisclaimerHtml}
+      note={t('topics.note')}
+    />
+    <div class="catalog-main">
+      <h2 id="pkg-title" class="h3">
+        {t('services.packagesTitle')}
+      </h2>
+      {categories.length > 0 ? (
+        <PackageGroups categories={categories} messengerUrl={links.messengerUrl} variant="entry" />
+      ) : (
+        <EmptyState
+          title={t('services.empty.title')}
+          messageWithMessenger={t('services.empty.withMessenger')}
+          messageWithoutMessenger={t('services.empty.withoutMessenger')}
+          messengerUrl={links.messengerUrl}
+          fallbackLink={{ label: t('services.empty.processLink'), href: processPath }}
+          wide
+        />
+      )}
+    </div>
+  </div>
+</section>
+
+<section id="nhan-ket-qua" class="section" aria-label={t('services.afterLabel')}>
+  <div class="wrap after-layout">
+    <div class="after-col">
+      <h2 class="value-title">{t('services.readersTitle')}</h2>
+      <p>{t('services.readersText')}</p>
+      <ReaderListLink />
+    </div>
+    {hasTerms && (
+      <div class="after-col">
+        <h2 class="value-title">{t('services.termsTitle')}</h2>
+        <TermsBlock
+          resultDeliveryHtml={resultDeliveryHtml}
+          paymentSummaryHtml={paymentSummaryHtml}
+        />
+        <p class="after-links">
+          <a class="link link--standalone" href={processPath}>
+            {t('services.stepsLink')}
+          </a>
+        </p>
+      </div>
+    )}
+  </div>
+</section>
+
+<style>
+  /* Chủ đề (cột trái, dính khi cuộn) | các gói. */
+  .catalog-layout {
+    display: grid;
+    gap: var(--sp-8);
+  }
+
+  .catalog-main {
+    display: grid;
+    gap: var(--sp-5);
+    align-content: start;
+    min-width: 0;
+  }
+
+  .after-layout {
+    display: grid;
+    gap: var(--sp-8);
+  }
+
+  .after-col {
+    display: grid;
+    gap: var(--sp-5);
+    align-content: start;
+  }
+
+  .after-col > p {
+    max-width: var(--measure);
+  }
+
+  @media (min-width: 600px) {
+    .after-col > :global(.btn) {
+      justify-self: start;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .catalog-layout {
+      grid-template-columns: 4fr 8fr;
+      gap: var(--sp-9);
+    }
+
+    .catalog-aside {
+      position: sticky;
+      top: calc(var(--header-h) + var(--sp-6));
+    }
+
+    /* Cột hẹp: một chủ đề một dòng, không gãy chữ. */
+    .catalog-aside :global(.topic-list) {
+      grid-template-columns: 1fr;
+    }
+
+    .after-layout {
+      grid-template-columns: 5fr 6fr;
+      gap: var(--sp-9);
+    }
+  }
+</style>

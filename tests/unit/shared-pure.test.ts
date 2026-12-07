@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { secondsUntilVnMidnight, vnDateString } from '../../src/shared/dates';
-import { formatVnd } from '../../src/shared/format';
+import { formatVnd, metaDescription } from '../../src/shared/format';
 import { LIMITS } from '../../src/shared/limits';
 import { locListSchema, localize, localizeList, locTextSchema } from '../../src/shared/localized';
 import { localizedPath } from '../../src/i18n/routes';
@@ -44,6 +44,22 @@ describe('formatVnd', () => {
     expect(formatVnd(99000)).toBe('99.000đ');
     expect(formatVnd(1500000)).toBe('1.500.000đ');
     expect(formatVnd(0)).toBe('0đ');
+  });
+});
+
+describe('metaDescription', () => {
+  it('chuỗi ngắn giữ nguyên, gộp khoảng trắng và xuống dòng', () => {
+    expect(metaDescription('1–3 câu hỏi\n  đơn giản ')).toBe('1–3 câu hỏi đơn giản');
+  });
+
+  it('dài hơn 160 ký tự: cắt ở ranh giới từ, thêm "…", không quá 160 ký tự', () => {
+    const words = Array.from({ length: 60 }, (_, i) => `từ${i}`).join(' ');
+    const out = metaDescription(words);
+    expect(out.length).toBeLessThanOrEqual(160);
+    expect(out.endsWith('…')).toBe(true);
+    expect(words.startsWith(out.slice(0, -1))).toBe(true);
+    expect(out.slice(0, -1).endsWith(' ')).toBe(false);
+    expect(words.charAt(out.length - 1)).toBe(' ');
   });
 });
 

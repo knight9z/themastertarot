@@ -65,6 +65,41 @@ export function countingDb(): { db: Database; counts: { batch: number; direct: n
   return { db: createDb(d1 as unknown as D1Database), counts };
 }
 
+/**
+ * Chụp mọi bảng dữ liệu của D1 (trừ bảng hệ thống và bảng migration); trả hàm khôi phục đúng
+ * trạng thái đó trong một batch (xoá hết rồi chèn lại, khoá ngoại kiểm ở cuối transaction).
+ * Test dùng chung D1 trong một file gọi hàm khôi phục ở `beforeEach` để không phụ thuộc thứ tự.
+ */
+export async function snapshotDb(): Promise<() => Promise<void>> {
+  const { results: tables } = await env.DB.prepare(
+    `SELECT name FROM sqlite_master WHERE type = 'table'
+       AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name <> 'd1_migrations'`,
+  ).all<{ name: string }>();
+  const snapshot = await Promise.all(
+    tables.map(async ({ name }) => ({
+      name,
+      rows: (await env.DB.prepare(`SELECT * FROM "${name}"`).all<Record<string, unknown>>())
+        .results,
+    })),
+  );
+  return async () => {
+    const statements = [env.DB.prepare('PRAGMA defer_foreign_keys = ON')];
+    for (const { name } of snapshot) statements.push(env.DB.prepare(`DELETE FROM "${name}"`));
+    for (const { name, rows } of snapshot) {
+      for (const row of rows) {
+        const columns = Object.keys(row);
+        statements.push(
+          env.DB.prepare(
+            `INSERT INTO "${name}" (${columns.map((c) => `"${c}"`).join(', ')})
+             VALUES (${columns.map(() => '?').join(', ')})`,
+          ).bind(...Object.values(row)),
+        );
+      }
+    }
+    await env.DB.batch(statements);
+  };
+}
+
 /** Ghi đè các trường cài đặt chung của dòng duy nhất (id = 1). */
 export async function setSettings(patch: Partial<SiteLinks>): Promise<void> {
   await db().update(siteSettings).set(patch).where(eq(siteSettings.id, 1));

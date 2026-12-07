@@ -31,9 +31,6 @@ const { html, variant = 'default', class: className } = Astro.props;
 <style is:global>
   .prose {
     max-width: var(--measure);
-    /* URL trần (linkify) là một chuỗi dài không có chỗ ngắt: cho ngắt ở bất kỳ đâu để không
-       tràn cột 360 px và làm trang cuộn ngang. */
-    overflow-wrap: anywhere;
   }
 
   .prose > * + * {

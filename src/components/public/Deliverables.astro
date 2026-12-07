@@ -1,0 +1,119 @@
+---
+// "Bạn nhận được gì" của trang gói (CMP-35, Q-C05): mỗi mục một dòng có icon, dòng "gửi qua
+// email", rồi "Đồng hành sau trải nghiệm" (`follow_up_scope`, chữ thường giữ xuống dòng; NULL thì
+// không render; F-S02, Q-M14). Mảng rỗng (gói đang bật luôn có ít nhất một mục) thì khung trống.
+import { t } from '../../i18n/t';
+import type { Deliverable } from '../../shared/enums';
+import Icon from './Icon.astro';
+
+interface Props {
+  deliverables: Deliverable[];
+  followUpScope: string | null;
+}
+
+const { deliverables, followUpScope } = Astro.props;
+const ICONS: Record<Deliverable, string> = {
+  audio: 'i-wave',
+  pdf: 'i-page',
+  spread_photo: 'i-spread',
+  summary: 'i-page',
+  meditation: 'i-wave',
+};
+---
+
+<section class="pkg-receive" aria-labelledby="receive-title">
+  <h2 id="receive-title" class="h3">
+    {t('package.receiveTitle')}
+  </h2>
+  {deliverables.length > 0 ? (
+    <ul class="deliver-list">
+      {deliverables.map((d) => (
+        <li>
+          <Icon name={ICONS[d]} />
+          <span>{t(`deliverable.${d}` as const)}</span>
+        </li>
+      ))}
+    </ul>
+  ) : (
+    <div class="empty">
+      <strong>{t('package.receiveEmpty')}</strong>
+      <p>{t('package.receiveEmptyNote')}</p>
+    </div>
+  )}
+  <p class="pkg-receive-note">{t('package.receiveNote')}</p>
+  {followUpScope !== null && (
+    <div class="pkg-followup">
+      <h3 class="pkg-followup-title">{t('package.followUp')}</h3>
+      <p>{followUpScope}</p>
+    </div>
+  )}
+</section>
+
+<style>
+  .pkg-receive {
+    display: grid;
+    gap: var(--sp-4);
+    align-content: start;
+    padding: var(--sp-5);
+    background: var(--lilac-50);
+    border-radius: var(--r-panel);
+  }
+
+  .deliver-list {
+    display: grid;
+    border-top: 1px solid var(--lilac-200);
+  }
+
+  .deliver-list li {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr);
+    gap: var(--sp-3);
+    align-items: center;
+    padding-block: var(--sp-3);
+    border-bottom: 1px solid var(--lilac-200);
+    font-size: var(--fs-18);
+    line-height: 1.4;
+  }
+
+  .deliver-list .icon {
+    color: var(--gold-700);
+  }
+
+  .empty {
+    display: grid;
+    gap: var(--sp-2);
+    padding: var(--sp-5);
+    background: var(--paper);
+    border: 1px dashed var(--lilac-300);
+    border-radius: var(--r-panel);
+  }
+
+  .empty strong {
+    font-weight: 600;
+  }
+
+  .pkg-receive-note {
+    font-size: var(--fs-14);
+    line-height: 1.55;
+    color: var(--ink-soft);
+  }
+
+  .pkg-followup {
+    display: grid;
+    gap: var(--sp-1);
+    padding-top: var(--sp-4);
+    border-top: 1px solid var(--lilac-200);
+  }
+
+  .pkg-followup-title {
+    font-family: var(--font-body);
+    font-size: var(--fs-14);
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .pkg-followup p {
+    line-height: 1.55;
+    white-space: pre-line;
+  }
+</style>

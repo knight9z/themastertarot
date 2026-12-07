@@ -96,15 +96,16 @@ describe('Prose', () => {
     expect(prose.querySelector('strong')!.text).toBe('chào');
   });
 
-  it('URL trần dài (linkify) không tràn cột 360 px: .prose có overflow-wrap: anywhere', async () => {
+  it('URL trần dài (linkify) không tràn cột 360 px: body trang công khai có overflow-wrap: anywhere', async () => {
     const url = `https://example.com/${'a'.repeat(100)}`;
     expect(url.length).toBeGreaterThanOrEqual(120);
     const root = await renderComponent(Prose, { html: renderMarkdown(`Xem thêm: ${url}`) });
     // Cả URL là chữ của link, một chuỗi không có chỗ ngắt tự nhiên.
     expect(root.querySelector('.prose a')!.text).toBe(url);
-    const source = readFileSync('src/components/public/Prose.astro', 'utf8');
-    const proseRule = /\.prose\s*\{([^}]*)\}/.exec(source)?.[1] ?? '';
-    expect(proseRule).toMatch(/overflow-wrap:\s*anywhere/);
+    // Quy tắc đặt một lần ở body (public.css), mọi khối kế thừa: Prose, thẻ Reader, dòng gói.
+    const source = readFileSync('src/styles/public.css', 'utf8');
+    const bodyRule = /(?:^|\n)body\s*\{([^}]*)\}/.exec(source)?.[1] ?? '';
+    expect(bodyRule).toMatch(/overflow-wrap:\s*anywhere/);
   });
 
   it('biến thể lead → .prose--lead', async () => {

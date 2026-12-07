@@ -1,0 +1,21 @@
+---
+// Trang Gói dịch vụ (PG-03): một batch D1 qua loadPackagesIndex, render bằng PackagesIndexContent.
+import PackagesIndexContent from '../../components/public/PackagesIndexContent.astro';
+import { getConfig } from '../../config/env';
+import { localizedPath } from '../../i18n/routes';
+import { t } from '../../i18n/t';
+import PublicLayout from '../../layouts/PublicLayout.astro';
+import { getDb } from '../../server/db/client';
+import { loadPackagesIndex } from '../../server/pages/packages';
+
+const view = await loadPackagesIndex(getDb(), getConfig(), 'vi');
+---
+
+<PublicLayout
+  title={t('services.title')}
+  description={t('services.description')}
+  links={view.links}
+  current={localizedPath('services', 'vi')}
+>
+  <PackagesIndexContent view={view} />
+</PublicLayout>

@@ -1,0 +1,35 @@
+---
+// Nhận kết quả và thanh toán (`.terms`, CMP-21): cùng hai khoá `site_content` với `/quy-trinh`
+// (Q-M08) để quy định huỷ và hoàn tiền chỉ có một nguồn. Khoá NULL thì bỏ phần đó; cả hai NULL
+// thì không render gì (trang bỏ luôn tiêu đề của cột). Dùng ở `/dich-vu` và Trang chủ.
+import Prose from './Prose.astro';
+
+interface Props {
+  resultDeliveryHtml: string | null;
+  paymentSummaryHtml: string | null;
+}
+
+const { resultDeliveryHtml, paymentSummaryHtml } = Astro.props;
+---
+
+{(resultDeliveryHtml !== null || paymentSummaryHtml !== null) && (
+  <div class="terms">
+    <Prose html={resultDeliveryHtml} />
+    <Prose html={paymentSummaryHtml} variant="policy" />
+  </div>
+)}
+
+<style>
+  .terms {
+    display: grid;
+    gap: var(--sp-5);
+  }
+
+  .terms :global(.prose) {
+    max-width: none;
+  }
+
+  .terms :global(.policy > p:first-child) {
+    font-size: inherit;
+  }
+</style>

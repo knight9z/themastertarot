@@ -1,0 +1,209 @@
+---
+// Một dòng trong bảng giá (CMP-29, Q-C07): tên gói là link phủ cả dòng (`::after`) tới trang gói;
+// "Liên hệ" (EX-11) và chip Reader nằm trên lớp phủ nên không lồng `<a>`. `entry` (`/dich-vu`):
+// giá kèm "Tối đa N câu hỏi", tóm tắt, "Bạn nhận được", "Reader nhận gói" (ReaderChips).
+// `compact` (Trang chủ): giá, tóm tắt, dòng "Reader: ...". Gói chưa có Reader (EX-10): "Sắp ra
+// mắt" thay chỗ giá, dòng Reader thành câu "Chưa có Reader nhận gói này.", vẫn dẫn tới trang gói.
+import { t } from '../../i18n/t';
+import { packageHref } from '../../shared/routes';
+import type { PackageCardView } from '../../shared/views';
+import ComingSoon from './ComingSoon.astro';
+import Icon from './Icon.astro';
+import InlineList from './InlineList.astro';
+import PriceTag from './PriceTag.astro';
+import ReaderChips from './ReaderChips.astro';
+
+interface Props {
+  pkg: PackageCardView;
+  messengerUrl: string | null;
+  variant?: 'compact' | 'entry';
+}
+
+const { pkg, messengerUrl, variant = 'compact' } = Astro.props;
+const entry = variant === 'entry';
+// Bản gọn không có đơn vị "Tối đa N câu hỏi" (bản mẫu Trang chủ).
+const maxQuestions = entry ? pkg.maxQuestions : null;
+const nameId = `pkg-${pkg.id}`;
+const deliverables = pkg.deliverables.map((d) => t(`deliverable.${d}` as const));
+---
+
+<article class:list={['pkg', { 'pkg--entry': entry }]} aria-labelledby={nameId}>
+  <h3 id={nameId} class="pkg-name">
+    <a class="pkg-link" href={packageHref(pkg.id)}>
+      {pkg.name}
+    </a>
+  </h3>
+  {pkg.hasNoReaders ? (
+    <PriceTag priceVnd={pkg.priceVnd} messengerUrl={messengerUrl} maxQuestions={maxQuestions}>
+      <ComingSoon />
+    </PriceTag>
+  ) : (
+    <PriceTag priceVnd={pkg.priceVnd} messengerUrl={messengerUrl} maxQuestions={maxQuestions} />
+  )}
+  {pkg.summary ? (
+    <p class="pkg-desc">{pkg.summary}</p>
+  ) : (
+    <p class="pkg-desc" data-ph>
+      {t('package.summaryPending')}
+    </p>
+  )}
+  {entry ? (
+    <dl class="pkg-facts">
+      {deliverables.length > 0 && (
+        <div>
+          <dt>{t('package.deliverables')}</dt>
+          <dd>
+            <InlineList items={deliverables} />
+          </dd>
+        </div>
+      )}
+      <div class="facts-readers">
+        <dt>{t('package.readers')}</dt>
+        <dd>
+          {pkg.hasNoReaders ? (
+            <p class="pkg-noreader">{t('package.noReaders')}</p>
+          ) : (
+            <ReaderChips readers={pkg.readers} />
+          )}
+        </dd>
+      </div>
+    </dl>
+  ) : (
+    <p class="pkg-readers">
+      {pkg.hasNoReaders
+        ? t('package.noReaders')
+        : t('package.readersLine', { names: pkg.readers.map((r) => r.displayName).join(', ') })}
+    </p>
+  )}
+  <Icon name="i-chevron-right" size={20} class="chev" />
+</article>
+
+<style>
+  .pkg {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: var(--sp-1) var(--sp-4);
+    padding: var(--sp-4) 32px var(--sp-4) 0;
+    border-bottom: 1px solid var(--lilac-300);
+  }
+
+  .pkg-name {
+    font-size: var(--fs-21);
+    font-weight: 440;
+    line-height: 1.25;
+  }
+
+  .pkg-link {
+    text-decoration: none;
+  }
+
+  .pkg-link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: var(--r-mini);
+  }
+
+  .pkg-link:focus-visible {
+    outline: none;
+  }
+
+  .pkg-link:focus-visible::after {
+    outline: 2px solid var(--ink);
+    outline-offset: 3px;
+  }
+
+  .pkg-desc,
+  .pkg-readers {
+    grid-column: 1 / -1;
+  }
+
+  .pkg-readers {
+    font-size: var(--fs-14);
+    color: var(--ink-soft);
+  }
+
+  .pkg .chev {
+    position: absolute;
+    right: 0;
+    top: var(--chev-top, 50%);
+    transform: translateY(var(--chev-shift, -50%));
+    color: var(--gold-700);
+    transition: transform 0.2s ease;
+  }
+
+  .pkg:hover .pkg-name {
+    text-decoration: underline;
+    text-decoration-color: var(--gold-500);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+
+  .pkg:hover .chev {
+    transform: translate(3px, var(--chev-shift, -50%));
+  }
+
+  /* Bản đầy đủ: tên | giá, rồi tóm tắt và sổ thông tin trải hết dòng. */
+  .pkg--entry {
+    --chev-top: calc(var(--sp-5) + 4px);
+    --chev-shift: 0px;
+    grid-template-areas: 'name price' 'desc desc' 'facts facts';
+    align-items: start;
+    gap: var(--sp-2) var(--sp-4);
+    padding-block: var(--sp-5);
+  }
+
+  .pkg--entry .pkg-name {
+    grid-area: name;
+  }
+
+  .pkg--entry :global(.price-slot) {
+    grid-area: price;
+  }
+
+  .pkg--entry .pkg-desc {
+    grid-area: desc;
+    max-width: var(--measure);
+  }
+
+  .pkg-facts {
+    grid-area: facts;
+    display: grid;
+    gap: var(--sp-3);
+    margin: var(--sp-2) 0 0;
+  }
+
+  .pkg-facts > div {
+    display: grid;
+    gap: 2px;
+  }
+
+  .pkg-facts dt {
+    font-size: var(--fs-14);
+    color: var(--ink-soft);
+    line-height: 1.4;
+  }
+
+  .pkg-facts dd {
+    margin: 0;
+    line-height: 1.5;
+  }
+
+  .pkg-noreader {
+    color: var(--ink-soft);
+  }
+
+  @media (min-width: 600px) {
+    .pkg-facts > div {
+      grid-template-columns: 8rem minmax(0, 1fr);
+      gap: var(--sp-4);
+      align-items: baseline;
+    }
+
+    .pkg-facts > .facts-readers {
+      align-items: center;
+    }
+  }
+</style>

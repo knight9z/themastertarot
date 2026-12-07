@@ -4,6 +4,13 @@
    có admin.css riêng. Nguồn: docs/design/prototype/assets/public.css. */
 
 /* ---------- Nền tảng riêng của trang công khai ---------- */
+/* Chữ do admin nhập (URL trần linkify, tên, từ dài không có chỗ ngắt) không bao giờ làm trang
+   cuộn ngang ở 360 px: khi hết chỗ ngắt tự nhiên thì ngắt ở bất kỳ đâu. Đặt một lần ở body để mọi
+   khối kế thừa (Prose, thẻ Reader, dòng gói, chân trang); chỉ trang công khai nạp file này. */
+body {
+  overflow-wrap: anywhere;
+}
+
 body.no-scroll {
   overflow: hidden;
 }
@@ -192,6 +199,24 @@ body.no-scroll {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
+}
+
+/* ---------- Dòng chảy của Reader: ReaderCard (CMP-27) và PackageReaderBlock (CMP-36) ---------- */
+.rcard-lineage {
+  display: grid;
+  gap: 2px;
+  line-height: 1.35;
+}
+
+.rcard-lineage-name {
+  font-weight: 500;
+}
+
+.rcard-figure {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: var(--fs-18);
+  font-weight: 340;
 }
 
 /* ---------- GiltList (CMP-10): hai đường mạ vàng giữa các mục ---------- */
