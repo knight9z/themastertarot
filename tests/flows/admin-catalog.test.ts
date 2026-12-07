@@ -1,17 +1,25 @@
-// Route danh mục (T4.7), chủ đề (T4.8), Reader (T4.9), gói (T4.10) và sắp thứ tự (T4.11) trên Worker
-// đã build: nối middleware, `withAdmin`, D1 và audit.
+// Route danh mục (T4.7), chủ đề (T4.8), Reader (T4.9), gói (T4.10), sắp thứ tự (T4.11), hướng dẫn và
+// nội dung chung (T4.12) trên Worker đã build: nối middleware, `withAdmin`, D1 và audit.
 // JWKS của Access được giả lập bằng cách chặn fetch tới /cdn-cgi/access/certs (như admin-media).
 import { exports } from 'cloudflare:workers';
 import { and, asc, eq } from 'drizzle-orm';
 import { SignJWT, exportJWK, generateKeyPair } from 'jose';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { adminUsers, auditLog, lineages } from '../../src/server/db/schema';
+import {
+  adminUsers,
+  auditLog,
+  drawGuides,
+  lineages,
+  siteContent,
+} from '../../src/server/db/schema';
 import type {
   ApiErrorBody,
   CategoryRecord,
+  DrawGuideRecord,
   LineageRecord,
   PackageRecord,
   ReaderRecord,
+  SiteContentRecord,
   TopicRecord,
 } from '../../src/shared/api-types';
 import { addAdminUser, db } from '../workers/fixtures';
@@ -304,5 +312,67 @@ describe('/api/admin/sort-order/{collection} trên Worker đã build (T4.11)', (
     const unknown = await send('PUT', 'sort-order/media', { ids: [] });
     expect(unknown.status).toBe(404);
     expect(((await unknown.json()) as ApiErrorBody).error.code).toBe('NOT_FOUND');
+  });
+});
+
+describe('/api/admin/draw-guides/{method} và /api/admin/site-content/{key} trên Worker đã build (T4.12)', () => {
+  it('sửa hướng dẫn Kinh Dịch → 200; slug quản trị kinh-dich → 404; không có POST hay DELETE', async () => {
+    const row = await db().select().from(drawGuides).where(eq(drawGuides.method, 'i_ching')).get();
+    const body = {
+      title: { vi: 'Kinh Dịch' },
+      author: 'Mèo',
+      option_reader_draws: { vi: 'Mèo gieo quẻ cho bạn.' },
+      infographic_ids: [],
+      expected_updated_at: row?.updatedAt,
+    };
+    const res = await send('PUT', 'draw-guides/i_ching', body);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Cache-Control')).toBe('no-store');
+    expect(((await res.json()) as DrawGuideRecord).author).toBe('Mèo');
+
+    const adminSlug = await send('PUT', 'draw-guides/kinh-dich', body);
+    expect(adminSlug.status).toBe(404);
+    expect(((await adminSlug.json()) as ApiErrorBody).error.code).toBe('NOT_FOUND');
+
+    for (const method of ['POST', 'DELETE']) {
+      const other = await send(method, 'draw-guides/i_ching', method === 'POST' ? body : undefined);
+      expect(other.status).toBeGreaterThanOrEqual(400);
+    }
+    expect(await db().select().from(drawGuides)).toHaveLength(3);
+
+    const audit = await db()
+      .select()
+      .from(auditLog)
+      .where(and(eq(auditLog.entityType, 'draw_guide'), eq(auditLog.entityId, 'i_ching')));
+    expect(audit.map((r) => [r.action, r.actorEmail])).toEqual([['update', 'owner@example.vn']]);
+  });
+
+  it('sửa khoá mission → 200, để trống → 200 value null; khoá lạ → 404; không có POST hay DELETE', async () => {
+    const row = await db().select().from(siteContent).where(eq(siteContent.key, 'mission')).get();
+    const saved = await send('PUT', 'site-content/mission', {
+      value: { vi: 'Mục đích phục vụ' },
+      expected_updated_at: row?.updatedAt,
+    });
+    expect(saved.status).toBe(200);
+    const record = (await saved.json()) as SiteContentRecord;
+    const cleared = await send('PUT', 'site-content/mission', {
+      value: null,
+      expected_updated_at: record.updated_at,
+    });
+    expect(cleared.status).toBe(200);
+    expect(((await cleared.json()) as SiteContentRecord).value).toBeNull();
+
+    const unknown = await send('PUT', 'site-content/khong-co', {
+      value: null,
+      expected_updated_at: record.updated_at,
+    });
+    expect(unknown.status).toBe(404);
+    expect(((await unknown.json()) as ApiErrorBody).error.code).toBe('NOT_FOUND');
+
+    for (const method of ['POST', 'DELETE']) {
+      const other = await send(method, 'site-content/mission', method === 'POST' ? {} : undefined);
+      expect(other.status).toBeGreaterThanOrEqual(400);
+    }
+    expect(await db().select().from(siteContent)).toHaveLength(10);
   });
 });

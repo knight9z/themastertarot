@@ -1,6 +1,7 @@
-// Đường đọc `site_content` cho các loader trang công khai (database-design.md mục 5.14).
+// Câu lệnh của `site_content` (database-design.md mục 5.14): đường đọc cho các loader trang công
+// khai và lệnh của trang quản trị. 10 khoá tạo sẵn; không có lệnh tạo hay xoá khoá.
 // Khoá NULL hoặc rỗng là chưa có nội dung: trang ẩn phần đó (trừ `scope_disclaimer`, F-G11).
-import { inArray } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import type { Database } from '../../db/client';
 import { siteContent } from '../../db/schema';
 import type { SiteContentKey } from '../../../shared/enums';
@@ -28,4 +29,33 @@ export function toSiteContent(rows: SiteContentRow[], locale: Locale): SiteConte
   const markdown = (key: SiteContentKey) => localize(content.get(key) ?? null, locale);
   const html = (key: SiteContentKey) => renderMarkdown(markdown(key));
   return { markdown, html };
+}
+
+// --- Trang quản trị ---
+
+export type SiteContentFullRow = typeof siteContent.$inferSelect;
+
+export function findSiteContent(
+  db: Database,
+  key: SiteContentKey,
+): Promise<SiteContentFullRow | undefined> {
+  return db.select().from(siteContent).where(eq(siteContent.key, key)).get();
+}
+
+/** Mọi khoá; thứ tự hiển thị (theo `SITE_CONTENT_KEYS`) do service sắp. */
+export function listSiteContent(db: Database): Promise<SiteContentFullRow[]> {
+  return db.select().from(siteContent);
+}
+
+/** `UPDATE` chỉ đổi dòng khi `updated_at` còn bằng `expected` (guard của commitWrite). */
+export function updateSiteContentStatement(
+  db: Database,
+  key: SiteContentKey,
+  expected: string,
+  patch: Pick<SiteContentFullRow, 'value' | 'updatedAt'>,
+) {
+  return db
+    .update(siteContent)
+    .set(patch)
+    .where(and(eq(siteContent.key, key), eq(siteContent.updatedAt, expected)));
 }

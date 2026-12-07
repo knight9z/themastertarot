@@ -1,9 +1,11 @@
 import type {
   AdminRole,
   Deliverable,
+  GuideMethod,
   MediaContentType,
   MediaKind,
   PackageMethod,
+  SiteContentKey,
   ToolType,
 } from './enums';
 import type { LocList, LocText } from './localized';
@@ -186,6 +188,32 @@ export type PackageRecord = {
 
 // Dữ liệu ban đầu của `PackageForm` (PG-14); `last_saved` lấy từ audit_log.
 export type PackageEditView = { record: PackageRecord; last_saved: LastSaved | null };
+
+// Hướng dẫn trải bài (api-specification.md mục 6.6): dạng trả về của PUT, cũng là ảnh chụp ghi vào
+// audit_log. `infographic_ids` theo thứ tự hiển thị; `option_reader_draws = null` là chưa viết.
+export type DrawGuideRecord = {
+  method: GuideMethod;
+  title: LocText;
+  author: string | null;
+  body: LocText | null;
+  option_reader_draws: LocText | null;
+  option_self_draw: LocText | null;
+  infographic_ids: string[];
+  updated_at: string;
+};
+
+// Dữ liệu ban đầu của `GuideForm` (PG-18): `infographics` theo thứ tự `record.infographic_ids`.
+export type GuideEditView = {
+  record: DrawGuideRecord;
+  infographics: MediaRef[];
+  last_saved: LastSaved | null;
+};
+
+// Một khoá nội dung chung (api-specification.md mục 6.6): `value = null` là chưa có nội dung.
+export type SiteContentRecord = { key: SiteContentKey; value: LocText | null; updated_at: string };
+
+// Dữ liệu ban đầu của `ContentBlockForm` (PG-19).
+export type SiteContentEditView = { record: SiteContentRecord; last_saved: LastSaved | null };
 
 export type AdminUser = {
   id: number;
