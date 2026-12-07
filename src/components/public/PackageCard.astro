@@ -34,11 +34,21 @@ const deliverables = pkg.deliverables.map((d) => t(`deliverable.${d}` as const))
     </a>
   </h3>
   {pkg.hasNoReaders ? (
-    <PriceTag priceVnd={pkg.priceVnd} messengerUrl={messengerUrl} maxQuestions={maxQuestions}>
+    <PriceTag
+      priceVnd={pkg.priceVnd}
+      messengerUrl={messengerUrl}
+      maxQuestions={maxQuestions}
+      packageName={pkg.name}
+    >
       <ComingSoon />
     </PriceTag>
   ) : (
-    <PriceTag priceVnd={pkg.priceVnd} messengerUrl={messengerUrl} maxQuestions={maxQuestions} />
+    <PriceTag
+      priceVnd={pkg.priceVnd}
+      messengerUrl={messengerUrl}
+      maxQuestions={maxQuestions}
+      packageName={pkg.name}
+    />
   )}
   {pkg.summary ? (
     <p class="pkg-desc">{pkg.summary}</p>

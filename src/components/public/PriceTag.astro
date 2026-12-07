@@ -14,9 +14,13 @@ interface Props {
   messengerUrl: string | null;
   maxQuestions?: number | null;
   size?: 'row' | 'page';
+  /** Tên gói cho tên truy cập của link "Liên hệ" ở dòng gói (CMP-29): nhiều gói chưa có giá thì
+      các link không trùng tên. */
+  packageName?: string;
 }
 
-const { priceVnd, messengerUrl, maxQuestions = null, size = 'row' } = Astro.props;
+const { priceVnd, messengerUrl, maxQuestions = null, size = 'row', packageName } = Astro.props;
+const contactLabel = packageName ? t('package.priceContactAria', { name: packageName }) : undefined;
 const replaced = Astro.slots.has('default');
 ---
 
@@ -42,10 +46,16 @@ const replaced = Astro.slots.has('default');
     ) : priceVnd !== null ? (
       <span class="pkg-price">{formatVnd(priceVnd)}</span>
     ) : messengerUrl ? (
-      <a class="link pkg-contact" href={messengerUrl} target="_blank" rel="noopener">
+      <a
+        class="link pkg-contact"
+        href={messengerUrl}
+        target="_blank"
+        rel="noopener"
+        aria-label={contactLabel}
+      >
         <Icon name="i-chat" size={16} />
         {t('package.priceContact')}
-        <span class="sr-only">{t('site.newTab')}</span>
+        {!contactLabel && <span class="sr-only">{t('site.newTab')}</span>}
       </a>
     ) : (
       <span class="pkg-price" data-empty>
@@ -106,6 +116,8 @@ const replaced = Astro.slots.has('default');
 
   /* Trang gói: số tiền chữ Fraunces 30 px, số đều cột. */
   .price-tag {
+    /* Không ngắt giữa số dù body có overflow-wrap: anywhere. */
+    white-space: nowrap;
     font-family: var(--font-display);
     font-size: var(--fs-30);
     font-weight: 420;

@@ -405,6 +405,11 @@ describe('PackageCard (CMP-29)', () => {
     });
     const contact = root.querySelector('a.pkg-contact')!;
     expect(contact.getAttribute('href')).toBe(MESSENGER);
+    // Tên truy cập nêu gói và Messenger, mở đầu bằng chữ hiển thị (CMP-29, WCAG 2.5.3).
+    expect(contact.getAttribute('aria-label')).toBe(
+      'Liên hệ qua Messenger để hỏi giá gói Tarot basic (mở ở tab mới)',
+    );
+    expect(contact.querySelector('.sr-only')).toBeNull();
     expect(text(root.querySelector('.pkg-unit'))).toBe('Tối đa 3 câu hỏi');
   });
 
@@ -565,6 +570,10 @@ describe('PackagesIndexContent (PG-03)', () => {
     expect(section.querySelector('.terms')).toBeNull();
     expect(text(section)).not.toContain('Nhận kết quả và thanh toán');
     expect(text(section)).toContain('Chọn Reader và đặt lịch');
+    // Link nhảy "Cách nhận kết quả" cũng bỏ theo cột.
+    expect(root.querySelectorAll('.page-intro-links a').map((a) => a.getAttribute('href'))).toEqual(
+      ['#chu-de'],
+    );
   });
 
   it('không có gói, có Messenger: "Các gói đang được cập nhật." + nút Messenger; chủ đề và kết quả vẫn hiện', async () => {

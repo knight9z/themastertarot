@@ -93,6 +93,19 @@ describe('PriceTag', () => {
     expect(a.text).toContain('(mở ở tab mới)');
   });
 
+  it('dòng gói có packageName: aria-label nêu gói và Messenger, không còn chữ ẩn trùng', async () => {
+    const root = await renderComponent(PriceTag, {
+      priceVnd: null,
+      messengerUrl: 'https://m.me/themasterstarot',
+      packageName: 'Tarot chuyên sâu',
+    });
+    const a = root.querySelector('a.pkg-contact')!;
+    expect(a.getAttribute('aria-label')).toBe(
+      'Liên hệ qua Messenger để hỏi giá gói Tarot chuyên sâu (mở ở tab mới)',
+    );
+    expect(a.querySelector('.sr-only')).toBeNull();
+  });
+
   it('không giá, không Messenger: "Liên hệ" là chữ, không có <a> (Review Focus 1)', async () => {
     const root = await renderComponent(PriceTag, { priceVnd: null, messengerUrl: null });
     expect(root.text).toContain('Liên hệ');

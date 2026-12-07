@@ -30,7 +30,8 @@ const processPath = localizedPath('process', 'vi');
   lead={t('services.lead')}
   links={[
     { label: t('services.topicsLink'), href: '#chu-de' },
-    { label: t('services.termsLink'), href: '#nhan-ket-qua' },
+    // Cả hai khoá NULL thì cột Nhận kết quả bị bỏ, link nhảy cũng bỏ.
+    ...(hasTerms ? [{ label: t('services.termsLink'), href: '#nhan-ket-qua' }] : []),
   ]}
 />
 
@@ -130,6 +131,8 @@ const processPath = localizedPath('process', 'vi');
     }
 
     .catalog-aside {
+      /* Không giãn hết hàng lưới, để còn chỗ dính khi cuộn. */
+      align-self: start;
       position: sticky;
       top: calc(var(--header-h) + var(--sp-6));
     }

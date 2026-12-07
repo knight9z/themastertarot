@@ -67,6 +67,7 @@
   "package.comingSoon": "Sắp ra mắt",
   "package.maxQuestions": "Tối đa {count} câu hỏi",
   "package.priceContactHint": "Hỏi giá qua Messenger",
+  "package.priceContactAria": "Liên hệ qua Messenger để hỏi giá gói {name} (mở ở tab mới)",
   "package.summaryPending": "Mô tả gói đang được cập nhật.",
   "package.deliverables": "Bạn nhận được",
   "package.readers": "Reader nhận gói",
