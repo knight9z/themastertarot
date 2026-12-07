@@ -32,9 +32,11 @@ Cài đặt chung (link Google Form chung, fanpage, Messenger, email liên hệ)
 
 | Kiểu | Dạng JSON | Ràng buộc (viết tắt dùng ở các bảng dưới) |
 |---|---|---|
-| `LocText` | `{"vi": "…", "en": "…"}` | `loc_text(c)` := `json_valid(c) AND json_type(c, '$.vi') = 'text' AND length(trim(json_extract(c, '$.vi'))) > 0` |
+| `LocText` | `{"vi": "…", "en": "…"}` | `loc_text(c)` := `json_valid(c) AND json_type(c, '$.vi') IS 'text' AND length(trim(json_extract(c, '$.vi'))) > 0` |
 | `LocMarkdown` | Như `LocText`; giá trị là Markdown | `loc_text(c)` |
-| `LocList` | `{"vi": ["…", "…"], "en": [...]}` | `loc_list(c)` := `json_valid(c) AND json_type(c, '$.vi') = 'array'` |
+| `LocList` | `{"vi": ["…", "…"], "en": [...]}` | `loc_list(c)` := `json_valid(c) AND json_type(c, '$.vi') IS 'array'` |
+
+So sánh `json_type(...)` bằng `IS`, không dùng `=`: thiếu khoá `vi` thì `json_type` trả NULL, `NULL = 'text'` ra NULL và SQLite cho CHECK qua khi biểu thức ra NULL (theo quyết định của người bảo trì kỹ thuật (07/12/2026)).
 
 Khoá `en` không bắt buộc. Cột cho phép NULL thì ràng buộc viết thành `c IS NULL OR loc_text(c)`.
 
