@@ -101,8 +101,18 @@ describe('lỗi romance_topic của API hiện cùng lời nhắc', () => {
     );
   });
 
+  it('ruleShown: API báo romance_topic cho tên mà kiểm tra ở trình duyệt không bắt → giữ lời nhắc tới khi sửa chữ', () => {
+    const sent = { vi: 'Bạn đời', en: '' };
+    expect(ruleShown(NO_RULE, sent, [romanceError('vi')], sent)).toEqual({ vi: true, en: false });
+    expect(ruleShown(NO_RULE, { vi: 'Bạn bè', en: '' }, [romanceError('vi')], sent)).toEqual(
+      NO_RULE,
+    );
+    // Không có lỗi API thì chữ đã gửi không giữ gì.
+    expect(ruleShown(NO_RULE, sent, [], sent)).toEqual(NO_RULE);
+  });
+
   it('kiểm tra trước khi gửi bằng schema dùng chung: "hẹn hò" chặn Lưu với romance_topic', () => {
-    const state = { ...catalogFormState('topics', null), name: { vi: 'Tình cảm, hẹn hò', en: '' } };
+    const state = { ...catalogFormState(null), name: { vi: 'Tình cảm, hẹn hò', en: '' } };
     const parsed = catalogFormSchema('topics', 'create', []).safeParse(state, {
       reportInput: true,
     });
@@ -110,7 +120,7 @@ describe('lỗi romance_topic của API hiện cùng lời nhắc', () => {
     const errors = parsed.success ? [] : fieldErrorsFromZod(parsed.error);
     expect(errors).toEqual([romanceError('vi')]);
 
-    const en = { ...catalogFormState('topics', null), name: { vi: 'Gia đình', en: 'Dating' } };
+    const en = { ...catalogFormState(null), name: { vi: 'Gia đình', en: 'Dating' } };
     const enParsed = catalogFormSchema('topics', 'create', []).safeParse(en, {
       reportInput: true,
     });

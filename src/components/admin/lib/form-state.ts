@@ -178,7 +178,7 @@ export function formReducer<T>(state: FormState<T>, action: FormAction<T>): Form
 }
 
 /** Câu lỗi của thao tác khác (xoá…): mất mạng, máy chủ, hết phiên có câu riêng; còn lại theo mã. */
-function actionErrorOf(title: string, result: ApiFailure): Omit<ActionError, 'seq'> {
+export function actionErrorOf(title: string, result: ApiFailure): Omit<ActionError, 'seq'> {
   const body = result.error?.error;
   const base = { title, requestId: result.requestId, session: false };
   switch (result.kind) {

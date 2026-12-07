@@ -93,12 +93,8 @@ const ADMIN_GUIDES_HREF = '/admin/guides';
 export const adminGuideHref = (method: GuideMethod): string =>
   `${ADMIN_GUIDES_HREF}/${GUIDE_ANCHORS[method]}`;
 
-/** Chủ đề (PG-16). */
-export const ADMIN_TOPICS_HREF = '/admin/topics';
-
-/** Nội dung chung (PG-19) và màn hình sửa một khoá `/admin/content/[key]` (D-04). */
-export const ADMIN_CONTENT_HREF = '/admin/content';
-export const adminContentHref = (key: SiteContentKey): string => `${ADMIN_CONTENT_HREF}/${key}`;
+/** Màn hình sửa một khoá của Nội dung chung `/admin/content/[key]` (PG-19, D-04). */
+export const adminContentHref = (key: SiteContentKey): string => `/admin/content/${key}`;
 
 /** `method` của API (tham số đường dẫn, `entity_id` của nhật ký); chỉ khoá riêng của GUIDE_ANCHORS. */
 export const isGuideMethod = (value: string | undefined): value is GuideMethod =>

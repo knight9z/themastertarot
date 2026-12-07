@@ -45,8 +45,8 @@ function metaFor(path: string, fields: readonly FieldMeta[]): FieldMeta | undefi
   return undefined;
 }
 
-/** Lỗi của thao tác khác (xoá): `form.fail`. Mọi kết quả lưu sau đó đều xoá nó. */
-function ActionNotice({ error }: { error: ActionError }) {
+/** Lỗi của thao tác khác (xoá): `form.fail`, khối danh sách CatalogList. Lần lưu sau xoá nó. */
+export function ActionNotice({ error }: { error: ActionError }) {
   return (
     <FormNotice tone="error" title={error.title} actions={error.session && <SessionLoginLink />}>
       <p>

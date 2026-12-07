@@ -10,7 +10,7 @@ import { siteSettingsQuery, toSiteLinks } from '../modules/settings/repository';
 import { siteContentQuery, toSiteContent } from '../modules/site-content/repository';
 import { localize, type Locale, type LocText } from '../../shared/localized';
 import { renderMarkdown } from '../../shared/markdown';
-import { isRomanceTopic } from '../../shared/topics';
+import { isRomanceName } from '../../shared/topics';
 import type {
   CategoryView,
   PackageCardView,
@@ -134,7 +134,7 @@ export type TopicRow = { name: LocText };
  */
 export function toTopicNames(rows: TopicRow[], locale: Locale): string[] {
   return rows
-    .filter(({ name }) => ![name.vi, name.en].some((n) => n !== undefined && isRomanceTopic(n)))
+    .filter(({ name }) => !isRomanceName(name))
     .map(({ name }) => localize(name, locale) ?? '');
 }
 

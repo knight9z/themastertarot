@@ -30,19 +30,19 @@ export function serverRuleFlags(errors: readonly FieldError[]): RuleFlags {
 
 /**
  * Ô nào hiện lời nhắc: lần kiểm khi gõ gần nhất (`checked`) đã báo, hoặc có lỗi `romance_topic` mà
- * chữ hiện tại vẫn là chủ đề tình cảm (lỗi vừa về, chưa qua thời gian trễ của lần kiểm khi gõ).
+ * chữ trong ô vẫn là chủ đề tình cảm (lỗi vừa về, chưa qua thời gian trễ của lần kiểm khi gõ) hoặc
+ * chưa đổi kể từ lần gửi bị báo (`sent`; API bắt tên mà kiểm tra ở trình duyệt không bắt).
  */
 export function ruleShown(
   checked: RuleFlags,
   name: TextPair,
   errors: readonly FieldError[],
+  sent: TextPair | null = null,
 ): RuleFlags {
   const server = serverRuleFlags(errors);
   const now = romanceFlags(name);
-  return {
-    vi: checked.vi || (server.vi && now.vi),
-    en: checked.en || (server.en && now.en),
-  };
+  const held = (lang: 'vi' | 'en') => server[lang] && (now[lang] || name[lang] === sent?.[lang]);
+  return { vi: checked.vi || held('vi'), en: checked.en || held('en') };
 }
 
 /** Kiểm khi gõ: chỉ bản cuối, `RULE_DELAY_MS` sau lần gõ cuối. */

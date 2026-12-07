@@ -1,6 +1,7 @@
 // Trang Danh mục và Chủ đề quản trị (T5.12; PG-15, PG-16) trên Worker đã build: render phía server
 // (mỗi dòng chảy có "Dùng trong hồ sơ: …", dữ liệu island mang `usages` để mở "Chưa xoá được" không
-// cần gọi DELETE), BoundaryNote và link sửa câu ranh giới, lời nhắc Q-A21, chủ đề tình cảm không hiện.
+// cần gọi DELETE), BoundaryNote và link sửa câu ranh giới, lời nhắc Q-A21. Chủ đề tình cảm lọt vào D1
+// vẫn hiện, gắn RuleMessage, để chủ dự án đổi tên hoặc xoá; xếp lại thứ tự chủ đề vẫn lưu được.
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { adminUsers, topics } from '../../src/server/db/schema';
 import { addAdminUser, db, snapshotDb } from '../workers/fixtures';
@@ -75,10 +76,7 @@ describe('/admin/catalog', () => {
 });
 
 describe('/admin/topics', () => {
-  it('200, BoundaryNote có link sửa câu ranh giới; sáu chủ đề; không hiện chủ đề tình cảm', async () => {
-    await db()
-      .insert(topics)
-      .values({ id: 'hen-ho', name: { vi: 'Tình cảm, hẹn hò' }, sortOrder: 7 });
+  it('200, BoundaryNote có link sửa câu ranh giới; sáu chủ đề', async () => {
     const { status, html } = await page('/admin/topics');
     expect(status).toBe(200);
     expect(html).toContain('<title>Chủ đề | Quản trị The Masters Tarot</title>');
@@ -94,8 +92,35 @@ describe('/admin/topics', () => {
       'Các mối quan hệ',
       'Tài chính',
     ]);
-    expect(html).not.toContain('Tình cảm, hẹn hò');
+    expect(html).not.toContain('class="rule-msg"');
     expect(html).not.toContain('Theo thoả thuận của nhóm, danh sách chủ đề do chủ dự án sửa.');
+  });
+
+  it('chủ đề tình cảm lọt vào D1: dòng hiện kèm RuleMessage; xếp lại đủ id (kể cả dòng đó) → 200', async () => {
+    await db()
+      .insert(topics)
+      .values({ id: 'hen-ho', name: { vi: 'Tình cảm, hẹn hò' }, sortOrder: 7 });
+    const { html } = await page('/admin/topics');
+    const rows = [...html.matchAll(/<li class="cl-row">([\s\S]*?)<\/li>/g)].map((m) => m[1] ?? '');
+    const flagged = rows.filter((r) => r.includes('class="rule-msg"'));
+    expect(flagged).toHaveLength(1);
+    expect(flagged[0]).toContain('<p class="cl-name">Tình cảm, hẹn hò</p>');
+
+    // Mã các dòng lấy từ nút Sửa trên trang, như island gửi khi bấm lên/xuống.
+    const ids = [...html.matchAll(/id="cl-topics-([^"]+)-edit"/g)].map((m) => m[1] ?? '');
+    expect(ids).toHaveLength(7);
+    expect(ids).toContain('hen-ho');
+    const res = await fetchPage('/api/admin/sort-order/topics', {
+      method: 'PUT',
+      headers: {
+        'Cf-Access-Jwt-Assertion': await sign('owner@example.vn'),
+        Origin: 'https://example.com',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ ids: [...ids].reverse() }),
+    });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ids: [...ids].reverse() });
   });
 
   it('tài khoản Reader: lời nhắc Q-A21', async () => {

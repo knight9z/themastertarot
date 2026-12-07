@@ -1,13 +1,13 @@
 // Dữ liệu trang Danh mục và Chủ đề quản trị (T5.12; PG-15, PG-16): loader mỏng ghép
 // listCatalogForAdmin (T4.7) và listTopicsForAdmin (T4.8). Mỗi dòng chảy, công cụ, nhóm kèm nơi đang
 // dùng để dòng hiện "Dùng trong hồ sơ: …", "N gói: …" và để hộp "Chưa xoá được" mở trước khi gọi
-// DELETE (D-17). Danh sách chủ đề không bao giờ có chủ đề tình cảm (BR-01, VAL-15).
+// DELETE (D-17). Chủ đề tình cảm lọt vào D1 không qua API vẫn có trong danh sách quản trị để chủ dự
+// án đổi tên hoặc xoá (trang công khai mới lọc, BR-01, VAL-15).
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { loadCatalogPage, loadTopicsPage } from '../../src/server/admin/catalog';
 import { topics } from '../../src/server/db/schema';
 import { listCatalogForAdmin } from '../../src/server/modules/catalog/service';
 import type { AdminUser } from '../../src/shared/api-types';
-import { isRomanceTopic } from '../../src/shared/topics';
 import { addToolPhoto, db, snapshotDb, testCfg } from './fixtures';
 
 const OWNER: AdminUser = {
@@ -88,7 +88,7 @@ describe('loadTopicsPage (PG-16)', () => {
     expect((await loadTopicsPage(db(), MEO)).agreementNote).toBe(true);
   });
 
-  it('không bao giờ chứa chủ đề tình cảm, kể cả dòng lọt vào D1 không qua API (vi hoặc en)', async () => {
+  it('giữ dòng chủ đề tình cảm lọt vào D1 không qua API (vi hoặc en), để đổi tên hoặc xoá', async () => {
     await db()
       .insert(topics)
       .values([
@@ -96,10 +96,7 @@ describe('loadTopicsPage (PG-16)', () => {
         { id: 'love', name: { vi: 'Đời sống', en: 'Love life' }, sortOrder: 8 },
       ]);
     const view = await loadTopicsPage(db(), OWNER);
-    expect(view.topics).toHaveLength(6);
-    for (const topic of view.topics) {
-      expect(isRomanceTopic(topic.name.vi)).toBe(false);
-      expect(isRomanceTopic(topic.name.en ?? '')).toBe(false);
-    }
+    expect(view.topics).toHaveLength(8);
+    expect(view.topics.slice(6).map((t) => t.id)).toEqual(['hen-ho', 'love']);
   });
 });

@@ -9,10 +9,12 @@
 // - Xoá mục đang dùng (`usages` từ listCatalogForAdmin) mở ngay hộp "Chưa xoá được", không gọi
 //   DELETE; DELETE vẫn gặp 409 IN_USE (vừa được dùng ở nơi khác) thì mở hộp với câu "vừa được dùng"
 //   và danh sách `usages` của lỗi (D-17).
-// - Chủ đề: tên tình cảm (vi hoặc en) hiện RuleMessage khi gõ (trễ 250 ms) hoặc khi API báo
-//   `romance_topic`, chặn Lưu (VAL-15, BR-01).
-// Focus: sau thao tác người dùng bấm thì dời thẳng (về nút Sửa sau khi lưu hoặc huỷ, giữ trên nút
-// lên/xuống vừa bấm, sang dòng kế sau khi xoá).
+// - Chủ đề: tên tình cảm (vi hoặc en) hiện RuleMessage khi gõ (trễ 250 ms), khi bấm Lưu hoặc khi API
+//   báo `romance_topic`; vùng status cố định đọc lời nhắc, nút Lưu `aria-disabled` (vẫn trong thứ tự
+//   Tab) nêu lý do qua `aria-describedby` (VAL-15, BR-01). Dòng tình cảm lọt vào D1 vẫn hiện, gắn
+//   RuleMessage, để chủ dự án đổi tên hoặc xoá.
+// Focus: sau thao tác người dùng bấm thì dời thẳng (Huỷ về nút Sửa, giữ trên nút lên/xuống vừa bấm,
+// sang dòng kế sau khi xoá); lưu xong (request trả về) chỉ dời về nút Sửa khi `mayRestoreFocus`.
 import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import { ta, te } from '../../i18n/t';
 import type { CatalogAdminView, FieldError, TopicRecord } from '../../shared/api-types';
@@ -20,10 +22,11 @@ import { vnTimeDisplay } from '../../shared/dates';
 import { TOOL_TYPES } from '../../shared/enums';
 import { LIMITS } from '../../shared/limits';
 import { adminGuideHref } from '../../shared/routes';
+import { isRomanceName } from '../../shared/topics';
 import AdminEmptyState from './AdminEmptyState';
 import ConfirmDialog from './ConfirmDialog';
 import EnglishFieldDisclosure from './EnglishFieldDisclosure';
-import { SaveNotice } from './EntityForm';
+import { ActionNotice, SaveNotice } from './EntityForm';
 import { fieldIds, jumpToField } from './FieldParts';
 import FormNotice, { RequestIdLine, SessionLoginLink } from './FormNotice';
 import InUseDialog from './InUseDialog';
@@ -53,10 +56,25 @@ import {
 } from './lib/catalog-form';
 import { CATALOG_TABS, catalogTabHref, tabFromHash, type CatalogTab } from './lib/catalog-tabs';
 import { deleteEntity, saveEntity } from './lib/entity-save';
-import { blocksUnload, fieldId, saveBarView } from './lib/form-state';
+import { mayRestoreFocus } from './lib/focus';
+import {
+  actionErrorOf,
+  blocksUnload,
+  fieldId,
+  saveBarView,
+  type ActionError,
+} from './lib/form-state';
+import type { TextPair } from './lib/loc-text';
 import { moveItem } from './lib/reorder';
 import { showSnackbar } from './lib/snackbar';
-import { createRuleCheck, isRuleError, NO_RULE, ruleShown, type RuleFlags } from './lib/topic-rule';
+import {
+  createRuleCheck,
+  isRuleError,
+  NO_RULE,
+  romanceFlags,
+  ruleShown,
+  type RuleFlags,
+} from './lib/topic-rule';
 import { useEntityForm } from './lib/use-entity-form';
 
 // ---------- Mỗi lúc một dòng mở trên cả trang ----------
@@ -65,7 +83,7 @@ import { useEntityForm } from './lib/use-entity-form';
 type Editing = { kind: CatalogKind; id: string | null };
 type Saved = { kind: CatalogKind; id: string; at: number; isNew: boolean };
 
-export type CatalogEditing = {
+type CatalogEditing = {
   editing: Editing | null;
   saved: Saved | null;
   /** Dòng đang mở có thay đổi chưa lưu (form của dòng ghi vào đây). */
@@ -143,28 +161,28 @@ const rowButtonId = (kind: CatalogKind, id: string, act: 'edit' | 'up' | 'down' 
   `cl-${kind}-${id}-${act}`;
 const addButtonId = (kind: CatalogKind) => `cl-${kind}-add`;
 
-type ListNotice = {
-  title: string;
+/** Lỗi của lên/xuống: câu riêng cho thứ tự (đã trả về như cũ), nút tải lại khi danh sách đã đổi. */
+type ReorderNotice = {
   text: string;
   requestId: string | null;
   session: boolean;
   reload: boolean;
 };
 
-/** Câu lỗi của lên/xuống hoặc xoá (mất mạng, máy chủ, hết phiên có câu riêng). */
-function failureText(
-  result: ApiFailure,
-  texts: { network: string; server: string; session: string },
-) {
+/** Câu lỗi của lên/xuống (mất mạng, máy chủ, hết phiên có câu riêng của thứ tự). */
+function reorderFailureText(result: ApiFailure) {
   switch (result.kind) {
+    case 'validation':
+      // 400: danh sách đã đổi ở nơi khác (thiếu hoặc thừa id), chỉ tải lại mới xếp được.
+      return ta('catalog.reorder.changed');
     case 'network':
-      return texts.network;
+      return ta('catalog.reorder.network');
     case 'auth':
-      return texts.session;
+      return ta('catalog.reorder.session');
     case 'server':
-      return texts.server;
+      return ta('catalog.reorder.server');
     default:
-      return result.error ? te(result.error.error.code) : texts.server;
+      return result.error ? te(result.error.error.code) : ta('catalog.reorder.server');
   }
 }
 
@@ -192,7 +210,7 @@ interface CatalogPanelProps {
   agreementNote?: boolean;
 }
 
-export function CatalogPanel({
+function CatalogPanel({
   kind,
   initial,
   edit,
@@ -201,8 +219,11 @@ export function CatalogPanel({
   agreementNote = false,
 }: CatalogPanelProps) {
   const headingId = useId();
+  const root = useRef<HTMLElement>(null);
   const [items, setItems] = useState<CatalogItem[]>(initial);
-  const [notice, setNotice] = useState<(ListNotice & { seq: number }) | null>(null);
+  // Đầu danh sách, mỗi lúc một thông báo: lỗi lên/xuống hoặc lỗi xoá (khung ActionNotice của form).
+  const [notice, setNotice] = useState<(ReorderNotice & { seq: number }) | null>(null);
+  const [deleteError, setDeleteError] = useState<ActionError | null>(null);
   const [moving, setMoving] = useState(false);
   const [dialog, setDialog] = useState<DeleteDialog>(NO_DIALOG);
   const closeDialog = () => setDialog((d) => ({ ...d, mode: null, busy: false }));
@@ -212,8 +233,12 @@ export function CatalogPanel({
 
   useEffect(() => edit.flushFocus());
 
-  const showNotice = (next: ListNotice | null) =>
-    setNotice(next && { ...next, seq: (notice?.seq ?? 0) + 1 });
+  const seq = Math.max(notice?.seq ?? 0, deleteError?.seq ?? 0) + 1;
+  const showNotice = (next: ReorderNotice | null) => {
+    setDeleteError(null);
+    setNotice(next && { ...next, seq });
+  };
+  const savedHere = edit.saved?.kind === kind ? edit.saved : null;
 
   const openEdit = (item: CatalogItem | null) => {
     showNotice(null);
@@ -224,7 +249,11 @@ export function CatalogPanel({
     setItems((list) => (isNew ? [...list, item] : list.map((x) => (x.id === item.id ? item : x))));
     edit.close();
     edit.markSaved({ kind, id: item.id, at: Date.now(), isNew });
-    edit.focusLater(focusById(rowButtonId(kind, item.id, 'edit')));
+    // Request vừa trả về: người dùng đã sang chỗ khác trên trang thì để yên focus.
+    const toEdit = focusById(rowButtonId(kind, item.id, 'edit'));
+    edit.focusLater(() => {
+      if (mayRestoreFocus(root.current)) toEdit();
+    });
   };
 
   const onCancel = (item: CatalogItem | null, wasDirty: boolean) => {
@@ -256,20 +285,11 @@ export function CatalogPanel({
       return;
     }
     setItems(before);
-    // 400: danh sách đã đổi ở nơi khác (thiếu hoặc thừa id), chỉ tải lại mới xếp được.
-    const changed = result.kind === 'validation';
     showNotice({
-      title: ta('catalog.reorder.failed'),
-      text: changed
-        ? ta('catalog.reorder.changed')
-        : failureText(result, {
-            network: ta('catalog.reorder.network'),
-            server: ta('catalog.reorder.server'),
-            session: ta('catalog.reorder.session'),
-          }),
+      text: reorderFailureText(result),
       requestId: result.kind === 'server' ? result.requestId : null,
       session: result.kind === 'auth',
-      reload: changed,
+      reload: result.kind === 'validation',
     });
   };
 
@@ -307,23 +327,23 @@ export function CatalogPanel({
       return;
     }
     closeDialog();
-    showNotice({
-      title: ta('catalog.delete.failed', { name: item.name.vi }),
-      text: failureText(result, {
-        network: ta('form.action.network'),
-        server: ta('form.action.server'),
-        session: ta('form.action.session'),
-      }),
-      requestId: result.kind === 'server' ? result.requestId : null,
-      session: result.kind === 'auth',
-      reload: false,
+    setNotice(null);
+    setDeleteError({
+      ...actionErrorOf(ta('catalog.delete.failed', { name: item.name.vi }), result),
+      seq,
     });
   };
 
   const takenIds = items.map((x) => x.id);
 
   return (
-    <section class="panel cat-sec" id={sectionId} aria-labelledby={headingId} hidden={hidden}>
+    <section
+      class="panel cat-sec"
+      id={sectionId}
+      ref={root}
+      aria-labelledby={headingId}
+      hidden={hidden}
+    >
       <div class="panel-head">
         <h2 class="panel-title" id={headingId}>
           {ta(`catalog.${kind}.title`)}
@@ -340,7 +360,7 @@ export function CatalogPanel({
           <FormNotice
             key={notice.seq}
             tone="error"
-            title={notice.title}
+            title={ta('catalog.reorder.failed')}
             actions={
               notice.session ? (
                 <SessionLoginLink />
@@ -366,7 +386,12 @@ export function CatalogPanel({
             </p>
           </FormNotice>
         )}
+        {deleteError && <ActionNotice key={deleteError.seq} error={deleteError} />}
       </div>
+      {/* Vùng status cố định của khối đọc câu "Đã lưu lúc…"; dòng xanh của hàng chỉ để nhìn. */}
+      <p class="sr-only cl-status" role="status">
+        {savedHere && savedText(savedHere)}
+      </p>
       {items.length > 0 || adding ? (
         <ul class="cl-rows" aria-labelledby={headingId}>
           {items.map((item, i) =>
@@ -388,7 +413,7 @@ export function CatalogPanel({
                 index={i}
                 count={items.length}
                 moving={moving}
-                saved={edit.saved?.kind === kind && edit.saved.id === item.id ? edit.saved : null}
+                saved={savedHere?.id === item.id ? savedHere : null}
                 onEdit={() => openEdit(item)}
                 onMove={(dir) => void move(i, dir)}
                 onDelete={() => askDelete(item)}
@@ -455,6 +480,9 @@ export function CatalogPanel({
   );
 }
 
+const savedText = (saved: Saved) =>
+  ta(saved.isNew ? 'catalog.added' : 'catalog.saved', { time: vnTimeDisplay(new Date(saved.at)) });
+
 function DeleteConsequences({ kind, item }: { kind: CatalogKind; item: CatalogItem }) {
   return (
     <ul class="dlg-list">
@@ -493,6 +521,9 @@ function Row({ kind, item, index, count, moving, saved, onEdit, onMove, onDelete
   const sub = subLine(kind, item);
   const use = usageLine(kind, item);
   const photo = item.photos[0];
+  // Chủ đề tình cảm lọt vào D1 (không qua API): vẫn hiện để đổi tên hoặc xoá, kèm lời nhắc.
+  const ruleId =
+    kind === 'topics' && isRomanceName(item.name) ? `cl-${kind}-${item.id}-rule` : null;
   const guard = (run: () => void) => (e: Event) => {
     if (moving) {
       e.preventDefault();
@@ -518,6 +549,7 @@ function Row({ kind, item, index, count, moving, saved, onEdit, onMove, onDelete
         <p class="cl-name">{name}</p>
         {sub && <p class="cl-sub">{sub}</p>}
         {use && <p class="cl-use">{use}</p>}
+        {ruleId && <RuleMessage id={ruleId} />}
       </div>
       <div class="cl-actions">
         <button
@@ -525,6 +557,7 @@ function Row({ kind, item, index, count, moving, saved, onEdit, onMove, onDelete
           class="btn btn-outline btn-sm cl-edit-btn"
           id={rowButtonId(kind, item.id, 'edit')}
           aria-label={ta('catalog.editLabel', { what, name })}
+          aria-describedby={ruleId ?? undefined}
           onClick={onEdit}
         >
           <svg class="icon" aria-hidden="true">
@@ -572,14 +605,12 @@ function Row({ kind, item, index, count, moving, saved, onEdit, onMove, onDelete
         </button>
       </div>
       {saved && (
-        <p class="cl-saved" role="status">
+        <p class="cl-saved">
           <span>
             <svg class="icon" aria-hidden="true">
               <use href="#i-check" />
             </svg>
-            {ta(saved.isNew ? 'catalog.added' : 'catalog.saved', {
-              time: vnTimeDisplay(new Date(saved.at)),
-            })}
+            {savedText(saved)}
           </span>
           <a class="link" href={catalogViewHref(kind, item)} target="_blank" rel="noopener">
             {ta('form.viewSite')}
@@ -612,11 +643,15 @@ function plainError(errors: readonly FieldError[], path: string): string | undef
 
 function RowForm({ kind, item, takenIds, dirty, onSaved, onCancel }: RowFormProps) {
   const titleId = useId();
+  const ruleStatusId = `${titleId}-rule`;
   const mode = item ? 'edit' : 'create';
+  // Tên của lần gửi gần nhất: API báo `romance_topic` thì lời nhắc giữ tới khi sửa chữ.
+  const sent = useRef<TextPair | null>(null);
   const form = useEntityForm<CatalogFormState>({
-    initial: catalogFormState(kind, item),
+    initial: catalogFormState(item),
     schema: catalogFormSchema(kind, mode, takenIds),
     save: async (value) => {
+      sent.current = value.name;
       const result = await saveEntity<CatalogRecord>(
         catalogApi(kind),
         item?.id ?? null,
@@ -625,7 +660,7 @@ function RowForm({ kind, item, takenIds, dirty, onSaved, onCancel }: RowFormProp
       if (!result.ok) return withNameForId(kind, result, value.name.vi);
       const saved = catalogItem(result.data, item?.usages ?? []);
       onSaved(saved);
-      return { ok: true, data: catalogFormState(kind, saved) };
+      return { ok: true, data: catalogFormState(saved) };
     },
   });
   const { state } = form;
@@ -643,7 +678,7 @@ function RowForm({ kind, item, takenIds, dirty, onSaved, onCancel }: RowFormProp
   const [checked, setChecked] = useState<RuleFlags>(NO_RULE);
   const ruleCheck = useRef(createRuleCheck(setChecked));
   useEffect(() => () => ruleCheck.current.cancel(), []);
-  const rule = kind === 'topics' ? ruleShown(checked, value.name, errors) : NO_RULE;
+  const rule = kind === 'topics' ? ruleShown(checked, value.name, errors, sent.current) : NO_RULE;
   const ruleBlocks = rule.vi || rule.en;
   const setName = (lang: 'vi' | 'en', text: string) => {
     form.set(`name.${lang}`, text);
@@ -677,6 +712,13 @@ function RowForm({ kind, item, takenIds, dirty, onSaved, onCancel }: RowFormProp
         aria-busy={saving ? 'true' : undefined}
         onSubmit={(e) => {
           e.preventDefault();
+          // Bấm Lưu trước khi lần kiểm khi gõ kịp chạy: kiểm ngay, hiện lời nhắc, không gửi.
+          const now = kind === 'topics' ? romanceFlags(value.name) : NO_RULE;
+          if (now.vi || now.en) {
+            ruleCheck.current.cancel();
+            setChecked(now);
+            return;
+          }
           if (!ruleBlocks) void form.submit();
         }}
       >
@@ -784,8 +826,9 @@ function RowForm({ kind, item, takenIds, dirty, onSaved, onCancel }: RowFormProp
           <button
             type="submit"
             class="btn btn-gold btn-sm"
-            disabled={(!state.canSave || ruleBlocks) && !saving}
-            aria-disabled={saving ? 'true' : undefined}
+            disabled={!state.canSave && !saving && !ruleBlocks}
+            aria-disabled={saving || ruleBlocks ? 'true' : undefined}
+            aria-describedby={ruleBlocks ? ruleStatusId : undefined}
             aria-busy={saving ? 'true' : undefined}
           >
             {saving ? ta('form.saving') : item ? ta('form.save') : ta('catalog.create')}
@@ -804,6 +847,18 @@ function RowForm({ kind, item, takenIds, dirty, onSaved, onCancel }: RowFormProp
             {bar.text}
           </p>
         </div>
+        {kind === 'topics' && (
+          // Có sẵn (trống) suốt lúc ô tên còn đó, chỉ đổi chữ khi lời nhắc hiện để trình đọc màn hình
+          // đọc; nút Lưu trỏ tới đây để nêu lý do bị chặn.
+          <div class="sr-only cl-rule-status" id={ruleStatusId} role="status">
+            {ruleBlocks && (
+              <>
+                <p>{ta('rule.title')}</p>
+                <p>{ta('rule.body')}</p>
+              </>
+            )}
+          </div>
+        )}
       </form>
     </li>
   );

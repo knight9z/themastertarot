@@ -11,7 +11,7 @@ import {
   readerAnchor,
 } from '../../src/shared/routes';
 import { suggestSlug } from '../../src/shared/slug';
-import { isRomanceTopic, normalizeVi } from '../../src/shared/topics';
+import { isRomanceName, isRomanceTopic, normalizeVi } from '../../src/shared/topics';
 
 describe('isRomanceTopic', () => {
   it.each([
@@ -34,6 +34,13 @@ describe('isRomanceTopic', () => {
     'Các mối quan hệ',
     'Tài chính',
   ])('%s không phải chủ đề tình cảm', (n) => expect(isRomanceTopic(n)).toBe(false));
+  it('isRomanceName: tên vi hoặc en là chủ đề tình cảm (bản dịch vô hại không che bản kia)', () => {
+    expect(isRomanceName({ vi: 'Tình cảm' })).toBe(true);
+    expect(isRomanceName({ vi: 'Đời sống', en: 'Love life' })).toBe(true);
+    expect(isRomanceName({ vi: 'Hẹn hò', en: 'Family' })).toBe(true);
+    expect(isRomanceName({ vi: 'Gia đình' })).toBe(false);
+    expect(isRomanceName({ vi: 'Gia đình', en: 'Family' })).toBe(false);
+  });
   it('normalizeVi bỏ dấu, đổi đ, gộp khoảng trắng', () => {
     expect(normalizeVi('  Đạo  Trương ')).toBe('dao truong');
   });

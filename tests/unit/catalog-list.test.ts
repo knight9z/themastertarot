@@ -184,6 +184,31 @@ describe('Chủ đề: TopicList, BoundaryNote, RuleMessage (render phía server
     ).toEqual(['Công việc', 'Gia đình']);
     expect(root.querySelector('.cl-use')).toBeNull();
     expect(root.querySelector('.cl-foot button')?.text.trim()).toBe('Thêm chủ đề');
+    expect(root.querySelector('.rule-msg')).toBeNull();
+  });
+
+  it('dòng chủ đề tình cảm lọt vào D1 (vi hoặc en): vẫn hiện, có RuleMessage để đổi tên hoặc xoá', async () => {
+    const root = await renderComponent(TopicList, {
+      topics: [
+        ...TOPICS,
+        { id: 'hen-ho', name: { vi: 'Tình cảm, hẹn hò' }, ...base },
+        { id: 'love', name: { vi: 'Đời sống', en: 'Love life' }, ...base },
+      ],
+    });
+    const rows = root.querySelectorAll('li.cl-row');
+    expect(rows.map((r) => r.querySelector('.cl-name')?.text)).toEqual([
+      'Công việc',
+      'Gia đình',
+      'Tình cảm, hẹn hò',
+      'Đời sống',
+    ]);
+    expect(rows.map((r) => r.querySelector('.rule-msg') !== null)).toEqual([
+      false,
+      false,
+      true,
+      true,
+    ]);
+    expect(rows[2]?.querySelector('.rule-title')?.text).toBe('Nhóm không nhận xem về tình cảm');
   });
 
   it('BoundaryNote cố định: ranh giới và link tới nội dung chung scope_disclaimer', async () => {
@@ -367,6 +392,33 @@ describe('CatalogList trên DOM', () => {
     expect(byId(dom, 's-dong-chay').textContent).toContain('Dùng trong hồ sơ: Mèo');
   });
 
+  it('đóng hộp "Chưa xoá được": focus về nút Xoá đã mở hộp', async () => {
+    await mount();
+    const del = first(dom.root, byLabel('Xoá dòng chảy Hy Lạp'));
+    del.focus();
+    await click(del);
+    const dialog = openDialog(dom) as FakeElement;
+    expect(dialog.contains(focusedElement())).toBe(true);
+    await click(first(dialog, byButton('Đã hiểu')));
+    expect(openDialog(dom)).toBeUndefined();
+    expect(focusedElement()).toBe(del);
+  });
+
+  it('xoá lỗi mạng (fetch ném TypeError): đóng hộp, báo lỗi đầu danh sách, dòng còn nguyên', async () => {
+    await mount();
+    fetchMock.mockRejectedValue(new TypeError('offline'));
+    await click(first(dom.root, byLabel('Xoá dòng chảy Thử nghiệm')));
+    await click(first(openDialog(dom) as FakeElement, byButton('Xoá')));
+    expect(openDialog(dom)).toBeUndefined();
+    const notice = first(byId(dom, 's-dong-chay'), hasClass('notice--error'));
+    expect(notice.textContent).toContain('Chưa xoá được “Thử nghiệm”');
+    expect(notice.textContent).toContain('Mất kết nối mạng. Kiểm tra wifi hoặc 4G rồi thử lại.');
+    const names = byId(dom, 's-dong-chay')
+      .findAll(hasClass('cl-name'))
+      .map((el) => el.textContent);
+    expect(names).toEqual(['Hy Lạp', 'Ai Cập', 'Thử nghiệm']);
+  });
+
   it('xoá mục chưa dùng: 204 → bỏ dòng, Snackbar, focus nút Sửa của dòng kế', async () => {
     await mount();
     fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
@@ -400,6 +452,9 @@ describe('CatalogList trên DOM', () => {
       updated_at: '2026-12-02T00:00:00.000Z',
     };
     fetchMock.mockResolvedValue(json(200, record));
+    // Vùng báo cho trình đọc màn hình có sẵn từ đầu (trống), chỉ đổi chữ khi lưu xong.
+    const status = first(byId(dom, 's-dong-chay'), hasClass('cl-status'));
+    expect([status.getAttribute('role'), status.textContent]).toEqual(['status', '']);
     await submit(dom);
 
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
@@ -413,10 +468,37 @@ describe('CatalogList trên DOM', () => {
     const row = first(dom.root, hasClass('cl-row'));
     expect(row.textContent).toContain('Hy Lạp cổ');
     expect(row.textContent).toContain('Dùng trong hồ sơ: Lan Uyên');
-    expect(first(row, hasClass('cl-saved')).textContent).toMatch(
-      /Đã lưu lúc \d\d:\d\d\. Nội dung đã lên website\./,
-    );
+    const saved = first(row, hasClass('cl-saved'));
+    expect(saved.textContent).toMatch(/Đã lưu lúc \d\d:\d\d\. Nội dung đã lên website\./);
+    // Dòng xanh chỉ để nhìn; câu báo nằm ở vùng status cố định của khối.
+    expect(saved.getAttribute('role')).toBeNull();
+    expect(status.textContent).toMatch(/Đã lưu lúc \d\d:\d\d\. Nội dung đã lên website\./);
     expect(focusedElement()?.getAttribute('aria-label')).toBe('Sửa dòng chảy Hy Lạp cổ');
+  });
+
+  it('lưu xong khi người dùng đã chuyển focus sang chỗ khác: không kéo focus về nút Sửa', async () => {
+    await mount();
+    await click(first(dom.root, byLabel('Sửa dòng chảy Hy Lạp')));
+    await type(byId(dom, 'f-name-vi'), 'Hy Lạp cổ');
+    let reply: (res: Response) => void = () => {};
+    fetchMock.mockReturnValue(new Promise<Response>((r) => (reply = r)));
+    await submit(dom);
+    const other = first(dom.root, byLabel('Xoá dòng chảy Ai Cập'));
+    other.focus();
+    await act(async () => {
+      reply(
+        json(200, {
+          id: 'greek',
+          name: { vi: 'Hy Lạp cổ' },
+          figure: { vi: 'Athena' },
+          ...base,
+          updated_at: '2026-12-02T00:00:00.000Z',
+        }),
+      );
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(dom.root.find('form')).toBeNull();
+    expect(focusedElement()).toBe(other);
   });
 
   it('mỗi lúc một dòng: đang có thay đổi thì bấm Sửa dòng khác không đóng, focus về ô đang sửa, Snackbar', async () => {
@@ -581,30 +663,83 @@ describe('TopicList trên DOM: lời nhắc chủ đề tình cảm', () => {
     vi.useFakeTimers();
     const input = byId(dom, 'f-name-vi');
     await type(input, 'hẹn hò');
+    // Vùng status cố định có sẵn khi ô tên còn đó, trống tới khi lời nhắc hiện.
+    const live = first(dom.root, hasClass('cl-rule-status'));
+    expect([live.getAttribute('role'), live.textContent]).toEqual(['status', '']);
     await act(() => {
       vi.advanceTimersByTime(RULE_DELAY_MS - 1);
     });
     expect(dom.root.findAll(hasClass('rule-msg'))).toHaveLength(0);
+    expect(live.textContent).toBe('');
     await act(() => {
       vi.advanceTimersByTime(1);
     });
     const box = first(dom.root, hasClass('rule-msg'));
     expect(first(box, hasClass('rule-title')).textContent).toBe('Nhóm không nhận xem về tình cảm');
+    expect(live.textContent).toContain('Nhóm không nhận xem về tình cảm');
     expect(input.getAttribute('aria-invalid')).toBe('true');
     expect(input.getAttribute('class')).toBe('input input--rule');
     expect(input.getAttribute('aria-describedby')?.split(' ')).toContain(box.getAttribute('id'));
-    expect(first(dom.root, byButton('Thêm')).hasAttribute('disabled')).toBe(true);
+    // Lưu bị chặn nhưng vẫn trong thứ tự Tab, nêu lý do qua aria-describedby.
+    const add = first(dom.root, byButton('Thêm'));
+    expect(add.hasAttribute('disabled')).toBe(false);
+    expect(add.getAttribute('aria-disabled')).toBe('true');
+    expect(add.getAttribute('aria-describedby')).toBe(live.getAttribute('id'));
     // Không có dòng lỗi đỏ: chỉ lời nhắc.
     expect(dom.root.findAll(hasClass('field-error'))).toHaveLength(0);
+    // Đồng hồ giả: gửi form không chờ setTimeout.
+    await act(() => {
+      dom.root.find('form')?.dispatchEvent(new Event('submit', { cancelable: true }));
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
 
     await type(input, 'Gia đình và họ hàng');
     await act(() => {
       vi.advanceTimersByTime(RULE_DELAY_MS);
     });
     expect(dom.root.findAll(hasClass('rule-msg'))).toHaveLength(0);
+    expect(live.textContent).toBe('');
     expect(input.getAttribute('aria-invalid')).toBeNull();
-    expect(first(dom.root, byButton('Thêm')).hasAttribute('disabled')).toBe(false);
+    expect(add.hasAttribute('disabled')).toBe(false);
+    expect(add.getAttribute('aria-disabled')).toBeNull();
+    expect(add.getAttribute('aria-describedby')).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('bấm Thêm trước 250 ms: không gửi, lời nhắc hiện ngay', async () => {
+    await click(first(dom.root, byButton('Thêm chủ đề')));
+    await type(byId(dom, 'f-name-vi'), 'Người yêu');
+    await submit(dom);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(dom.root.findAll(hasClass('rule-msg'))).toHaveLength(1);
+    expect(first(dom.root, hasClass('cl-rule-status')).textContent).toContain(
+      'Nhóm không nhận xem về tình cảm',
+    );
+    expect(dom.root.findAll(hasClass('field-error'))).toHaveLength(0);
+  });
+
+  it('API trả 400 romance_topic: hiện RuleMessage, không có dòng lỗi đỏ; sửa tên thì ẩn', async () => {
+    await click(first(dom.root, byButton('Thêm chủ đề')));
+    const input = byId(dom, 'f-name-vi');
+    await type(input, 'Bạn đời');
+    fetchMock.mockResolvedValue(
+      json(400, {
+        error: {
+          code: 'VALIDATION_FAILED',
+          message: 'x',
+          fields: [{ path: 'name.vi', code: 'romance_topic', message: 'x' }],
+        },
+      }),
+    );
+    await submit(dom);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(dom.root.findAll(hasClass('rule-msg'))).toHaveLength(1);
+    expect(dom.root.findAll(hasClass('field-error'))).toHaveLength(0);
+    expect(first(dom.root, byButton('Thêm')).getAttribute('aria-disabled')).toBe('true');
+
+    await type(input, 'Bạn bè');
+    expect(dom.root.findAll(hasClass('rule-msg'))).toHaveLength(0);
+    expect(first(dom.root, byButton('Thêm')).getAttribute('aria-disabled')).toBeNull();
   });
 
   it('xoá chủ đề: hộp xác nhận nhắc hướng dẫn Tarot không tự đổi (link), không có hộp "Chưa xoá được"', async () => {

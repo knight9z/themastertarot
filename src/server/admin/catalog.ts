@@ -4,7 +4,6 @@
 import type { AppConfig } from '../../config/config';
 import type { CatalogPageView, TopicsPageView } from '../../shared/admin-views';
 import type { AdminUser } from '../../shared/api-types';
-import { isRomanceTopic } from '../../shared/topics';
 import type { Database } from '../db/client';
 import { listCatalogForAdmin } from '../modules/catalog/service';
 import { listTopicsForAdmin } from '../modules/topics/service';
@@ -23,11 +22,9 @@ export async function loadCatalogPage(
 
 /**
  * `/admin/topics`. API không bao giờ lưu chủ đề tình cảm; dòng lọt vào D1 bằng đường khác (sửa tay,
- * khôi phục bản sao lưu cũ) cũng không hiện ở đây (BR-01, VAL-15).
+ * khôi phục bản sao lưu cũ) vẫn có ở đây, gắn lời nhắc (CatalogList), để chủ dự án đổi tên hoặc xoá
+ * và để xếp lại thứ tự gửi đủ mọi id. Trang công khai mới lọc (`isRomanceName`, BR-01, VAL-15).
  */
 export async function loadTopicsPage(db: Database, user: AdminUser): Promise<TopicsPageView> {
-  const topics = (await listTopicsForAdmin(db)).filter(
-    (topic) => !isRomanceTopic(topic.name.vi) && !isRomanceTopic(topic.name.en ?? ''),
-  );
-  return { topics, agreementNote: agreementNoteFor(user) };
+  return { topics: await listTopicsForAdmin(db), agreementNote: agreementNoteFor(user) };
 }

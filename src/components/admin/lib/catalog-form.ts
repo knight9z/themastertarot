@@ -74,7 +74,7 @@ export type CatalogFormState = {
 };
 
 /** Mục mới: loại công cụ mặc định là Bộ bài Tarot (bản mẫu PG-15). */
-export function catalogFormState(_kind: CatalogKind, item: CatalogItem | null): CatalogFormState {
+export function catalogFormState(item: CatalogItem | null): CatalogFormState {
   return {
     name: textPair(item?.name ?? null),
     figure: textPair(item?.figure ?? null),

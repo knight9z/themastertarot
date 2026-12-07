@@ -133,7 +133,10 @@ export type CatalogPageView = {
   agreementNote: boolean;
 };
 
-/** Trang Chủ đề `/admin/topics` (PG-16), theo `sort_order`; không bao giờ có chủ đề tình cảm. */
+/**
+ * Trang Chủ đề `/admin/topics` (PG-16), theo `sort_order`. Dòng chủ đề tình cảm lọt vào D1 vẫn có,
+ * để đổi tên hoặc xoá (island gắn lời nhắc); trang công khai mới lọc.
+ */
 export type TopicsPageView = {
   topics: TopicRecord[];
   /** Tài khoản Reader: lời nhắc Q-A21 "danh sách chủ đề do chủ dự án sửa" (chỉ nhắc, không chặn). */
