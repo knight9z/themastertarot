@@ -8,10 +8,11 @@ import type {
   LineageRecord,
   PackageEditView,
   ReaderEditView,
+  SiteContentEditView,
   ToolRecord,
   TopicRecord,
 } from './api-types';
-import type { GuideMethod } from './enums';
+import type { GuideMethod, SiteContentKey } from './enums';
 import type { LastSavedView } from './last-saved';
 
 /** Thẻ "Hồ sơ của tôi" (CMP-76). */
@@ -176,5 +177,30 @@ export type GuideEditPageView = {
   /** Đầu trang "Lưu lần cuối…" (`toLastSavedView` trên `guide.last_saved`). */
   lastSaved: LastSavedView | null;
   /** Tài khoản Reader, trừ hướng dẫn Kinh Dịch (Mèo viết theo phân công): lời nhắc Q-A21. */
+  agreementNote: boolean;
+};
+
+/** Một nhóm của `/admin/content` (PG-19): trang hiện chính, h2 và các dòng BlockList. */
+export type ContentGroupView = { id: string; title: string; items: BlockListItemView[] };
+
+/** Trang `/admin/content` (PG-19): 4 nhóm, 10 dòng theo bảng PG-19. */
+export type ContentListPageView = {
+  groups: ContentGroupView[];
+  /** Tài khoản Reader: lời nhắc Q-A21 (chỉ nhắc, không chặn). */
+  agreementNote: boolean;
+};
+
+/**
+ * Trang `/admin/content/[key]` (PG-19). Island chỉ nhận `content.record` (không gửi email người lưu
+ * xuống trình duyệt).
+ */
+export type ContentEditPageView = {
+  key: SiteContentKey;
+  /** Tên mục (h1, title). */
+  title: string;
+  content: SiteContentEditView;
+  /** Đầu trang "Lưu lần cuối…" (`toLastSavedView` trên `content.last_saved`). */
+  lastSaved: LastSavedView | null;
+  /** Tài khoản Reader: lời nhắc Q-A21. */
   agreementNote: boolean;
 };

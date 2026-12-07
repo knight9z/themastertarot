@@ -1,0 +1,41 @@
+---
+// Sửa một khoá Nội dung chung (PG-19). `key` của đường dẫn là chính khoá `site_content` (D-04), chỉ
+// nhận 10 khoá của SITE_CONTENT_KEYS (`includes`, nên `toString`, `__proto__` không lọt); khoá lạ →
+// 404 trong khung (AccessGate). Island ContentBlockForm chỉ nhận bản ghi (không gọi API khi mở
+// form); "Lưu lần cuối" render ở đầu trang. Tài khoản Reader thấy lời nhắc Q-A21.
+import AccessGate from '../../../components/admin/AccessGate.astro';
+import AdminPageHead from '../../../components/admin/AdminPageHead.astro';
+import ContentBlockForm from '../../../components/admin/ContentBlockForm';
+import FormNotice from '../../../components/admin/FormNotice';
+import { ta } from '../../../i18n/t';
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { loadContentEditPage } from '../../../server/admin/content';
+import { pageUser } from '../../../server/admin/user';
+import { getDb } from '../../../server/db/client';
+import { ADMIN_CONTENT_HREF } from '../../../shared/routes';
+
+const user = pageUser(Astro.locals);
+const view = await loadContentEditPage(getDb(), user, Astro.params.key ?? '');
+// `Cache-Control: no-store` do middleware đặt cho mọi đường dẫn quản trị.
+if (!view) Astro.response.status = 404;
+---
+
+{view ? (
+  <AdminLayout title={view.title} user={user} current="content">
+    <AdminPageHead
+      title={view.title}
+      back={{ label: ta('content.back'), href: ADMIN_CONTENT_HREF }}
+      lastSaved={view.lastSaved}
+    />
+    {view.agreementNote && (
+      <FormNotice tone="info" class="page-note">
+        <p>{ta('content.agreementNote')}</p>
+      </FormNotice>
+    )}
+    <ContentBlockForm client:load initial={{ record: view.content.record }} />
+  </AdminLayout>
+) : (
+  <AdminLayout title={ta('gate.404.title')} user={user} current="content">
+    <AccessGate kind={404} />
+  </AdminLayout>
+)}

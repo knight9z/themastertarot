@@ -107,8 +107,11 @@ export const guideMethodFromSlug = (slug: string | undefined): GuideMethod | nul
 export const guidePublicHref = (method: GuideMethod): string =>
   `${localizedPath('drawGuide', 'vi')}#${GUIDE_ANCHORS[method]}`;
 
+/** Danh sách Nội dung chung (PG-19). */
+export const ADMIN_CONTENT_HREF = '/admin/content';
+
 /** Màn hình sửa một khoá của Nội dung chung `/admin/content/[key]` (PG-19, D-04). */
-export const adminContentHref = (key: SiteContentKey): string => `/admin/content/${key}`;
+export const adminContentHref = (key: SiteContentKey): string => `${ADMIN_CONTENT_HREF}/${key}`;
 
 /** `method` của API (tham số đường dẫn, `entity_id` của nhật ký); chỉ khoá riêng của GUIDE_ANCHORS. */
 export const isGuideMethod = (value: string | undefined): value is GuideMethod =>

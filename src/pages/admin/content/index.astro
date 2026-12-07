@@ -1,0 +1,29 @@
+---
+// Danh sách Nội dung chung (PG-19): 4 nhóm theo trang hiện chính (BlockList có h2), 10 khoá theo bảng
+// PG-19, dữ liệu đọc ở frontmatter bằng loadContentListPage. Mỗi dòng dẫn tới `/admin/content/<khoá>`
+// (D-04) kèm "Hiện ở: …", trạng thái trên website và thẻ "Nguyên văn" (BR-17). Không thêm, không
+// xoá khoá. Tài khoản Reader thấy lời nhắc Q-A21 (chỉ nhắc, không chặn).
+import AdminPageHead from '../../../components/admin/AdminPageHead.astro';
+import BlockList from '../../../components/admin/BlockList.astro';
+import FormNotice from '../../../components/admin/FormNotice';
+import { ta } from '../../../i18n/t';
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { loadContentListPage } from '../../../server/admin/content';
+import { pageUser } from '../../../server/admin/user';
+import { getDb } from '../../../server/db/client';
+
+const user = pageUser(Astro.locals);
+const view = await loadContentListPage(getDb(), user);
+---
+
+<AdminLayout title={ta('content.title')} user={user} current="content">
+  <AdminPageHead title={ta('content.title')} lead={ta('content.lead')} />
+  {view.agreementNote && (
+    <FormNotice tone="info" class="page-note">
+      <p>{ta('content.agreementNote')}</p>
+    </FormNotice>
+  )}
+  {view.groups.map((group) => (
+    <BlockList id={group.id} title={group.title} items={group.items} />
+  ))}
+</AdminLayout>
