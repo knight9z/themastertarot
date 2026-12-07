@@ -9,6 +9,7 @@ import { t, ta } from '../../i18n/t';
 import type { PackageCategoryChoice, PackageReaderChoice } from '../../shared/admin-views';
 import type { PackageRecord } from '../../shared/api-types';
 import { PACKAGE_METHODS, type PackageMethod } from '../../shared/enums';
+import { formatVnd } from '../../shared/format';
 import { LIMITS } from '../../shared/limits';
 import {
   ADMIN_CATALOG_CATEGORIES_HREF,
@@ -60,7 +61,7 @@ interface PackageFormProps {
 }
 
 /** Nhãn các trường cho tóm tắt lỗi (theo path lỗi của API); `copy`: chữ sao chép được khi 409. */
-function fieldMeta(): FieldMeta[] {
+export function fieldMeta(): FieldMeta[] {
   return [
     { path: 'is_active', label: ta('active.label') },
     { path: 'id', label: ta('package.field.id') },
@@ -68,7 +69,12 @@ function fieldMeta(): FieldMeta[] {
     { path: 'name.en', label: ta('package.field.nameEn'), copy: true },
     { path: 'category_id', label: ta('package.field.category') },
     { path: 'method', label: ta('package.field.method') },
-    { path: 'price_vnd', label: ta('package.field.price'), copy: true },
+    {
+      path: 'price_vnd',
+      label: ta('package.field.price'),
+      copy: true,
+      format: (v) => formatVnd(Number(v)),
+    },
     { path: 'max_questions', label: ta('package.field.maxQuestions'), copy: true },
     { path: 'turnaround_days_min', label: ta('package.field.turnaround') },
     { path: 'turnaround_days_max', label: ta('package.field.turnaround') },

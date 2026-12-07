@@ -2,8 +2,9 @@
 // EX-11, Q-C05, Q-C11, D-20): giá trị ban đầu, body gửi API (thuần), kiểm tra phía trình duyệt bằng
 // schema dùng chung, danh sách kiểm tra đủ nội dung, ghi chú Reader, và form render phía server.
 import { describe, expect, it } from 'vitest';
-import PackageForm from '../../src/components/admin/PackageForm';
-import { fieldId } from '../../src/components/admin/lib/form-state';
+import OfferingChoice from '../../src/components/admin/OfferingChoice';
+import PackageForm, { fieldMeta } from '../../src/components/admin/PackageForm';
+import { changedTexts, fieldId } from '../../src/components/admin/lib/form-state';
 import {
   packageFormSchema,
   packageFormState,
@@ -149,11 +150,11 @@ describe('packageRequestBody', () => {
 
 describe('packageFormSchema: kiểm tra phía trình duyệt bằng schema dùng chung', () => {
   const errorsOf = (state: PackageFormState, mode: 'create' | 'edit') => {
-    const parsed = packageFormSchema(mode).safeParse(state);
+    const parsed = packageFormSchema(mode).safeParse(state, { reportInput: true });
     return parsed.success ? [] : fieldErrorsFromZod(parsed.error).map((e) => [e.path, e.code]);
   };
   const messagesOf = (state: PackageFormState) => {
-    const parsed = packageFormSchema('edit').safeParse(state);
+    const parsed = packageFormSchema('edit').safeParse(state, { reportInput: true });
     return parsed.success ? [] : fieldErrorsFromZod(parsed.error).map((e) => [e.path, e.message]);
   };
   const base = packageFormState(record(), null);
@@ -260,6 +261,39 @@ describe('PackageForm render phía server', () => {
     expect(note?.getAttribute('data-tone')).toBe('warn');
     expect(note?.text).toContain('Trang gói sẽ ghi Sắp ra mắt và không có nút Đặt lịch');
     expect(note?.querySelector('a')?.getAttribute('href')).toBe(`#${fieldId('offerings')}`);
+  });
+
+  it('chưa có hồ sơ Reader nào: link "Chọn Reader" và lỗi offerings có chỗ đến (khối trống nhận focus)', async () => {
+    const root = await renderComponent(
+      PackageForm,
+      props({ initial: record({ offerings: [] }), readers: [] }),
+    );
+    const href = root.querySelector('.reader-note a')?.getAttribute('href');
+    expect(href).toBe(`#${fieldId('offerings')}`);
+    const target = root.querySelector(`[id="${fieldId('offerings')}"]`);
+    expect(target?.getAttribute('tabindex')).toBe('-1');
+    expect(target?.querySelector('.list-empty')?.text).toBe(
+      'Chưa có hồ sơ Reader nào. Thêm Reader ở mục Reader trước.',
+    );
+
+    const withError = await renderComponent(OfferingChoice, {
+      readers: [],
+      offerings: [],
+      onChange: () => {},
+      error: 'Lỗi thử',
+    });
+    const errId = `${fieldId('offerings')}-err`;
+    expect(withError.querySelector(`#${errId}`)?.text).toBe('Lỗi thử');
+    expect(
+      withError.querySelector(`#${fieldId('offerings')}`)?.getAttribute('aria-describedby'),
+    ).toBe(errId);
+  });
+
+  it('409: giá trong danh sách sao chép hiện dạng "120.000đ" như ô giá', () => {
+    const draft = { ...packageFormState(record(), null), price_vnd: 120000 };
+    expect(changedTexts(draft, packageFormState(record(), null), fieldMeta())).toEqual([
+      { label: 'Giá', text: '120.000đ' },
+    ]);
   });
 
   it('có Reader đang hiện → "Reader nhận gói, hiện ở trang gói: Mèo."', async () => {

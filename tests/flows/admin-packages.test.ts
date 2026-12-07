@@ -6,6 +6,7 @@
 import { exports } from 'cloudflare:workers';
 import { eq } from 'drizzle-orm';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { packageFormState, packageRequestBody } from '../../src/components/admin/lib/package-form';
 import { adminUsers, packages } from '../../src/server/db/schema';
 import { getPackageForEdit } from '../../src/server/modules/packages/service';
 import type { PackageRecord } from '../../src/shared/api-types';
@@ -46,27 +47,6 @@ async function page(path: string, email = 'owner@example.vn') {
     headers: { 'Cf-Access-Jwt-Assertion': await sign(email) },
   });
   return { status: res.status, html: await res.text() };
-}
-
-/** Body PUT đầy đủ từ bản ghi hiện tại (như form gửi lên), ghi đè bằng `patch`. */
-function packagePutBody(record: PackageRecord, patch: Record<string, unknown> = {}) {
-  return {
-    category_id: record.category_id,
-    name: record.name,
-    summary: record.summary,
-    description: record.description,
-    method: record.method,
-    price_vnd: record.price_vnd,
-    max_questions: record.max_questions,
-    deliverables: record.deliverables,
-    turnaround_days_min: record.turnaround_days_min,
-    turnaround_days_max: record.turnaround_days_max,
-    follow_up_scope: record.follow_up_scope,
-    offerings: record.offerings.map((o) => ({ reader_id: o.reader_id, is_active: o.is_active })),
-    is_active: record.is_active,
-    expected_updated_at: record.updated_at,
-    ...patch,
-  };
 }
 
 async function record(id: string): Promise<PackageRecord> {
@@ -171,7 +151,13 @@ describe('sửa giá qua API quản trị → trang gói hiện ngay (tương đ
         Origin: SITE,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify(packagePutBody(await record('flow-goi'), { price_vnd: 149000 })),
+      // Body đúng như island gửi: trạng thái form từ bản ghi, sửa giá, rồi `packageRequestBody`.
+      body: JSON.stringify(
+        packageRequestBody(
+          { ...packageFormState(await record('flow-goi'), null), price_vnd: 149000 },
+          'edit',
+        ),
+      ),
     });
     expect(res.status).toBe(200);
 

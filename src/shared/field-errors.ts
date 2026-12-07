@@ -33,7 +33,10 @@ function numberParam(params: unknown, name: string): number | undefined {
 
 function mapIssue(issue: ZodError['issues'][number]): Mapped {
   switch (issue.code) {
+    // Thiếu giá trị (kể cả enum như `method`) là "Không được để trống."; giá trị lạ là sai định dạng.
+    // Cần parse với `reportInput` (máy chủ và form đều bật) để issue mang `input`.
     case 'invalid_type':
+    case 'invalid_value':
       return { code: issue.input === undefined ? 'required' : 'invalid_format' };
     case 'too_big':
       // Cùng mã `too_long`; thông báo đếm ký tự với chuỗi, đếm mục với danh sách.

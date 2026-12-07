@@ -6,17 +6,19 @@
 // - `group` (`.ent-group-empty`): nhóm gói chưa có gói.
 import { ta } from '../../i18n/t';
 
-/** `icon`: icon của nút (mặc định `i-plus`, vd. `i-layers` cho "Mở Danh mục"). */
-type Action = { href: string; label: string; icon?: string };
+/** Link thao tác (biến thể `group` hiện dạng link chữ, không icon). */
+type LinkAction = { href: string; label: string };
+/** Nút của biến thể `blank`; `icon`: mặc định `i-plus`, vd. `i-layers` cho "Mở Danh mục". */
+type ButtonAction = LinkAction & { icon?: string };
 
 type AdminEmptyStateProps =
-  | { variant: 'blank'; title: string; text: string; icon?: string; action?: Action }
+  | { variant: 'blank'; title: string; text: string; icon?: string; action?: ButtonAction }
   | ({ variant: 'filtered'; title: string; text: string; showAllLabel?: string } & (
       | { /** Bỏ lọc tại chỗ (island). */ onShowAll: () => void; showAllHref?: never }
       | { /** Bỏ lọc bằng link (bộ lọc theo địa chỉ). */ showAllHref: string; onShowAll?: never }
     ))
   | { variant: 'inline'; text: string }
-  | { variant: 'group'; text: string; action?: Action };
+  | { variant: 'group'; text: string; action?: LinkAction };
 
 export default function AdminEmptyState(props: AdminEmptyStateProps) {
   switch (props.variant) {

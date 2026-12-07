@@ -134,6 +134,30 @@ describe('fromZodError: độ dài chuỗi và số phần tử danh sách', () 
   });
 });
 
+describe('fromZodError: enum (máy chủ parse với reportInput)', () => {
+  const schema = z.object({ method: z.enum(['tarot', 'astrology']) });
+
+  function first(input: unknown) {
+    const r = schema.safeParse(input, { reportInput: true });
+    if (r.success) throw new Error('phải lỗi');
+    return fromZodError(r.error).fields?.[0];
+  }
+
+  it('thiếu giá trị enum thì là required', () => {
+    const f = first({});
+    expect([f?.path, f?.code, f?.message]).toEqual(['method', 'required', te('required')]);
+  });
+
+  it('giá trị enum không có trong danh sách thì là invalid_format', () => {
+    const f = first({ method: 'i_ching' });
+    expect([f?.path, f?.code, f?.message]).toEqual([
+      'method',
+      'invalid_format',
+      te('invalid_format'),
+    ]);
+  });
+});
+
 describe('fromZodError: out_of_range', () => {
   function first(schema: z.ZodType, input: unknown) {
     const r = schema.safeParse(input);

@@ -307,6 +307,22 @@ describe('getAt, setAt, changedTexts', () => {
       [],
     );
   });
+
+  it('changedTexts: `format` của trường đổi cách hiện giá trị (giá "120.000đ")', () => {
+    const fields = [
+      {
+        path: 'price_vnd',
+        label: 'Giá',
+        copy: true,
+        format: (v: unknown) => `${String(v)} đồng`,
+      },
+    ];
+    expect(changedTexts({ price_vnd: 120000 }, { price_vnd: 99000 }, fields)).toEqual([
+      { label: 'Giá', text: '120000 đồng' },
+    ]);
+    // Ô trống hoặc chữ sai thì vẫn bỏ, không gọi `format`.
+    expect(changedTexts({ price_vnd: Number.NaN }, { price_vnd: 99000 }, fields)).toEqual([]);
+  });
 });
 
 describe('saveBarView (CMP-67)', () => {

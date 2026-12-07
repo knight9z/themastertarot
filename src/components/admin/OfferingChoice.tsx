@@ -1,12 +1,13 @@
 // Reader nhận gói (PG-14 khối 6, CMP-62, VAL-20, EX-10): mỗi Reader một ô theo thứ tự Reader, dòng phụ
 // là dòng chảy; hồ sơ đang ẩn có cảnh báo nhẹ. Bỏ chọn giữ dòng offering với `is_active = false`
 // (`toggleOffering`). `ReaderNote` là ghi chú ở khối Hiển thị: Reader nào hiện ở trang gói, hoặc cảnh
-// báo "Sắp ra mắt" khi không có Reader đang hiện nào (không chặn lưu).
+// báo "Sắp ra mắt" khi không có Reader đang hiện nào (không chặn lưu). Chưa có hồ sơ Reader nào thì khối
+// trống mang id của trường và nhận focus, để link "Chọn Reader" và lỗi `offerings` vẫn có chỗ đến.
 import { t, ta } from '../../i18n/t';
 import type { PackageReaderChoice } from '../../shared/admin-views';
 import AdminEmptyState from './AdminEmptyState';
 import ChoiceList from './ChoiceList';
-import { jumpToField } from './FieldParts';
+import { describedBy, FieldErrorText, fieldIds, jumpToField } from './FieldParts';
 import { fieldId } from './lib/form-state';
 import {
   selectedReaderIds,
@@ -31,7 +32,19 @@ export default function OfferingChoice({
   error,
 }: OfferingChoiceProps) {
   if (readers.length === 0) {
-    return <AdminEmptyState variant="inline" text={ta('package.field.offerings.empty')} />;
+    const ids = fieldIds(PATH);
+    return (
+      <div
+        id={ids.id}
+        tabIndex={-1}
+        role="group"
+        aria-label={ta('package.field.offerings')}
+        aria-describedby={describedBy(error && ids.err)}
+      >
+        <AdminEmptyState variant="inline" text={ta('package.field.offerings.empty')} />
+        <FieldErrorText id={ids.err} error={error} />
+      </div>
+    );
   }
   const selected = selectedReaderIds(offerings);
   return (

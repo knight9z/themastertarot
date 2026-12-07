@@ -305,8 +305,16 @@ export function setAt<T>(source: T, path: string, value: unknown): T {
   return { ...node, [head]: next } as T;
 }
 
-/** Một trường của form: nhãn cho tóm tắt lỗi; `copy` = trường chữ được sao chép khi 409. */
-export type FieldMeta = { path: string; label: string; copy?: boolean };
+/**
+ * Một trường của form: nhãn cho tóm tắt lỗi; `copy` = trường chữ được sao chép khi 409; `format`:
+ * cách hiện giá trị trong danh sách sao chép (vd. giá "120.000đ" như ô giá).
+ */
+export type FieldMeta = {
+  path: string;
+  label: string;
+  copy?: boolean;
+  format?: (value: unknown) => string;
+};
 
 function asText(value: unknown): string | null {
   if (typeof value === 'string') return value;
@@ -324,11 +332,12 @@ export function changedTexts<T>(
 ): { label: string; text: string }[] {
   return fields.flatMap((field) => {
     if (!field.copy) return [];
-    const text = asText(getAt(draft, field.path));
+    const value = getAt(draft, field.path);
+    const text = asText(value);
     if (text === null || text.trim() === '') return [];
-    return sameValue(getAt(draft, field.path), getAt(baseline, field.path))
+    return sameValue(value, getAt(baseline, field.path))
       ? []
-      : [{ label: field.label, text }];
+      : [{ label: field.label, text: field.format ? field.format(value) : text }];
   });
 }
 

@@ -2612,7 +2612,8 @@ a.ent-link:focus-visible {
   grid-template-columns: 20px minmax(0, 1fr) auto;
 }
 
-/* Gói: ẩn giá và dòng Reader để đủ chỗ hai nút 44 px. */
+/* Chế độ sắp xếp: bỏ mũi tên và giá gói; dòng Reader của gói chỉ ẩn trên điện thoại (từ 600 px hiện
+   lại), để đủ chỗ hai nút 44 px. */
 .ent-list[data-mode='reorder'] .ent-chev,
 .ent-list[data-mode='reorder'] .ent-price,
 .ent-list[data-mode='reorder'] .ent-sub {

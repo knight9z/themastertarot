@@ -157,10 +157,6 @@ export function packageFormSchema(mode: PackageFormMode) {
             path: [key],
             params: { text },
           });
-        } else if (key === 'method' && state.method === '') {
-          // Enum thiếu giá trị là `invalid_value` (→ "Định dạng chưa đúng."); ô chọn chưa chọn thì
-          // báo "Không được để trống." như các ô bắt buộc khác.
-          ctx.addIssue({ code: 'custom', message: 'required', path: [key] });
         } else {
           ctx.addIssue({ ...issue });
         }
