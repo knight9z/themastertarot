@@ -1,6 +1,7 @@
 // Dữ liệu của form Cài đặt chung (PG-22, VAL-23): giá trị đang sửa, dựng body `PUT` (thuần; ô không
 // bắt buộc để trống → `null`, website ẩn link tương ứng), kiểm tra phía trình duyệt bằng schema dùng
-// chung với server. Lỗi của ô link dùng cùng câu với UrlField (urlFieldState, `http://` có câu riêng).
+// chung với server. Lỗi của ô link dùng cùng câu với UrlField (urlFieldState, `http://` có câu riêng);
+// email sai dạng có câu riêng kèm ví dụ.
 // `bookingLinkChanged` quyết định có nhắc thử lại nút Đặt lịch sau khi lưu (EX-20, TR-02).
 import { z } from 'zod';
 import { ta } from '../../../i18n/t';
@@ -66,6 +67,16 @@ export function settingsFormSchema() {
     if (parsed.success) return;
     for (const issue of parsed.error.issues) {
       const key = issue.path[0];
+      if (key === 'contact_email' && issue.code !== 'too_big') {
+        // Email sai dạng: câu riêng có ví dụ (bản mẫu PG-22) thay cho "Định dạng chưa đúng".
+        ctx.addIssue({
+          code: 'custom',
+          path: issue.path,
+          message: 'invalid_format',
+          params: { text: ta('settings.field.email.invalid') },
+        });
+        continue;
+      }
       const error = isUrlField(key)
         ? urlFieldState(state[key], { required: isRequiredUrl(key) }).error
         : null;

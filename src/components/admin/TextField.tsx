@@ -24,7 +24,10 @@ interface TextFieldProps {
   prefix?: string;
   type?: 'text' | 'email';
   lang?: string;
-  /** Ô đường dẫn, mã: tắt tự viết hoa và kiểm tra chính tả. */
+  /**
+   * Ô đường dẫn, mã, email: tắt tự viết hoa và kiểm tra chính tả; bàn phím URL (ô `type="email"`
+   * luôn dùng bàn phím email).
+   */
   code?: boolean;
   /** Lời nhắc quy tắc ngay dưới ô (RuleMessage với id `fieldIds(path).rule`); có thì ô bị đánh dấu. */
   rule?: ComponentChildren;
@@ -69,7 +72,8 @@ export default function TextField({
         class={hasRule ? 'input input--rule' : 'input'}
         type={type}
         autoComplete="off"
-        {...(code && { autoCapitalize: 'off', spellcheck: false, inputMode: 'url' as const })}
+        {...(code && { autoCapitalize: 'off', spellcheck: false })}
+        inputMode={type === 'email' ? 'email' : code ? 'url' : undefined}
         {...common}
       />
     );

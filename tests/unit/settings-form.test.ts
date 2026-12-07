@@ -103,10 +103,15 @@ describe('settingsFormSchema: cùng schema với server', () => {
     ]);
   });
 
-  it('email sai dạng → invalid_format tại contact_email', () => {
-    expect(errors({ contact_email: 'khong-phai-email' }).map((e) => [e.path, e.code])).toEqual([
-      ['contact_email', 'invalid_format'],
+  it('email sai dạng → invalid_format tại contact_email, câu riêng của ô email', () => {
+    expect(errors({ contact_email: 'khong-phai-email' })).toEqual([
+      {
+        path: 'contact_email',
+        code: 'invalid_format',
+        message: ta('settings.field.email.invalid'),
+      },
     ]);
+    expect(ta('settings.field.email.invalid')).toBe('Email chưa đúng dạng, vd. ten@gmail.com.');
   });
 
   it('link quá 2048 ký tự → too_long (câu chung của server)', () => {
@@ -135,6 +140,10 @@ describe('SettingsForm (render phía server)', () => {
     expect(input('f-messenger_url')?.getAttribute('value')).toBe('');
     expect(input('f-contact_email')?.getAttribute('value')).toBe('lienhe@example.vn');
     expect(input('f-contact_email')?.getAttribute('type')).toBe('email');
+    // Bàn phím email trên điện thoại, không phải bàn phím URL; không tự viết hoa, không soát chính tả.
+    expect(input('f-contact_email')?.getAttribute('inputmode')).toBe('email');
+    expect(input('f-contact_email')?.getAttribute('autocapitalize')).toBe('off');
+    expect(input('f-contact_email')?.getAttribute('spellcheck')).toBe('false');
     expect(root.querySelectorAll('.url-row')).toHaveLength(3);
     // Cảnh báo đổi link là đổi mọi nút Đặt lịch, nhắc tự sửa danh sách trong Google Form (CMP-61).
     expect(root.querySelector('.notice--warn')?.text).toContain(ta('settings.booking.warnAll'));
@@ -184,6 +193,21 @@ describe('SettingsForm trên DOM', () => {
     vi.unstubAllGlobals();
   });
 
+  /** Link "Mở thử link form" trong thông báo thành công (luôn có sau khi lưu, PG-22). */
+  const tryAction = (dom: Dom) =>
+    dom.root
+      .findAll(hasClass('notice--success'))[0]
+      ?.findAll((el) => el.localName === 'a')
+      .find((a) => a.textContent?.includes(ta('settings.saved.tryLink')));
+
+  const expectTryAction = (dom: Dom, href: string) => {
+    const link = tryAction(dom);
+    expect(link?.getAttribute('href')).toBe(href);
+    expect(link?.getAttribute('target')).toBe('_blank');
+    expect(link?.getAttribute('rel')).toBe('noopener');
+    expect(link?.textContent).toContain(ta('admin.newTab'));
+  };
+
   async function mount(record = RECORD) {
     const dom = setup();
     const fetchMock = vi.fn();
@@ -227,18 +251,16 @@ describe('SettingsForm trên DOM', () => {
     expect(box?.textContent).toContain(ta('settings.saved.bookingTitle'));
     expect(box?.textContent).toContain(ta('settings.saved.bookingTry'));
     expect(box?.textContent).toContain(ta('settings.saved.bookingForm'));
-    const link = box?.findAll((el) => el.localName === 'a')[0];
-    expect(link?.getAttribute('href')).toBe('https://forms.gle/new');
-    expect(link?.getAttribute('target')).toBe('_blank');
-    expect(link?.getAttribute('rel')).toBe('noopener');
-    expect(link?.textContent).toContain(ta('settings.saved.tryLink'));
+    // Mở thử link đã lưu nằm trong thông báo thành công, không lặp lại trong lời nhắc.
+    expectTryAction(dom, 'https://forms.gle/new');
+    expect(box?.findAll((el) => el.localName === 'a')).toEqual([]);
 
     // Sửa tiếp: lời nhắc của lần lưu trước biến mất cùng thông báo thành công.
     await type(field('contact_email'), 'moi@example.vn');
     expect(region()?.textContent).toBe('');
   });
 
-  it('chỉ đổi email (link form giữ nguyên) → lưu xong không có lời nhắc link form', async () => {
+  it('chỉ đổi email (link form giữ nguyên) → thông báo thành công có Mở thử link form; không có lời nhắc', async () => {
     const { dom, fetchMock, field, region } = await mount();
     await type(field('contact_email'), 'moi@example.vn');
     fetchMock.mockResolvedValue(
@@ -246,6 +268,36 @@ describe('SettingsForm trên DOM', () => {
     );
     await submit(dom);
     expect(dom.root.findAll(hasClass('notice--success'))).toHaveLength(1);
+    expectTryAction(dom, 'https://forms.gle/abc');
+    expect(region()?.textContent).toBe('');
+  });
+
+  it('lưu đổi link form, rồi chỉ đổi email và lưu lần nữa → lời nhắc mất, vẫn có Mở thử link form', async () => {
+    const { dom, fetchMock, field, region } = await mount();
+    await type(field('booking_form_url'), 'https://forms.gle/new');
+    const first: SiteSettingsRecord = {
+      ...RECORD,
+      booking_form_url: 'https://forms.gle/new',
+      updated_at: T2,
+    };
+    fetchMock.mockResolvedValueOnce(json(200, first));
+    await submit(dom);
+    expect(region()?.textContent).toContain(ta('settings.saved.bookingTitle'));
+
+    await type(field('contact_email'), 'moi@example.vn');
+    const T3 = '2026-12-08T04:00:00.000Z';
+    fetchMock.mockResolvedValueOnce(
+      json(200, { ...first, contact_email: 'moi@example.vn', updated_at: T3 }),
+    );
+    await submit(dom);
+    const [, init] = fetchMock.mock.calls[1] as [string, RequestInit];
+    expect(JSON.parse(String(init.body))).toMatchObject({
+      booking_form_url: 'https://forms.gle/new',
+      contact_email: 'moi@example.vn',
+      expected_updated_at: T2,
+    });
+    expect(dom.root.findAll(hasClass('notice--success'))).toHaveLength(1);
+    expectTryAction(dom, 'https://forms.gle/new');
     expect(region()?.textContent).toBe('');
   });
 

@@ -29,8 +29,11 @@ interface EntityFormProps<T> {
   submitLabel?: string;
   /** "Xem trên website" sau khi lưu; `null` khi bản ghi đang ẩn. */
   viewHref?: string | null;
-  /** Câu thành công riêng (bản ghi đang ẩn, vừa tạo, đã lưu khi để trống). */
-  savedNotice?: { title: string; body?: string };
+  /**
+   * Câu thành công riêng (bản ghi đang ẩn, vừa tạo, đã lưu khi để trống); `actions`: nút hay link
+   * thêm cạnh "Xem trên website" (vd. "Mở thử link form" của Cài đặt chung, PG-22).
+   */
+  savedNotice?: { title?: string; body?: string; actions?: ComponentChildren };
   /** Không tìm thấy (404): link quay về; mặc định trang đầu quản trị. */
   back?: { href: string; label: string };
   children?: ComponentChildren;
@@ -78,11 +81,16 @@ export function SaveNotice<T>({
         tone="success"
         title={savedNotice?.title ?? ta('form.saved.title')}
         actions={
-          viewHref && (
-            <a class="link" href={viewHref} target="_blank" rel="noopener">
-              {ta('form.viewSite')}
-              <span class="sr-only"> {ta('admin.newTab')}</span>
-            </a>
+          (viewHref || savedNotice?.actions) && (
+            <>
+              {viewHref && (
+                <a class="link" href={viewHref} target="_blank" rel="noopener">
+                  {ta('form.viewSite')}
+                  <span class="sr-only"> {ta('admin.newTab')}</span>
+                </a>
+              )}
+              {savedNotice?.actions}
+            </>
           )
         }
       >

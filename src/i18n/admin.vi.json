@@ -863,6 +863,7 @@
   "settings.email.section": "Email liên hệ",
   "settings.field.email": "Email liên hệ",
   "settings.field.email.hint": "Hiện ở chân trang mọi trang. Để trống thì ẩn.",
+  "settings.field.email.invalid": "Email chưa đúng dạng, vd. ten@gmail.com.",
   "settings.saved.bookingTitle": "Link Google Form vừa đổi",
   "settings.saved.bookingTry": "Bấm Mở thử link form để chắc form mở đúng và đang nhận câu trả lời, rồi thử lại một nút Đặt lịch trên website.",
   "settings.saved.bookingForm": "Danh sách Reader và gói bên trong Google Form không tự đổi theo website: nhớ tự sửa trong Google Form nếu cần.",

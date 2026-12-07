@@ -2,9 +2,10 @@
 // buộc, UrlField có Mở thử, cảnh báo đổi link là đổi mọi nút Đặt lịch), "Fanpage và Messenger" và
 // "Email liên hệ" (không bắt buộc, để trống thì website ẩn). Chỉ trang của chủ dự án render island
 // này (trang kiểm `can()`); dữ liệu ban đầu render phía server, lưu qua `PUT /api/admin/site-settings`.
-// Lưu xong mà link form vừa đổi (bookingLinkChanged): lời nhắc thử lại các nút Đặt lịch, tự sửa danh
-// sách Reader và gói trong Google Form, kèm link Mở thử link đã lưu (EX-20, TR-02). Lời nhắc nằm
-// trong vùng status luôn có trong trang để trình đọc màn hình đọc lên, không lấy focus.
+// Lưu xong: thông báo thành công luôn có "Mở thử link form" (link đã lưu, tab mới; PG-22). Link form
+// vừa đổi (bookingLinkChanged) thì thêm lời nhắc thử lại các nút Đặt lịch và tự sửa danh sách Reader,
+// gói trong Google Form (EX-20, TR-02), trong vùng status luôn có trong trang để trình đọc màn hình
+// đọc lên, không lấy focus.
 import { useState } from 'preact/hooks';
 import { localizedPath } from '../../i18n/routes';
 import { ta } from '../../i18n/t';
@@ -41,6 +42,19 @@ function fieldMeta(): FieldMeta[] {
   ];
 }
 
+/** "Mở thử link form": mở link Google Form đã lưu ở tab mới. */
+function TryBookingLink({ href }: { href: string }) {
+  return (
+    <a class="btn btn-outline btn-sm" href={href} target="_blank" rel="noopener">
+      <svg class="icon" aria-hidden="true">
+        <use href="#i-external" />
+      </svg>
+      {ta('settings.saved.tryLink')}
+      <span class="sr-only"> {ta('admin.newTab')}</span>
+    </a>
+  );
+}
+
 export default function SettingsForm({ initial }: SettingsFormProps) {
   // Link form vừa lưu khi nó khác link trước đó; `null` khi lần lưu gần nhất không đổi link form.
   const [changedBooking, setChangedBooking] = useState<string | null>(null);
@@ -61,29 +75,22 @@ export default function SettingsForm({ initial }: SettingsFormProps) {
     },
   });
 
-  const { value, status } = form.state;
+  const { value, baseline, status } = form.state;
   const saving = status === 'saving';
   const err = form.fieldError;
-  const reminder = status === 'saved' ? changedBooking : null;
+  const reminder = status === 'saved' && changedBooking !== null;
 
   return (
-    <EntityForm form={form} fields={fieldMeta()} viewHref={localizedPath('home', 'vi')}>
+    <EntityForm
+      form={form}
+      fields={fieldMeta()}
+      viewHref={localizedPath('home', 'vi')}
+      savedNotice={{ actions: <TryBookingLink href={baseline.booking_form_url} /> }}
+    >
       {/* Vùng status gắn sẵn khi trống (`.saved-reminder:empty`, admin.css): lời nhắc được đọc lên. */}
       <div class="saved-reminder" role="status">
         {reminder && (
-          <FormNotice
-            tone="info"
-            title={ta('settings.saved.bookingTitle')}
-            actions={
-              <a class="btn btn-outline btn-sm" href={reminder} target="_blank" rel="noopener">
-                <svg class="icon" aria-hidden="true">
-                  <use href="#i-external" />
-                </svg>
-                {ta('settings.saved.tryLink')}
-                <span class="sr-only"> {ta('admin.newTab')}</span>
-              </a>
-            }
-          >
+          <FormNotice tone="info" title={ta('settings.saved.bookingTitle')}>
             <p>{ta('settings.saved.bookingTry')}</p>
             <p>{ta('settings.saved.bookingForm')}</p>
           </FormNotice>
