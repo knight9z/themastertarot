@@ -1,4 +1,4 @@
-import type { AdminRole } from './enums';
+import type { AdminRole, MediaContentType, MediaKind } from './enums';
 
 // Mã lỗi API (api-specification.md mục 7). Dùng chung cho server và trình duyệt.
 export const ERROR_CODES = [
@@ -53,6 +53,29 @@ export type ApiErrorBody = {
 export type LastSaved = { at: string; actor_email: string; actor_display_name: string | null };
 
 export type Paged<T> = { items: T[]; page: number; page_size: number; total: number };
+
+// Bản ghi media (api-specification.md mục 6.9); `uploaded_by` là email người upload (D-08).
+export type MediaRecord = {
+  id: string;
+  kind: MediaKind;
+  url: string;
+  content_type: MediaContentType;
+  size_bytes: number;
+  width: number | null;
+  height: number | null;
+  original_filename: string | null;
+  uploaded_by: string;
+  created_at: string;
+};
+
+// Media đã chọn trong form quản trị (island); payload ghi chỉ gửi `id`.
+export type MediaRef = Pick<
+  MediaRecord,
+  'id' | 'url' | 'kind' | 'original_filename' | 'content_type' | 'size_bytes' | 'width' | 'height'
+>;
+
+// Một mục của `GET /api/admin/media`: thêm nơi đang dùng file (D-08).
+export type MediaListItem = MediaRecord & { used_in: Usage[] };
 
 export type AdminUser = {
   id: number;
