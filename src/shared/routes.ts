@@ -37,6 +37,13 @@ export const ADMIN_READERS_HREF = '/admin/readers';
 export const adminReaderHref = (id: string): string =>
   `${ADMIN_READERS_HREF}/${encodeURIComponent(id)}`;
 
+/** Thêm Reader (PG-12, chế độ thêm mới); slug `new` được giữ chỗ cho trang này (D-20). */
+export const ADMIN_READER_NEW_HREF = `${ADMIN_READERS_HREF}/new`;
+
+/** Thẻ của một Reader trên trang Về chúng tôi ("Xem trên website" sau khi lưu hồ sơ). */
+export const readerPublicHref = (id: string): string =>
+  `${localizedPath('about', 'vi')}#${readerAnchor(id)}`;
+
 /** Trang chặn: middleware chuyển `/admin*` bị chặn tới đây bằng `next()` kèm `locals.gate`. */
 export const ADMIN_GATE_PATH = '/admin/gate';
 

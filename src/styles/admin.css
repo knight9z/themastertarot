@@ -1708,6 +1708,34 @@ body.no-scroll {
   background: var(--lilac-100);
 }
 
+/* Ảnh của công cụ trong hồ sơ Reader (DeckPhotoList): lưới chỉ xem, ô ≥ 120 px (2 cột ở 360 px). */
+.photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: var(--sp-3);
+}
+
+.photo-grid > .list-empty {
+  grid-column: 1 / -1;
+}
+
+.photo {
+  display: grid;
+  gap: var(--sp-2);
+  align-content: start;
+  padding: var(--sp-2);
+  border: 1px solid var(--lilac-200);
+  border-radius: var(--r-panel);
+  background: var(--paper);
+}
+
+.sub-title {
+  font-family: var(--font-body);
+  font-size: var(--fs-16);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
 @media (min-width: 600px) {
   .photo-row {
     grid-template-columns: 72px minmax(0, 1fr) auto;
@@ -2352,6 +2380,193 @@ body.no-scroll {
   color: var(--ink);
 }
 
+/* ---------- Danh sách bản ghi (CMP-70 EntityList, ListToolbar, chế độ đổi thứ tự) ---------- */
+.list-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+  margin-bottom: var(--sp-4);
+}
+
+.list-summary {
+  flex-basis: 100%;
+  font-size: var(--fs-14);
+  color: var(--ink-soft);
+}
+
+.page-note {
+  margin-bottom: var(--sp-4);
+}
+
+.ent-list {
+  background: var(--paper);
+  border: 1px solid var(--lilac-200);
+  border-radius: var(--r-panel);
+  overflow: hidden;
+}
+
+.ent-row + .ent-row {
+  border-top: 1px solid var(--lilac-100);
+}
+
+.ent-link {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 20px;
+  gap: var(--sp-3) var(--sp-4);
+  align-items: center;
+  min-height: 88px;
+  padding: var(--sp-3) var(--sp-4);
+  text-decoration: none;
+  color: inherit;
+}
+
+a.ent-link:hover {
+  background: var(--lilac-50);
+}
+
+a.ent-link:hover .ent-name-text {
+  text-decoration: underline;
+  text-decoration-color: var(--gold-500);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+a.ent-link:focus-visible {
+  outline-offset: -3px;
+}
+
+.ent-thumb {
+  width: 48px;
+  aspect-ratio: 7 / 11;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--lilac-200);
+}
+
+.ent-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ent-thumb[data-empty] {
+  background: var(--lilac-50);
+  border: 1px dashed var(--line-strong);
+}
+
+.ent-thumb[data-empty] .icon {
+  width: 20px;
+  color: var(--ink-soft);
+}
+
+.ent-body {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ent-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-2);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.ent-sub {
+  font-size: var(--fs-14);
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
+.ent-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-3);
+  margin-top: 2px;
+}
+
+.ent-chev {
+  width: 20px;
+  height: 20px;
+  color: var(--gold-700);
+}
+
+.ent-pos {
+  display: none;
+  font-size: var(--fs-14);
+  font-weight: 600;
+  color: var(--gold-700);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.ent-move {
+  display: none;
+  gap: 4px;
+}
+
+/* Chế độ đổi thứ tự: hàng không còn là link, hiện số vị trí và nút lên, xuống; ẩn dòng phụ. */
+.ent-list[data-mode='reorder'] .ent-link {
+  grid-template-columns: 20px 40px minmax(0, 1fr) auto;
+  gap: var(--sp-3);
+  min-height: 76px;
+  padding-inline: var(--sp-3);
+}
+
+.ent-list[data-mode='reorder'] .ent-thumb {
+  width: 40px;
+}
+
+.ent-list[data-mode='reorder'] .ent-pos {
+  display: block;
+}
+
+.ent-list[data-mode='reorder'] .ent-move {
+  display: flex;
+}
+
+.ent-list[data-mode='reorder'] .ent-chev,
+.ent-list[data-mode='reorder'] .ent-sub {
+  display: none;
+}
+
+.ent-row.is-moved {
+  background: var(--gold-50);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ent-row {
+    transition: background-color 0.6s ease;
+  }
+}
+
+@media (min-width: 600px) {
+  .list-summary {
+    flex-basis: auto;
+    margin-left: auto;
+    order: 2;
+  }
+  .ent-link {
+    grid-template-columns: 56px minmax(0, 1fr) 20px;
+    padding-inline: var(--sp-5);
+  }
+  .ent-thumb {
+    width: 56px;
+  }
+  .ent-list[data-mode='reorder'] .ent-link {
+    padding-inline: var(--sp-4);
+  }
+  .ent-list[data-mode='reorder'] .ent-sub {
+    display: block;
+  }
+}
+
 /* ---------- Khung xương khi tải lại (CMP-86) ---------- */
 .skel {
   display: block;
@@ -2468,6 +2683,17 @@ body.no-scroll {
   line-height: 1.4;
   color: var(--ink-soft);
   white-space: nowrap;
+}
+
+.tag--warn {
+  background: var(--gold-50);
+  border-color: var(--gold-500);
+  color: var(--ink);
+}
+
+.tag--mine {
+  border-color: var(--gold-500);
+  color: var(--ink);
 }
 
 .state-pill {

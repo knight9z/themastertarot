@@ -62,9 +62,9 @@ describe('cổng xác thực quản trị trên Worker đã build', () => {
   it('JWT hợp lệ của người dùng đang hoạt động: qua cổng, log có actor, không có JWT', async () => {
     const token = await sign('OWNER@example.vn');
     const logs = captureRequestLogs();
-    // Chưa có trang /admin/readers (T5.10): qua cổng thì tới 404 trong khung thay vì 401/403.
+    // Qua cổng thì tới trang danh sách Reader (T5.10) thay vì 401/403.
     const res = await fetchPath('/admin/readers', { 'Cf-Access-Jwt-Assertion': token });
-    expect(res.status).toBe(404);
+    expect(res.status).toBe(200);
     await res.body?.cancel();
 
     const lines = logs();
@@ -72,7 +72,7 @@ describe('cổng xác thực quản trị trên Worker đã build', () => {
     expect(JSON.parse(lines[0] ?? '{}')).toMatchObject({
       path: '/admin/readers',
       actor: 'owner@example.vn',
-      status: 404,
+      status: 200,
     });
     expect(lines[0]).not.toContain(token);
   });

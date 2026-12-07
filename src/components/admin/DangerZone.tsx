@@ -10,6 +10,8 @@ import ConfirmDialog from './ConfirmDialog';
 
 interface DangerZoneProps {
   title: string;
+  /** Câu dẫn dưới tiêu đề, vd. "Nếu Reader chỉ tạm nghỉ, hãy tắt Hiện trên website thay vì xoá." */
+  desc?: string;
   /** Nhãn nút nêu tên bản ghi, vd. "Xoá hồ sơ Mèo". */
   buttonLabel: string;
   /** Có thì nút tắt và câu này nằm ngay trên nút (nối bằng `aria-describedby`). */
@@ -25,6 +27,7 @@ interface DangerZoneProps {
 
 export default function DangerZone({
   title,
+  desc,
   buttonLabel,
   disabledReason,
   confirm,
@@ -39,6 +42,7 @@ export default function DangerZone({
         <h2 class="panel-title" id={`${id}-title`}>
           {title}
         </h2>
+        {desc && <p class="panel-desc">{desc}</p>}
       </div>
       <div class="stack-sm">
         {disabledReason && (

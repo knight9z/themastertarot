@@ -76,8 +76,11 @@ describe('GET /thong-diep-vu-tru', () => {
     expect(html).toMatch(/<a class="next-row[^"]*"[^>]*href="\/dich-vu"/);
     expect(html).toMatch(/<a class="next-row[^"]*"[^>]*href="\/ve-chung-toi#reader"/);
     expect(html).toMatch(/href="\/thong-diep-vu-tru" aria-current="page"/);
-    // Script của khối: inline có hash trong script-src hoặc file của site; không có handler inline.
-    expect(html).toContain('/api/blessing/today');
+    // Script của khối: inline có hash trong script-src, hoặc file của site khi Vite tách phần dùng
+    // chung (shared/dates) với island quản trị (từ T5.10); không có handler inline.
+    expect(html).toMatch(
+      /\/api\/blessing\/today|<script type="module" src="\/_astro\/BlessingBlock[^"]*\.js"><\/script>/,
+    );
     await expectScriptsAllowed(html, scriptSrc);
     expect(html).not.toMatch(/\son(click|load)=/);
   });

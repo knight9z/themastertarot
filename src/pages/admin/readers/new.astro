@@ -1,0 +1,30 @@
+---
+// Thêm Reader (PG-12, chế độ thêm mới): form trống có ô "Đường dẫn hồ sơ", không có khối Xoá. Tạo
+// xong island chuyển sang /admin/readers/{id}?created=1. Slug `new` được giữ chỗ cho trang này (D-20).
+import AdminPageHead from '../../../components/admin/AdminPageHead.astro';
+import ReaderForm from '../../../components/admin/ReaderForm';
+import { getConfig } from '../../../config/env';
+import { ta } from '../../../i18n/t';
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { loadReaderCreatePage } from '../../../server/admin/readers';
+import { pageUser } from '../../../server/admin/user';
+import { getDb } from '../../../server/db/client';
+import { ADMIN_READERS_HREF } from '../../../shared/routes';
+
+const user = pageUser(Astro.locals);
+const view = await loadReaderCreatePage(getDb(), getConfig(), user);
+---
+
+<AdminLayout title={ta('reader.new.title')} user={user} current="readers">
+  <AdminPageHead
+    title={ta('reader.new.title')}
+    back={{ label: ta('reader.back'), href: ADMIN_READERS_HREF }}
+  />
+  <ReaderForm
+    client:load
+    initial={null}
+    lineages={view.lineages}
+    tools={view.tools}
+    mode="create"
+  />
+</AdminLayout>
