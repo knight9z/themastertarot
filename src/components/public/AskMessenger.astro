@@ -1,0 +1,31 @@
+---
+// Một câu hỏi và nút "Nhắn qua Messenger" cạnh phần thanh toán (CMP-41, F-G08, BR-08, UF-05):
+// nút viền cao 44 px, mở tab mới. `messenger_url` NULL thì không render.
+import { t } from '../../i18n/t';
+import Icon from './Icon.astro';
+
+interface Props {
+  messengerUrl: string | null;
+}
+
+const { messengerUrl } = Astro.props;
+---
+
+{messengerUrl && (
+  <div class="ask">
+    <p>{t('process.ask')}</p>
+    <a class="btn btn-outline btn-sm" href={messengerUrl} target="_blank" rel="noopener">
+      <Icon name="i-chat" />
+      {t('site.messengerCta')}
+      <span class="sr-only">{t('site.newTab')}</span>
+    </a>
+  </div>
+)}
+
+<style>
+  .ask {
+    display: grid;
+    gap: var(--sp-3);
+    justify-items: start;
+  }
+</style>

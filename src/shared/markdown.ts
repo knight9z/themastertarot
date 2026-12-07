@@ -115,6 +115,18 @@ export function renderMarkdownInline(source: string | null): string | null {
   return createRenderer().renderInline(source);
 }
 
+/**
+ * Bỏ thẻ `<p>` bao ngoài HTML của `renderMarkdown` để đặt trong thẻ chỉ chứa nội dung dòng, như
+ * `h1.tagline` (DS-123): xuống dòng giữ là `<br>`, hai đoạn nối bằng `<br>`.
+ */
+export function unwrapParagraphs(html: string): string {
+  return html
+    .trim()
+    .replace(/<\/p>\s*<p>/g, '<br>')
+    .replace(/^<p>/, '')
+    .replace(/<\/p>$/, '');
+}
+
 export function renderMarkdown(source: string | null, opts: RenderOptions = {}): string | null {
   if (source === null || source.trim() === '') return null;
   const mode = opts.videoMode ?? 'embed';

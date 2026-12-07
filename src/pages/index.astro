@@ -1,14 +1,22 @@
 ---
-// Trang tạm: dùng khung công khai thật (PublicLayout, T5.1); T5.4 thay bằng Trang chủ thật.
-import PageIntro from '../components/public/PageIntro.astro';
+// Trang chủ (PG-01): một batch D1 qua loadHomePage, render bằng HomeContent. Title không có tiền
+// tố tên trang (PublicLayout giữ nguyên khi title là tên site).
+import HomeContent from '../components/public/HomeContent.astro';
+import { getConfig } from '../config/env';
+import { localizedPath } from '../i18n/routes';
 import { t } from '../i18n/t';
 import PublicLayout from '../layouts/PublicLayout.astro';
 import { getDb } from '../server/db/client';
-import { loadBasicPage } from '../server/pages/basic';
+import { loadHomePage } from '../server/pages/home';
 
-const { links } = await loadBasicPage(getDb());
+const view = await loadHomePage(getDb(), getConfig(), 'vi');
 ---
 
-<PublicLayout title={t('site.wordmark')} description={t('site.tagline')} links={links} current="/">
-  <PageIntro title={t('site.wordmark')} lead={t('site.tagline')} />
+<PublicLayout
+  title={t('site.wordmark')}
+  description={t('home.description')}
+  links={view.links}
+  current={localizedPath('home', 'vi')}
+>
+  <HomeContent view={view} />
 </PublicLayout>

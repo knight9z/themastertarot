@@ -1,0 +1,36 @@
+---
+// Đoạn chọn Reader bằng trực giác, nguyên văn brief (CMP-39, F-P02): cả khối
+// `site_content.reader_choice_guidance` bọc trong `figure.intuition` (D-07). Đoạn mở in đậm như
+// chú thích, chữ nghiêng hiện bằng Fraunces. NULL thì không render; nút đi tiếp do trang đặt.
+interface Props {
+  html: string | null;
+}
+
+const { html } = Astro.props;
+---
+
+{html !== null && <figure class="intuition" set:html={html} />}
+
+<style>
+  .intuition {
+    margin: 0;
+    padding: var(--sp-1) 0 var(--sp-1) var(--sp-5);
+    border-left: 2px solid var(--gold-500);
+  }
+
+  /* HTML từ Markdown không mang thuộc tính scope của Astro. */
+  .intuition :global(p + p) {
+    margin-top: var(--sp-3);
+  }
+
+  .intuition :global(p:first-child:not(:only-child)) {
+    font-weight: 600;
+  }
+
+  .intuition :global(em) {
+    font-family: var(--font-display);
+    font-size: var(--fs-21);
+    font-weight: 340;
+    line-height: 1.5;
+  }
+</style>

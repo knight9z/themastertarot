@@ -1,0 +1,131 @@
+---
+// Số con số cần chọn theo chủ đề khi tự bốc Tarot (CMP-44, BR-03 đến BR-05): dải 0–77, mỗi chủ
+// đề vẽ N lá nhỏ (trang trí) kèm "N số", rồi RuleNote không chọn trùng số. Đây là nơi duy nhất
+// trang nói quy tắc đó: loader đã bỏ dòng quy tắc khỏi chữ Cách 2 (`dropRepeatRule`). Dòng đếm
+// dựng từ Markdown theo D-07 (`parseTopicCounts`). `compact`: bản gọn ở Trang chủ, không có dải
+// 0–77 và câu dẫn. Danh sách rỗng thì không render.
+import { t } from '../../i18n/t';
+import type { TopicCount } from '../../shared/guide-parse';
+import MiniCard from './MiniCard.astro';
+import RuleNote from './RuleNote.astro';
+
+interface Props {
+  counts: TopicCount[];
+  compact?: boolean;
+}
+
+const { counts, compact = false } = Astro.props;
+// Bộ bài có 78 lá: số lá vẽ không vượt quá cả bộ, dù nội dung ghi số lớn hơn.
+const DECK_SIZE = 78;
+---
+
+{counts.length > 0 && (
+  <div class="topic-counts">
+    {!compact && (
+      <>
+        <p class="deck-range" aria-hidden="true">
+          <MiniCard value={0} />
+          <span class="deck-range-line">{t('guide.deckRange')}</span>
+          <MiniCard value={DECK_SIZE - 1} />
+        </p>
+        <p>{t('guide.countsLead')}</p>
+      </>
+    )}
+    <ul class="count-list">
+      {counts.map(({ topic, count }) => (
+        <li>
+          <span class="count-topic">{topic}</span>
+          <span class="count-cards" aria-hidden="true">
+            {Array.from({ length: Math.min(count, DECK_SIZE) }, () => (
+              <i />
+            ))}
+          </span>
+          <span class="count-n">{t('guide.count', { count })}</span>
+        </li>
+      ))}
+    </ul>
+    <RuleNote text={t('guide.repeatRule')} />
+  </div>
+)}
+
+<style>
+  .topic-counts {
+    display: grid;
+    gap: var(--sp-4);
+  }
+
+  .deck-range {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    max-width: 22rem;
+  }
+
+  .deck-range-line {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    font-size: var(--fs-14);
+    color: var(--ink-soft);
+    white-space: nowrap;
+  }
+
+  .deck-range-line::before,
+  .deck-range-line::after {
+    content: '';
+    flex: 1;
+    border-top: 1px dashed var(--gold-500);
+  }
+
+  .count-list {
+    display: grid;
+    border-top: 1px solid var(--lilac-200);
+  }
+
+  /* Điện thoại: tên + số, rồi hàng lá; từ 600 px một hàng 13rem | lá | số. */
+  .count-list li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'topic n'
+      'cards cards';
+    gap: var(--sp-2) var(--sp-4);
+    align-items: center;
+    padding-block: var(--sp-3);
+    border-bottom: 1px solid var(--lilac-200);
+  }
+
+  .count-topic {
+    grid-area: topic;
+  }
+
+  .count-n {
+    grid-area: n;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .count-cards {
+    grid-area: cards;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .count-cards i {
+    width: 12px;
+    height: 20px;
+    border: 1px solid var(--gold-700);
+    border-radius: 2px;
+    background: var(--paper);
+  }
+
+  @media (min-width: 600px) {
+    .count-list li {
+      grid-template-columns: 13rem minmax(0, 1fr) auto;
+      grid-template-areas: 'topic cards n';
+    }
+  }
+</style>

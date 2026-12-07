@@ -26,6 +26,7 @@ import {
   countingDb,
   db,
   setContent,
+  setGuide,
   setSettings,
   testCfg,
 } from './fixtures';
@@ -68,26 +69,6 @@ beforeEach(async () => {
     contactEmail: null,
   });
 });
-
-async function setGuide(
-  method: GuideMethod,
-  patch: {
-    optionReaderDraws?: string | null;
-    optionSelfDraw?: string | null;
-    body?: string | null;
-  },
-): Promise<void> {
-  const loc = (v: string | null | undefined) =>
-    v === undefined ? undefined : v === null ? null : { vi: v };
-  await db()
-    .update(drawGuides)
-    .set({
-      optionReaderDraws: loc(patch.optionReaderDraws),
-      optionSelfDraw: loc(patch.optionSelfDraw),
-      body: loc(patch.body),
-    })
-    .where(eq(drawGuides.method, method));
-}
 
 async function addInfographic(method: GuideMethod, sortOrder: number): Promise<string> {
   const mediaId = await addMedia('image');
@@ -334,7 +315,8 @@ describe('loadGuidesPage', () => {
       { topic: 'Phát triển bản thân', count: 7 },
     ]);
     expect(tarot.optionSelfDrawHtml).toContain('0–77');
-    expect(tarot.optionSelfDrawHtml).toContain('không chọn hai con số trùng nhau');
+    // Quy tắc không trùng số do RuleNote của TopicCountList hiện (CMP-44), không lặp ở Cách 2.
+    expect(tarot.optionSelfDrawHtml).not.toContain('trùng');
     expect(tarot.optionSelfDrawHtml).not.toContain('tương ứng với 4 lá');
     expect(tarot.optionSelfDrawHtml).not.toContain('<ol');
   });
@@ -367,10 +349,15 @@ describe('loadGuidesPage', () => {
   });
 
   it('Tarot không có dòng số lá: topicCounts rỗng, Cách 2 giữ nguyên', async () => {
-    await setGuide('tarot', { optionSelfDraw: 'Chọn số bất kỳ từ 0–77.' });
+    await setGuide('tarot', {
+      optionSelfDraw: 'Chọn số bất kỳ từ 0–77.\n\nKhông chọn hai con số trùng nhau.',
+    });
     const [tarot] = (await loadGuidesPage(db(), testCfg, 'vi')).guides;
     expect(tarot.topicCounts).toEqual([]);
-    expect(tarot.optionSelfDrawHtml).toBe('<p>Chọn số bất kỳ từ 0–77.</p>\n');
+    // Không có TopicCountList (nên không có RuleNote): quy tắc giữ trong chữ, không mất.
+    expect(tarot.optionSelfDrawHtml).toBe(
+      '<p>Chọn số bất kỳ từ 0–77.</p>\n<p>Không chọn hai con số trùng nhau.</p>\n',
+    );
   });
 
   it('Tarot chỉ có dòng số lá: Cách 2 HTML null', async () => {

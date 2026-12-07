@@ -11,6 +11,8 @@ interface Props extends Omit<HTMLAttributes<'div'>, 'class'> {
   /** Id dòng chảy (`lineages.id`) để chọn hình tượng tạm; dòng chảy lạ dùng biểu tượng Tarot. */
   lineageId?: string;
   caption?: { name: string; lineage: string };
+  /** Chữ ẩn sau chú thích, cho tên link (vd. ", xem hồ sơ"). */
+  srSuffix?: string;
   /** Ảnh không ở đầu trang thì tải lười. */
   lazy?: boolean;
   /** Có `href` thì cả lá bài là một link. */
@@ -24,6 +26,7 @@ const {
   alt = '',
   lineageId,
   caption,
+  srSuffix,
   lazy = false,
   href,
   class: className,
@@ -59,6 +62,7 @@ const hasSlot = Astro.slots.has('default');
       <span class="tcard-lineage">{caption.lineage}</span>
     </span>
   )}
+  {srSuffix && <span class="sr-only">{srSuffix}</span>}
 </Tag>
 
 <style>

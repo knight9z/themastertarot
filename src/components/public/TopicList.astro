@@ -11,8 +11,10 @@ interface Props {
   scopeDisclaimerHtml: string | null;
   /** Dòng phụ dưới tiêu đề (vd. "Áp dụng cho mọi gói." ở `/dich-vu`). */
   note?: string;
-  /** Id của tiêu đề `h2` (đích của `aria-labelledby`). */
+  /** Id của tiêu đề (đích của `aria-labelledby`). */
   headingId?: string;
+  /** Cấp tiêu đề: `h3` khi nằm trong khối có `h2` riêng (khối Gói dịch vụ ở Trang chủ). */
+  level?: 2 | 3;
   /** `aside` khi là cột bên của danh mục gói (PG-03). */
   as?: 'section' | 'aside';
   id?: string;
@@ -24,17 +26,19 @@ const {
   scopeDisclaimerHtml,
   note,
   headingId = 'topics-title',
+  level = 2,
   as: Tag = 'section',
   id,
   class: className,
   ...rest
 } = Astro.props;
+const Heading = level === 3 ? 'h3' : 'h2';
 ---
 
 <Tag id={id} class:list={['topics', className]} aria-labelledby={headingId} {...rest}>
-  <h2 id={headingId} class="h3">
+  <Heading id={headingId} class="h3">
     {t('topics.title')}
-  </h2>
+  </Heading>
   {note && <p class="meta topics-note">{note}</p>}
   {topics.length > 0 && (
     <ul class="topic-list">

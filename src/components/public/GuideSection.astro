@@ -1,0 +1,289 @@
+---
+// Một phương pháp trải bài (CMP-43, F-D01 đến F-D04, F-D06) dạng `<details>`, mặc định đóng; không
+// có JS vẫn bấm mở được. Bản đầy đủ (`/huong-dan-trai-bai`): id theo anchor (`tarot`, `ban-do-sao`,
+// `kinh-dich`), script mở mục theo anchor (D-18), dòng người viết, hai cách bốc ngăn bằng "hoặc",
+// phần mở đầu, ảnh hướng dẫn. Bản gọn (`compact`, Trang chủ): không id, hai cách là `.option` có
+// tiêu đề `h4`, không có phần mở đầu và ảnh. Loader chỉ đưa hướng dẫn đã viết (database-design
+// 5.11), nên không có trạng thái "Đang cập nhật" (DS-134 đã bỏ).
+import { t } from '../../i18n/t';
+import type { GuideMethod } from '../../shared/enums';
+import type { GuideView } from '../../shared/views';
+import GuideInfographics from './GuideInfographics.astro';
+import Icon from './Icon.astro';
+import MiniCard from './MiniCard.astro';
+import Prose from './Prose.astro';
+import TopicCountList from './TopicCountList.astro';
+
+interface Props {
+  guide: GuideView;
+  compact?: boolean;
+}
+
+const { guide, compact = false } = Astro.props;
+// Lá nhỏ ở tiêu đề, chỉ trang trí: Tarot ba lá xoè, Bản đồ sao Hy Lạp, Kinh Dịch Trung Hoa.
+const ART: Record<GuideMethod, string> = {
+  tarot: 'art-tarot',
+  astrology: 'art-greek',
+  i_ching: 'art-chinese',
+};
+const hasSelfDraw = guide.optionSelfDrawHtml !== null || guide.topicCounts.length > 0;
+const options = [
+  { n: 1, title: t('guide.readerDraws'), html: guide.optionReaderDrawsHtml, counts: [] },
+  ...(hasSelfDraw
+    ? [
+        {
+          n: 2,
+          title: t('guide.selfDraw'),
+          html: guide.optionSelfDrawHtml,
+          counts: guide.topicCounts,
+        },
+      ]
+    : []),
+];
+---
+
+{compact ? (
+  <details class="xp">
+    <summary>
+      <span class="xp-name">
+        <span class="xp-title">{guide.title}</span>
+      </span>
+      <span class="xp-side">
+        <Icon name="i-chevron-down" size={20} />
+      </span>
+    </summary>
+    <div class="xp-body">
+      {options.map((option) => (
+        <div class="option">
+          <h4>
+            {t('guide.optionHidden', { n: option.n })}
+            {option.title}
+          </h4>
+          <Prose html={option.html} />
+          <TopicCountList counts={option.counts} compact />
+        </div>
+      ))}
+    </div>
+  </details>
+) : (
+  <details class="xp xp--full" id={guide.anchor} data-guide={guide.method}>
+    <summary>
+      <span class="xp-lead">
+        <span class="xp-card" aria-hidden="true">
+          <span>
+            <svg viewBox="0 0 100 120" focusable="false">
+              <use href={`#${ART[guide.method]}`} />
+            </svg>
+          </span>
+        </span>
+        <span class="xp-name">
+          <span class="xp-title">{guide.title}</span>
+        </span>
+      </span>
+      <span class="xp-side">
+        <Icon name="i-chevron-down" size={20} />
+      </span>
+    </summary>
+    <div class="xp-body">
+      {guide.author && <p class="meta guide-author">{t('guide.author', { name: guide.author })}</p>}
+      {options.map((option) => (
+        <>
+          {option.n === 2 && (
+            <p class="opt-or" aria-hidden="true">
+              {t('guide.or')}
+            </p>
+          )}
+          <div class="opt">
+            <MiniCard value={option.n} />
+            <div class="opt-body">
+              <h3 class="opt-title">
+                <span class="sr-only">{t('guide.optionHidden', { n: option.n })}</span>
+                {option.title}
+              </h3>
+              <Prose html={option.html} />
+              <TopicCountList counts={option.counts} />
+            </div>
+          </div>
+        </>
+      ))}
+      <Prose html={guide.bodyHtml} />
+      <GuideInfographics images={guide.infographics} methodLabel={guide.title} />
+    </div>
+  </details>
+)}
+
+<script>
+  import { initDetailsAnchor } from '../../scripts/details-anchor';
+  initDetailsAnchor(document, window);
+</script>
+
+<style>
+  .xp {
+    border-bottom: 1px solid var(--lilac-300);
+  }
+
+  summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-4);
+    min-height: 64px;
+    padding-block: var(--sp-3);
+    cursor: pointer;
+    list-style: none;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .xp-lead {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-4);
+    min-width: 0;
+  }
+
+  .xp-name {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .xp-title {
+    font-family: var(--font-display);
+    font-size: var(--fs-24);
+    font-weight: 420;
+    line-height: 1.2;
+  }
+
+  summary:hover .xp-title {
+    text-decoration: underline;
+    text-decoration-color: var(--gold-500);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 5px;
+  }
+
+  .xp-side {
+    display: flex;
+    align-items: center;
+    color: var(--gold-700);
+  }
+
+  .xp-side .icon {
+    transition: transform 0.2s ease;
+  }
+
+  .xp[open] .xp-side .icon {
+    transform: rotate(180deg);
+  }
+
+  .xp-card {
+    flex: none;
+    width: 32px;
+    height: 55px;
+    padding: 2px;
+    background: var(--paper);
+    border: 1px solid var(--gold-500);
+    border-radius: var(--r-mini);
+    box-shadow: var(--shadow-lying);
+  }
+
+  .xp-card > span {
+    display: grid;
+    place-items: center;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 2px;
+    background: var(--lilac-200);
+  }
+
+  .xp-card svg {
+    width: 100%;
+    height: auto;
+  }
+
+  .xp-body {
+    display: grid;
+    gap: var(--sp-6);
+    padding-bottom: var(--sp-7);
+  }
+
+  /* Bản gọn (Trang chủ) */
+  .option {
+    display: grid;
+    gap: var(--sp-2);
+  }
+
+  .option h4 {
+    font-family: var(--font-body);
+    font-size: var(--fs-16);
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .option :global(.topic-counts) {
+    margin-top: var(--sp-3);
+  }
+
+  /* Bản đầy đủ (/huong-dan-trai-bai) */
+  .xp--full summary {
+    min-height: 84px;
+  }
+
+  .xp--full .xp-title {
+    font-size: clamp(var(--fs-24), 1.2rem + 1.1vw, var(--fs-30));
+    font-weight: 400;
+  }
+
+  .xp--full .xp-body {
+    padding-top: var(--sp-2);
+  }
+
+  .guide-author {
+    margin-top: calc(var(--sp-2) * -1);
+  }
+
+  .opt {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr);
+    gap: var(--sp-4);
+  }
+
+  .opt-body {
+    display: grid;
+    gap: var(--sp-4);
+    align-content: start;
+    min-width: 0;
+  }
+
+  .opt-title {
+    padding-top: 15px;
+    font-family: var(--font-body);
+    font-size: var(--fs-18);
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .opt-or {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    font-size: var(--fs-14);
+    color: var(--ink-soft);
+  }
+
+  .opt-or::before,
+  .opt-or::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--lilac-300);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .xp[open] .xp-body {
+      animation: reveal 0.3s ease-out;
+    }
+  }
+</style>

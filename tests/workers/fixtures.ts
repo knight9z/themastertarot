@@ -6,6 +6,7 @@ import { createDb, type Database } from '../../src/server/db/client';
 import {
   adminUsers,
   blessings,
+  drawGuides,
   media,
   offerings,
   packages,
@@ -18,7 +19,13 @@ import {
 } from '../../src/server/db/schema';
 import type { SiteLinks } from '../../src/server/modules/settings/repository';
 import type { AdminUser } from '../../src/shared/api-types';
-import type { AdminRole, Deliverable, MediaKind, SiteContentKey } from '../../src/shared/enums';
+import type {
+  AdminRole,
+  Deliverable,
+  GuideMethod,
+  MediaKind,
+  SiteContentKey,
+} from '../../src/shared/enums';
 
 export const testCfg: AppConfig = {
   siteName: 'The Masters Tarot',
@@ -241,6 +248,27 @@ export async function setContent(key: SiteContentKey, vi: string | null): Promis
     .update(siteContent)
     .set({ value: vi === null ? null : { vi } })
     .where(eq(siteContent.key, key));
+}
+
+/** Ghi bản `vi` các trường nội dung của một hướng dẫn trải bài; trường không truyền giữ nguyên. */
+export async function setGuide(
+  method: GuideMethod,
+  patch: {
+    optionReaderDraws?: string | null;
+    optionSelfDraw?: string | null;
+    body?: string | null;
+  },
+): Promise<void> {
+  const loc = (v: string | null | undefined) =>
+    v === undefined ? undefined : v === null ? null : { vi: v };
+  await db()
+    .update(drawGuides)
+    .set({
+      optionReaderDraws: loc(patch.optionReaderDraws),
+      optionSelfDraw: loc(patch.optionSelfDraw),
+      body: loc(patch.body),
+    })
+    .where(eq(drawGuides.method, method));
 }
 
 /**

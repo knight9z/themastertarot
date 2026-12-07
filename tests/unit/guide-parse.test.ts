@@ -1,7 +1,7 @@
 // Parser theo quy ước Markdown D-07 (T4.4): dòng số lá của Tarot và các bước đăng ký.
 // Dữ liệu khởi tạo thật (migration 0001) được kiểm thêm ở tests/workers/content-loaders.test.ts.
 import { describe, expect, it } from 'vitest';
-import { parseSteps, parseTopicCounts } from '../../src/shared/guide-parse';
+import { dropRepeatRule, parseSteps, parseTopicCounts } from '../../src/shared/guide-parse';
 
 describe('parseTopicCounts', () => {
   it('dòng "{chủ đề}: N số" thành dòng đếm, dòng khác vào rest', () => {
@@ -92,5 +92,24 @@ describe('parseSteps', () => {
   it('mục rỗng sau khi bỏ tiền tố bị bỏ; không còn mục nào thì null', () => {
     expect(parseSteps('- Bước 1:\n- B')?.steps).toEqual(['B']);
     expect(parseSteps('- Bước 1:')).toBeNull();
+  });
+});
+
+describe('dropRepeatRule', () => {
+  it('bỏ dòng quy tắc không chọn trùng số (TopicCountList đã có RuleNote, CMP-44)', () => {
+    expect(
+      dropRepeatRule(
+        'Bộ bài có 78 lá.\n\nLưu ý: không chọn hai con số trùng nhau cho cùng một chủ đề xem.',
+      ),
+    ).toBe('Bộ bài có 78 lá.');
+    expect(dropRepeatRule('Không chọn trùng số.\nMở đầu')).toBe('Mở đầu');
+    expect(dropRepeatRule('Mở đầu\n\nKhông được chọn số trùng nhau.\n\nCuối')).toBe(
+      'Mở đầu\n\nCuối',
+    );
+  });
+
+  it('giữ dòng khác, kể cả dòng có chữ "trùng" mà không phải quy tắc chọn số', () => {
+    const md = 'Bạn chọn con số bất kỳ.\n\nSố trùng với ngày sinh cũng được.';
+    expect(dropRepeatRule(md)).toBe(md);
   });
 });

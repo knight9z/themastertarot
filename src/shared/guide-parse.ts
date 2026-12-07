@@ -6,6 +6,8 @@ export type TopicCount = { topic: string; count: number };
 
 // Không dùng `\b`: với cờ `u`, `\b` vẫn chỉ hiểu chữ ASCII nên sai ở "số".
 const TOPIC_COUNT_LINE = /^\s*(?:[-*]|\d+\.)\s+(.+?):\s*(\d+)\s*số(?=\s|$).*$/u;
+// Quy tắc "không chọn trùng số" viết thành một dòng (vd. "Lưu ý: không chọn hai con số trùng nhau…").
+const REPEAT_RULE_LINE = /^\s*(?:lưu ý\s*:\s*)?không\s+(?:được\s+)?chọn[^\n]*trùng/iu;
 const STEP_ITEM = /^\s*(?:\d+\.|-)\s+(.*)$/u;
 const STEP_PREFIX = /^Bước\s*\d+\s*:\s*/iu;
 
@@ -31,6 +33,15 @@ export function parseTopicCounts(markdown: string): { counts: TopicCount[]; rest
     else rest.push(line);
   }
   return { counts, rest: joinRest(rest) };
+}
+
+/**
+ * Bỏ dòng quy tắc không chọn trùng số khỏi Cách 2 của Tarot khi đã tách được dòng số lá: quy tắc
+ * này do RuleNote của TopicCountList hiện (CMP-44, BR-05), để trang không nói hai lần. Dòng khác
+ * giữ nguyên.
+ */
+export function dropRepeatRule(markdown: string): string {
+  return joinRest(lines(markdown).filter((line) => !REPEAT_RULE_LINE.test(line)));
 }
 
 /**

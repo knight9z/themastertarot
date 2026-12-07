@@ -1,0 +1,242 @@
+---
+// Thân trang Cách đăng ký (PG-05), thứ tự khối theo F56: PageIntro → `#cac-buoc` (các bước, đoạn
+// chọn Reader, ReaderListLink) → `#ket-noi` (bước 1) → `#thanh-toan` (bước 3, quy định Q-M08,
+// AskMessenger) → `#nhan-ket-qua` (bước 5) → `#bat-dau` StartBlock (CMP-42, luôn hiện để trang
+// luôn có nút đặt lịch). Khoá NULL thì bỏ mục đó và link nhảy tới nó; nền giấy và lilac xen kẽ
+// theo các mục đang hiện. `process_steps` NULL thì các chapter không có thẻ số và dòng "Bước n".
+// Mọi nút đặt lịch là ReaderListLink tới danh sách Reader (Q-M22, DS-122), không nhận link form.
+import { t } from '../../i18n/t';
+import { localizedPath } from '../../i18n/routes';
+import { READER_LIST_HREF } from '../../shared/routes';
+import type { ProcessPageView } from '../../shared/views';
+import AskMessenger from './AskMessenger.astro';
+import Chapter from './Chapter.astro';
+import Intuition from './Intuition.astro';
+import NextLinks from './NextLinks.astro';
+import PageIntro from './PageIntro.astro';
+import ProcessSteps from './ProcessSteps.astro';
+import Prose from './Prose.astro';
+import ReaderListLink from './ReaderListLink.astro';
+import RuleNote from './RuleNote.astro';
+
+interface Props {
+  view: ProcessPageView;
+}
+
+const { view } = Astro.props;
+const {
+  processStepsHtml,
+  processSteps,
+  readerChoiceGuidanceHtml,
+  energyConnectionHtml,
+  paymentSummaryHtml,
+  resultDeliveryHtml,
+  links,
+} = view;
+const servicesPath = localizedPath('services', 'vi');
+const guidePath = localizedPath('drawGuide', 'vi');
+const hasSteps = processStepsHtml !== null;
+
+// Các mục đang hiện theo thứ tự trang; mục thứ 2, 4... nằm trên dải lilac.
+const shown = [
+  (hasSteps || readerChoiceGuidanceHtml !== null) && 'cac-buoc',
+  energyConnectionHtml !== null && 'ket-noi',
+  paymentSummaryHtml !== null && 'thanh-toan',
+  resultDeliveryHtml !== null && 'nhan-ket-qua',
+  'bat-dau',
+].filter((id): id is string => id !== false);
+const band = (id: string) => shown.indexOf(id) % 2 === 1;
+const step = (n: number, label: string) => (hasSteps ? { n, label } : undefined);
+
+const jumpLinks = [
+  ...(paymentSummaryHtml !== null
+    ? [{ label: t('process.paymentLink'), href: '#thanh-toan' }]
+    : []),
+  ...(resultDeliveryHtml !== null
+    ? [{ label: t('process.resultLink'), href: '#nhan-ket-qua' }]
+    : []),
+  { label: t('process.guideLink'), href: guidePath },
+];
+---
+
+<PageIntro title={t('process.title')} lead={t('process.lead')} links={jumpLinks} />
+
+{shown.includes('cac-buoc') && (
+  <section
+    id="cac-buoc"
+    class:list={['section', { band: band('cac-buoc') }]}
+    aria-labelledby="steps-title"
+  >
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="steps-title" class="h2">
+          {t('process.stepsTitle')}
+        </h2>
+      </div>
+      <div class="process-layout">
+        {hasSteps && <ProcessSteps steps={processSteps} html={processStepsHtml} />}
+        <div class="choose">
+          <Intuition html={readerChoiceGuidanceHtml} />
+          <div class="choose-links">
+            <ReaderListLink />
+            <a class="link link--standalone" href={servicesPath}>
+              {t('process.packagesFirst')}
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+)}
+
+{energyConnectionHtml !== null && (
+  <Chapter
+    id="ket-noi"
+    title={t('process.connectTitle')}
+    step={step(1, t('process.connectStep'))}
+    band={band('ket-noi')}
+  >
+    <Prose html={energyConnectionHtml} variant="lead" />
+    <NextLinks
+      items={[
+        {
+          title: t('process.connectListen'),
+          desc: t('process.connectListenDesc'),
+          href: READER_LIST_HREF,
+          icon: 'i-play',
+        },
+        {
+          title: t('process.connectGuide'),
+          desc: t('process.connectGuideDesc'),
+          href: guidePath,
+          icon: 'i-page',
+        },
+      ]}
+    />
+  </Chapter>
+)}
+
+{paymentSummaryHtml !== null && (
+  <Chapter
+    id="thanh-toan"
+    title={t('process.paymentTitle')}
+    step={step(3, t('process.paymentStep'))}
+    band={band('thanh-toan')}
+  >
+    <Prose html={paymentSummaryHtml} variant="policy" />
+    <RuleNote text={t('process.paymentNote')} />
+    <AskMessenger messengerUrl={links.messengerUrl} />
+  </Chapter>
+)}
+
+{resultDeliveryHtml !== null && (
+  <Chapter
+    id="nhan-ket-qua"
+    title={t('process.resultTitle')}
+    step={step(5, t('process.resultStep'))}
+    band={band('nhan-ket-qua')}
+  >
+    <Prose html={resultDeliveryHtml} variant="lead" />
+    <p class="result-more">
+      {t('process.resultMore')}
+      <a class="link" href={servicesPath}>
+        {t('process.packagesLink')}
+      </a>
+    </p>
+  </Chapter>
+)}
+
+<section
+  id="bat-dau"
+  class:list={['section', 'start', { band: band('bat-dau') }]}
+  aria-labelledby="start-title"
+>
+  <div class="wrap">
+    <div class="start-text">
+      <h2 id="start-title" class="h2">
+        {t('process.startTitle')}
+      </h2>
+      <p class="lead">{t('process.startLead')}</p>
+    </div>
+    <div class="start-actions">
+      <ReaderListLink />
+      <a class="link link--standalone" href={servicesPath}>
+        {t('process.packagesLink')}
+      </a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .process-layout {
+    display: grid;
+    gap: var(--sp-8);
+  }
+
+  .choose {
+    display: grid;
+    gap: var(--sp-6);
+    align-content: start;
+  }
+
+  .choose-links {
+    display: grid;
+    gap: var(--sp-3);
+    justify-items: start;
+  }
+
+  .choose-links > :global(.btn-block) {
+    justify-self: stretch;
+  }
+
+  .result-more {
+    color: var(--ink-soft);
+  }
+
+  .result-more .link {
+    white-space: nowrap;
+  }
+
+  .start .wrap {
+    display: grid;
+    gap: var(--sp-5);
+  }
+
+  .start-text {
+    display: grid;
+    gap: var(--sp-4);
+    max-width: var(--measure);
+  }
+
+  .start-actions {
+    display: grid;
+    gap: var(--sp-4);
+    justify-items: start;
+    margin-top: var(--sp-2);
+  }
+
+  .start-actions > :global(.btn-block) {
+    justify-self: stretch;
+  }
+
+  @media (min-width: 600px) {
+    .choose-links > :global(.btn-block),
+    .start-actions > :global(.btn-block) {
+      justify-self: start;
+    }
+
+    .start-actions {
+      grid-auto-flow: column;
+      justify-content: start;
+      align-items: center;
+      gap: var(--sp-6);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .process-layout {
+      grid-template-columns: 6fr 5fr;
+      gap: var(--sp-9);
+    }
+  }
+</style>

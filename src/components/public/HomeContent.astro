@@ -1,0 +1,438 @@
+---
+// Thân Trang chủ (PG-01), thứ tự DS-120: khối mở đầu (CMP-25: tagline trong `h1`, câu dẫn, tối đa
+// ba lá bài Reader đầu theo `sort_order`, ReaderListLink) → chỗ của khối Thông điệp vũ trụ
+// (`[data-blessing]`, BlessingBlock do T5.5 làm) → Về chúng tôi (sứ mệnh, ReaderSummary) → Gói
+// dịch vụ (TopicList, nhóm gói bản gọn) → Cách đăng ký (các bước, đoạn chọn Reader, ReaderListLink,
+// kết quả và quy định cùng khoá với `/quy-trinh`, tóm tắt hướng dẫn bốc bài) → Nguyên tắc trải
+// bài. Khoá NULL thì ẩn phần đó, trừ `scope_disclaimer` (câu mặc định của TopicList). Trang chủ
+// không có nút Đặt lịch và không nhận link form (Q-M22, DS-121, DS-122).
+import { t } from '../../i18n/t';
+import { localizedPath } from '../../i18n/routes';
+import { unwrapParagraphs } from '../../shared/markdown';
+import { readerAnchor } from '../../shared/routes';
+import type { HomePageView } from '../../shared/views';
+import EmptyState from './EmptyState.astro';
+import GuideSection from './GuideSection.astro';
+import Intuition from './Intuition.astro';
+import PackageGroups from './PackageGroups.astro';
+import ProcessSteps from './ProcessSteps.astro';
+import Prose from './Prose.astro';
+import ReaderListLink from './ReaderListLink.astro';
+import ReaderSummary from './ReaderSummary.astro';
+import TarotFrame from './TarotFrame.astro';
+import TermsBlock from './TermsBlock.astro';
+import TopicList from './TopicList.astro';
+
+interface Props {
+  view: HomePageView;
+}
+
+const { view } = Astro.props;
+const {
+  taglineHtml,
+  missionHtml,
+  readingPrinciplesHtml,
+  scopeDisclaimerHtml,
+  processStepsHtml,
+  processSteps,
+  readerChoiceGuidanceHtml,
+  resultDeliveryHtml,
+  energyConnectionHtml,
+  paymentSummaryHtml,
+  readers,
+  categories,
+  topics,
+  guides,
+  links,
+} = view;
+const aboutPath = localizedPath('about', 'vi');
+// `h1` không chứa được `<p>`: bỏ thẻ bao ngoài, giữ `<br>` của ba dòng (DS-123).
+const tagline = taglineHtml !== null ? unwrapParagraphs(taglineHtml) : null;
+// Bộ bài xoè: tối đa 3 Reader đầu theo `sort_order` (CMP-25, CON-14).
+const spread = readers.slice(0, 3);
+const hasGuides = guides.length > 0 || energyConnectionHtml !== null;
+---
+
+<section class="hero" aria-labelledby="hero-title">
+  <div class="wrap hero-grid" data-readers={spread.length}>
+    <div class="hero-copy">
+      {tagline !== null ? (
+        <h1 id="hero-title" class="tagline" set:html={tagline} />
+      ) : (
+        <h1 id="hero-title" class="tagline">
+          {t('home.taglineDefault')}
+        </h1>
+      )}
+      <p class="hero-lead">{t('home.lead')}</p>
+    </div>
+    {spread.length > 0 && (
+      <div class="spread-wrap">
+        <div class="spread" data-count={spread.length}>
+          {spread.map((reader) => (
+            <TarotFrame
+              image={reader.thumbnail}
+              caption={{ name: reader.displayName, lineage: reader.lineageName }}
+              srSuffix={t('package.readerChipHidden')}
+              href={`${aboutPath}#${readerAnchor(reader.id)}`}
+            />
+          ))}
+        </div>
+      </div>
+    )}
+    <div class="hero-actions">
+      <ReaderListLink />
+      <a class="link link--standalone" href="#goi">
+        {t('home.packagesLink')}
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- Khối Thông điệp vũ trụ (BlessingBlock, CMP-46) do T5.5 làm; đến lúc đó giữ chỗ, ẩn. -->
+<section id="thong-diep" data-blessing hidden></section>
+
+<section id="ve-chung-toi" class="section" aria-labelledby="about-title">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 id="about-title" class="h2">
+        {t('home.aboutTitle')}
+      </h2>
+      <Prose html={missionHtml} variant="lead" />
+    </div>
+    {readers.length > 0 ? (
+      <ul class="reader-list">
+        {readers.map((reader) => (
+          <li>
+            <ReaderSummary reader={reader} />
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <EmptyState
+        title={t('about.empty.title')}
+        messageWithMessenger={t('about.empty.withMessenger')}
+        messageWithoutMessenger={t('about.empty.withoutMessenger')}
+        messengerUrl={links.messengerUrl}
+        fallbackLink={{ label: t('about.empty.packagesLink'), href: '#goi' }}
+        wide
+      />
+    )}
+    <p class="about-more">
+      <a class="link link--standalone" href={aboutPath}>
+        {t('home.aboutMore')}
+      </a>
+    </p>
+  </div>
+</section>
+
+<section id="goi" class="section band" aria-labelledby="pkg-title">
+  <div class="wrap pkg-layout">
+    <div class="pkg-intro">
+      <div class="section-head">
+        <h2 id="pkg-title" class="h2">
+          {t('home.packagesTitle')}
+        </h2>
+        <p class="lead">{t('home.packagesLead')}</p>
+      </div>
+      <TopicList topics={topics} scopeDisclaimerHtml={scopeDisclaimerHtml} level={3} />
+    </div>
+    <div class="pkg-main">
+      {categories.length > 0 ? (
+        <PackageGroups
+          categories={categories}
+          messengerUrl={links.messengerUrl}
+          variant="compact"
+        />
+      ) : (
+        <EmptyState
+          title={t('services.empty.title')}
+          messageWithMessenger={t('services.empty.withMessenger')}
+          messageWithoutMessenger={t('services.empty.withoutMessenger')}
+          messengerUrl={links.messengerUrl}
+          fallbackLink={{ label: t('services.empty.processLink'), href: '#quy-trinh' }}
+          wide
+        />
+      )}
+    </div>
+  </div>
+</section>
+
+<section id="quy-trinh" class="section" aria-labelledby="process-title">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 id="process-title" class="h2">
+        {t('home.processTitle')}
+      </h2>
+    </div>
+    <div class="process-layout">
+      {processStepsHtml !== null && <ProcessSteps steps={processSteps} html={processStepsHtml} />}
+      <div class="choose">
+        <Intuition html={readerChoiceGuidanceHtml} />
+        <ReaderListLink />
+        <TermsBlock
+          resultDeliveryHtml={resultDeliveryHtml}
+          paymentSummaryHtml={paymentSummaryHtml}
+        />
+      </div>
+    </div>
+    {hasGuides && (
+      <div class="guides">
+        <div class="guides-head">
+          <h3 class="h3">{t('home.guidesTitle')}</h3>
+          <Prose html={energyConnectionHtml} />
+        </div>
+        {guides.length > 0 && (
+          <div class="xp-list">
+            {guides.map((guide) => (
+              <GuideSection guide={guide} compact />
+            ))}
+          </div>
+        )}
+        <p class="guides-more">
+          <a class="link link--standalone" href={localizedPath('drawGuide', 'vi')}>
+            {t('home.guidesMore')}
+          </a>
+        </p>
+      </div>
+    )}
+  </div>
+</section>
+
+{readingPrinciplesHtml !== null && (
+  <section id="nguyen-tac" class="section band" aria-labelledby="principles-title">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="principles-title" class="h2">
+          {t('home.principlesTitle')}
+        </h2>
+      </div>
+      <Prose html={readingPrinciplesHtml} variant="lead" />
+    </div>
+  </section>
+)}
+
+<style>
+  /* ---------- Khối mở đầu (CMP-25): khoảnh khắc nổi bật duy nhất của site ---------- */
+  .hero {
+    padding-block: var(--sp-6) var(--sp-8);
+  }
+
+  .hero-grid {
+    display: grid;
+    grid-template-areas:
+      'copy'
+      'spread'
+      'actions';
+    gap: var(--sp-6);
+  }
+
+  .hero-copy {
+    grid-area: copy;
+  }
+
+  .spread-wrap {
+    grid-area: spread;
+  }
+
+  .hero-actions {
+    grid-area: actions;
+    display: grid;
+    justify-items: center;
+    gap: var(--sp-2);
+  }
+
+  .tagline {
+    font-size: clamp(1.75rem, 1.05rem + 3.4vw, 3.5rem);
+    font-weight: 340;
+    line-height: 1.12;
+    letter-spacing: -0.012em;
+    font-variation-settings: 'SOFT' 100;
+  }
+
+  .hero-lead {
+    margin-top: var(--sp-4);
+    max-width: 30rem;
+    font-size: var(--fs-18);
+  }
+
+  .spread {
+    --w: clamp(98px, 29vw, 196px);
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    padding-top: var(--sp-5);
+  }
+
+  .spread > :global(.tcard) {
+    width: var(--w);
+    margin-inline: calc(var(--w) * -0.09);
+    transform: translateY(var(--lift)) rotate(var(--rot));
+    transform-origin: 50% 100%;
+    box-shadow: var(--shadow-lifted);
+  }
+
+  .spread > :global(.tcard:nth-child(1)) {
+    --rot: -7deg;
+    --lift: 0px;
+    --dx: 84%;
+    --delay: 200ms;
+    z-index: 1;
+  }
+
+  .spread > :global(.tcard:nth-child(2)) {
+    --rot: 0deg;
+    --lift: -14px;
+    --dx: 0%;
+    --delay: 310ms;
+    z-index: 3;
+  }
+
+  .spread > :global(.tcard:nth-child(3)) {
+    --rot: 7deg;
+    --lift: 0px;
+    --dx: -84%;
+    --delay: 420ms;
+    z-index: 2;
+  }
+
+  /* Hai Reader nghiêng -7°/7°; một Reader đứng thẳng. */
+  .spread[data-count='2'] > :global(.tcard:nth-child(2)) {
+    --rot: 7deg;
+    --lift: 0px;
+    --dx: -84%;
+  }
+
+  .spread[data-count='1'] > :global(.tcard) {
+    --rot: 0deg;
+    --lift: 0px;
+    --dx: 0%;
+    margin-inline: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .spread > :global(.tcard) {
+      transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+      animation: deal 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+      animation-delay: var(--delay);
+    }
+
+    .spread > :global(.tcard:hover),
+    .spread > :global(.tcard:focus-visible) {
+      transform: translateY(calc(var(--lift) - 10px)) rotate(var(--rot));
+    }
+
+    @keyframes deal {
+      from {
+        opacity: 0;
+        transform: translateX(var(--dx)) translateY(28px) rotate(0deg);
+      }
+    }
+  }
+
+  /* ---------- Về chúng tôi ---------- */
+  .reader-list {
+    display: grid;
+    gap: var(--sp-7);
+  }
+
+  .about-more {
+    margin-top: var(--sp-6);
+  }
+
+  /* ---------- Gói dịch vụ: chủ đề trước gói trên điện thoại ---------- */
+  .pkg-layout {
+    display: grid;
+    gap: var(--sp-8);
+  }
+
+  .pkg-main {
+    min-width: 0;
+  }
+
+  /* ---------- Cách đăng ký ---------- */
+  .process-layout {
+    display: grid;
+    gap: var(--sp-8);
+  }
+
+  .choose {
+    display: grid;
+    gap: var(--sp-6);
+    align-content: start;
+  }
+
+  .guides {
+    max-width: 48rem;
+    margin-top: var(--sp-9);
+  }
+
+  .guides-head {
+    display: grid;
+    gap: var(--sp-3);
+    margin-bottom: var(--sp-5);
+  }
+
+  .xp-list {
+    border-top: 1px solid var(--lilac-300);
+  }
+
+  .guides-more {
+    margin-top: var(--sp-4);
+  }
+
+  @media (min-width: 600px) {
+    .choose > :global(.btn) {
+      justify-self: start;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .hero {
+      padding-block: var(--sp-8) var(--sp-9);
+    }
+
+    .hero-grid {
+      grid-template-columns: 13fr 11fr;
+      grid-template-areas:
+        'copy spread'
+        'actions spread';
+      column-gap: var(--sp-8);
+      row-gap: var(--sp-6);
+      align-items: end;
+    }
+
+    .hero-grid[data-readers='0'] {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas:
+        'copy'
+        'actions';
+    }
+
+    .spread {
+      --w: clamp(120px, 12vw, 160px);
+    }
+
+    .hero-actions {
+      justify-items: start;
+      justify-content: start;
+      align-self: start;
+      grid-auto-flow: column;
+      align-items: center;
+      gap: var(--sp-6);
+    }
+
+    .reader-list {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .pkg-layout {
+      grid-template-columns: 5fr 7fr;
+      gap: var(--sp-9);
+    }
+
+    .process-layout {
+      grid-template-columns: 6fr 5fr;
+      gap: var(--sp-9);
+    }
+  }
+</style>

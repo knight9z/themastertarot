@@ -1,0 +1,20 @@
+---
+// Trang Cách đăng ký (PG-05): một batch D1 qua loadProcessPage, render bằng ProcessContent.
+import ProcessContent from '../components/public/ProcessContent.astro';
+import { localizedPath } from '../i18n/routes';
+import { t } from '../i18n/t';
+import PublicLayout from '../layouts/PublicLayout.astro';
+import { getDb } from '../server/db/client';
+import { loadProcessPage } from '../server/pages/process';
+
+const view = await loadProcessPage(getDb(), 'vi');
+---
+
+<PublicLayout
+  title={t('process.title')}
+  description={t('process.description')}
+  links={view.links}
+  current={localizedPath('process', 'vi')}
+>
+  <ProcessContent view={view} />
+</PublicLayout>
