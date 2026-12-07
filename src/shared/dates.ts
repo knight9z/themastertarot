@@ -15,6 +15,11 @@ export function secondsUntilVnMidnight(now: Date): number {
   return Math.ceil((DAY_MS - sinceMidnight) / 1000);
 }
 
+/** `HH:mm` theo giờ Việt Nam (thanh lưu: "Đã lưu lúc 15:42"). */
+export function vnTimeDisplay(at: Date): string {
+  return new Date(at.getTime() + VN_OFFSET_MS).toISOString().slice(11, 16);
+}
+
 /** `dd/mm/yyyy HH:mm` theo giờ Việt Nam (dòng "Lưu lần cuối", nhật ký thay đổi). */
 export function vnDateTimeDisplay(at: Date): string {
   const iso = new Date(at.getTime() + VN_OFFSET_MS).toISOString();

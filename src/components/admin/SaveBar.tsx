@@ -1,0 +1,53 @@
+// Thanh lưu dính đáy (CMP-67): dòng trạng thái `role="status"`, link Xem trên website sau khi lưu,
+// nút Lưu vàng (vàng chỉ dành cho "lưu lên website", DS-111). Trong EntityForm là nút submit; ở chế
+// độ đổi thứ tự của danh sách truyền `onSave` ("Lưu thứ tự").
+import { ta } from '../../i18n/t';
+import type { SaveTone } from './lib/form-state';
+
+interface SaveBarProps {
+  tone: SaveTone;
+  text: string;
+  /** Nhãn nút: "Lưu", "Tạo hồ sơ", "Tạo gói", "Lưu thứ tự". */
+  label: string;
+  busy?: boolean;
+  disabled?: boolean;
+  /** Link "Xem trên website" (chỉ khi vừa lưu và bản ghi đang hiện). */
+  viewHref?: string | null;
+  /** Có thì nút là `type="button"` gọi hàm này; không có thì là nút submit của form chứa nó. */
+  onSave?: () => void;
+}
+
+export default function SaveBar({
+  tone,
+  text,
+  label,
+  busy = false,
+  disabled = false,
+  viewHref,
+  onSave,
+}: SaveBarProps) {
+  return (
+    <div class="savebar">
+      <div class="save-state">
+        <p class="save-status" data-tone={tone} role="status">
+          {text}
+        </p>
+        {viewHref && (
+          <a class="link save-link" href={viewHref} target="_blank" rel="noopener">
+            {ta('form.viewSite')}
+            <span class="sr-only"> {ta('admin.newTab')}</span>
+          </a>
+        )}
+      </div>
+      <button
+        type={onSave ? 'button' : 'submit'}
+        class="btn btn-gold"
+        disabled={disabled || busy}
+        aria-busy={busy ? 'true' : undefined}
+        onClick={onSave}
+      >
+        {busy ? ta('form.saving') : label}
+      </button>
+    </div>
+  );
+}

@@ -1,13 +1,14 @@
-// Thông báo đầu form hoặc đầu danh sách (CMP-84) và biến thể LoadError (CMP-85). Lỗi:
-// `role="alert"`, `tabindex="-1"`; thành công và lời nhắc không lấy focus. Câu chữ của từng tình
-// huống lưu do form truyền vào (T5.8 thêm ConflictNotice); ở đây chỉ có câu của LoadError.
+// Thông báo đầu form hoặc đầu danh sách (CMP-84), biến thể LoadError (CMP-85) và ConflictNotice
+// (409 STALE_WRITE, DS-137). Lỗi: `role="alert"`, `tabindex="-1"`; thành công và lời nhắc không lấy
+// focus. Câu chữ của các tình huống lưu khác do EntityForm ghép (T5.8).
 // Render tĩnh từ trang Astro (không hydrate) vẫn đủ nội dung và link; chỉ hai việc cần hydrate (dùng
 // trong island): tự chuyển focus tới thông báo lỗi khi nó xuất hiện, và nút Tải lại gọi `onRetry`.
 // Không truyền `onRetry` thì Tải lại là link tới chính trang, dùng được khi không có JS.
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import { ta } from '../../i18n/t';
 import { ADMIN_HOME_HREF } from '../../shared/routes';
+import { showSnackbar } from './lib/snackbar';
 
 export type NoticeTone = 'success' | 'error' | 'warn' | 'info';
 
@@ -156,6 +157,91 @@ export function LoadError({ kind, title, requestId, onRetry, back }: LoadErrorPr
               {ta('notice.load.serverId')} <strong>{requestId}</strong>
             </>
           )}
+        </p>
+      )}
+    </FormNotice>
+  );
+}
+
+interface ConflictNoticeProps {
+  /** Trường chữ đã sửa (`changedTexts`), hiện ở ô chỉ đọc để sao chép. */
+  items: readonly { label: string; text: string }[];
+  /** "Tải lại bản mới nhất" (D-19: tắt chặn rời trang rồi tải lại trang). */
+  onReload: () => void;
+  title?: string;
+}
+
+/**
+ * Đụng độ 409 STALE_WRITE (CMP-84, DS-137): báo có bản mới hơn (một người khác hoặc chính người dùng
+ * ở tab khác), giữ phần đã sửa trong ô chỉ đọc để sao chép. Không ghi tên người đã lưu vì API không
+ * trả thông tin đó. Chỉ trường chữ được sao chép; lựa chọn, ảnh, thứ tự phải làm lại sau khi tải lại.
+ */
+export function ConflictNotice({ items, onReload, title }: ConflictNoticeProps) {
+  const base = useId();
+  const [copyFailed, setCopyFailed] = useState(false);
+  const copy = async () => {
+    const text = items.map((item) => `${item.label}:\n${item.text}`).join('\n\n');
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopyFailed(false);
+      showSnackbar(ta('conflict.copied'));
+    } catch {
+      // Không có quyền ghi clipboard: chữ vẫn chọn được trong các ô chỉ đọc.
+      setCopyFailed(true);
+    }
+  };
+
+  return (
+    <FormNotice
+      tone="warn"
+      title={title ?? ta('conflict.title')}
+      actions={
+        <>
+          <button type="button" class="btn btn-ink btn-sm" onClick={onReload}>
+            <svg class="icon" aria-hidden="true">
+              <use href="#i-refresh" />
+            </svg>
+            {ta('conflict.reload')}
+          </button>
+          {items.length > 0 && (
+            <button type="button" class="btn btn-outline btn-sm" onClick={() => void copy()}>
+              <svg class="icon" aria-hidden="true">
+                <use href="#i-copy" />
+              </svg>
+              {ta('conflict.copy')}
+            </button>
+          )}
+        </>
+      }
+    >
+      <p>{ta('conflict.body')}</p>
+      <p>{ta('conflict.steps')}</p>
+      <details class="copy-box" open>
+        <summary>{ta('conflict.draft')}</summary>
+        <div class="stack-sm">
+          {items.length > 0 ? (
+            items.map((item, i) => (
+              <div class="copy-item" key={item.label}>
+                <label class="label" for={`${base}-${i}`}>
+                  {item.label}
+                </label>
+                <textarea
+                  class="textarea"
+                  id={`${base}-${i}`}
+                  rows={4}
+                  readOnly
+                  value={item.text}
+                />
+              </div>
+            ))
+          ) : (
+            <p class="hint">{ta('conflict.noText')}</p>
+          )}
+        </div>
+      </details>
+      {copyFailed && (
+        <p class="hint" role="status">
+          {ta('conflict.copyFailed')}
         </p>
       )}
     </FormNotice>

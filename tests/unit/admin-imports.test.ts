@@ -1,7 +1,8 @@
 // Ranh giới island (Global Constraints, system-architecture.md): island được import mọi thứ trong
 // `src/components/admin/**`, nên cả cây này (kể cả component .astro) không import `src/server/`,
 // `src/config/`, `cloudflare:workers`. Dữ liệu từ server đi vào qua props (dựng ở trang hoặc layout).
-// T5.8 thêm luật ESLint `no-restricted-imports` cùng phạm vi; test này giữ ranh giới tới lúc đó.
+// Luật ESLint `no-restricted-imports` (eslint.config.js, T5.8) chặn cùng phạm vi lúc soạn code; test
+// này bổ sung phần luật không thấy (import động) và hai chiều còn lại dưới đây.
 // Hai chiều còn lại: mọi thứ island được import ngoài cây này (`src/shared/**`, `src/i18n/**`) cũng
 // không import server; và `src/server/**`, `src/config/**` không import ngược từ `components/`.
 import { readdirSync, readFileSync } from 'node:fs';

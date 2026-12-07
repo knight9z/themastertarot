@@ -41,6 +41,13 @@ export class FakeElement extends FakeNode {
   readonly namespaceURI = XHTML;
   readonly style: Record<string, string> = {};
   private readonly attrs = new Map<string, string>();
+  // Preact chỉ đổi `onClick` thành sự kiện `click` khi phần tử có thuộc tính `onclick` (như DOM thật);
+  // thiếu thì nó nghe sự kiện tên `Click`.
+  onclick = null;
+  oninput = null;
+  onchange = null;
+  onsubmit = null;
+  onblur = null;
 
   constructor(readonly localName: string) {
     super(1);
@@ -88,14 +95,32 @@ export class FakeElement extends FakeNode {
 
   /** Phần tử con đầu tiên có thẻ `tag` (tìm sâu). */
   find(tag: string): FakeElement | null {
-    for (const child of this.childNodes) {
-      if (!(child instanceof FakeElement)) continue;
-      if (child.localName === tag) return child;
-      const found = child.find(tag);
-      if (found) return found;
-    }
-    return null;
+    return this.findAll((el) => el.localName === tag)[0] ?? null;
   }
+
+  /** Mọi phần tử con (tìm sâu, theo thứ tự trong tài liệu) thoả `match`. */
+  findAll(match: (el: FakeElement) => boolean): FakeElement[] {
+    return this.childNodes.flatMap((child) => {
+      if (!(child instanceof FakeElement)) return [];
+      return [...(match(child) ? [child] : []), ...child.findAll(match)];
+    });
+  }
+
+  /** Ghi lại phần tử vừa nhận focus (đọc bằng `focusedElement()`). */
+  focus(): void {
+    focus.current = this;
+  }
+}
+
+const focus: { current: FakeElement | null } = { current: null };
+
+/** Phần tử gọi `focus()` gần nhất; `resetFocus()` trước mỗi test cần kiểm. */
+export function focusedElement(): FakeElement | null {
+  return focus.current;
+}
+
+export function resetFocus(): void {
+  focus.current = null;
 }
 
 export class FakeDocument extends EventTarget {
