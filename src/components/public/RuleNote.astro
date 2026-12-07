@@ -1,0 +1,34 @@
+---
+// Ghi chú quy tắc ngắn có icon, nền `--lilac-50` (CMP-88): quy tắc không trùng số, ghi chú audio
+// dùng chung file. Trên `.band` đổi nền giấy.
+import Icon from './Icon.astro';
+
+interface Props {
+  text: string;
+}
+
+const { text } = Astro.props;
+---
+
+<p class="rule-note">
+  <Icon name="i-info" size={20} />
+  <span>{text}</span>
+</p>
+
+<style>
+  .rule-note {
+    display: flex;
+    gap: var(--sp-3);
+    padding: var(--sp-3) var(--sp-4);
+    background: var(--lilac-50);
+    border-radius: var(--r-panel);
+  }
+
+  .rule-note .icon {
+    margin-top: 2px;
+  }
+
+  :global(.band) .rule-note {
+    background: var(--paper);
+  }
+</style>

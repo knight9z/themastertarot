@@ -1,0 +1,19 @@
+---
+// Nút đặt lịch ở trang không gắn với một Reader: dẫn tới danh sách Reader, cùng tab (CMP-16,
+// DS-122, Q-M22). Không nhận link form. Trang Hướng dẫn dùng dạng link chữ.
+import { t } from '../../i18n/t';
+import { READER_LIST_HREF } from '../../shared/routes';
+
+interface Props {
+  variant?: 'button' | 'link';
+}
+
+const { variant = 'button' } = Astro.props;
+---
+
+<a
+  class:list={variant === 'button' ? 'btn btn-gold btn-block' : 'link link--standalone'}
+  href={READER_LIST_HREF}
+>
+  {t('booking.readerListCta')}
+</a>

@@ -65,7 +65,7 @@ export function videoEmbedHtml(video: VideoRef, labels: VideoLabels): string {
       ? `<img class="video-poster" src="https://i.ytimg.com/vi/${video.id}/hqdefault.jpg" alt="" loading="lazy" decoding="async">`
       : '';
   return (
-    `<figure class="video" data-state="idle" data-provider="${esc(video.provider)}" data-embed-src="${esc(embedSrc)}">` +
+    `<figure class="video" data-state="idle" data-provider="${esc(video.provider)}" data-embed-src="${esc(embedSrc)}" data-title="${esc(t('video.frameTitle'))}">` +
     `<div class="video-frame">${poster}` +
     `<button class="video-play" type="button" aria-label="${esc(labels.play)}"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-play"/></svg></button>` +
     `<div class="video-player"></div>` +

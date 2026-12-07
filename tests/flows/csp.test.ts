@@ -69,6 +69,26 @@ describe('CSP và header bảo mật trên Worker đã build', () => {
     }
   });
 
+  it('GET / (PublicLayout): không có JS framework, script của trang có hash hoặc từ chính site', async () => {
+    const res = await fetchPage('/');
+    const policy = res.headers.get('Content-Security-Policy') ?? '';
+    const html = await res.text();
+    const scriptSrc = directive(policy, 'script-src') ?? [];
+
+    expect(html).toContain('class="site-header"');
+    expect(html).toContain('id="nav-sheet"');
+    expect(html).not.toContain('<astro-island');
+    expect(html).not.toMatch(/preact/i);
+
+    const scripts = [...html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)];
+    expect(scripts.length).toBeGreaterThan(0);
+    for (const [, attrs = '', body = ''] of scripts) {
+      const src = /\ssrc="([^"]+)"/.exec(attrs)?.[1];
+      if (src) expect(src).toMatch(/^\/_astro\//);
+      else expect(scriptSrc).toContain(`'sha256-${await sha256Base64(body)}'`);
+    }
+  });
+
   it('header bảo mật, cache và request id trên trang công khai', async () => {
     const res = await fetchPage('/', { headers: { 'cf-ray': 'ray-123' } });
     expect(res.headers.get('X-Request-Id')).toBe('ray-123');

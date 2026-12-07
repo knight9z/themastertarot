@@ -1,0 +1,27 @@
+---
+// Danh sách ngắn trên một dòng (CMP-22): dấu phẩy chèn bằng CSS, vẫn là `<ul>` cho trình đọc
+// màn hình. Danh sách rỗng thì không render; component cha bỏ cả dòng chứa nó.
+interface Props {
+  items: string[];
+}
+
+const { items } = Astro.props;
+---
+
+{items.length > 0 && (
+  <ul class="inline-list">
+    {items.map((item) => (
+      <li>{item}</li>
+    ))}
+  </ul>
+)}
+
+<style>
+  .inline-list li {
+    display: inline;
+  }
+
+  .inline-list li:not(:last-child)::after {
+    content: ', ';
+  }
+</style>

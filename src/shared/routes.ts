@@ -1,8 +1,28 @@
 import { localizedPath } from '../i18n/routes';
+import type { UiKey } from '../i18n/t';
 import type { Usage } from './api-types';
 import type { GuideMethod } from './enums';
 
 export const READER_LIST_HREF = `${localizedPath('about', 'vi')}#reader`;
+
+/**
+ * Năm mục điều hướng công khai, cùng thứ tự ở menu ngang, menu điện thoại và chân trang
+ * (page-specifications.md mục 2.1, 2.3; F52). Trang chủ không có mục riêng: wordmark dẫn về `/`.
+ */
+export const PUBLIC_NAV = [
+  { href: localizedPath('about', 'vi'), label: 'site.nav.about' },
+  { href: localizedPath('services', 'vi'), label: 'site.nav.packages' },
+  { href: localizedPath('process', 'vi'), label: 'site.nav.process' },
+  { href: localizedPath('drawGuide', 'vi'), label: 'site.nav.guides' },
+  { href: localizedPath('blessing', 'vi'), label: 'site.nav.blessing' },
+] as const satisfies readonly { href: string; label: UiKey }[];
+
+/** `aria-current` của một mục: `page` ở đúng trang, `true` ở trang con (vd. `/dich-vu/x`). */
+export function navCurrent(href: string, current: string | undefined): 'page' | 'true' | undefined {
+  if (current === undefined) return undefined;
+  if (current === href) return 'page';
+  return current.startsWith(`${href}/`) ? 'true' : undefined;
+}
 
 /** Đăng xuất do Cloudflare Access cung cấp (api-specification.md mục 2.1). */
 export const LOGOUT_HREF = '/cdn-cgi/access/logout';

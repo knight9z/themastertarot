@@ -1,14 +1,14 @@
 ---
-// Trang tạm của T1.1; các task sau thay bằng trang chủ thật.
+// Trang tạm: dùng khung công khai thật (PublicLayout, T5.1); T5.4 thay bằng Trang chủ thật.
+import PageIntro from '../components/public/PageIntro.astro';
+import { t } from '../i18n/t';
+import PublicLayout from '../layouts/PublicLayout.astro';
+import { getDb } from '../server/db/client';
+import { loadBasicPage } from '../server/pages/basic';
+
+const { links } = await loadBasicPage(getDb());
 ---
 
-<html lang="vi">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>The Masters Tarot</title>
-  </head>
-  <body>
-    <p>The Masters Tarot</p>
-  </body>
-</html>
+<PublicLayout title={t('site.wordmark')} description={t('site.tagline')} links={links} current="/">
+  <PageIntro title={t('site.wordmark')} lead={t('site.tagline')} />
+</PublicLayout>

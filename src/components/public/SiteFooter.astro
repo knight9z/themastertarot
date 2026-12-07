@@ -1,0 +1,176 @@
+---
+// Chân trang (CMP-12, page-specifications.md mục 2.3). Link NULL thì ẩn dòng đó; Messenger NULL
+// thì ẩn khối hỏi Messenger; `links = null` (trang 500, D-09) thì ẩn mọi link liên hệ.
+import { t } from '../../i18n/t';
+import { navCurrent, PUBLIC_NAV } from '../../shared/routes';
+import type { SiteLinks } from '../../shared/views';
+import Icon from './Icon.astro';
+
+interface Props {
+  current?: string;
+  links: SiteLinks | null;
+}
+
+const { current, links } = Astro.props;
+const messengerUrl = links?.messengerUrl ?? null;
+const fanpageUrl = links?.fanpageUrl ?? null;
+const contactEmail = links?.contactEmail ?? null;
+---
+
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div class="footer-brand">
+      <p class="wordmark">{t('site.wordmark')}</p>
+      <p class="meta">{t('site.tagline')}</p>
+    </div>
+    {messengerUrl && (
+      <div class="footer-ask">
+        <p>{t('site.footer.ask')}</p>
+        <a class="btn btn-outline" href={messengerUrl} target="_blank" rel="noopener">
+          <Icon name="i-chat" />
+          {t('site.messengerCta')}
+          <span class="sr-only">{t('site.newTab')}</span>
+        </a>
+      </div>
+    )}
+    <nav class="footer-nav" aria-label={t('site.footer.navLabel')}>
+      <ul>
+        {PUBLIC_NAV.map((item) => (
+          <li>
+            <a href={item.href} aria-current={navCurrent(item.href, current)}>
+              {t(item.label)}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+    {(fanpageUrl || contactEmail) && (
+      <ul class="footer-contact">
+        {fanpageUrl && (
+          <li>
+            <a href={fanpageUrl} target="_blank" rel="noopener">
+              <Icon name="i-page" size={20} />
+              {t('site.footer.fanpage')}
+              <span class="sr-only">{t('site.newTab')}</span>
+            </a>
+          </li>
+        )}
+        {contactEmail && (
+          <li>
+            <a href={`mailto:${contactEmail}`}>
+              <Icon name="i-mail" size={20} />
+              {contactEmail}
+            </a>
+          </li>
+        )}
+      </ul>
+    )}
+    <p class="footer-fine meta">{t('site.footer.copyright')}</p>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    padding-block: var(--sp-8) var(--sp-7);
+    /* Mép trên hai đường mạ vàng. */
+    border-top: 1px solid var(--gold-500);
+    box-shadow:
+      inset 0 4px 0 var(--paper),
+      inset 0 5px 0 var(--gold-300);
+  }
+
+  .footer-grid {
+    display: grid;
+    gap: var(--sp-7);
+    align-items: start;
+  }
+
+  .footer-brand {
+    display: grid;
+    gap: var(--sp-3);
+  }
+
+  .wordmark {
+    font-family: var(--font-display);
+    font-size: var(--fs-36);
+    font-weight: 520;
+    line-height: 1.05;
+    letter-spacing: 0.004em;
+    font-variation-settings: 'SOFT' 100;
+  }
+
+  .footer-ask {
+    display: grid;
+    gap: var(--sp-4);
+    justify-items: start;
+  }
+
+  .footer-ask p {
+    font-size: var(--fs-18);
+  }
+
+  .footer-ask .btn {
+    padding-inline: var(--sp-5);
+    white-space: nowrap;
+  }
+
+  .footer-nav ul,
+  .footer-contact {
+    display: grid;
+    gap: var(--sp-1);
+  }
+
+  /* Cao 44 px (DS-72). */
+  .footer-nav a,
+  .footer-contact a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-2);
+    min-height: 44px;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+
+  .footer-nav a:hover,
+  .footer-contact a:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--gold-500);
+    text-underline-offset: 4px;
+  }
+
+  .footer-nav a[aria-current] {
+    font-weight: 600;
+  }
+
+  .footer-contact .icon {
+    color: var(--gold-700);
+  }
+
+  .footer-fine {
+    grid-column: 1 / -1;
+    padding-top: var(--sp-5);
+    border-top: 1px solid var(--lilac-100);
+  }
+
+  @media (min-width: 768px) {
+    .footer-grid {
+      grid-template-columns: 1.4fr 1fr 1fr;
+    }
+
+    .footer-ask {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .footer-grid {
+      grid-template-columns: 1.2fr 1.2fr 1fr 1fr;
+    }
+
+    .footer-ask {
+      grid-column: auto;
+      grid-row: auto;
+    }
+  }
+</style>

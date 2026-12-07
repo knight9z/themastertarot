@@ -1,0 +1,43 @@
+---
+// Lá bài nhỏ mang một con số (CMP-09): số bước, cách bốc bài, hai đầu dải 0–77. Luôn
+// `aria-hidden`; nghĩa của số đọc bằng chữ ẩn đi kèm do component cha đặt.
+interface Props {
+  value: string | number;
+  shadow?: boolean;
+  class?: string;
+}
+
+const { value, shadow = false, class: className, ...rest } = Astro.props;
+---
+
+<span
+  class:list={['mini-card', { 'mini-card--shadow': shadow }, className]}
+  aria-hidden="true"
+  {...rest}
+>
+  {value}
+</span>
+
+<style>
+  .mini-card {
+    display: grid;
+    place-items: center;
+    flex: none;
+    min-width: 34px;
+    height: 56px;
+    padding-inline: 6px;
+    background: var(--paper);
+    border: 1px solid var(--gold-500);
+    border-radius: var(--r-mini);
+    font-family: var(--font-display);
+    font-size: var(--fs-21);
+    font-weight: 450;
+    line-height: 1;
+    color: var(--gold-700);
+    font-variant-numeric: lining-nums;
+  }
+
+  .mini-card--shadow {
+    box-shadow: var(--shadow-lying);
+  }
+</style>

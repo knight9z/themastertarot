@@ -1,0 +1,42 @@
+---
+// Nút "Đặt lịch" mở Google Form chung ở tab mới, không điền sẵn (CMP-15, Q-M22, VAL-23).
+// Chỉ có nút, không có dòng chữ phụ (DS-126 đã bỏ). `readerName`, `packageName` chỉ cho aria-label.
+import { t } from '../../i18n/t';
+import Icon from './Icon.astro';
+
+interface Props {
+  /** `site_settings.booking_form_url`. */
+  href: string;
+  readerName: string;
+  packageName?: string;
+}
+
+const { href, readerName, packageName } = Astro.props;
+const label = packageName
+  ? t('booking.ariaReaderPackage', { name: readerName, package: packageName })
+  : t('booking.ariaReader', { name: readerName });
+---
+
+<div class="booking">
+  <a class="btn btn-gold btn-block" href={href} target="_blank" rel="noopener" aria-label={label}>
+    {t('booking.cta')}
+    <Icon name="i-external" class="i-external" />
+  </a>
+</div>
+
+<style>
+  .booking {
+    display: grid;
+    gap: var(--sp-3);
+  }
+
+  @media (min-width: 600px) {
+    .booking {
+      justify-items: start;
+    }
+
+    .booking .btn {
+      min-width: 12rem;
+    }
+  }
+</style>

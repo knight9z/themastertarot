@@ -1,0 +1,68 @@
+---
+// Chỗ còn trống (CMP-87, DS-80): viền đứt, một câu giải thích, một hành động. Có link Messenger
+// thì mời nhắn qua Messenger; không có thì câu giải thích không nhắc Messenger và hành động là
+// link nội bộ.
+import { t } from '../../i18n/t';
+import Icon from './Icon.astro';
+
+interface Props {
+  title: string;
+  messageWithMessenger: string;
+  messageWithoutMessenger: string;
+  messengerUrl: string | null;
+  fallbackLink: { label: string; href: string };
+  /** Thay cho cả một danh sách. */
+  wide?: boolean;
+}
+
+const { title, messageWithMessenger, messageWithoutMessenger, messengerUrl, fallbackLink, wide } =
+  Astro.props;
+---
+
+<div class:list={['empty', { 'empty--wide': wide }]} data-msg={messengerUrl ? 'on' : 'off'}>
+  <strong>{title}</strong>
+  {messengerUrl ? (
+    <>
+      <p>{messageWithMessenger}</p>
+      <p>
+        <a class="btn btn-outline btn-sm" href={messengerUrl} target="_blank" rel="noopener">
+          <Icon name="i-chat" />
+          {t('site.messengerCta')}
+          <span class="sr-only">{t('site.newTab')}</span>
+        </a>
+      </p>
+    </>
+  ) : (
+    <>
+      <p>{messageWithoutMessenger}</p>
+      <p>
+        <a class="link link--standalone" href={fallbackLink.href}>
+          {fallbackLink.label}
+        </a>
+      </p>
+    </>
+  )}
+</div>
+
+<style>
+  .empty {
+    display: grid;
+    gap: var(--sp-2);
+    padding: var(--sp-5);
+    border: 1px dashed var(--lilac-300);
+    border-radius: var(--r-panel);
+  }
+
+  .empty strong {
+    font-weight: 600;
+  }
+
+  .empty--wide {
+    max-width: 40rem;
+    justify-items: start;
+  }
+
+  :global(.band) .empty {
+    background: var(--paper);
+  }
+</style>

@@ -1,0 +1,80 @@
+---
+// Khối tiêu đề đầu trang con (CMP-20): một `<h1>` duy nhất, câu dẫn, link nhảy trong trang.
+// Trang tự lọc link tới mục đang NULL (khoá `site_content`) trước khi truyền vào; danh sách
+// rỗng thì bỏ cả hàng.
+interface Props {
+  title: string;
+  lead?: string;
+  links?: { label: string; href: string }[];
+  /** Id của `h1` (đích của `aria-labelledby`). */
+  id?: string;
+}
+
+const { title, lead, links = [], id = 'page-title' } = Astro.props;
+---
+
+<section class="page-intro" aria-labelledby={id}>
+  <div class="wrap">
+    <h1 class="page-title" id={id}>
+      {title}
+    </h1>
+    {lead && <p class="page-lead">{lead}</p>}
+    {links.length > 0 && (
+      <p class="page-intro-links">
+        {links.map((link) => (
+          <a class="link link--standalone" href={link.href}>
+            {link.label}
+          </a>
+        ))}
+      </p>
+    )}
+    <slot />
+  </div>
+</section>
+
+<style>
+  /* Mép dưới là hai đường mạ vàng như viền lá bài. */
+  .page-intro {
+    position: relative;
+    padding-block: var(--sp-7);
+    border-bottom: 1px solid var(--gold-500);
+  }
+
+  .page-intro::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 3px;
+    height: 1px;
+    background: var(--gold-300);
+    pointer-events: none;
+  }
+
+  .page-title {
+    font-size: clamp(var(--fs-36), 1.6rem + 3vw, var(--fs-56));
+    font-weight: 340;
+    line-height: 1.1;
+    letter-spacing: -0.012em;
+    font-variation-settings: 'SOFT' 100;
+  }
+
+  .page-lead {
+    margin-top: var(--sp-4);
+    max-width: var(--measure);
+    font-size: var(--fs-18);
+  }
+
+  .page-intro-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-3) var(--sp-6);
+    margin-top: var(--sp-5);
+  }
+
+  @media (min-width: 1024px) {
+    .page-intro {
+      padding-block: var(--sp-8) var(--sp-7);
+    }
+  }
+</style>

@@ -1,0 +1,68 @@
+---
+// Giá gói trên dòng gói, hoặc "Liên hệ" khi chưa có giá (CMP-30, EX-11). Chưa có giá mà có
+// link Messenger thì "Liên hệ" là link Messenger; không có cả hai thì là chữ thường, không có
+// <a> (Review Focus 1). T5.3 thêm `maxQuestions` và biến thể trang gói (`size`).
+import { t } from '../../i18n/t';
+import { formatVnd } from '../../shared/format';
+import Icon from './Icon.astro';
+
+interface Props {
+  priceVnd: number | null;
+  messengerUrl: string | null;
+}
+
+const { priceVnd, messengerUrl } = Astro.props;
+---
+
+<span class="price-slot">
+  {priceVnd !== null ? (
+    <span class="pkg-price">{formatVnd(priceVnd)}</span>
+  ) : messengerUrl ? (
+    <a class="link pkg-contact" href={messengerUrl} target="_blank" rel="noopener">
+      <Icon name="i-chat" size={16} />
+      {t('package.priceContact')}
+      <span class="sr-only">{t('site.newTab')}</span>
+    </a>
+  ) : (
+    <span class="pkg-price" data-empty>
+      {t('package.priceContact')}
+    </span>
+  )}
+</span>
+
+<style>
+  .price-slot {
+    display: grid;
+    justify-items: end;
+    gap: 2px;
+    text-align: right;
+  }
+
+  .pkg-price {
+    font-weight: 600;
+    line-height: 1.35;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pkg-price[data-empty] {
+    font-weight: 500;
+    color: var(--ink-soft);
+  }
+
+  /* Nằm trên lớp phủ link của dòng gói; vùng chạm 44 px không làm dòng cao thêm. */
+  .pkg-contact {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    margin-block: -10px;
+    color: var(--ink);
+  }
+
+  .pkg-contact .icon {
+    color: var(--gold-700);
+  }
+</style>

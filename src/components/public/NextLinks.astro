@@ -1,0 +1,111 @@
+---
+// Hàng link đi tiếp sang trang khác (CMP-14). Mục có `href` NULL (vd. Messenger chưa có) không
+// render; không còn mục nào thì không render component. Có `label` thì bọc trong `nav`.
+import { t } from '../../i18n/t';
+import Icon from './Icon.astro';
+
+interface Props {
+  items: { title: string; desc?: string; href: string | null; icon?: string; external?: boolean }[];
+  label?: string;
+}
+
+const { items, label } = Astro.props;
+const rows = items.filter((item): item is (typeof items)[number] & { href: string } => !!item.href);
+const Wrapper = label ? 'nav' : Fragment;
+---
+
+{rows.length > 0 && (
+  <Wrapper aria-label={label}>
+    <ul class="next-list">
+      {rows.map((item) => (
+        <li>
+          <a
+            class:list={['next-row', { 'next-row--icon': item.icon }]}
+            href={item.href}
+            target={item.external ? '_blank' : undefined}
+            rel={item.external ? 'noopener' : undefined}
+          >
+            {item.icon && <Icon name={item.icon} class="next-icon" />}
+            <span class="next-title">
+              {item.title}
+              {item.external && <span class="sr-only">{t('site.newTab')}</span>}
+            </span>
+            {item.desc && <span class="next-desc">{item.desc}</span>}
+            <Icon name={item.external ? 'i-external' : 'i-chevron-right'} size={20} class="chev" />
+          </a>
+        </li>
+      ))}
+    </ul>
+  </Wrapper>
+)}
+
+<style>
+  .next-list {
+    border-top: 1px solid var(--gold-500);
+  }
+
+  .next-list li + li .next-row {
+    border-top: 1px solid var(--lilac-300);
+  }
+
+  .next-row {
+    position: relative;
+    display: grid;
+    gap: var(--sp-1);
+    min-height: 64px;
+    padding: var(--sp-4) 36px var(--sp-4) 0;
+    text-decoration: none;
+  }
+
+  .next-title {
+    font-family: var(--font-display);
+    font-size: var(--fs-21);
+    font-weight: 440;
+    line-height: 1.25;
+  }
+
+  .next-desc {
+    font-size: var(--fs-14);
+    color: var(--ink-soft);
+    line-height: 1.45;
+  }
+
+  .next-row .chev {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--gold-700);
+    transition: transform 0.2s ease;
+  }
+
+  .next-row:hover .next-title {
+    text-decoration: underline;
+    text-decoration-color: var(--gold-500);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+
+  .next-row:hover .chev {
+    transform: translate(3px, -50%);
+  }
+
+  .next-row--icon {
+    grid-template-columns: 24px minmax(0, 1fr);
+    column-gap: var(--sp-4);
+    row-gap: 2px;
+  }
+
+  .next-row--icon .next-icon {
+    grid-row: 1 / span 2;
+    width: 22px;
+    height: 22px;
+    margin-top: 2px;
+    color: var(--gold-700);
+  }
+
+  .next-row--icon .next-title,
+  .next-row--icon .next-desc {
+    grid-column: 2;
+  }
+</style>
