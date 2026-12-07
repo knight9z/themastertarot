@@ -27,6 +27,12 @@ export function toSiteSettings(rows: SiteSettingsRow[]): SiteSettings {
   };
 }
 
+/** Phần link công khai (bỏ `updatedAt`) cho view của các trang công khai. */
+export function toSiteLinks(rows: SiteSettingsRow[]): SiteLinks {
+  const { bookingFormUrl, fanpageUrl, messengerUrl, contactEmail } = toSiteSettings(rows);
+  return { bookingFormUrl, fanpageUrl, messengerUrl, contactEmail };
+}
+
 export async function getSiteSettings(db: Database): Promise<SiteSettings> {
   return toSiteSettings(await siteSettingsQuery(db));
 }

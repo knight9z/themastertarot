@@ -7,6 +7,8 @@ import {
   adminUsers,
   blessings,
   media,
+  offerings,
+  packages,
   readerDeckPhotos,
   readers,
   readerTools,
@@ -16,7 +18,7 @@ import {
 } from '../../src/server/db/schema';
 import type { SiteLinks } from '../../src/server/modules/settings/repository';
 import type { AdminUser } from '../../src/shared/api-types';
-import type { AdminRole, MediaKind, SiteContentKey } from '../../src/shared/enums';
+import type { AdminRole, Deliverable, MediaKind, SiteContentKey } from '../../src/shared/enums';
 
 export const testCfg: AppConfig = {
   siteName: 'The Masters Tarot',
@@ -30,6 +32,37 @@ export const testCfg: AppConfig = {
 /** Drizzle trên binding D1 của project test. */
 export function db(): Database {
   return createDb(env.DB);
+}
+
+/**
+ * D1 giả bọc binding thật: đếm số lượt gọi `batch` và số câu lệnh chạy riêng ngoài batch.
+ * `bind` trả câu lệnh mới nên cũng được bọc, để lệnh chạy riêng sau `bind` vẫn bị đếm.
+ */
+export function countingDb(): { db: Database; counts: { batch: number; direct: number } } {
+  const real = env.DB;
+  const counts = { batch: 0, direct: 0 };
+  const instrument = (stmt: D1PreparedStatement): D1PreparedStatement => {
+    for (const method of ['all', 'raw', 'first', 'run'] as const) {
+      const original = stmt[method].bind(stmt) as (...args: unknown[]) => unknown;
+      Object.assign(stmt, {
+        [method]: (...args: unknown[]) => {
+          counts.direct++;
+          return original(...args);
+        },
+      });
+    }
+    const bind = stmt.bind.bind(stmt);
+    stmt.bind = (...values: unknown[]) => instrument(bind(...values));
+    return stmt;
+  };
+  const d1 = {
+    prepare: (query: string) => instrument(real.prepare(query)),
+    batch: (stmts: D1PreparedStatement[]) => {
+      counts.batch++;
+      return real.batch(stmts);
+    },
+  };
+  return { db: createDb(d1 as unknown as D1Database), counts };
 }
 
 /** Ghi đè các trường cài đặt chung của dòng duy nhất (id = 1). */
@@ -173,4 +206,44 @@ export async function setContent(key: SiteContentKey, vi: string | null): Promis
     .update(siteContent)
     .set({ value: vi === null ? null : { vi } })
     .where(eq(siteContent.key, key));
+}
+
+/**
+ * Thêm một gói đang bật, đủ trường `packages_active_complete` (gói seed đều đang tắt).
+ * `readerIds`: offering đang bật; `inactiveReaderIds`: offering đang tắt. Reader phải có sẵn.
+ */
+export async function addActivePackage(opts: {
+  id: string;
+  categoryId?: string;
+  priceVnd?: number | null;
+  maxQuestions?: number | null;
+  deliverables?: Deliverable[];
+  readerIds?: string[];
+  inactiveReaderIds?: string[];
+  sortOrder?: number;
+}): Promise<void> {
+  await db()
+    .insert(packages)
+    .values({
+      id: opts.id,
+      categoryId: opts.categoryId ?? 'cau-hoi-hien-tai-tuong-lai',
+      name: { vi: `Gói ${opts.id}` },
+      summary: { vi: `Tóm tắt của ${opts.id}` },
+      description: { vi: `Mô tả **gói** ${opts.id}` },
+      method: 'tarot',
+      priceVnd: opts.priceVnd === undefined ? 99000 : opts.priceVnd,
+      maxQuestions: opts.maxQuestions === undefined ? 3 : opts.maxQuestions,
+      deliverables: opts.deliverables ?? ['audio', 'spread_photo'],
+      isActive: true,
+      sortOrder: opts.sortOrder ?? 0,
+    });
+  const rows = [
+    ...(opts.readerIds ?? []).map((readerId) => ({ readerId, isActive: true })),
+    ...(opts.inactiveReaderIds ?? []).map((readerId) => ({ readerId, isActive: false })),
+  ];
+  if (rows.length > 0) {
+    await db()
+      .insert(offerings)
+      .values(rows.map((row) => ({ ...row, packageId: opts.id })));
+  }
 }

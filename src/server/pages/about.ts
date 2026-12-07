@@ -16,7 +16,7 @@ import {
   toolPhotos,
   tools,
 } from '../db/schema';
-import { siteSettingsQuery, toSiteSettings } from '../modules/settings/repository';
+import { siteSettingsQuery, toSiteLinks } from '../modules/settings/repository';
 import { localize, localizeList, type Locale } from '../../shared/localized';
 import { renderMarkdown } from '../../shared/markdown';
 import type { AboutPageView, ImageView, ReaderView } from '../../shared/views';
@@ -116,7 +116,7 @@ export function readerViewsQueries(db: Database, opts: ReaderFilter) {
 export type ReaderQueries = ReturnType<typeof readerViewsQueries>;
 /** Phần kết quả batch ứng với `ReaderQueries`, cùng thứ tự. */
 export type ReaderQueryResults = BatchResults<ReaderQueries>;
-type BatchResults<T extends readonly unknown[]> = { [K in keyof T]: Awaited<T[K]> };
+export type BatchResults<T extends readonly unknown[]> = { [K in keyof T]: Awaited<T[K]> };
 
 function groupByReader<T extends { readerId: string }>(rows: T[]): Map<string, T[]> {
   const groups = new Map<string, T[]>();
@@ -189,7 +189,6 @@ export async function loadAboutPage(
       .where(inArray(siteContent.key, ['mission', 'philosophy'])),
     ...readerViewsQueries(db, {}),
   ]);
-  const settings = toSiteSettings(settingsRows);
   const content = new Map(contentRows.map((row) => [row.key, row.value]));
   const html = (key: 'mission' | 'philosophy') =>
     renderMarkdown(localize(content.get(key) ?? null, locale));
@@ -198,11 +197,6 @@ export async function loadAboutPage(
     missionHtml: html('mission'),
     philosophyHtml: html('philosophy'),
     readers: toReaderViews(readerResults, cfg, locale),
-    links: {
-      bookingFormUrl: settings.bookingFormUrl,
-      fanpageUrl: settings.fanpageUrl,
-      messengerUrl: settings.messengerUrl,
-      contactEmail: settings.contactEmail,
-    },
+    links: toSiteLinks(settingsRows),
   };
 }

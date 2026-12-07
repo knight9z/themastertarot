@@ -1,8 +1,6 @@
 // Loader trang Về chúng tôi (T4.2): Reader đang hiện, ảnh bộ bài, audio, link Đặt lịch, một batch.
-import { env } from 'cloudflare:workers';
 import { eq, notInArray } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { createDb, type Database } from '../../src/server/db/client';
 import { media, offerings, readers, toolPhotos } from '../../src/server/db/schema';
 import { getSiteSettings } from '../../src/server/modules/settings/repository';
 import { loadAboutPage, readerViewsQueries, toReaderViews } from '../../src/server/pages/about';
@@ -10,6 +8,7 @@ import {
   addActiveReader,
   addMedia,
   addToolPhoto,
+  countingDb,
   db,
   setContent,
   setSettings,
@@ -28,35 +27,6 @@ beforeEach(async () => {
   await setContent('philosophy', null);
   await setSettings({ bookingFormUrl: 'https://forms.gle/placeholder' });
 });
-
-// D1 giả bọc binding thật: đếm số lượt gọi `batch` và số câu lệnh chạy riêng ngoài batch.
-// `bind` trả câu lệnh mới nên cũng được bọc, để lệnh chạy riêng sau `bind` vẫn bị đếm.
-function countingDb(): { db: Database; counts: { batch: number; direct: number } } {
-  const real = env.DB;
-  const counts = { batch: 0, direct: 0 };
-  const instrument = (stmt: D1PreparedStatement): D1PreparedStatement => {
-    for (const method of ['all', 'raw', 'first', 'run'] as const) {
-      const original = stmt[method].bind(stmt) as (...args: unknown[]) => unknown;
-      Object.assign(stmt, {
-        [method]: (...args: unknown[]) => {
-          counts.direct++;
-          return original(...args);
-        },
-      });
-    }
-    const bind = stmt.bind.bind(stmt);
-    stmt.bind = (...values: unknown[]) => instrument(bind(...values));
-    return stmt;
-  };
-  const d1 = {
-    prepare: (query: string) => instrument(real.prepare(query)),
-    batch: (stmts: D1PreparedStatement[]) => {
-      counts.batch++;
-      return real.batch(stmts);
-    },
-  };
-  return { db: createDb(d1 as unknown as D1Database), counts };
-}
 
 describe('loadAboutPage', () => {
   it('chỉ lấy Reader đang bật, theo sort_order', async () => {
