@@ -3,10 +3,20 @@ import { env } from 'cloudflare:workers';
 import type { AppConfig } from '../../src/config/config';
 import { eq } from 'drizzle-orm';
 import { createDb, type Database } from '../../src/server/db/client';
-import { adminUsers, blessings, siteSettings } from '../../src/server/db/schema';
+import {
+  adminUsers,
+  blessings,
+  media,
+  readerDeckPhotos,
+  readers,
+  readerTools,
+  siteContent,
+  siteSettings,
+  toolPhotos,
+} from '../../src/server/db/schema';
 import type { SiteLinks } from '../../src/server/modules/settings/repository';
 import type { AdminUser } from '../../src/shared/api-types';
-import type { AdminRole } from '../../src/shared/enums';
+import type { AdminRole, MediaKind, SiteContentKey } from '../../src/shared/enums';
 
 export const testCfg: AppConfig = {
   siteName: 'The Masters Tarot',
@@ -74,4 +84,93 @@ export async function addBlessings(
     ids.push(row.id);
   }
   return ids;
+}
+
+/** Thêm một dòng `media`; khoá R2 là `images/<id>.webp` hoặc `audio/<id>.mp3`. Trả id. */
+export async function addMedia(kind: MediaKind): Promise<string> {
+  const id = crypto.randomUUID();
+  const isImage = kind === 'image';
+  await db()
+    .insert(media)
+    .values({
+      id,
+      r2Key: isImage ? `images/${id}.webp` : `audio/${id}.mp3`,
+      kind,
+      contentType: isImage ? 'image/webp' : 'audio/mpeg',
+      sizeBytes: 1024,
+      width: isImage ? 800 : null,
+      height: isImage ? 1200 : null,
+      uploadedBy: 'fixture@example.vn',
+    });
+  return id;
+}
+
+/** Thêm một ảnh cho công cụ (xếp sau các ảnh đã có); trả id media. */
+export async function addToolPhoto(toolId: string): Promise<string> {
+  const mediaId = await addMedia('image');
+  const existing = await db().select().from(toolPhotos).where(eq(toolPhotos.toolId, toolId));
+  await db()
+    .insert(toolPhotos)
+    .values({ toolId, mediaId, sortOrder: existing.length + 1 });
+  return mediaId;
+}
+
+/**
+ * Thêm một Reader đang hiện, đủ trường VAL-13 (Reader seed đều đang tắt).
+ * `toolIds` xếp theo thứ tự đầu vào; `connectionAudio`: chưa có file, trùng file giới thiệu
+ * hoặc file riêng.
+ */
+export async function addActiveReader(opts: {
+  id: string;
+  sortOrder?: number;
+  lineageId?: string;
+  toolIds?: string[];
+  deckPhotoCount?: number;
+  connectionAudio?: 'none' | 'same' | 'distinct';
+}): Promise<void> {
+  const thumbnailId = await addMedia('image');
+  const introAudioId = await addMedia('audio');
+  const connection = opts.connectionAudio ?? 'none';
+  const connectionAudioId =
+    connection === 'same'
+      ? introAudioId
+      : connection === 'distinct'
+        ? await addMedia('audio')
+        : null;
+  await db()
+    .insert(readers)
+    .values({
+      id: opts.id,
+      displayName: `Reader ${opts.id}`,
+      lineageId: opts.lineageId ?? 'chinese',
+      shortBio: { vi: `Mô tả ngắn của ${opts.id}` },
+      fullBio: { vi: `Mô tả **dài** của ${opts.id}` },
+      specialties: { vi: ['Công việc', 'Phát triển bản thân'] },
+      suitedAudience: { vi: ['Dân công sở'] },
+      thumbnailId,
+      introAudioId,
+      connectionAudioId,
+      isActive: true,
+      sortOrder: opts.sortOrder ?? 0,
+    });
+  const toolIds = opts.toolIds ?? ['tarot-kinh-dich'];
+  for (const [i, toolId] of toolIds.entries()) {
+    await db()
+      .insert(readerTools)
+      .values({ readerId: opts.id, toolId, sortOrder: i + 1 });
+  }
+  for (let i = 0; i < (opts.deckPhotoCount ?? 1); i++) {
+    const mediaId = await addMedia('image');
+    await db()
+      .insert(readerDeckPhotos)
+      .values({ readerId: opts.id, mediaId, sortOrder: i + 1 });
+  }
+}
+
+/** Ghi bản `vi` của một khoá `site_content` (`null` = chưa có nội dung). */
+export async function setContent(key: SiteContentKey, vi: string | null): Promise<void> {
+  await db()
+    .update(siteContent)
+    .set({ value: vi === null ? null : { vi } })
+    .where(eq(siteContent.key, key));
 }
