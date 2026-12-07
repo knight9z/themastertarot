@@ -11,6 +11,7 @@ import {
   drawGuides,
   lineages,
   siteContent,
+  siteSettings,
 } from '../../src/server/db/schema';
 import type {
   ApiErrorBody,
@@ -20,6 +21,7 @@ import type {
   PackageRecord,
   ReaderRecord,
   SiteContentRecord,
+  SiteSettingsRecord,
   TopicRecord,
 } from '../../src/shared/api-types';
 import { addAdminUser, db } from '../workers/fixtures';
@@ -374,5 +376,37 @@ describe('/api/admin/draw-guides/{method} và /api/admin/site-content/{key} trê
       expect(other.status).toBeGreaterThanOrEqual(400);
     }
     expect(await db().select().from(siteContent)).toHaveLength(10);
+  });
+});
+
+describe('/api/admin/site-settings trên Worker đã build (T4.13)', () => {
+  it('owner đổi link form → 200 và D1 có link mới; http:// → 400; chỉ có PUT', async () => {
+    const row = await db().select().from(siteSettings).where(eq(siteSettings.id, 1)).get();
+    const body = {
+      booking_form_url: 'https://forms.gle/flows',
+      fanpage_url: null,
+      messenger_url: null,
+      contact_email: null,
+      expected_updated_at: row?.updatedAt,
+    };
+    const saved = await send('PUT', 'site-settings', body);
+    expect(saved.status).toBe(200);
+    expect(saved.headers.get('Cache-Control')).toBe('no-store');
+    const record = (await saved.json()) as SiteSettingsRecord;
+    expect(record.booking_form_url).toBe('https://forms.gle/flows');
+    const after = await db().select().from(siteSettings).where(eq(siteSettings.id, 1)).get();
+    expect(after?.bookingFormUrl).toBe('https://forms.gle/flows');
+
+    const bad = await send('PUT', 'site-settings', {
+      ...body,
+      booking_form_url: 'http://forms.gle/x',
+      expected_updated_at: record.updated_at,
+    });
+    expect(bad.status).toBe(400);
+
+    for (const method of ['POST', 'DELETE']) {
+      const other = await send(method, 'site-settings', method === 'POST' ? {} : undefined);
+      expect(other.status).toBeGreaterThanOrEqual(400);
+    }
   });
 });

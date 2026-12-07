@@ -215,6 +215,15 @@ export type SiteContentRecord = { key: SiteContentKey; value: LocText | null; up
 // Dữ liệu ban đầu của `ContentBlockForm` (PG-19).
 export type SiteContentEditView = { record: SiteContentRecord; last_saved: LastSaved | null };
 
+// Cài đặt chung (api-specification.md mục 6.6): dòng duy nhất của `site_settings`.
+export type SiteSettingsRecord = {
+  booking_form_url: string;
+  fanpage_url: string | null;
+  messenger_url: string | null;
+  contact_email: string | null;
+  updated_at: string;
+};
+
 export type AdminUser = {
   id: number;
   email: string;

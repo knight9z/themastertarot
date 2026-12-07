@@ -1,8 +1,9 @@
 // Đường đọc duy nhất của site_settings (database-design.md mục 5.18). Mọi trang và component
 // nhận link qua đây; không nơi nào khác truy vấn bảng này.
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import type { Database } from '../../db/client';
 import { siteSettings } from '../../db/schema';
+import type { SiteSettingsUpdateInput } from '../../../shared/schemas/site-settings';
 import type { SiteLinks, SiteSettings } from '../../../shared/views';
 
 // Kiểu khai báo ở src/shared/views.ts (trình duyệt dùng được); xuất lại để import cũ vẫn chạy.
@@ -35,4 +36,22 @@ export function toSiteLinks(rows: SiteSettingsRow[]): SiteLinks {
 
 export async function getSiteSettings(db: Database): Promise<SiteSettings> {
   return toSiteSettings(await siteSettingsQuery(db));
+}
+
+/** `UPDATE` chỉ đổi dòng khi `updated_at` còn bằng `expected_updated_at` (guard của commitWrite). */
+export function updateSiteSettingsStatement(
+  db: Database,
+  input: SiteSettingsUpdateInput,
+  now: string,
+) {
+  return db
+    .update(siteSettings)
+    .set({
+      bookingFormUrl: input.booking_form_url,
+      fanpageUrl: input.fanpage_url,
+      messengerUrl: input.messenger_url,
+      contactEmail: input.contact_email,
+      updatedAt: now,
+    })
+    .where(and(eq(siteSettings.id, 1), eq(siteSettings.updatedAt, input.expected_updated_at)));
 }
