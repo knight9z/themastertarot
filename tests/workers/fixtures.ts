@@ -3,7 +3,7 @@ import { env } from 'cloudflare:workers';
 import type { AppConfig } from '../../src/config/config';
 import { eq } from 'drizzle-orm';
 import { createDb, type Database } from '../../src/server/db/client';
-import { adminUsers, siteSettings } from '../../src/server/db/schema';
+import { adminUsers, blessings, siteSettings } from '../../src/server/db/schema';
 import type { SiteLinks } from '../../src/server/modules/settings/repository';
 import type { AdminUser } from '../../src/shared/api-types';
 import type { AdminRole } from '../../src/shared/enums';
@@ -57,4 +57,21 @@ export async function addAdminUser(input: {
     role: row.role,
     readerId: row.readerId,
   };
+}
+
+/** Thêm thông điệp vũ trụ (mặc định đang bật, chỉ có bản `vi`); trả id theo thứ tự đầu vào. */
+export async function addBlessings(
+  items: { text: string; isActive?: boolean }[],
+): Promise<number[]> {
+  // Thêm lần lượt: thứ tự dòng của RETURNING nhiều dòng không được SQLite bảo đảm.
+  const ids: number[] = [];
+  for (const item of items) {
+    const [row] = await db()
+      .insert(blessings)
+      .values({ text: { vi: item.text }, isActive: item.isActive ?? true })
+      .returning({ id: blessings.id });
+    if (!row) throw new Error('Không thêm được blessings');
+    ids.push(row.id);
+  }
+  return ids;
 }
