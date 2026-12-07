@@ -97,7 +97,10 @@ const actorName = sql<string | null>`${adminUsers.displayName}`.as('actor_displa
 function filterWhere(filter: AuditFilter): SQL | undefined {
   const conditions: SQL[] = [];
   if (filter.entityType) conditions.push(eq(auditLog.entityType, filter.entityType));
-  if (filter.actorEmail) conditions.push(eq(auditLog.actorEmail, filter.actorEmail));
+  // actor_email là text thường (không NOCASE), nên so sánh không phân biệt hoa thường ở đây.
+  if (filter.actorEmail) {
+    conditions.push(sql`${auditLog.actorEmail} = ${filter.actorEmail} COLLATE NOCASE`);
+  }
   if (filter.action) conditions.push(eq(auditLog.action, filter.action));
   return conditions.length > 0 ? and(...conditions) : undefined;
 }
@@ -185,9 +188,14 @@ export async function lastSaved(
 export async function listAuditActors(
   db: Database,
 ): Promise<{ email: string; displayName: string | null }[]> {
+  // Gộp theo email không phân biệt hoa thường; giữ một kiểu viết đại diện.
   return db
-    .selectDistinct({ email: auditLog.actorEmail, displayName: actorName })
+    .select({
+      email: sql<string>`min(${auditLog.actorEmail})`.as('email'),
+      displayName: sql<string | null>`max(${adminUsers.displayName})`.as('display_name'),
+    })
     .from(auditLog)
     .leftJoin(adminUsers, actorJoin)
-    .orderBy(auditLog.actorEmail);
+    .groupBy(sql`lower(${auditLog.actorEmail})`)
+    .orderBy(sql`lower(${auditLog.actorEmail})`);
 }

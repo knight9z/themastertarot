@@ -132,6 +132,32 @@ describe('listAuditLog', () => {
   });
 });
 
+describe('bộ lọc người làm không phân biệt hoa thường', () => {
+  it('lọc email thường khớp dòng lưu bằng chữ hoa, total đếm cả hai', async () => {
+    await seed([
+      { at: '2026-12-01T00:00:01.000Z', actor: 'OWNER-T45@example.vn' },
+      { at: '2026-12-01T00:00:02.000Z', actor: 'owner-t45@example.vn' },
+      { at: '2026-12-01T00:00:03.000Z', actor: 'other@example.vn' },
+    ]);
+    const page = await listAuditLog(db(), {
+      page: 1,
+      pageSize: 30,
+      actorEmail: 'owner-t45@example.vn',
+    });
+    expect(page.total).toBe(2);
+    expect(page.items).toHaveLength(2);
+  });
+
+  it('listAuditActors gộp hai kiểu viết hoa của cùng một email', async () => {
+    await seed([
+      { at: '2026-12-01T00:00:01.000Z', actor: 'Dup-T45@example.vn' },
+      { at: '2026-12-01T00:00:02.000Z', actor: 'dup-t45@example.vn' },
+    ]);
+    const actors = await listAuditActors(db());
+    expect(actors.filter((a) => a.email.toLowerCase() === 'dup-t45@example.vn')).toHaveLength(1);
+  });
+});
+
 describe('lastSaved', () => {
   it('trả dòng mới nhất của đúng thực thể', async () => {
     await addAdminUser({ email: 'ls-t45@example.vn', displayName: 'Người lưu', role: 'owner' });
