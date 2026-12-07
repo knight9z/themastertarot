@@ -72,9 +72,13 @@ export function useEntityForm<T>(opts: {
     if (!back.pending || state.status === 'saving') return;
     back.pending = false;
     if (state.status !== 'saved') return;
+    // Không có gì giữ focus: trình duyệt cho activeElement là body (đôi khi null).
     const active = document.activeElement;
     if (active && active !== document.body) return;
-    const target = back.el?.isConnected ? back.el : document.getElementById(SAVE_BUTTON_ID);
+    const target =
+      back.el && back.el !== document.body && back.el.isConnected
+        ? back.el
+        : document.getElementById(SAVE_BUTTON_ID);
     (target as HTMLElement | null)?.focus({ preventScroll: true });
   }, [state]);
 
@@ -112,7 +116,9 @@ export function useEntityForm<T>(opts: {
         return;
       }
       inFlight.current = true;
-      focusBack.current = { el: document.activeElement, pending: true };
+      // body (Safari không focus nút khi bấm, iOS chạm) và null đều là "không có phần tử để trả về".
+      const active = document.activeElement;
+      focusBack.current = { el: active && active !== document.body ? active : null, pending: true };
       dispatch({ type: 'save' });
       let result: ApiResult<T>;
       try {

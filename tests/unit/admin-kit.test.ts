@@ -840,7 +840,8 @@ describe('useEntityForm + EntityForm trên DOM (luồng lưu)', () => {
       harness.api = form;
       return bioForm(form);
     }
-    const root = doc.createElement('div');
+    // Gắn vào tài liệu như trang thật: getElementById, isConnected và việc trả focus mới chạy đúng.
+    const root = doc.documentElement.appendChild(doc.createElement('div'));
     return { doc, win, reload, harness, root, App };
   }
 
@@ -907,22 +908,41 @@ describe('useEntityForm + EntityForm trên DOM (luồng lưu)', () => {
     await act(() => render(null, root as unknown as Element));
   });
 
-  it('lưu thành công → hydrate bản server trả về: saved, Lưu tắt tới khi sửa tiếp, không lấy focus', async () => {
+  it('lưu thành công → hydrate bản server trả về: saved, Lưu tắt tới khi sửa tiếp; thông báo thành công không lấy focus, focus về ô đang sửa', async () => {
     const fromServer: Bio = { display_name: 'Mèo', short_bio: { vi: 'Mới (server)' } };
     const save = vi.fn(async (): Promise<ApiResult<Bio>> => ({ ok: true, data: fromServer }));
     const { win, harness, root, App } = mount(save);
     await act(() => render(h(App, {}), root as unknown as Element));
     await act(() => api(harness).set('short_bio.vi', 'Mới'));
+    const area = root.findAll((el) => el.getAttribute('id') === 'f-short_bio-vi')[0];
+    area?.focus();
     await act(() => api(harness).submit());
     expect(api(harness).state).toMatchObject({
       status: 'saved',
       value: fromServer,
       canSave: false,
     });
-    expect(focusedElement()).toBeNull();
+    const success = root.findAll((el) =>
+      (el.getAttribute('class') ?? '').includes('notice--success'),
+    );
+    expect(success).toHaveLength(1);
+    expect(focusedElement()).not.toBe(success[0]);
+    expect(focusedElement()).toBe(area);
     expect(unloadBlocked(win)).toBe(false);
     await act(() => api(harness).set('display_name', 'Mèo 2'));
     expect(api(harness).state).toMatchObject({ status: 'dirty', canSave: true });
+    await act(() => render(null, root as unknown as Element));
+  });
+
+  it('lưu thành công khi không có gì giữ focus (activeElement là body) → focus về nút Lưu, không về thông báo', async () => {
+    const save = vi.fn(async (v: Bio): Promise<ApiResult<Bio>> => ({ ok: true, data: v }));
+    const { harness, root, App } = mount(save);
+    await act(() => render(h(App, {}), root as unknown as Element));
+    await act(() => api(harness).set('short_bio.vi', 'Mới'));
+    resetFocus();
+    await act(() => api(harness).submit());
+    expect(api(harness).state.status).toBe('saved');
+    expect(focusedElement()?.getAttribute('id')).toBe('form-save');
     await act(() => render(null, root as unknown as Element));
   });
 

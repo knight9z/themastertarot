@@ -633,6 +633,29 @@ describe('Vòng sửa 2: focus sau khi lưu, đụng độ cùng lỗi xoá, ph�
     await unmount(dom);
   });
 
+  it('EnglishFieldDisclosure: cùng câu lỗi ở lần lưu sau (errorSeq mới) → mở lại; render lại cùng lần lưu → không ép mở', async () => {
+    const dom = setup();
+    const error = 'Tối đa 600 ký tự.';
+    const view = (errorSeq: number) => h(EnglishFieldDisclosure, { error, errorSeq }, 'x');
+    await mount(dom, view(1));
+    const details = first(dom, (el) => el.localName === 'details') as unknown as {
+      open: boolean;
+    } & FakeElement;
+    expect(details.open).toBe(true);
+    const collapse = async () => {
+      details.open = false;
+      await act(() => {
+        details.dispatchEvent(new Event('toggle'));
+      });
+    };
+    await collapse();
+    await mount(dom, view(1));
+    expect(details.open).toBe(false);
+    await mount(dom, view(2));
+    expect(details.open).toBe(true);
+    await unmount(dom);
+  });
+
   it('jumpToField: fieldset không có tabindex → focus ô đầu tiên trong nhóm', async () => {
     const dom = setup();
     await mount(

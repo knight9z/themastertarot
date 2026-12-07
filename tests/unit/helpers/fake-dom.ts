@@ -124,9 +124,24 @@ export class FakeElement extends FakeNode {
     });
   }
 
-  /** Ghi lại phần tử vừa nhận focus (đọc bằng `focusedElement()`). */
+  /** Ghi lại phần tử vừa nhận focus (đọc bằng `focusedElement()`). `<body>` không nhận focus. */
   focus(): void {
-    focus.current = this;
+    focus.current = this.localName === 'body' ? null : this;
+  }
+
+  /** Đủ cho `document.body.classList.add/remove` (lớp lưu trong thuộc tính `class`). */
+  get classList(): {
+    add(name: string): void;
+    remove(name: string): void;
+    contains(name: string): boolean;
+  } {
+    const list = () => (this.getAttribute('class') ?? '').split(' ').filter(Boolean);
+    const write = (names: string[]) => this.setAttribute('class', names.join(' '));
+    return {
+      add: (name) => write([...new Set([...list(), name])]),
+      remove: (name) => write(list().filter((n) => n !== name)),
+      contains: (name) => list().includes(name),
+    };
   }
 
   /** Chỉ hỗ trợ danh sách tên thẻ, vd. `input, select, textarea`. */
@@ -162,7 +177,10 @@ export class FakeElement extends FakeNode {
 
 const focus: { current: FakeElement | null } = { current: null };
 
-/** Phần tử gọi `focus()` gần nhất; `resetFocus()` trước mỗi test cần kiểm. */
+/**
+ * Phần tử gọi `focus()` gần nhất; `null` = không có gì giữ focus (`document.activeElement` là body).
+ * `resetFocus()` trước mỗi test cần kiểm.
+ */
 export function focusedElement(): FakeElement | null {
   return focus.current;
 }
@@ -173,9 +191,11 @@ export function resetFocus(): void {
 
 export class FakeDocument extends EventTarget {
   readonly documentElement = new FakeElement('html');
+  /** Như trình duyệt: `<body>` nằm trong `<html>`; không có gì giữ focus thì activeElement là body. */
+  readonly body = this.documentElement.appendChild(new FakeElement('body'));
 
-  get activeElement(): FakeElement | null {
-    return focus.current;
+  get activeElement(): FakeElement {
+    return focus.current ?? this.body;
   }
 
   /** Tìm trong `documentElement`: render vào một phần tử con của nó để dùng được. */
