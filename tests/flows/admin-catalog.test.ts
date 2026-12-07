@@ -1,4 +1,5 @@
-// Route danh mục trên Worker đã build (T4.7): nối middleware, `withAdmin`, D1 và audit.
+// Route danh mục (T4.7), chủ đề (T4.8) và Reader (T4.9) trên Worker đã build: nối middleware,
+// `withAdmin`, D1 và audit.
 // JWKS của Access được giả lập bằng cách chặn fetch tới /cdn-cgi/access/certs (như admin-media).
 import { exports } from 'cloudflare:workers';
 import { eq } from 'drizzle-orm';
@@ -9,6 +10,7 @@ import type {
   ApiErrorBody,
   CategoryRecord,
   LineageRecord,
+  ReaderRecord,
   TopicRecord,
 } from '../../src/shared/api-types';
 import { addAdminUser, db } from '../workers/fixtures';
@@ -157,5 +159,55 @@ describe('/api/admin/topics trên Worker đã build (T4.8)', () => {
     expect((await send('DELETE', 'topics/flows-chu-de')).status).toBe(204);
     const audit = await db().select().from(auditLog).where(eq(auditLog.entityId, 'flows-tinh-cam'));
     expect(audit).toHaveLength(0);
+  });
+});
+
+describe('/api/admin/readers trên Worker đã build (T4.9)', () => {
+  it("tạo hồ sơ trống → sửa → xoá: 201, 200, 204; id='new' → 400; bật hiện khi thiếu → 400 có fields", async () => {
+    const reserved = await send('POST', 'readers', {
+      id: 'new',
+      display_name: 'Mới',
+      lineage_id: 'greek',
+    });
+    expect(reserved.status).toBe(400);
+    expect(((await reserved.json()) as ApiErrorBody).error.fields?.[0]).toMatchObject({
+      path: 'id',
+      code: 'invalid_format',
+    });
+
+    const created = await send('POST', 'readers', {
+      id: 'flows-reader',
+      display_name: 'Reader thử',
+      lineage_id: 'greek',
+    });
+    expect(created.status).toBe(201);
+    expect(created.headers.get('Cache-Control')).toBe('no-store');
+    const record = (await created.json()) as ReaderRecord;
+    expect(record.is_active).toBe(false);
+
+    const body = {
+      display_name: 'Reader đã sửa',
+      lineage_id: 'greek',
+      tool_ids: ['tarot'],
+      deck_photo_ids: [],
+      is_active: false,
+      expected_updated_at: record.updated_at,
+    };
+    const incomplete = await send('PUT', 'readers/flows-reader', { ...body, is_active: true });
+    expect(incomplete.status).toBe(400);
+    const error = ((await incomplete.json()) as ApiErrorBody).error;
+    expect(error.fields?.map((f) => f.path)).toContain('thumbnail_id');
+
+    const updated = await send('PUT', 'readers/flows-reader', body);
+    expect(updated.status).toBe(200);
+    expect(((await updated.json()) as ReaderRecord).tool_ids).toEqual(['tarot']);
+
+    expect((await send('DELETE', 'readers/flows-reader')).status).toBe(204);
+    const audit = await db().select().from(auditLog).where(eq(auditLog.entityId, 'flows-reader'));
+    expect(audit.map((r) => [r.action, r.actorEmail])).toEqual([
+      ['create', 'owner@example.vn'],
+      ['update', 'owner@example.vn'],
+      ['delete', 'owner@example.vn'],
+    ]);
   });
 });

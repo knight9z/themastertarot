@@ -1,5 +1,5 @@
 import type { AdminRole, MediaContentType, MediaKind, ToolType } from './enums';
-import type { LocText } from './localized';
+import type { LocList, LocText } from './localized';
 
 // Mã lỗi API (api-specification.md mục 7). Dùng chung cho server và trình duyệt.
 export const ERROR_CODES = [
@@ -121,6 +121,36 @@ export type CatalogAdminView = {
   lineages: (LineageRecord & { usages: Usage[] })[];
   tools: (ToolRecord & { usages: Usage[] })[];
   categories: (CategoryRecord & { usages: Usage[] })[];
+};
+
+// Reader (api-specification.md mục 6.3): dạng trả về của POST/PUT. Body ghi gửi id media
+// (`thumbnail_id`, `intro_audio_id`, `connection_audio_id`, `deck_photo_ids`).
+export type ReaderRecord = {
+  id: string;
+  display_name: string;
+  lineage_id: string;
+  short_bio: LocText | null;
+  full_bio: LocText | null;
+  specialties: LocList | null;
+  suited_audience: LocList | null;
+  tool_ids: string[];
+  thumbnail: MediaRef | null;
+  intro_audio: MediaRef | null;
+  connection_audio: MediaRef | null;
+  // Ảnh riêng của Reader, theo thứ tự hiển thị (không gồm ảnh công cụ).
+  deck_photos: MediaRef[];
+  is_active: boolean;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+};
+
+// Dữ liệu ban đầu của `ReaderForm` (PG-12): `tool_photos` là ảnh của các công cụ trong
+// `record.tool_ids` (theo thứ tự công cụ, rồi thứ tự ảnh); `last_saved` lấy từ audit_log.
+export type ReaderEditView = {
+  record: ReaderRecord;
+  tool_photos: MediaRef[];
+  last_saved: LastSaved | null;
 };
 
 export type AdminUser = {
