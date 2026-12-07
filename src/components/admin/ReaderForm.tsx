@@ -17,7 +17,7 @@ import {
 } from '../../shared/routes';
 import { suggestSlug } from '../../shared/slug';
 import ActiveToggle from './ActiveToggle';
-import CatalogHint from './CatalogHint';
+import { CatalogLink } from './CatalogHint';
 import ChoiceList from './ChoiceList';
 import DangerZone from './DangerZone';
 import DeckPhotoList from './DeckPhotoList';
@@ -189,6 +189,12 @@ export default function ReaderForm({ initial, lineages, tools, mode }: ReaderFor
           value={value.lineage_id}
           placeholder={ta('reader.field.lineage.placeholder')}
           options={lineages.map((l) => ({ value: l.id, label: localize(l.name, 'vi') ?? l.id }))}
+          hint={
+            <CatalogLink
+              text={ta('reader.field.lineage.hint')}
+              href={ADMIN_CATALOG_LINEAGES_HREF}
+            />
+          }
           error={err('lineage_id')}
           preview={
             lineage &&
@@ -201,7 +207,6 @@ export default function ReaderForm({ initial, lineages, tools, mode }: ReaderFor
           }
           onChange={(id) => form.set('lineage_id', id)}
         />
-        <CatalogHint text={ta('reader.field.lineage.hint')} href={ADMIN_CATALOG_LINEAGES_HREF} />
       </FormPanel>
 
       <FormPanel title={ta('reader.section.thumbnail')} desc={ta('reader.section.thumbnail.desc')}>
@@ -315,6 +320,9 @@ export default function ReaderForm({ initial, lineages, tools, mode }: ReaderFor
           path="tool_ids"
           type="checkbox"
           legend={ta('reader.field.tools')}
+          hint={
+            <CatalogLink text={ta('reader.field.tools.hint')} href={ADMIN_CATALOG_TOOLS_HREF} />
+          }
           options={tools.map((tool) => ({
             value: tool.id,
             label: localize(tool.name, 'vi') ?? tool.id,
@@ -326,7 +334,6 @@ export default function ReaderForm({ initial, lineages, tools, mode }: ReaderFor
           error={err('tool_ids')}
           onChange={(ids) => form.set('tool_ids', ids)}
         />
-        <CatalogHint text={ta('reader.field.tools.hint')} href={ADMIN_CATALOG_TOOLS_HREF} />
       </FormPanel>
 
       <FormPanel title={ta('reader.section.audio')} desc={ta('reader.section.audio.desc')}>

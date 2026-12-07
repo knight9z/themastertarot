@@ -1254,6 +1254,44 @@ body.no-scroll {
   color: var(--ink);
 }
 
+/* Cảnh báo nhẹ dưới mục (vd. "Hồ sơ đang ẩn nên chưa hiện ở trang gói"): chấm tròn rỗng, không chỉ
+   bằng màu. */
+.choice-text small.warn::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border: 1.5px solid var(--ink-soft);
+  border-radius: 50%;
+  vertical-align: 1px;
+}
+
+/* Ghi chú Reader nhận gói ở khối Hiển thị của form gói (PG-14, CMP-62); không có Reader đang hiện
+   thì nền vàng nhạt (EX-10, cảnh báo, không chặn lưu). */
+.reader-note {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: flex-start;
+  font-size: var(--fs-14);
+  line-height: 1.5;
+}
+
+.reader-note .icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  color: var(--gold-700);
+}
+
+.reader-note[data-tone='warn'] {
+  padding: var(--sp-3);
+  background: var(--gold-50);
+  border: 1px solid var(--gold-500);
+  border-radius: var(--r-field);
+}
+
 .choice:has(input:disabled) {
   cursor: not-allowed;
   color: var(--ink-soft);
@@ -2512,6 +2550,44 @@ a.ent-link:focus-visible {
   gap: 4px;
 }
 
+/* Hàng gói (PG-13): không có ảnh, cột giá bên phải tên. */
+.ent-link--pkg {
+  grid-template-columns: minmax(0, 1fr) auto 20px;
+}
+
+.ent-price {
+  align-self: start;
+  padding-top: 1px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-align: right;
+}
+
+.ent-price[data-empty] {
+  font-weight: 400;
+  font-size: var(--fs-14);
+  color: var(--ink-soft);
+}
+
+/* Gói theo nhóm dịch vụ (GroupedEntityList). */
+.ent-group + .ent-group {
+  margin-top: var(--sp-6);
+}
+
+.ent-group-head {
+  display: grid;
+  gap: 2px;
+  margin-bottom: var(--sp-3);
+}
+
+.ent-group-title {
+  font-family: var(--font-body);
+  font-size: var(--fs-16);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
 /* Chế độ đổi thứ tự: hàng không còn là link, hiện số vị trí và nút lên, xuống; ẩn dòng phụ. */
 .ent-list[data-mode='reorder'] .ent-link {
   grid-template-columns: 20px 40px minmax(0, 1fr) auto;
@@ -2532,7 +2608,13 @@ a.ent-link:focus-visible {
   display: flex;
 }
 
+.ent-list[data-mode='reorder'] .ent-link--pkg {
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+}
+
+/* Gói: ẩn giá và dòng Reader để đủ chỗ hai nút 44 px. */
 .ent-list[data-mode='reorder'] .ent-chev,
+.ent-list[data-mode='reorder'] .ent-price,
 .ent-list[data-mode='reorder'] .ent-sub {
   display: none;
 }
@@ -2559,6 +2641,9 @@ a.ent-link:focus-visible {
   }
   .ent-thumb {
     width: 56px;
+  }
+  .ent-link--pkg {
+    grid-template-columns: minmax(0, 1fr) auto 20px;
   }
   .ent-list[data-mode='reorder'] .ent-link {
     padding-inline: var(--sp-4);

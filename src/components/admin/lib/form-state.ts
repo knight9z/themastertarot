@@ -310,6 +310,8 @@ export type FieldMeta = { path: string; label: string; copy?: boolean };
 
 function asText(value: unknown): string | null {
   if (typeof value === 'string') return value;
+  // Ô số (giá, số câu hỏi): `NaN` là chữ chưa hợp lệ trong ô, không có gì để sao chép.
+  if (typeof value === 'number') return Number.isFinite(value) ? String(value) : null;
   if (Array.isArray(value) && value.every((v) => typeof v === 'string')) return value.join('\n');
   return null;
 }

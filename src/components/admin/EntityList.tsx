@@ -1,27 +1,35 @@
 // Danh sách bản ghi trên điện thoại (CMP-70), không dùng bảng: mỗi hàng là link lớn tới form sửa
-// (ảnh tỉ lệ lá bài, tên, dòng phụ, trạng thái, "Còn thiếu N mục"). Ở chế độ đổi thứ tự (ReorderMode)
-// hàng không còn là link: hiện số vị trí và hai nút lên, xuống 44 px (DS-115). Kèm ListToolbar
-// (Thêm, Đổi thứ tự, tóm tắt). Chỉ hiển thị; thứ tự, focus và lưu do ReorderMode giữ.
+// (ảnh tỉ lệ lá bài, tên, dòng phụ, trạng thái, "Còn thiếu N mục"). Hàng gói (`price` có giá trị,
+// `.ent-link--pkg`) không có ảnh, có cột giá bên phải. Ở chế độ đổi thứ tự (ReorderMode) hàng không
+// còn là link: hiện số vị trí và hai nút lên, xuống 44 px (DS-115). Kèm ListToolbar (Thêm, Đổi thứ
+// tự, tóm tắt). Chỉ hiển thị; thứ tự, focus và lưu do ReorderMode giữ.
 import type { Ref } from 'preact';
 import { ta } from '../../i18n/t';
-import type { EntityListItemView } from '../../shared/admin-views';
+import type { EntityListItemView, EntityPriceView } from '../../shared/admin-views';
 
 export type MoveDir = -1 | 1;
 
+/** Chế độ đổi thứ tự của một danh sách (ReorderMode giữ trạng thái). */
+export type EntityReorder = {
+  /** Hàng vừa di chuyển (nền vàng nhạt). */
+  movedId: string | null;
+  /** Đang lưu: nút di chuyển `aria-disabled` và không bấm được (giữ focus ở trang). */
+  busy: boolean;
+  onMove: (index: number, dir: MoveDir) => void;
+  /** Ref của nút di chuyển, để ReorderMode giữ focus sau mỗi lần bấm. */
+  buttonRef: (id: string, dir: MoveDir) => Ref<HTMLButtonElement>;
+  /** Danh sách là một nhóm (gói): nhãn nút ghi "… trong nhóm". */
+  inGroup?: boolean;
+};
+
 interface EntityListProps {
-  /** Nhãn của danh sách cho trình đọc màn hình. */
-  label: string;
+  /** Nhãn của danh sách cho trình đọc màn hình (khi không có `labelledBy`). */
+  label?: string;
+  /** Id của tiêu đề đặt tên danh sách (h2 của nhóm). */
+  labelledBy?: string;
   items: readonly EntityListItemView[];
   /** Có thì ở chế độ đổi thứ tự. */
-  reorder?: {
-    /** Hàng vừa di chuyển (nền vàng nhạt). */
-    movedId: string | null;
-    /** Đang lưu: nút di chuyển `aria-disabled` và không bấm được (giữ focus ở trang). */
-    busy: boolean;
-    onMove: (index: number, dir: MoveDir) => void;
-    /** Ref của nút di chuyển, để ReorderMode giữ focus sau mỗi lần bấm. */
-    buttonRef: (id: string, dir: MoveDir) => Ref<HTMLButtonElement>;
-  };
+  reorder?: EntityReorder | undefined;
 }
 
 function Thumb({ url }: { url: string | null }) {
@@ -56,22 +64,46 @@ function Body({ item }: { item: EntityListItemView }) {
         {item.missingCount > 0 && (
           <span class="tag tag--warn">{ta('entity.missing', { n: item.missingCount })}</span>
         )}
+        {item.warnTags?.map((tag) => (
+          <span class="tag tag--warn" key={tag}>
+            {tag}
+          </span>
+        ))}
       </span>
     </span>
   );
 }
 
-export default function EntityList({ label, items, reorder }: EntityListProps) {
-  const n = items.length;
+/** Cột giá của hàng gói: "Chưa có giá" kèm chữ ẩn "website hiện Liên hệ" (EX-11). */
+function Price({ price }: { price: EntityPriceView }) {
   return (
-    <ul class="ent-list" data-mode={reorder ? 'reorder' : 'list'} aria-label={label}>
+    <span class="ent-price" data-empty={price.empty ? '' : undefined}>
+      {price.text}
+      {price.srText && <span class="sr-only">{price.srText}</span>}
+    </span>
+  );
+}
+
+export default function EntityList({ label, labelledBy, items, reorder }: EntityListProps) {
+  const n = items.length;
+  const up = reorder?.inGroup ? 'reorder.upInGroup' : 'reorder.up';
+  const down = reorder?.inGroup ? 'reorder.downInGroup' : 'reorder.down';
+  return (
+    <ul
+      class="ent-list"
+      data-mode={reorder ? 'reorder' : 'list'}
+      aria-label={labelledBy ? undefined : label}
+      aria-labelledby={labelledBy}
+    >
       {items.map((item, i) => {
+        const linkClass = item.price ? 'ent-link ent-link--pkg' : 'ent-link';
         if (!reorder) {
           return (
             <li class="ent-row" key={item.id}>
-              <a class="ent-link" href={item.href}>
-                <Thumb url={item.thumbnailUrl} />
+              <a class={linkClass} href={item.href}>
+                {!item.price && <Thumb url={item.thumbnailUrl} />}
                 <Body item={item} />
+                {item.price && <Price price={item.price} />}
                 <svg class="icon ent-chev" aria-hidden="true">
                   <use href="#i-chevron-right" />
                 </svg>
@@ -88,13 +120,14 @@ export default function EntityList({ label, items, reorder }: EntityListProps) {
         };
         return (
           <li class={item.id === reorder.movedId ? 'ent-row is-moved' : 'ent-row'} key={item.id}>
-            <div class="ent-link">
+            <div class={linkClass}>
               <span class="ent-pos">
                 <span class="sr-only">{ta('reorder.position')} </span>
                 {i + 1}
               </span>
-              <Thumb url={item.thumbnailUrl} />
+              {!item.price && <Thumb url={item.thumbnailUrl} />}
               <Body item={item} />
+              {item.price && <Price price={item.price} />}
               <span class="ent-move">
                 <button
                   type="button"
@@ -102,7 +135,7 @@ export default function EntityList({ label, items, reorder }: EntityListProps) {
                   ref={reorder.buttonRef(item.id, -1)}
                   disabled={i === 0}
                   aria-disabled={reorder.busy ? 'true' : undefined}
-                  aria-label={ta('reorder.up', { name: item.name, pos: i })}
+                  aria-label={ta(up, { name: item.name, pos: i })}
                   onClick={move(-1)}
                 >
                   <svg class="icon" aria-hidden="true">
@@ -115,7 +148,7 @@ export default function EntityList({ label, items, reorder }: EntityListProps) {
                   ref={reorder.buttonRef(item.id, 1)}
                   disabled={i === n - 1}
                   aria-disabled={reorder.busy ? 'true' : undefined}
-                  aria-label={ta('reorder.down', { name: item.name, pos: i + 2 })}
+                  aria-label={ta(down, { name: item.name, pos: i + 2 })}
                   onClick={move(1)}
                 >
                   <svg class="icon" aria-hidden="true">

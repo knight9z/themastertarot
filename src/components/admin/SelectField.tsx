@@ -1,7 +1,14 @@
 // Chọn một giá trị trong danh sách (CMP-58): select của hệ điều hành, chevron vẽ bằng icon, dòng xem
 // trước "Website hiện: ..." khi cần.
 import type { ComponentChildren } from 'preact';
-import { describedBy, FieldErrorText, FieldHint, fieldIds, OptionalMark } from './FieldParts';
+import {
+  describedBy,
+  FieldErrorText,
+  FieldHint,
+  fieldIds,
+  hasContent,
+  OptionalMark,
+} from './FieldParts';
 
 interface SelectFieldProps {
   path: string;
@@ -11,7 +18,8 @@ interface SelectFieldProps {
   options: readonly { value: string; label: string }[];
   /** Dòng đầu giá trị rỗng, vd. "Chọn dòng chảy". */
   placeholder?: string;
-  hint?: string;
+  /** Gợi ý dưới ô; có thể kèm link (vd. CatalogLink), vẫn nằm trong `aria-describedby`. */
+  hint?: ComponentChildren;
   error?: string | undefined;
   /** Nội dung dòng xem trước (sau "Website hiện:" nếu màn hình muốn). */
   preview?: ComponentChildren;
@@ -31,7 +39,7 @@ export default function SelectField({
   optional,
 }: SelectFieldProps) {
   const ids = fieldIds(path);
-  const hasPreview = preview !== undefined && preview !== null && preview !== false;
+  const hasPreview = hasContent(preview);
   return (
     <div class="field">
       <label class="label" for={ids.id}>
@@ -47,7 +55,7 @@ export default function SelectField({
           aria-invalid={error ? 'true' : undefined}
           aria-describedby={describedBy(
             error && ids.err,
-            hint && ids.hint,
+            hasContent(hint) && ids.hint,
             hasPreview && ids.preview,
           )}
           onChange={(e) => onChange((e.currentTarget as HTMLSelectElement).value)}

@@ -44,17 +44,34 @@ export const ADMIN_READER_NEW_HREF = `${ADMIN_READERS_HREF}/new`;
 export const readerPublicHref = (id: string): string =>
   `${localizedPath('about', 'vi')}#${readerAnchor(id)}`;
 
-/** Danh mục (PG-15): dòng chảy và công cụ; các mục có neo riêng. */
+export const ADMIN_PACKAGES_HREF = '/admin/packages';
+
+/** Trang sửa một gói (PG-14). */
+export const adminPackageHref = (id: string): string =>
+  `${ADMIN_PACKAGES_HREF}/${encodeURIComponent(id)}`;
+
+/** Thêm gói (PG-14, chế độ thêm mới); slug `new` được giữ chỗ cho trang này (D-20). */
+export const ADMIN_PACKAGE_NEW_HREF = `${ADMIN_PACKAGES_HREF}/new`;
+
+/** "Thêm gói vào nhóm này" (PG-13): form thêm gói chọn sẵn nhóm. */
+export const adminPackageNewInCategoryHref = (categoryId: string): string =>
+  `${ADMIN_PACKAGE_NEW_HREF}?category=${encodeURIComponent(categoryId)}`;
+
+/** Danh mục (PG-15): dòng chảy, công cụ, nhóm dịch vụ; các mục có neo riêng. */
 export const ADMIN_CATALOG_HREF = '/admin/catalog';
 export const ADMIN_CATALOG_LINEAGES_HREF = `${ADMIN_CATALOG_HREF}#dong-chay`;
 export const ADMIN_CATALOG_TOOLS_HREF = `${ADMIN_CATALOG_HREF}#cong-cu`;
+export const ADMIN_CATALOG_CATEGORIES_HREF = `${ADMIN_CATALOG_HREF}#nhom-dich-vu`;
 
 /** Trang chặn: middleware chuyển `/admin*` bị chặn tới đây bằng `next()` kèm `locals.gate`. */
 export const ADMIN_GATE_PATH = '/admin/gate';
 
 export const readerAnchor = (id: string): string => `reader-${id}`;
 
-export const packageHref = (id: string): string => `${localizedPath('services', 'vi')}/${id}`;
+/** Trang Gói dịch vụ ("Xem trên website" của danh sách gói quản trị). */
+export const PACKAGE_LIST_HREF = localizedPath('services', 'vi');
+
+export const packageHref = (id: string): string => `${PACKAGE_LIST_HREF}/${id}`;
 
 /** Anchor công khai của từng hướng dẫn; cũng là slug quản trị `/admin/guides/[method]` (D-04). */
 export const GUIDE_ANCHORS = {
@@ -78,12 +95,11 @@ export const isGuideMethod = (value: string | undefined): value is GuideMethod =
 
 /** Trang quản trị của nơi đang dùng một mục (D-08, D-17); hướng dẫn dùng slug quản trị. */
 export function mediaUsageHref(u: Usage): string {
-  const id = encodeURIComponent(u.entity_id);
   switch (u.entity_type) {
     case 'reader':
       return adminReaderHref(u.entity_id);
     case 'package':
-      return `/admin/packages/${id}`;
+      return adminPackageHref(u.entity_id);
     case 'tool':
       return ADMIN_CATALOG_TOOLS_HREF;
     case 'draw_guide':

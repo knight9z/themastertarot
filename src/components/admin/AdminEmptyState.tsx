@@ -6,7 +6,8 @@
 // - `group` (`.ent-group-empty`): nhóm gói chưa có gói.
 import { ta } from '../../i18n/t';
 
-type Action = { href: string; label: string };
+/** `icon`: icon của nút (mặc định `i-plus`, vd. `i-layers` cho "Mở Danh mục"). */
+type Action = { href: string; label: string; icon?: string };
 
 type AdminEmptyStateProps =
   | { variant: 'blank'; title: string; text: string; icon?: string; action?: Action }
@@ -66,7 +67,7 @@ export default function AdminEmptyState(props: AdminEmptyStateProps) {
             <div class="notice-actions">
               <a class="btn btn-ink btn-sm" href={props.action.href}>
                 <svg class="icon" aria-hidden="true">
-                  <use href="#i-plus" />
+                  <use href={`#${props.action.icon ?? 'i-plus'}`} />
                 </svg>
                 {props.action.label}
               </a>

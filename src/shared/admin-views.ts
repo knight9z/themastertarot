@@ -2,7 +2,7 @@
 // src/server/admin/ trả các kiểu này, trang truyền xuống component qua props. Component trong
 // src/components/admin/** không import src/server/.
 import type { AdminSectionGroup } from './admin-sections';
-import type { LineageRecord, ReaderEditView, ToolRecord } from './api-types';
+import type { LineageRecord, PackageEditView, ReaderEditView, ToolRecord } from './api-types';
 import type { LastSavedView } from './last-saved';
 
 /** Thẻ "Hồ sơ của tôi" (CMP-76). */
@@ -43,6 +43,22 @@ export type EntityListItemView = {
   missingCount: number;
   /** Hồ sơ gắn với tài khoản đang xem: thẻ "Hồ sơ của bạn". */
   mine: boolean;
+  /** Hàng gói (`.ent-link--pkg`, CMP-70): không có ảnh, cột giá bên phải. */
+  price?: EntityPriceView;
+  /** Thẻ cảnh báo thêm sau "Còn thiếu N mục", vd. "Website hiện Sắp ra mắt" (EX-10). */
+  warnTags?: string[];
+};
+
+/** Cột giá của hàng gói: "99.000đ", hoặc "Chưa có giá" (`empty`) kèm chữ ẩn "website hiện Liên hệ". */
+export type EntityPriceView = { text: string; srText?: string; empty: boolean };
+
+/** Một nhóm của danh sách theo nhóm (GroupedEntityList): nhóm dịch vụ và các gói, theo `sort_order`. */
+export type EntityGroupView = {
+  id: string;
+  name: string;
+  /** "Thêm gói vào nhóm này" khi nhóm chưa có gói (form chọn sẵn nhóm). */
+  addHref: string;
+  items: EntityListItemView[];
 };
 
 /** Trang danh sách Reader `/admin/readers` (PG-11), theo `sort_order`. */
@@ -62,4 +78,40 @@ export type ReaderEditPageView = {
   mine: boolean;
   /** Tài khoản Reader mở hồ sơ người khác: lời nhắc thoả thuận Q-A21 (chỉ nhắc, không chặn). */
   agreementNote: boolean;
+};
+
+/** Trang danh sách gói `/admin/packages` (PG-13): mọi nhóm dịch vụ theo `sort_order`, cả nhóm trống. */
+export type PackageListPageView = {
+  groups: EntityGroupView[];
+  /** Tài khoản Reader: lời nhắc Q-A21 "gói và giá do chủ dự án sửa" (chỉ nhắc, không chặn). */
+  agreementNote: boolean;
+};
+
+/** Một nhóm dịch vụ để chọn trong form gói (tên đầy đủ, theo `sort_order`). */
+export type PackageCategoryChoice = { id: string; name: string };
+
+/** Một Reader để chọn ở "Reader nhận gói" (PG-14 khối 6), theo thứ tự Reader. */
+export type PackageReaderChoice = {
+  id: string;
+  name: string;
+  /** Dòng chảy như website hiện: "Trung Hoa, Trương Quả Lão". */
+  sub: string;
+  /** Hồ sơ đang hiện; đang ẩn thì chưa hiện ở trang gói (dòng phụ cảnh báo). */
+  isActive: boolean;
+};
+
+/**
+ * Trang sửa và thêm gói (PG-14). `pkg` là dữ liệu ban đầu (`null` khi thêm mới); island chỉ nhận
+ * `pkg.record` (không gửi email người lưu xuống trình duyệt).
+ */
+export type PackageEditPageView = {
+  pkg: PackageEditView | null;
+  categories: PackageCategoryChoice[];
+  readers: PackageReaderChoice[];
+  /** Đầu trang "Lưu lần cuối…" (`toLastSavedView` trên `pkg.last_saved`). */
+  lastSaved: LastSavedView | null;
+  /** Tài khoản Reader: lời nhắc Q-A21 (chỉ nhắc, không chặn). */
+  agreementNote: boolean;
+  /** Thêm mới từ "Thêm gói vào nhóm này" (`?category=`): chỉ khi là nhóm có thật. */
+  defaultCategoryId: string | null;
 };

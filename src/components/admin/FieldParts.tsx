@@ -6,6 +6,7 @@
 // chính nó. Nhóm `fieldset` chỉ nhận focus chính nó khi có `tabindex` (ListEditor, ChoiceList đặt
 // `tabIndex={-1}` và nối lỗi của nhóm bằng `aria-describedby` trên fieldset); không có `tabindex` thì
 // focus ô đầu tiên trong nhóm. Phần tử khác: ô hoặc nút đầu tiên bên trong.
+import type { ComponentChildren } from 'preact';
 import { ta } from '../../i18n/t';
 import { fieldId, pathAncestors } from './lib/form-state';
 
@@ -44,9 +45,17 @@ export function FieldErrorText({ id, error }: { id: string; error?: string | und
   );
 }
 
-/** Gợi ý dưới ô; ô nối tới nó bằng `aria-describedby`. */
-export function FieldHint({ id, hint }: { id: string; hint?: string | undefined }) {
-  if (!hint) return null;
+/** Nội dung có hiện ra không (chuỗi rỗng, `null`, `false` thì không). */
+export function hasContent(content: ComponentChildren): boolean {
+  return content !== undefined && content !== null && content !== false && content !== '';
+}
+
+/**
+ * Gợi ý dưới ô; ô nối tới nó bằng `aria-describedby`. Nhận cả chữ có link (vd. CatalogLink "… sửa ở
+ * Danh mục.") để link nằm trong mô tả của ô.
+ */
+export function FieldHint({ id, hint }: { id: string; hint?: ComponentChildren }) {
+  if (!hasContent(hint)) return null;
   return (
     <p class="hint" id={id}>
       {hint}

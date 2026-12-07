@@ -1,0 +1,74 @@
+---
+// Danh sách gói (PG-13): dữ liệu đọc ở frontmatter bằng loadPackageListPage, gói theo nhóm dịch vụ
+// như trên website; danh sách và chế độ đổi thứ tự (trong cùng nhóm) là island ReorderMode. Chưa có
+// nhóm thì khối trống dẫn sang Danh mục (gói bắt buộc có nhóm); có nhóm mà chưa có gói thì khối trống
+// "Thêm gói". Tài khoản Reader thấy lời nhắc Q-A21 (chỉ nhắc, không chặn).
+import AdminEmptyState from '../../../components/admin/AdminEmptyState';
+import AdminPageHead from '../../../components/admin/AdminPageHead.astro';
+import CatalogHint from '../../../components/admin/CatalogHint';
+import FormNotice from '../../../components/admin/FormNotice';
+import ReorderMode from '../../../components/admin/ReorderMode';
+import { ta } from '../../../i18n/t';
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { loadPackageListPage } from '../../../server/admin/packages';
+import { pageUser } from '../../../server/admin/user';
+import { getDb } from '../../../server/db/client';
+import {
+  ADMIN_CATALOG_CATEGORIES_HREF,
+  ADMIN_PACKAGE_NEW_HREF,
+  PACKAGE_LIST_HREF,
+} from '../../../shared/routes';
+
+const user = pageUser(Astro.locals);
+const view = await loadPackageListPage(getDb(), user);
+const hasPackages = view.groups.some((g) => g.items.length > 0);
+---
+
+<AdminLayout title={ta('packages.title')} user={user} current="packages">
+  <AdminPageHead title={ta('packages.title')} lead={ta('packages.lead')} />
+  {view.agreementNote && (
+    <FormNotice tone="info" class="page-note">
+      <p>{ta('packages.agreementNote')}</p>
+    </FormNotice>
+  )}
+  {view.groups.length === 0 ? (
+    <AdminEmptyState
+      variant="blank"
+      icon="i-layers"
+      title={ta('packages.noCategories.title')}
+      text={ta('packages.noCategories.text')}
+      action={{
+        href: ADMIN_CATALOG_CATEGORIES_HREF,
+        label: ta('packages.openCatalog'),
+        icon: 'i-layers',
+      }}
+    />
+  ) : !hasPackages ? (
+    <AdminEmptyState
+      variant="blank"
+      icon="i-tag"
+      title={ta('packages.empty.title')}
+      text={ta('packages.empty.text')}
+      action={{ href: ADMIN_PACKAGE_NEW_HREF, label: ta('packages.add') }}
+    />
+  ) : (
+    <>
+      <ReorderMode
+        client:load
+        collection="packages"
+        groups={view.groups}
+        addHref={ADMIN_PACKAGE_NEW_HREF}
+        viewHref={PACKAGE_LIST_HREF}
+      />
+      <div class="page-foot">
+        <a class="btn btn-outline btn-sm" href={PACKAGE_LIST_HREF} target="_blank" rel="noopener">
+          <svg class="icon" aria-hidden="true">
+            <use href="#i-eye" />
+          </svg>
+          {ta('form.viewSite')} <span class="sr-only">{ta('admin.newTab')}</span>
+        </a>
+        <CatalogHint text={ta('packages.footHint')} href={ADMIN_CATALOG_CATEGORIES_HREF} />
+      </div>
+    </>
+  )}
+</AdminLayout>

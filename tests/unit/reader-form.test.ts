@@ -336,6 +336,19 @@ describe('ReaderForm render phía server', () => {
     ]);
   });
 
+  it('link Danh mục của dòng chảy và công cụ nằm trong gợi ý mà ô nối bằng aria-describedby', async () => {
+    const root = await renderComponent(ReaderForm, props('edit'));
+    for (const [path, href] of [
+      ['lineage_id', '/admin/catalog#dong-chay'],
+      ['tool_ids', '/admin/catalog#cong-cu'],
+    ] as const) {
+      const hintId = `${fieldId(path)}-hint`;
+      const describedBy = root.querySelector(`#${fieldId(path)}`)?.getAttribute('aria-describedby');
+      expect(describedBy?.split(' ')).toContain(hintId);
+      expect(root.querySelector(`#${hintId} a.link`)?.getAttribute('href')).toBe(href);
+    }
+  });
+
   it('audio kết nối: nhóm lựa chọn mang path `connection`', async () => {
     const root = await renderComponent(ReaderForm, props('edit'));
     expect(root.querySelector(`fieldset#${fieldId('connection')}`)).not.toBeNull();

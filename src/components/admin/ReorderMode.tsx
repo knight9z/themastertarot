@@ -1,5 +1,7 @@
-// Danh sách quản trị có chế độ đổi thứ tự (CMP-70, PG-11): island của trang danh sách, ghép
-// ListToolbar, EntityList, vùng thông báo, khung hướng dẫn và SaveBar "Lưu thứ tự". Đổi thứ tự là
+// Danh sách quản trị có chế độ đổi thứ tự (CMP-70, PG-11, PG-13): island của trang danh sách, ghép
+// ListToolbar, EntityList (hoặc GroupedEntityList khi danh sách theo nhóm: gói theo nhóm dịch vụ, chỉ
+// đổi chỗ trong cùng nhóm, PUT gửi đủ mọi id nối theo thứ tự nhóm), vùng thông báo, khung hướng dẫn
+// và SaveBar "Lưu thứ tự". Đổi thứ tự là
 // một chế độ riêng, lưu một lần (`PUT /api/admin/sort-order/{collection}` gửi đủ mọi id, mục 6.7):
 // không lưu sau từng lần bấm lên/xuống. Lỗi khi lưu giữ nguyên thứ tự đang xếp (thông báo đỏ + Lưu
 // lại); 400 (danh sách đổi ở nơi khác) thì chỉ Lưu tắt, còn "Tải lại danh sách" và Huỷ. Huỷ trả
@@ -8,24 +10,25 @@
 // khi `mayRestoreFocus`.
 import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import { ta } from '../../i18n/t';
-import type { EntityListItemView } from '../../shared/admin-views';
+import type { EntityGroupView, EntityListItemView } from '../../shared/admin-views';
 import EntityList, { ListToolbar, type MoveDir } from './EntityList';
 import FormNotice, { RequestIdLine, SessionLoginLink } from './FormNotice';
+import GroupedEntityList from './GroupedEntityList';
 import SaveBar from './SaveBar';
 import { adminFetch, type ApiFailure } from './lib/api';
 import { mayRestoreFocus } from './lib/focus';
 import { reloadLatest, type SaveTone } from './lib/form-state';
-import { moveItem } from './lib/reorder';
+import { moveItem, reorderInGroup } from './lib/reorder';
 import { showSnackbar } from './lib/snackbar';
 import { useUnloadGuard } from './lib/unload-guard';
 
 /**
- * Danh sách có màn hình này. Mỗi collection cần các khoá trong admin.vi.json:
- * `{collection}.add`, `{collection}.listLabel`,
- * `{collection}.summary.oneOn|oneOff|allOn|mixed`, và
- * `reorder.{collection}.guideTitle|guideBody|saved|changed.title|changed.body`.
+ * Danh sách có màn hình này: Reader (một danh sách), gói (theo nhóm). Mỗi collection cần các khoá
+ * trong admin.vi.json: `{collection}.add`, `{collection}.summary.oneOn|oneOff|allOn|mixed`, và
+ * `reorder.{collection}.guideTitle|guideBody|saved|changed.title|changed.body`; danh sách một nhóm
+ * cần thêm `{collection}.listLabel`.
  */
-export type ReorderCollection = 'readers';
+export type ReorderCollection = 'readers' | 'packages';
 
 type Failure = 'changed' | 'network' | 'server' | 'session';
 type Notice = { kind: 'saved' } | { kind: Failure; requestId: string | null };
@@ -61,26 +64,59 @@ function summaryText(collection: ReorderCollection, items: readonly EntityListIt
 const sameOrder = (a: readonly EntityListItemView[], b: readonly EntityListItemView[]) =>
   a.length === b.length && a.every((item, i) => item.id === b[i]?.id);
 
-interface ReorderModeProps {
-  collection: ReorderCollection;
-  /** Theo thứ tự hiển thị hiện tại (render phía server). */
-  items: EntityListItemView[];
+type Group = Omit<EntityGroupView, 'items'>;
+
+type ReorderModeProps = {
   addHref: string;
   /** "Xem trên website" sau khi lưu thứ tự. */
   viewHref: string;
   /** Chỉ để test. */
   fetch?: typeof fetch;
+} & (
+  | {
+      collection: 'readers';
+      /** Theo thứ tự hiển thị hiện tại (render phía server). */
+      items: EntityListItemView[];
+      groups?: never;
+    }
+  | {
+      collection: 'packages';
+      /** Nhóm theo thứ tự hiển thị, mỗi nhóm kèm các hàng theo thứ tự hiện tại. */
+      groups: EntityGroupView[];
+      items?: never;
+    }
+);
+
+/** Các hàng của mỗi nhóm theo thứ tự `list` (nhóm của một hàng không đổi khi đổi thứ tự). */
+function inGroups(
+  groups: readonly Group[],
+  groupOf: ReadonlyMap<string, string>,
+  list: readonly EntityListItemView[],
+): EntityGroupView[] {
+  return groups.map((g) => ({ ...g, items: list.filter((item) => groupOf.get(item.id) === g.id) }));
 }
 
-export default function ReorderMode({
-  collection,
-  items,
-  addHref,
-  viewHref,
-  fetch: fetchImpl,
-}: ReorderModeProps) {
+export default function ReorderMode(props: ReorderModeProps) {
+  const { collection, addHref, viewHref, fetch: fetchImpl } = props;
   const summaryId = useId();
-  const [saved, setSaved] = useState<EntityListItemView[]>(items);
+  // Bố cục nhóm lấy một lần từ dữ liệu render phía server; `null` = một danh sách.
+  const [layout] = useState(() =>
+    props.groups
+      ? {
+          groups: props.groups.map(({ id, name, addHref: groupAdd }) => ({
+            id,
+            name,
+            addHref: groupAdd,
+          })),
+          groupOf: new Map(
+            props.groups.flatMap((g) => g.items.map((item): [string, string] => [item.id, g.id])),
+          ),
+        }
+      : null,
+  );
+  const [saved, setSaved] = useState<EntityListItemView[]>(
+    () => props.items ?? props.groups.flatMap((g) => g.items),
+  );
   const [order, setOrder] = useState<EntityListItemView[] | null>(null);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -95,6 +131,10 @@ export default function ReorderMode({
 
   const reordering = order !== null;
   const changed = reordering && !sameOrder(order, saved);
+  const grouped = (list: readonly EntityListItemView[]) =>
+    layout ? inGroups(layout.groups, layout.groupOf, list) : [];
+  // Danh sách theo nhóm: đổi được khi có nhóm từ hai hàng trở lên.
+  const canReorder = layout ? grouped(saved).some((g) => g.items.length >= 2) : saved.length >= 2;
   const locked = notice?.kind === 'changed';
   // Rời trang khi thứ tự mới chưa lưu: trình duyệt hỏi lại.
   const unloadGuard = useUnloadGuard(() => changed);
@@ -125,7 +165,8 @@ export default function ReorderMode({
     setOrder(saved);
     setMovedId(null);
     setLive('');
-    const first = saved[0];
+    // Nút đầu tiên bật được: nút xuống của hàng đầu (theo nhóm: của nhóm đầu có từ hai hàng).
+    const first = layout ? grouped(saved).find((g) => g.items.length >= 2)?.items[0] : saved[0];
     if (first) focusNext.current = { key: `${first.id}:1`, settle: false };
   };
 
@@ -138,19 +179,57 @@ export default function ReorderMode({
     focusNext.current = { key: 'start', settle: false };
   };
 
+  /** Sau một lần lên/xuống: `to` là vị trí mới trong phạm vi `n` hàng (cả danh sách hoặc nhóm). */
+  const moved = (
+    item: EntityListItemView,
+    next: EntityListItemView[],
+    dir: MoveDir,
+    to: number,
+    n: number,
+  ) => {
+    // Nút vừa bấm bị tắt ở vị trí mới (hàng đầu, hàng cuối) thì focus sang nút còn lại của hàng.
+    const atEdge = dir === -1 ? to === 0 : to === n - 1;
+    focusNext.current = { key: `${item.id}:${atEdge ? -dir : dir}`, settle: false };
+    setOrder(next);
+    setMovedId(item.id);
+    setLive(
+      ta(layout ? 'reorder.movedInGroup' : 'reorder.moved', { name: item.name, pos: to + 1, n }),
+    );
+    if (notice && notice.kind !== 'changed') show(null);
+  };
+
   const move = (index: number, dir: MoveDir) => {
     if (!order || saving) return;
     const item = order[index];
     if (!item) return;
-    const next = moveItem(order, index, dir);
-    const to = index + dir;
-    // Nút vừa bấm bị tắt ở vị trí mới (hàng đầu, hàng cuối) thì focus sang nút còn lại của hàng.
-    const atEdge = dir === -1 ? to === 0 : to === next.length - 1;
-    focusNext.current = { key: `${item.id}:${atEdge ? -dir : dir}`, settle: false };
-    setOrder(next);
-    setMovedId(item.id);
-    setLive(ta('reorder.moved', { name: item.name, pos: to + 1, n: next.length }));
-    if (notice && notice.kind !== 'changed') show(null);
+    moved(item, moveItem(order, index, dir), dir, index + dir, order.length);
+  };
+
+  const moveInGroup = (groupId: string, index: number, dir: MoveDir) => {
+    if (!order || saving) return;
+    const groups = grouped(order);
+    const items = groups.find((g) => g.id === groupId)?.items ?? [];
+    const item = items[index];
+    if (!item) return;
+    const ids = reorderInGroup(
+      groups.map((g) => ({ categoryId: g.id, ids: g.items.map((i) => i.id) })),
+      groupId,
+      index,
+      dir,
+    );
+    const byId = new Map(order.map((i) => [i.id, i]));
+    moved(
+      item,
+      ids.flatMap((id) => byId.get(id) ?? []),
+      dir,
+      index + dir,
+      items.length,
+    );
+  };
+
+  const buttonRef = (id: string, dir: MoveDir) => (el: HTMLButtonElement | null) => {
+    if (el) moveButtons.current.set(`${id}:${dir}`, el);
+    else moveButtons.current.delete(`${id}:${dir}`);
   };
 
   const save = async () => {
@@ -257,9 +336,13 @@ export default function ReorderMode({
         <ListToolbar
           addHref={addHref}
           addLabel={ta(`${collection}.add`)}
-          summary={summaryText(collection, saved)}
+          summary={
+            layout && !canReorder
+              ? `${summaryText(collection, saved)} ${ta('reorder.groupNeedsTwo')}`
+              : summaryText(collection, saved)
+          }
           summaryId={summaryId}
-          canReorder={saved.length >= 2}
+          canReorder={canReorder}
           onReorder={start}
           reorderRef={startButton}
         />
@@ -285,23 +368,18 @@ export default function ReorderMode({
         </FormNotice>
       )}
 
-      <EntityList
-        label={ta(`${collection}.listLabel`)}
-        items={order ?? saved}
-        reorder={
-          order
-            ? {
-                movedId,
-                busy: saving,
-                onMove: move,
-                buttonRef: (id, dir) => (el) => {
-                  if (el) moveButtons.current.set(`${id}:${dir}`, el);
-                  else moveButtons.current.delete(`${id}:${dir}`);
-                },
-              }
-            : undefined
-        }
-      />
+      {layout ? (
+        <GroupedEntityList
+          groups={grouped(order ?? saved)}
+          reorder={order ? { movedId, busy: saving, onMove: moveInGroup, buttonRef } : undefined}
+        />
+      ) : (
+        <EntityList
+          label={props.collection === 'readers' ? ta(`${props.collection}.listLabel`) : undefined}
+          items={order ?? saved}
+          reorder={order ? { movedId, busy: saving, onMove: move, buttonRef } : undefined}
+        />
+      )}
 
       {reordering && (
         <SaveBar

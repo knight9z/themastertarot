@@ -1,7 +1,14 @@
 // Danh sách checkbox hoặc radio dạng hàng cao 56 px (CMP-62): công cụ, audio kết nối, kết quả nhận
 // được, Reader nhận gói. Lỗi đặt ở cả nhóm (`fieldset` + dòng lỗi).
 import type { ComponentChildren } from 'preact';
-import { describedBy, FieldErrorText, FieldHint, fieldIds, OptionalMark } from './FieldParts';
+import {
+  describedBy,
+  FieldErrorText,
+  FieldHint,
+  fieldIds,
+  hasContent,
+  OptionalMark,
+} from './FieldParts';
 
 export type ChoiceOption = {
   value: string;
@@ -22,7 +29,8 @@ interface ChoiceListProps {
   selected: readonly string[];
   /** Danh sách mới theo thứ tự của `options` (radio: đúng một phần tử). */
   onChange: (selected: string[]) => void;
-  hint?: string;
+  /** Gợi ý dưới tên nhóm; có thể kèm link (vd. CatalogLink), vẫn nằm trong `aria-describedby`. */
+  hint?: ComponentChildren;
   error?: string | undefined;
   optional?: boolean;
 }
@@ -56,7 +64,7 @@ export default function ChoiceList({
       id={ids.id}
       tabIndex={-1}
       aria-invalid={error ? 'true' : undefined}
-      aria-describedby={describedBy(error && ids.err, hint && ids.hint)}
+      aria-describedby={describedBy(error && ids.err, hasContent(hint) && ids.hint)}
     >
       <legend class="label">
         {legend}

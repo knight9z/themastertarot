@@ -13,6 +13,7 @@ import {
 import { readerPublicHref } from '../../../shared/routes';
 import { readerCreateSchema, readerUpdateSchema } from '../../../shared/schemas/reader';
 import type { ReadinessItem } from '../ReadinessChecklist';
+import { locTextOrNull, textPair } from './loc-text';
 
 export type ReaderFormMode = 'create' | 'edit';
 
@@ -60,8 +61,6 @@ export type ReaderPayload = {
   is_active: boolean;
 };
 
-const text = (value: LocText | null) => ({ vi: value?.vi ?? '', en: value?.en ?? '' });
-
 /** Giá trị ban đầu từ bản ghi (sửa) hoặc form trống (thêm mới, mặc định đang ẩn). */
 export function readerFormState(record: ReaderRecord | null): ReaderFormState {
   const intro = record?.intro_audio ?? null;
@@ -72,8 +71,8 @@ export function readerFormState(record: ReaderRecord | null): ReaderFormState {
     id: record?.id ?? '',
     display_name: record?.display_name ?? '',
     lineage_id: record?.lineage_id ?? '',
-    short_bio: text(record?.short_bio ?? null),
-    full_bio: text(record?.full_bio ?? null),
+    short_bio: textPair(record?.short_bio ?? null),
+    full_bio: textPair(record?.full_bio ?? null),
     specialties: record?.specialties ?? { vi: [] },
     suited_audience: record?.suited_audience ?? { vi: [] },
     tool_ids: record?.tool_ids ?? [],
@@ -85,12 +84,6 @@ export function readerFormState(record: ReaderRecord | null): ReaderFormState {
     is_active: record?.is_active ?? false,
     expected_updated_at: record?.updated_at ?? '',
   };
-}
-
-/** Chữ trống ở cả hai bản → `null` (mục 3.1); bản tiếng Anh trống thì bỏ. */
-function locText(value: { vi: string; en: string }): LocText | null {
-  if (value.vi.trim() === '' && value.en.trim() === '') return null;
-  return value.en.trim() === '' ? { vi: value.vi } : { vi: value.vi, en: value.en };
 }
 
 function locList(value: LocList): LocList | null {
@@ -112,8 +105,8 @@ export function buildReaderPayload(
   return {
     display_name: state.display_name,
     lineage_id: state.lineage_id,
-    short_bio: locText(state.short_bio),
-    full_bio: locText(state.full_bio),
+    short_bio: locTextOrNull(state.short_bio),
+    full_bio: locTextOrNull(state.full_bio),
     specialties: locList(state.specialties),
     suited_audience: locList(state.suited_audience),
     tool_ids: state.tool_ids,

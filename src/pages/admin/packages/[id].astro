@@ -1,0 +1,57 @@
+---
+// Sửa gói (PG-14): dữ liệu ban đầu đọc ở frontmatter bằng loadPackageEditPage; island PackageForm chỉ
+// nhận bản ghi (không gọi API khi mở form), "Lưu lần cuối" render ở đầu trang (không gửi email người
+// lưu xuống trình duyệt). Không có gói → 404 trong khung (AccessGate). `?created=1`: vừa tạo xong ở
+// /admin/packages/new, báo "Đã tạo gói". Tài khoản Reader thấy lời nhắc Q-A21, form vẫn sửa được.
+import AccessGate from '../../../components/admin/AccessGate.astro';
+import AdminPageHead from '../../../components/admin/AdminPageHead.astro';
+import FormNotice from '../../../components/admin/FormNotice';
+import PackageForm from '../../../components/admin/PackageForm';
+import { getConfig } from '../../../config/env';
+import { ta } from '../../../i18n/t';
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { loadPackageEditPage } from '../../../server/admin/packages';
+import { pageUser } from '../../../server/admin/user';
+import { getDb } from '../../../server/db/client';
+import { localize } from '../../../shared/localized';
+import { ADMIN_PACKAGES_HREF } from '../../../shared/routes';
+
+const user = pageUser(Astro.locals);
+const view = await loadPackageEditPage(getDb(), getConfig(), user, Astro.params.id ?? '');
+const record = view?.pkg?.record;
+// `Cache-Control: no-store` do middleware đặt cho mọi đường dẫn quản trị.
+if (!record) Astro.response.status = 404;
+const name = record ? (localize(record.name, 'vi') ?? record.id) : '';
+const created = Astro.url.searchParams.has('created');
+---
+
+{view && record ? (
+  <AdminLayout title={ta('package.title', { name })} user={user} current="packages">
+    <AdminPageHead
+      title={ta('package.title', { name })}
+      back={{ label: ta('package.back'), href: ADMIN_PACKAGES_HREF }}
+      lastSaved={view.lastSaved}
+    />
+    {created && (
+      <FormNotice tone="success" class="page-note" title={ta('package.created.title', { name })}>
+        {!record.is_active && <p>{ta('package.created.body')}</p>}
+      </FormNotice>
+    )}
+    {view.agreementNote && (
+      <FormNotice tone="info" class="page-note">
+        <p>{ta('packages.agreementNote')}</p>
+      </FormNotice>
+    )}
+    <PackageForm
+      client:load
+      initial={record}
+      categories={view.categories}
+      readers={view.readers}
+      mode="edit"
+    />
+  </AdminLayout>
+) : (
+  <AdminLayout title={ta('gate.404.title')} user={user} current="packages">
+    <AccessGate kind={404} />
+  </AdminLayout>
+)}

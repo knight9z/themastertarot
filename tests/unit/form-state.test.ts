@@ -290,6 +290,23 @@ describe('getAt, setAt, changedTexts', () => {
       { label: 'Sở trường', text: '1\n2' },
     ]);
   });
+
+  it('changedTexts: ô số (giá, số câu hỏi; PG-14 409) sao chép được; trống hoặc chữ sai thì bỏ', () => {
+    const fields = [
+      { path: 'price_vnd', label: 'Giá', copy: true },
+      { path: 'max_questions', label: 'Số câu hỏi tối đa', copy: true },
+    ];
+    const baseline: { price_vnd: number | null; max_questions: number | null } = {
+      price_vnd: 99000,
+      max_questions: 3,
+    };
+    expect(changedTexts({ price_vnd: 120000, max_questions: 3 }, baseline, fields)).toEqual([
+      { label: 'Giá', text: '120000' },
+    ]);
+    expect(changedTexts({ price_vnd: null, max_questions: Number.NaN }, baseline, fields)).toEqual(
+      [],
+    );
+  });
 });
 
 describe('saveBarView (CMP-67)', () => {
