@@ -781,17 +781,25 @@ body.no-scroll {
   opacity: 0;
   transform: translateY(12px);
   pointer-events: none;
-  /* Ẩn: `visibility` đổi sau khi mờ xong, đưa chữ cũ ra khỏi cây trợ năng. */
-  visibility: hidden;
+  /* Vùng status luôn nằm trong cây trợ năng (không đặt `visibility` ở đây): trình đọc màn hình chỉ
+     đọc chắc chắn vùng aria-live đã có sẵn trước khi chữ đổi. Chỉ mờ và trượt. */
   transition:
     opacity 0.2s ease,
-    transform 0.2s ease,
-    visibility 0s linear 0.2s;
+    transform 0.2s ease;
 }
 
 .toast.is-on {
   opacity: 1;
   transform: translateY(0);
+}
+
+/* Chỉ ẩn chữ con, sau khi mờ xong, để chữ cũ ra khỏi cây trợ năng; hiện lại ngay khi bật. */
+.toast > span {
+  visibility: hidden;
+  transition: visibility 0s linear 0.2s;
+}
+
+.toast.is-on > span {
   visibility: visible;
   transition-delay: 0s;
 }

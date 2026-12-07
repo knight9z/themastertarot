@@ -1,4 +1,8 @@
 // Snackbar quản trị (CMP-83): showSnackbar phát sự kiện, Snackbar hiện 4,2 giây, tin mới thay tin cũ.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { h, render } from 'preact';
+import { act } from 'preact/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import Snackbar from '../../src/components/admin/Snackbar';
 import {
@@ -8,6 +12,7 @@ import {
   showSnackbar,
   snackbarReducer,
 } from '../../src/components/admin/lib/snackbar';
+import { FakeDocument, FakeElement } from './helpers/fake-dom';
 import { renderComponent } from './helpers/render';
 
 afterEach(() => {
@@ -71,5 +76,72 @@ describe('Snackbar', () => {
     expect(toast?.getAttribute('aria-live')).toBe('polite');
     expect(toast?.classList.contains('is-on')).toBe(false);
     expect(toast?.querySelector('a')).toBeNull();
+  });
+});
+
+describe('Snackbar render trên DOM (Preact)', () => {
+  /** Vùng status không bao giờ bị giấu khỏi trình đọc màn hình bằng thuộc tính. */
+  function expectExposed(toast: FakeElement) {
+    expect(toast.hasAttribute('aria-hidden')).toBe(false);
+    expect(toast.hasAttribute('hidden')).toBe(false);
+  }
+
+  it('vùng status có sẵn và trống trước tin đầu; cùng chữ hai lần → span mới', async () => {
+    const doc = new FakeDocument();
+    vi.stubGlobal('document', doc);
+    const root = doc.createElement('div');
+    await act(() => render(h(Snackbar, {}), root as unknown as Element));
+
+    const toast = root.find('div');
+    if (!toast) throw new Error('không thấy .toast');
+    expect(toast.getAttribute('role')).toBe('status');
+    expect(toast.getAttribute('aria-live')).toBe('polite');
+    expect(toast.getAttribute('class')).toBe('toast');
+    expect(toast.textContent).toBe('');
+    expectExposed(toast);
+
+    await act(() => showSnackbar('Đã lưu'));
+    const first = toast.find('span');
+    expect(first?.textContent).toBe('Đã lưu');
+    expect(toast.getAttribute('class')).toBe('toast is-on');
+    expectExposed(toast);
+
+    await act(() => showSnackbar('Đã lưu'));
+    const second = toast.find('span');
+    expect(second?.textContent).toBe('Đã lưu');
+    expect(second).not.toBe(first);
+    expect(toast.childNodes).toHaveLength(1);
+    expect(root.find('div')).toBe(toast);
+    expectExposed(toast);
+
+    await act(() => render(null, root as unknown as Element));
+  });
+});
+
+describe('CSS snackbar (admin.css)', () => {
+  // Bỏ chú thích: chỉ xét khai báo.
+  const css = readFileSync(join(import.meta.dirname, '../../src/styles/admin.css'), 'utf8').replace(
+    /\/\*[\s\S]*?\*\//g,
+    '',
+  );
+  function block(selector: string): string {
+    const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const match = new RegExp(`(?:^|\\n)${escaped}\\s*\\{([^}]*)\\}`).exec(css);
+    if (!match) throw new Error(`không thấy khối ${selector}`);
+    return match[1] ?? '';
+  }
+
+  it('vùng .toast luôn trong cây trợ năng: không đặt visibility trên chính vùng status', () => {
+    expect(block('.toast')).not.toMatch(/visibility/);
+    expect(block('.toast.is-on')).not.toMatch(/visibility/);
+  });
+
+  it('chỉ ẩn chữ con sau khi mờ xong; hiện lại ngay khi bật', () => {
+    const hidden = block('.toast > span');
+    expect(hidden).toMatch(/visibility:\s*hidden/);
+    expect(hidden).toMatch(/transition:\s*visibility 0s linear 0\.2s/);
+    const shown = block('.toast.is-on > span');
+    expect(shown).toMatch(/visibility:\s*visible/);
+    expect(shown).toMatch(/transition-delay:\s*0s/);
   });
 });
