@@ -8,3 +8,5 @@ worker-configuration.d.ts
 # Tài liệu viết tay, không định dạng tự động.
 docs/
 *.md
+# Token giữ nguyên như design-system.md; test tokens.test.ts so khớp từng giá trị.
+src/styles/tokens.css
