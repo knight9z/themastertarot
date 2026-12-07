@@ -1,0 +1,22 @@
+---
+// Danh mục (PG-15): dòng chảy, công cụ (kèm ảnh bộ bài), nhóm dịch vụ. Dữ liệu đọc ở frontmatter bằng
+// loadCatalogPage; ba danh sách sửa tại chỗ là island CatalogList (tab theo `#dong-chay`, `#cong-cu`,
+// `#nhom-dich-vu`). Mỗi mục kèm nơi đang dùng (tên Reader, tên gói; không có email). Tài khoản Reader
+// thấy lời nhắc Q-A21 ở khối Nhóm dịch vụ (chỉ nhắc, không chặn).
+import AdminPageHead from '../../components/admin/AdminPageHead.astro';
+import CatalogList from '../../components/admin/CatalogList';
+import { getConfig } from '../../config/env';
+import { ta } from '../../i18n/t';
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { loadCatalogPage } from '../../server/admin/catalog';
+import { pageUser } from '../../server/admin/user';
+import { getDb } from '../../server/db/client';
+
+const user = pageUser(Astro.locals);
+const view = await loadCatalogPage(getDb(), getConfig(), user);
+---
+
+<AdminLayout title={ta('catalog.title')} user={user} current="catalog">
+  <AdminPageHead title={ta('catalog.title')} lead={ta('catalog.lead')} />
+  <CatalogList client:load catalog={view.catalog} agreementNote={view.agreementNote} />
+</AdminLayout>

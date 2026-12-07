@@ -57,13 +57,19 @@ function ActionNotice({ error }: { error: ActionError }) {
   );
 }
 
-function SaveNotice<T>({
+/**
+ * Thông báo của lần lưu gần nhất (thành công, đụng độ, mất mạng, lỗi máy chủ, hết phiên, không tìm
+ * thấy, tóm tắt lỗi). Dùng lại ở form sửa tại chỗ (CatalogList): `summaryFrom = 2` thì một lỗi chỉ
+ * hiện dưới ô, từ hai lỗi mới có tóm tắt đầu form (CMP-72).
+ */
+export function SaveNotice<T>({
   form,
   fields,
   viewHref,
   savedNotice,
   back,
-}: Omit<EntityFormProps<T>, 'children' | 'submitLabel'>) {
+  summaryFrom = 1,
+}: Omit<EntityFormProps<T>, 'children' | 'submitLabel'> & { summaryFrom?: number }) {
   const { state } = form;
 
   if (state.status === 'saved') {
@@ -144,7 +150,7 @@ function SaveNotice<T>({
     }
   }
 
-  if (state.errors.length > 0) {
+  if (state.errors.length >= Math.max(summaryFrom, 1)) {
     return (
       <FormNotice tone="error" title={ta('form.invalid.title', { n: state.errors.length })}>
         <ul class="errors">

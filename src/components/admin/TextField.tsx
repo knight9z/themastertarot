@@ -1,8 +1,11 @@
 // Ô chữ một dòng hoặc nhiều dòng (CMP-57): nhãn trên ô, gợi ý và bộ đếm dưới ô, lỗi ngay dưới ô.
 // Không đặt `maxlength` gốc: gõ quá vẫn thấy chữ, bộ đếm đỏ và lưu bị chặn bằng lỗi rõ ràng.
+// Lời nhắc quy tắc (`rule`, RuleMessage CMP-74) nằm ngay dưới ô: ô `aria-invalid`, viền vàng
+// (`input--rule`, không đỏ), nối `aria-describedby` tới hộp nhắc (id `fieldIds(path).rule`).
+import type { ComponentChildren } from 'preact';
 import { ta } from '../../i18n/t';
 import CharCounter from './CharCounter';
-import { describedBy, FieldErrorText, fieldIds, OptionalMark } from './FieldParts';
+import { describedBy, FieldErrorText, fieldIds, hasContent, OptionalMark } from './FieldParts';
 
 interface TextFieldProps {
   /** Path dạng chấm của trường (vd. `short_bio.vi`); id ô là `fieldId(path)`. */
@@ -23,6 +26,8 @@ interface TextFieldProps {
   lang?: string;
   /** Ô đường dẫn, mã: tắt tự viết hoa và kiểm tra chính tả. */
   code?: boolean;
+  /** Lời nhắc quy tắc ngay dưới ô (RuleMessage với id `fieldIds(path).rule`); có thì ô bị đánh dấu. */
+  rule?: ComponentChildren;
 }
 
 export default function TextField({
@@ -39,8 +44,10 @@ export default function TextField({
   type = 'text',
   lang,
   code,
+  rule,
 }: TextFieldProps) {
   const ids = fieldIds(path);
+  const hasRule = hasContent(rule);
   const hasFoot = hint !== undefined || maxLength !== undefined;
   const hintText = [hint, maxLength !== undefined && ta('field.maxChars', { max: maxLength })]
     .filter(Boolean)
@@ -50,16 +57,16 @@ export default function TextField({
     name: path,
     value,
     lang,
-    'aria-invalid': error ? ('true' as const) : undefined,
-    'aria-describedby': describedBy(error && ids.err, hasFoot && ids.hint),
+    'aria-invalid': error || hasRule ? ('true' as const) : undefined,
+    'aria-describedby': describedBy(hasRule && ids.rule, error && ids.err, hasFoot && ids.hint),
     onInput: (e: Event) => onInput((e.currentTarget as HTMLInputElement).value),
   };
   const control =
     rows !== undefined ? (
-      <textarea class="textarea" rows={rows} {...common} />
+      <textarea class={hasRule ? 'textarea input--rule' : 'textarea'} rows={rows} {...common} />
     ) : (
       <input
-        class="input"
+        class={hasRule ? 'input input--rule' : 'input'}
         type={type}
         autoComplete="off"
         {...(code && { autoCapitalize: 'off', spellcheck: false, inputMode: 'url' as const })}
@@ -81,6 +88,7 @@ export default function TextField({
       ) : (
         control
       )}
+      {hasRule && rule}
       <FieldErrorText id={ids.err} error={error} />
       {hasFoot && (
         <div class="field-foot">

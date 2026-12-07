@@ -357,6 +357,16 @@ describe('POST /api/admin/packages', () => {
     expect(pairs(await errorOf(iChing))).toEqual([{ path: 'method', code: 'invalid_format' }]);
   });
 
+  it('thiếu `method` → 400 VALIDATION_FAILED, mã `required` ("Không được để trống."), không ghi', async () => {
+    const body: Record<string, unknown> = { ...minimal('thieu-phuong-phap') };
+    delete body.method;
+    const res = await expectNoWrite((ctx) => create(body, ctx));
+    expect(res.status).toBe(400);
+    const error = await errorOf(res);
+    expect(error.code).toBe('VALIDATION_FAILED');
+    expect(error.fields).toEqual([{ path: 'method', code: 'required', message: te('required') }]);
+  });
+
   it("deliverables ['audio','audio'] → duplicate; ['video'] → 400 (Q-C05)", async () => {
     const dup = await expectNoWrite((ctx) =>
       create(minimal('ket-qua-trung', { deliverables: ['audio', 'audio'] }), ctx),

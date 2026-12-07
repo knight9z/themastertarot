@@ -1,7 +1,7 @@
 import { localizedPath } from '../i18n/routes';
 import type { UiKey } from '../i18n/t';
 import type { Usage } from './api-types';
-import type { GuideMethod } from './enums';
+import type { GuideMethod, SiteContentKey } from './enums';
 
 export const READER_LIST_HREF = `${localizedPath('about', 'vi')}#reader`;
 
@@ -89,6 +89,17 @@ export const GUIDE_ADMIN_SLUGS = Object.fromEntries(
 
 const ADMIN_GUIDES_HREF = '/admin/guides';
 
+/** Trang sửa một hướng dẫn (PG-18), theo slug quản trị (D-04). */
+export const adminGuideHref = (method: GuideMethod): string =>
+  `${ADMIN_GUIDES_HREF}/${GUIDE_ANCHORS[method]}`;
+
+/** Chủ đề (PG-16). */
+export const ADMIN_TOPICS_HREF = '/admin/topics';
+
+/** Nội dung chung (PG-19) và màn hình sửa một khoá `/admin/content/[key]` (D-04). */
+export const ADMIN_CONTENT_HREF = '/admin/content';
+export const adminContentHref = (key: SiteContentKey): string => `${ADMIN_CONTENT_HREF}/${key}`;
+
 /** `method` của API (tham số đường dẫn, `entity_id` của nhật ký); chỉ khoá riêng của GUIDE_ANCHORS. */
 export const isGuideMethod = (value: string | undefined): value is GuideMethod =>
   value !== undefined && Object.hasOwn(GUIDE_ANCHORS, value);
@@ -103,8 +114,6 @@ export function mediaUsageHref(u: Usage): string {
     case 'tool':
       return ADMIN_CATALOG_TOOLS_HREF;
     case 'draw_guide':
-      return isGuideMethod(u.entity_id)
-        ? `${ADMIN_GUIDES_HREF}/${GUIDE_ANCHORS[u.entity_id]}`
-        : ADMIN_GUIDES_HREF;
+      return isGuideMethod(u.entity_id) ? adminGuideHref(u.entity_id) : ADMIN_GUIDES_HREF;
   }
 }

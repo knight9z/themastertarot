@@ -2,7 +2,14 @@
 // src/server/admin/ trả các kiểu này, trang truyền xuống component qua props. Component trong
 // src/components/admin/** không import src/server/.
 import type { AdminSectionGroup } from './admin-sections';
-import type { LineageRecord, PackageEditView, ReaderEditView, ToolRecord } from './api-types';
+import type {
+  CatalogAdminView,
+  LineageRecord,
+  PackageEditView,
+  ReaderEditView,
+  ToolRecord,
+  TopicRecord,
+} from './api-types';
 import type { LastSavedView } from './last-saved';
 
 /** Thẻ "Hồ sơ của tôi" (CMP-76). */
@@ -114,4 +121,21 @@ export type PackageEditPageView = {
   agreementNote: boolean;
   /** Thêm mới từ "Thêm gói vào nhóm này" (`?category=`): chỉ khi là nhóm có thật. */
   defaultCategoryId: string | null;
+};
+
+/**
+ * Trang Danh mục `/admin/catalog` (PG-15): ba danh sách theo `sort_order`, mỗi mục kèm nơi đang dùng
+ * (dòng "Dùng trong hồ sơ: …", "N gói: …"; hộp "Chưa xoá được" mở trước khi gọi DELETE, D-17).
+ */
+export type CatalogPageView = {
+  catalog: CatalogAdminView;
+  /** Tài khoản Reader: lời nhắc Q-A21 ở khối Nhóm dịch vụ (chỉ nhắc, không chặn). */
+  agreementNote: boolean;
+};
+
+/** Trang Chủ đề `/admin/topics` (PG-16), theo `sort_order`; không bao giờ có chủ đề tình cảm. */
+export type TopicsPageView = {
+  topics: TopicRecord[];
+  /** Tài khoản Reader: lời nhắc Q-A21 "danh sách chủ đề do chủ dự án sửa" (chỉ nhắc, không chặn). */
+  agreementNote: boolean;
 };

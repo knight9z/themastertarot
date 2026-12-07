@@ -1,6 +1,7 @@
 // Mảnh dùng chung của các trường form quản trị (CMP-57–CMP-62): id theo path, dấu "không bắt buộc",
-// dòng lỗi dưới ô. Id: ô `fieldId(path)`, lỗi `…-err`, gợi ý `…-hint`, xem trước `…-preview`; tóm
-// tắt lỗi đầu form (EntityForm) link tới `#fieldId(path)`.
+// dòng lỗi dưới ô. Id: ô `fieldId(path)`, lỗi `…-err`, gợi ý `…-hint`, xem trước `…-preview`, lời
+// nhắc quy tắc `…-rule` (RuleMessage, CMP-74); tóm tắt lỗi đầu form (EntityForm) link tới
+// `#fieldId(path)`.
 //
 // Đích của `jumpToField`: phần tử có id `fieldId(path)` (hoặc của path cha gần nhất). Ô nhập nhận focus
 // chính nó. Nhóm `fieldset` chỉ nhận focus chính nó khi có `tabindex` (ListEditor, ChoiceList đặt
@@ -10,11 +11,17 @@ import type { ComponentChildren } from 'preact';
 import { ta } from '../../i18n/t';
 import { fieldId, pathAncestors } from './lib/form-state';
 
-export type FieldIds = { id: string; err: string; hint: string; preview: string };
+export type FieldIds = { id: string; err: string; hint: string; preview: string; rule: string };
 
 export function fieldIds(path: string): FieldIds {
   const id = fieldId(path);
-  return { id, err: `${id}-err`, hint: `${id}-hint`, preview: `${id}-preview` };
+  return {
+    id,
+    err: `${id}-err`,
+    hint: `${id}-hint`,
+    preview: `${id}-preview`,
+    rule: `${id}-rule`,
+  };
 }
 
 /** Giá trị `aria-describedby` từ các id có mặt; không có id nào thì bỏ thuộc tính. */

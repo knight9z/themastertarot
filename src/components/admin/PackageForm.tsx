@@ -32,7 +32,7 @@ import OfferingChoice, { ReaderNote } from './OfferingChoice';
 import RangeField from './RangeField';
 import SelectField from './SelectField';
 import TextField from './TextField';
-import { adminFetch } from './lib/api';
+import { deleteAndLeave, saveEntity } from './lib/entity-save';
 import type { FieldMeta } from './lib/form-state';
 import {
   packageFormSchema,
@@ -103,15 +103,11 @@ export default function PackageForm({
     initial: packageFormState(initial, defaultCategoryId),
     schema: packageFormSchema(mode),
     save: async (value) => {
-      const body = packageRequestBody(value, mode);
-      const result =
-        mode === 'create'
-          ? await adminFetch<PackageRecord>('POST', PACKAGES_API, body)
-          : await adminFetch<PackageRecord>(
-              'PUT',
-              `${PACKAGES_API}/${encodeURIComponent(packageId)}`,
-              body,
-            );
+      const result = await saveEntity<PackageRecord>(
+        PACKAGES_API,
+        mode === 'create' ? null : packageId,
+        packageRequestBody(value, mode),
+      );
       if (!result.ok) return result;
       if (mode === 'create') form.leave(`${adminPackageHref(result.data.id)}?created=1`);
       return { ok: true, data: packageFormState(result.data, null) };
@@ -124,14 +120,13 @@ export default function PackageForm({
   const savedName = baseline.name.vi || ta('package.new.name');
   const path = packageHref(mode === 'create' ? value.id : packageId);
 
-  const remove = async () => {
-    const result = await adminFetch<void>(
-      'DELETE',
-      `${PACKAGES_API}/${encodeURIComponent(packageId)}`,
-    );
-    if (result.ok) form.leave(ADMIN_PACKAGES_HREF);
-    else form.fail(ta('package.delete.failed'), result);
-  };
+  const remove = () =>
+    deleteAndLeave(form, {
+      api: PACKAGES_API,
+      id: packageId,
+      listHref: ADMIN_PACKAGES_HREF,
+      failTitle: ta('package.delete.failed'),
+    });
 
   return (
     <EntityForm

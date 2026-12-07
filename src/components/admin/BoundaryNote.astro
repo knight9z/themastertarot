@@ -1,0 +1,30 @@
+---
+// Ghi chú cố định đầu trang Chủ đề (CMP-75; BR-01, F-G11): không xem về tình cảm; gia đình, bạn bè,
+// đồng nghiệp được xem, người yêu và hẹn hò thì không (không nói về vợ chồng, Q-A01). Luôn hiện,
+// không đóng được. Link sang màn hình sửa khoá `scope_disclaimer` của Nội dung chung (PG-19).
+import { ta } from '../../i18n/t';
+import { adminContentHref } from '../../shared/routes';
+
+const title = ta('boundary.title');
+const hint = ta('boundary.hint');
+const link = ta('boundary.link');
+const href = adminContentHref('scope_disclaimer');
+---
+
+<section class="boundary-note" aria-labelledby="bn-title">
+  <svg class="icon" aria-hidden="true">
+    <use href="#i-boundary"></use>
+  </svg>
+  <div class="boundary-body">
+    <h2 class="boundary-title" id="bn-title">
+      {title}
+    </h2>
+    <p>{ta('boundary.body')}</p>
+    <p class="hint">
+      {hint}{' '}
+      <a class="link" href={href}>
+        {link}
+      </a>
+    </p>
+  </div>
+</section>

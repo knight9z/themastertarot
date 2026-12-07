@@ -414,6 +414,16 @@ describe('/api/admin/tools', () => {
     );
   });
 
+  it('thiếu `type` → 400 VALIDATION_FAILED, mã `required` ("Không được để trống."), không ghi', async () => {
+    const res = await expectNoWrite((ctx) =>
+      create('tools', { id: 'thieu-loai', name: { vi: 'Thiếu loại' } }, ctx),
+    );
+    expect(res.status).toBe(400);
+    const error = await errorOf(res);
+    expect(error.code).toBe('VALIDATION_FAILED');
+    expect(error.fields).toEqual([{ path: 'type', code: 'required', message: te('required') }]);
+  });
+
   it('PUT thay ảnh và tên → 200; audit có photo_ids trước và sau', async () => {
     const first = await addMedia('image');
     await create('tools', {

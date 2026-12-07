@@ -29,7 +29,7 @@ import MarkdownEditor from './MarkdownEditor';
 import MediaPicker from './MediaPicker';
 import SelectField from './SelectField';
 import TextField from './TextField';
-import { adminFetch } from './lib/api';
+import { deleteAndLeave, saveEntity } from './lib/entity-save';
 import type { FieldMeta } from './lib/form-state';
 import {
   readerFormSchema,
@@ -87,15 +87,11 @@ export default function ReaderForm({ initial, lineages, tools, mode }: ReaderFor
     initial: readerFormState(initial),
     schema: readerFormSchema(mode),
     save: async (value) => {
-      const body = readerRequestBody(value, mode);
-      const result =
-        mode === 'create'
-          ? await adminFetch<ReaderRecord>('POST', READERS_API, body)
-          : await adminFetch<ReaderRecord>(
-              'PUT',
-              `${READERS_API}/${encodeURIComponent(readerId)}`,
-              body,
-            );
+      const result = await saveEntity<ReaderRecord>(
+        READERS_API,
+        mode === 'create' ? null : readerId,
+        readerRequestBody(value, mode),
+      );
       if (!result.ok) return result;
       if (mode === 'create') form.leave(`${adminReaderHref(result.data.id)}?created=1`);
       return { ok: true, data: readerFormState(result.data) };
@@ -109,14 +105,13 @@ export default function ReaderForm({ initial, lineages, tools, mode }: ReaderFor
   const chosenTools = selectedTools(value, tools);
   const lineage = lineages.find((l) => l.id === value.lineage_id);
 
-  const remove = async () => {
-    const result = await adminFetch<void>(
-      'DELETE',
-      `${READERS_API}/${encodeURIComponent(readerId)}`,
-    );
-    if (result.ok) form.leave(ADMIN_READERS_HREF);
-    else form.fail(ta('reader.delete.failed'), result);
-  };
+  const remove = () =>
+    deleteAndLeave(form, {
+      api: READERS_API,
+      id: readerId,
+      listHref: ADMIN_READERS_HREF,
+      failTitle: ta('reader.delete.failed'),
+    });
 
   return (
     <EntityForm
