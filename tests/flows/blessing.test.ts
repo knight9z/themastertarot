@@ -51,13 +51,19 @@ function expectValid(body: Body): void {
 }
 
 describe('test bắt buộc 3: thông điệp vũ trụ trong ngày', () => {
-  it('seed s1 hai lần cùng ngày (08:00 và 23:30 giờ VN) → cùng id, thông điệp hợp lệ', async () => {
-    const morning = await today('2026-12-08T01:00:00Z', 's1');
-    const night = await today('2026-12-08T16:30:00Z', 's1');
-    expect(morning.date).toBe('2026-12-08');
-    expect(night.date).toBe('2026-12-08');
-    expectValid(morning);
-    expect(night.blessing).toEqual(morning.blessing);
+  it('cùng seed hai lần trong một ngày VN nằm trên hai ngày UTC → cùng id; sang ngày VN sau thì date đổi', async () => {
+    // 06:00 VN ngày 08/12 là 23:00Z ngày 07/12; 23:30 VN là 16:30Z ngày 08/12: nếu route lấy ngày
+    // theo UTC thì hai lần gọi rơi vào hai ngày khác nhau.
+    for (const seed of ['s1', 's2', 'khach-3', 'khach-4', 'khach-5']) {
+      const morning = await today('2026-12-07T23:00:00Z', seed);
+      const night = await today('2026-12-08T16:30:00Z', seed);
+      expect(morning.date).toBe('2026-12-08');
+      expect(night.date).toBe('2026-12-08');
+      expectValid(morning);
+      expect(night.blessing).toEqual(morning.blessing);
+    }
+    // 00:30 VN ngày 09/12 (17:30Z ngày 08/12) đã là ngày VN sau.
+    expect((await today('2026-12-08T17:30:00Z', 's1')).date).toBe('2026-12-09');
   });
 
   it('nhiều seed, nhiều ngày: luôn ra một thông điệp hợp lệ đang bật', async () => {

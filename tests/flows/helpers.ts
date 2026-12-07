@@ -9,17 +9,32 @@ export { mockAccess } from './helpers/access';
 export const fetchPage = (path: string, init?: RequestInit) =>
   exports.default.fetch(`https://example.com${path}`, init);
 
+type BookingLink = { href: string | undefined; target: string | undefined; rel: string[] };
+
 /**
- * `href` của mọi nút "Đặt lịch" mở Google Form (BookingButton, CMP-15): `<a>` có `href`,
- * `target="_blank"`, `rel` chứa `noopener`, chữ đúng "Đặt lịch". Nút tới danh sách Reader
- * (ReaderListLink) và link "Xem hồ sơ và đặt lịch" không khớp.
+ * Mọi `<a>` có chữ đúng "Đặt lịch" (BookingButton, CMP-15), bất kể thuộc tính, để nút sai dạng vẫn
+ * bị đếm. Nút tới danh sách Reader ("Chọn Reader và đặt lịch") và "Xem hồ sơ và đặt lịch" không khớp.
  */
-export function bookingHrefs(html: string): string[] {
+export function bookingLinks(html: string): BookingLink[] {
   return parse(html)
-    .querySelectorAll('a[href][target="_blank"]')
-    .filter((a) => (a.getAttribute('rel') ?? '').split(/\s+/).includes('noopener'))
+    .querySelectorAll('a')
     .filter((a) => a.text.trim() === 'Đặt lịch')
-    .map((a) => a.getAttribute('href') ?? '');
+    .map((a) => ({
+      href: a.getAttribute('href'),
+      target: a.getAttribute('target'),
+      rel: (a.getAttribute('rel') ?? '').split(/\s+/).filter(Boolean),
+    }));
+}
+
+/** Đúng `count` nút "Đặt lịch"; nút nào cũng mở `href` ở tab mới, `rel` có `noopener`. */
+export function expectBookingButtons(html: string, count: number, href?: string): void {
+  const links = bookingLinks(html);
+  expect(links).toHaveLength(count);
+  for (const link of links) {
+    expect(link.href).toBe(href);
+    expect(link.target).toBe('_blank');
+    expect(link.rel).toContain('noopener');
+  }
 }
 
 /** Giá trị của một chỉ thị CSP (vd. `script-src`), `undefined` khi không có. */

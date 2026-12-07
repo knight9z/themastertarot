@@ -16,7 +16,7 @@ import {
   setBookingFormUrl,
   snapshotDb,
 } from '../workers/fixtures';
-import { bookingHrefs, fetchPage } from './helpers';
+import { bookingLinks, expectBookingButtons, fetchPage } from './helpers';
 import { adminRequest } from './helpers/access';
 
 const OWNER = 'owner@example.vn';
@@ -62,7 +62,7 @@ const settingsBody = (bookingFormUrl: string) => ({
 describe('test bắt buộc 1: nút Đặt lịch mở link form chung từ cài đặt chung', () => {
   it('3 nút trên mỗi trang; owner đổi link qua API → mọi nút có link mới; Reader đổi → 403, không đổi', async () => {
     for (const path of PAGES) {
-      expect(bookingHrefs(await html(path))).toEqual(Array(3).fill(OLD_FORM));
+      expectBookingButtons(await html(path), 3, OLD_FORM);
     }
 
     const saved = await adminRequest(
@@ -74,12 +74,12 @@ describe('test bắt buộc 1: nút Đặt lịch mở link form chung từ cài
     expect(saved.status).toBe(200);
     expect(await saved.json()).toMatchObject({ booking_form_url: NEW_FORM });
 
-    const afterOwner: string[][] = [];
+    const afterOwner: ReturnType<typeof bookingLinks>[] = [];
     for (const path of PAGES) {
       const page = await html(path);
-      expect(bookingHrefs(page)).toEqual(Array(3).fill(NEW_FORM));
+      expectBookingButtons(page, 3, NEW_FORM);
       expect(page).not.toContain(OLD_FORM);
-      afterOwner.push(bookingHrefs(page));
+      afterOwner.push(bookingLinks(page));
     }
 
     const denied = await adminRequest(
@@ -93,11 +93,11 @@ describe('test bắt buộc 1: nút Đặt lịch mở link form chung từ cài
     const row = await db().select().from(siteSettings).get();
     expect(row?.bookingFormUrl).toBe(NEW_FORM);
 
-    const afterReader: string[][] = [];
+    const afterReader: ReturnType<typeof bookingLinks>[] = [];
     for (const path of PAGES) {
       const page = await html(path);
       expect(page).not.toContain('t61-reader-doi');
-      afterReader.push(bookingHrefs(page));
+      afterReader.push(bookingLinks(page));
     }
     expect(afterReader).toEqual(afterOwner);
   });
@@ -120,7 +120,7 @@ describe('test bắt buộc 2: nút đặt lịch ở Trang chủ và Quy trình
         expect(a.getAttribute('href')).toBe('/ve-chung-toi#reader');
         expect(a.getAttribute('target')).toBeUndefined();
       }
-      expect(bookingHrefs(page)).toEqual([]);
+      expectBookingButtons(page, 0);
       expect(page).not.toContain(OLD_FORM);
       expect(page).not.toContain('forms.gle');
     },

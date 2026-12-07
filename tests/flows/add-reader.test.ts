@@ -16,7 +16,7 @@ import {
   setBookingFormUrl,
   snapshotDb,
 } from '../workers/fixtures';
-import { bookingHrefs, fetchPage } from './helpers';
+import { expectBookingButtons, fetchPage } from './helpers';
 import { adminRequest } from './helpers/access';
 
 const OWNER = 'owner@example.vn';
@@ -91,7 +91,7 @@ function packagePutBody(record: PackageRecord, offerings: PackageRecord['offerin
 describe('UF-09 / CON-14: thêm Reader thứ tư không cần sửa code', () => {
   it('owner tải media, tạo Reader, bật hiện, thêm vào gói → 4 thẻ, 4 nút trên hai trang', async () => {
     expect(readerCards(await html('/ve-chung-toi'))).toEqual(FIRST_THREE);
-    expect(bookingHrefs(await html('/dich-vu/pkg-flow'))).toHaveLength(3);
+    expectBookingButtons(await html('/dich-vu/pkg-flow'), 3, FORM);
 
     const thumbnail = await upload('image');
     const deckPhoto = await upload('image');
@@ -133,9 +133,9 @@ describe('UF-09 / CON-14: thêm Reader thứ tư không cần sửa code', () =>
     expect(about).toContain('Reader thứ tư vừa gia nhập nhóm');
     expect(about).toContain(thumbnail.url);
     expect(about).toContain(introAudio.url);
-    expect(bookingHrefs(about)).toEqual(Array(4).fill(FORM));
+    expectBookingButtons(about, 4, FORM);
     // Gói chưa nhận Reader mới.
-    expect(bookingHrefs(await html('/dich-vu/pkg-flow'))).toHaveLength(3);
+    expectBookingButtons(await html('/dich-vu/pkg-flow'), 3, FORM);
 
     const pkg = await getPackageForEdit(db(), 'pkg-flow');
     if (!pkg) throw new Error('không có gói pkg-flow');
@@ -152,6 +152,6 @@ describe('UF-09 / CON-14: thêm Reader thứ tư không cần sửa code', () =>
 
     const detail = await html('/dich-vu/pkg-flow');
     expect(detail).toContain('id="goi-reader-flow-d"');
-    expect(bookingHrefs(detail)).toEqual(Array(4).fill(FORM));
+    expectBookingButtons(detail, 4, FORM);
   });
 });

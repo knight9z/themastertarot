@@ -30,42 +30,49 @@ async function signer(): Promise<{ jwks: string; sign: (email: string) => Promis
   return { jwks: JSON.stringify({ keys: [jwk] }), sign };
 }
 
-async function install(): Promise<AccessMock> {
-  const real = await signer();
-  const fake = await signer();
-  const realFetch = globalThis.fetch;
-  vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
+// `fetch` thật, lấy khi nạp module (trước mọi spy): cài lại không bao giờ bọc spy cũ.
+const realFetch = globalThis.fetch;
+let current: Promise<AccessMock> | undefined;
+let installedFetch: typeof fetch | undefined;
+
+/** Cài spy `fetch` ngay (đồng bộ) để hai lần gọi liền nhau không cài hai lần; khoá sinh sau. */
+function install(): Promise<AccessMock> {
+  const keys = Promise.all([signer(), signer()]);
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
     const url = input instanceof Request ? input.url : String(input);
     if (url === `${ACCESS_TEAM_DOMAIN}/cdn-cgi/access/certs`) {
-      return Promise.resolve(
-        new Response(real.jwks, { headers: { 'Content-Type': 'application/json' } }),
-      );
+      const [real] = await keys;
+      return new Response(real.jwks, { headers: { 'Content-Type': 'application/json' } });
     }
     return realFetch(input, init);
   });
-  return { sign: real.sign, forge: fake.sign };
+  installedFetch = globalThis.fetch;
+  return keys.then(([real, fake]) => ({ sign: real.sign, forge: fake.sign }));
 }
 
-let current: Promise<AccessMock> | undefined;
+/** Một bộ khoá cho cả module; chỉ cài lại khi spy đã bị gỡ (vd. `vi.restoreAllMocks()`). */
+function ensureAccess(): Promise<AccessMock> {
+  if (!current || globalThis.fetch !== installedFetch) current = install();
+  return current;
+}
 
 /**
  * Giả lập JWKS của Access (chặn fetch tới /cdn-cgi/access/certs); gọi trong `beforeAll`.
  * Trả `sign` (JWT hợp lệ cho một email) và `forge` (JWT cùng dạng, cùng `kid`, nhưng ký bằng khoá
- * không có trong JWKS). `signAccess` dùng cùng khoá này.
+ * không có trong JWKS). Gọi nhiều lần trả cùng khoá; `signAccess` dùng chung khoá này.
  */
 export function mockAccess(): Promise<AccessMock> {
-  current = install();
-  return current;
+  return ensureAccess();
 }
 
 /** JWT Access hợp lệ (`iss`, `aud`, `exp`) cho `email`; tự giả lập JWKS ở lần gọi đầu của file. */
 export async function signAccess(email: string): Promise<string> {
-  current ??= install();
-  return (await current).sign(email);
+  return (await ensureAccess()).sign(email);
 }
 
 // Khoá của dòng mà PUT /api/admin/<collection>/<id> sửa (`expected_updated_at`, mục 3.3).
-const ROW_KEYS: Record<string, { table: string; key: string }> = {
+// `null`: route PUT không nhận `expected_updated_at`.
+const ROW_KEYS: Record<string, { table: string; key: string } | null> = {
   blessings: { table: 'blessings', key: 'id' },
   categories: { table: 'categories', key: 'id' },
   'draw-guides': { table: 'draw_guides', key: 'method' },
@@ -73,11 +80,15 @@ const ROW_KEYS: Record<string, { table: string; key: string }> = {
   packages: { table: 'packages', key: 'id' },
   readers: { table: 'readers', key: 'id' },
   'site-content': { table: 'site_content', key: 'key' },
+  'sort-order': null,
   tools: { table: 'tools', key: 'id' },
   topics: { table: 'topics', key: 'id' },
 };
 
-/** `updated_at` hiện tại trong D1 của dòng mà `path` sửa; `undefined` khi route không cần. */
+/**
+ * `updated_at` hiện tại trong D1 của dòng mà `path` sửa. `undefined` khi route không nhận trường
+ * này hoặc chưa có dòng (để API tự trả 404). Route lạ thì ném lỗi: thêm nó vào `ROW_KEYS`.
+ */
 async function currentUpdatedAt(path: string): Promise<string | undefined> {
   const [collection = '', id] = path.replace(/^\/api\/admin\//, '').split(/[/?]/);
   let query: D1PreparedStatement;
@@ -85,14 +96,16 @@ async function currentUpdatedAt(path: string): Promise<string | undefined> {
     query = env.DB.prepare('SELECT updated_at FROM site_settings WHERE id = 1');
   } else {
     const row = ROW_KEYS[collection];
-    if (!row || id === undefined) return undefined;
+    if (row === undefined || (row !== null && !id)) {
+      throw new Error(`adminRequest: chưa biết bảng của ${path}, thêm vào ROW_KEYS`);
+    }
+    if (row === null) return undefined;
     query = env.DB.prepare(`SELECT updated_at FROM ${row.table} WHERE ${row.key} = ?`).bind(
-      decodeURIComponent(id),
+      decodeURIComponent(id ?? ''),
     );
   }
   const found = await query.first<{ updated_at: string }>();
-  if (!found) throw new Error(`adminRequest: không có dòng cho ${path}`);
-  return found.updated_at;
+  return found?.updated_at;
 }
 
 /**

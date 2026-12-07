@@ -4,9 +4,16 @@
 import { env } from 'cloudflare:workers';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { adminUsers } from '../../src/server/db/schema';
+import type { ApiErrorBody } from '../../src/shared/api-types';
 import { addAdminUser, db, snapshotDb } from '../workers/fixtures';
 import { fetchPage } from './helpers';
-import { ACCESS_AUD, ACCESS_TEAM_DOMAIN, adminRequest, signAccess } from './helpers/access';
+import {
+  ACCESS_AUD,
+  ACCESS_TEAM_DOMAIN,
+  adminRequest,
+  mockAccess,
+  signAccess,
+} from './helpers/access';
 
 const OWNER = 'owner@example.vn';
 const MEO = 'meo@example.vn';
@@ -88,5 +95,41 @@ describe('khung test flows', () => {
     });
     expect(stale.status).toBe(409);
     await stale.body?.cancel();
+  });
+
+  it('mockAccess gọi lại trả cùng khoá: JWT ký trước đó vẫn hợp lệ', async () => {
+    const token = await signAccess(OWNER);
+    const first = await mockAccess();
+    const second = await mockAccess();
+    expect(second).toBe(first);
+    const res = await fetchPage('/api/admin/me', {
+      headers: { 'Cf-Access-Jwt-Assertion': token },
+    });
+    expect(res.status).toBe(200);
+    await res.body?.cancel();
+  });
+
+  it('adminRequest: PUT tới dòng không có → helper không ném, không điền expected_updated_at; API tự trả lời', async () => {
+    // Body kiểm trước khi đọc D1: thiếu expected_updated_at là 400 của API, không phải lỗi của helper.
+    const missing = await adminRequest(OWNER, 'PUT', '/api/admin/topics/khong-co', {
+      name: { vi: 'Chủ đề không có' },
+    });
+    expect(missing.status).toBe(400);
+    expect(((await missing.json()) as ApiErrorBody).error.fields).toEqual([
+      expect.objectContaining({ path: 'expected_updated_at', code: 'required' }),
+    ]);
+    // Gửi kèm giá trị đúng dạng thì API trả 404 cho dòng không có.
+    const notFound = await adminRequest(OWNER, 'PUT', '/api/admin/topics/khong-co', {
+      name: { vi: 'Chủ đề không có' },
+      expected_updated_at: '2026-12-08T00:00:00.000Z',
+    });
+    expect(notFound.status).toBe(404);
+    expect(await notFound.json()).toMatchObject({ error: { code: 'NOT_FOUND' } });
+  });
+
+  it('adminRequest: PUT tới collection lạ → ném lỗi rõ ràng, không gửi request', async () => {
+    await expect(
+      adminRequest(OWNER, 'PUT', '/api/admin/khong-co/x', { name: 'x' }),
+    ).rejects.toThrow(/ROW_KEYS/);
   });
 });
