@@ -1,24 +1,15 @@
 // Handler của /api/admin/media và /api/admin/media/{id} (api-specification.md mục 6.9). Route chỉ
-// dựng ngữ cảnh; handler đọc request, kiểm quyền, gọi service và đổi lỗi thành JSON (mục 3.4).
+// dựng ngữ cảnh (`withAdmin`); handler đọc request, kiểm quyền, gọi service, lỗi qua `respond`.
 import { z } from 'zod';
-import type { AppConfig } from '../../config/config';
-import type { AdminUser } from '../../shared/api-types';
 import { MEDIA_KINDS } from '../../shared/enums';
 import { LIMITS } from '../../shared/limits';
-import type { Database } from '../db/client';
-import { ApiError, errorResponse, fromZodError } from '../lib/errors';
+import { ApiError, fromZodError } from '../lib/errors';
 import { json, noContent, parsePaging } from '../lib/http';
-import { log } from '../lib/logger';
 import { assertCan } from '../modules/auth/can';
-import {
-  deleteMedia,
-  listMedia,
-  uploadMedia,
-  type MediaContext,
-  type UploadInput,
-} from '../modules/media/service';
+import { deleteMedia, listMedia, uploadMedia, type UploadInput } from '../modules/media/service';
+import { respond, type AdminApiContext } from './admin-route';
 
-export type MediaApiContext = MediaContext & { user: AdminUser };
+export type MediaApiContext = AdminApiContext & { bucket: R2Bucket };
 
 // Phần ngoài file của body multipart (boundary, header từng phần, các trường chữ).
 const MULTIPART_OVERHEAD_BYTES = 64 * 1024;
@@ -31,20 +22,6 @@ const uploadFormSchema = z.object({
 });
 
 const listQuerySchema = z.object({ kind: z.enum(MEDIA_KINDS).optional() });
-
-async function respond(requestId: string, run: () => Promise<Response>): Promise<Response> {
-  try {
-    return await run();
-  } catch (err) {
-    if (!(err instanceof ApiError)) {
-      log('error', 'admin_media_failed', {
-        request_id: requestId,
-        error: err instanceof Error ? err.message : String(err),
-      });
-    }
-    return errorResponse(err, requestId);
-  }
-}
 
 /**
  * Đọc form upload mà không giữ quá trần trong bộ nhớ: chặn theo `Content-Length` trước khi đọc,
@@ -105,7 +82,7 @@ export function handleUploadMedia(
 /** `GET /api/admin/media?kind=&page=&page_size=` → danh sách phân trang, mới nhất trước. */
 export function handleListMedia(
   request: Request,
-  ctx: { db: Database; cfg: AppConfig; user: AdminUser },
+  ctx: Pick<AdminApiContext, 'db' | 'cfg' | 'user'>,
   requestId: string,
 ): Promise<Response> {
   return respond(requestId, async () => {
