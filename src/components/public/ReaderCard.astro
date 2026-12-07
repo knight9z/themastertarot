@@ -1,0 +1,247 @@
+---
+// Hồ sơ đầy đủ một Reader ở /ve-chung-toi (CMP-27, PG-02). Thứ tự: ảnh, tên, dòng chảy, audio
+// giới thiệu, mô tả ngắn; thông tin nhanh ngay trên thẻ (DS-127); "Chi tiết" (mô tả dài, ảnh bộ
+// bài, hướng dẫn kết nối); nút Đặt lịch mở Google Form chung (Q-M22, VAL-23). Audio kết nối cùng
+// file với audio giới thiệu: một trình phát nhãn gộp và RuleNote trong Chi tiết (DS-128, Q-A14).
+// Anchor `#reader-<id>` nằm ngoài `<details>` nên chỉ cuộn, không mở Chi tiết (D-18).
+import { t } from '../../i18n/t';
+import { readerAnchor } from '../../shared/routes';
+import type { ReaderView } from '../../shared/views';
+import AudioPlayer from './AudioPlayer.astro';
+import BookingButton from './BookingButton.astro';
+import DeckPhotos from './DeckPhotos.astro';
+import FactList from './FactList.astro';
+import MoreDetails from './MoreDetails.astro';
+import Prose from './Prose.astro';
+import RuleNote from './RuleNote.astro';
+import TarotFrame from './TarotFrame.astro';
+
+interface Props {
+  reader: ReaderView;
+  /** `site_settings.booking_form_url`. */
+  bookingFormUrl: string;
+  /** Thẻ không ở đầu trang thì ảnh đại diện tải lười. */
+  lazy?: boolean;
+}
+
+const { reader, bookingFormUrl, lazy = false } = Astro.props;
+const name = reader.displayName;
+const anchor = readerAnchor(reader.id);
+const nameId = `${anchor}-name`;
+// Thứ tự thống nhất ở mọi trang (DS-127); FactList bỏ hàng rỗng.
+const facts = [
+  { label: t('reader.tools'), value: reader.tools },
+  { label: t('reader.specialties'), value: reader.specialties },
+  { label: t('reader.suitedAudience'), value: reader.suitedAudience },
+];
+---
+
+<article id={anchor} class="rcard" aria-labelledby={nameId}>
+  <TarotFrame
+    class="rcard-art"
+    image={reader.thumbnail}
+    alt={t('reader.thumbnailAlt', { name })}
+    lazy={lazy}
+  />
+  <div class="rcard-main">
+    <div class="rcard-head">
+      <h3 id={nameId} class="rcard-name">
+        {name}
+      </h3>
+      <p class="rcard-lineage">
+        <span class="rcard-lineage-name">{t('reader.lineage', { name: reader.lineageName })}</span>
+        {reader.lineageFigure && <span class="rcard-figure">{reader.lineageFigure}</span>}
+      </p>
+    </div>
+    <div class="rcard-voice">
+      {reader.introIsConnection ? (
+        <AudioPlayer
+          src={reader.introAudio.url}
+          label={t('reader.introAndConnectionAudio')}
+          kind="both"
+          readerName={name}
+        />
+      ) : (
+        <AudioPlayer
+          src={reader.introAudio.url}
+          label={t('reader.introAudio')}
+          kind="intro"
+          readerName={name}
+        />
+      )}
+    </div>
+    {reader.shortBio && <p class="rcard-bio">{reader.shortBio}</p>}
+  </div>
+  <FactList class="rcard-facts" rows={facts} />
+  <MoreDetails subject={name}>
+    <Prose html={reader.fullBioHtml || null} />
+    {reader.deckPhotos.length > 0 && (
+      <div class="sub-block">
+        <h4 class="sub-title">{t('reader.deckPhotos')}</h4>
+        <DeckPhotos photos={reader.deckPhotos} readerName={name} />
+      </div>
+    )}
+    {reader.connectionAudio && (
+      <div class="sub-block">
+        <h4 class="sub-title">{t('reader.connectionTitle')}</h4>
+        <p>{t('reader.connectionLead', { name })}</p>
+        <AudioPlayer
+          src={reader.connectionAudio.url}
+          label={t('reader.connectionAudio')}
+          kind="connect"
+          readerName={name}
+        />
+      </div>
+    )}
+    {reader.introIsConnection && <RuleNote text={t('reader.connectionInIntro', { name })} />}
+  </MoreDetails>
+  <BookingButton href={bookingFormUrl} readerName={name} />
+</article>
+
+<style>
+  /* Điện thoại: lá bài bên trái tên và audio; phần còn lại xếp dọc hết bề rộng. */
+  .rcard {
+    --art-w: 104px;
+    display: grid;
+    grid-template-columns: var(--art-w) minmax(0, 1fr);
+    grid-template-areas:
+      'art   head'
+      'art   voice'
+      'bio   bio'
+      'facts facts'
+      'more  more'
+      'book  book';
+    grid-template-rows: auto 1fr auto auto auto auto;
+    gap: var(--sp-5) var(--sp-4);
+  }
+
+  .rcard-art {
+    grid-area: art;
+    width: var(--art-w);
+    align-self: start;
+    box-shadow: var(--shadow-lying);
+  }
+
+  .rcard-main {
+    display: contents;
+  }
+
+  .rcard-head {
+    grid-area: head;
+    display: grid;
+    gap: var(--sp-2);
+    align-content: start;
+  }
+
+  .rcard-voice {
+    grid-area: voice;
+    align-self: start;
+    display: grid;
+    gap: var(--sp-3);
+  }
+
+  .rcard-bio {
+    grid-area: bio;
+    max-width: var(--measure);
+  }
+
+  .rcard-facts {
+    grid-area: facts;
+  }
+
+  .rcard :global(.more) {
+    grid-area: more;
+  }
+
+  .rcard :global(.booking) {
+    grid-area: book;
+    align-self: start;
+  }
+
+  .rcard-name {
+    font-size: var(--fs-30);
+    font-weight: 400;
+    overflow-wrap: anywhere;
+  }
+
+  .rcard-lineage {
+    display: grid;
+    gap: 2px;
+    line-height: 1.35;
+  }
+
+  .rcard-lineage-name {
+    font-weight: 500;
+  }
+
+  .rcard-figure {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: var(--fs-18);
+    font-weight: 340;
+  }
+
+  .rcard-voice :global(.audio) {
+    width: 100%;
+  }
+
+  /* Từ 600 px: lá bài thành cột trái, mọi nội dung ở cột phải. */
+  @media (min-width: 600px) {
+    .rcard {
+      --art-w: 136px;
+      grid-template-areas: 'art head' 'art voice' 'art bio' 'art facts' 'art more' 'art book';
+      grid-template-rows: auto auto auto auto auto 1fr;
+      column-gap: var(--sp-6);
+    }
+
+    /* FactList đặt cột nhãn 9.5rem; trong thẻ Reader cột nhãn hẹp hơn. */
+    .rcard .rcard-facts > :global(div) {
+      grid-template-columns: 7.5rem 1fr;
+      align-items: baseline;
+    }
+  }
+
+  @media (min-width: 768px) {
+    .rcard {
+      --art-w: 168px;
+    }
+  }
+
+  /* Từ 1024 px: ba cột, lá bài | giới thiệu | thông tin nhanh; Chi tiết và Đặt lịch trải cột 2–3. */
+  @media (min-width: 1024px) {
+    .rcard {
+      --art-w: 216px;
+      grid-template-columns: var(--art-w) minmax(0, 1fr) minmax(15rem, 19rem);
+      grid-template-areas:
+        'art main  facts'
+        'art more  more'
+        'art book  book';
+      grid-template-rows: auto auto 1fr;
+      gap: var(--sp-6) var(--sp-7);
+    }
+
+    .rcard-main {
+      grid-area: main;
+      display: grid;
+      gap: var(--sp-5);
+      align-content: start;
+    }
+
+    .rcard-main > * {
+      grid-area: auto;
+    }
+
+    .rcard-name {
+      font-size: var(--fs-36);
+    }
+
+    .rcard-facts {
+      align-self: start;
+    }
+
+    .rcard .rcard-facts > :global(div) {
+      grid-template-columns: none;
+      gap: 2px;
+    }
+  }
+</style>

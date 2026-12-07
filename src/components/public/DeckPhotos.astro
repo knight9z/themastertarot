@@ -1,0 +1,97 @@
+---
+// Ảnh các bộ bài Reader dùng (CMP-49): ảnh công cụ trước, ảnh riêng sau (thứ tự do loader).
+// Bấm ảnh mở ảnh gốc ở tab mới, không lightbox, không JS. Khung 4:5 cắt giữa ảnh.
+import { t } from '../../i18n/t';
+import type { ImageView } from '../../shared/views';
+import Icon from './Icon.astro';
+
+interface Props {
+  photos: ImageView[];
+  /** Cho `alt` (bảng `media` không có cột alt). */
+  readerName: string;
+}
+
+const { photos, readerName } = Astro.props;
+const alt = t('reader.deckPhotoAlt', { name: readerName });
+---
+
+{photos.length > 0 && (
+  <>
+    <ul class="deck-photos">
+      {photos.map((photo) => (
+        <li>
+          <a class="deck-photo" href={photo.url} target="_blank" rel="noopener">
+            <img
+              src={photo.url}
+              alt={alt}
+              width={photo.width ?? undefined}
+              height={photo.height ?? undefined}
+              loading="lazy"
+              decoding="async"
+            />
+            <span class="deck-photo-open" aria-hidden="true">
+              <Icon name="i-external" size={16} />
+            </span>
+            <span class="sr-only">{t('reader.deckPhotoOpen')}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+    <p class="meta">{t('reader.deckPhotosHint')}</p>
+  </>
+)}
+
+<style>
+  .deck-photos {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sp-3);
+  }
+
+  .deck-photo {
+    position: relative;
+    display: block;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    background: var(--lilac-100);
+    border: 1px solid var(--lilac-200);
+    border-radius: var(--r-panel);
+  }
+
+  .deck-photo:hover {
+    border-color: var(--gold-500);
+  }
+
+  .deck-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .deck-photo-open {
+    position: absolute;
+    right: 6px;
+    bottom: 6px;
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--paper);
+    color: var(--ink);
+    box-shadow: var(--shadow-lying);
+  }
+
+  @media (min-width: 600px) {
+    .deck-photos {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .deck-photos {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--sp-4);
+    }
+  }
+</style>
