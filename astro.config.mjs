@@ -11,8 +11,9 @@ export default defineConfig({
   // Dự án không dùng Astro sessions. Adapter tự gắn driver KV (binding `SESSION`) khi chưa có
   // driver nào; driver `null` của unstorage (gói con của astro) bỏ mọi dữ liệu và không cần binding.
   session: { driver: { entrypoint: 'unstorage/drivers/null' } },
-  // Preact chỉ dùng cho island của trang quản trị.
-  integrations: [preact({ include: ['src/components/admin/**'] })],
+  // Preact chỉ dùng cho island của trang quản trị. Mẫu bắt đầu bằng `**/` vì renderer so khớp
+  // với đường dẫn tuyệt đối của component (picomatch, không ghép thư mục gốc).
+  integrations: [preact({ include: ['**/src/components/admin/**'] })],
   i18n: {
     defaultLocale: 'vi',
     locales: ['vi'],
