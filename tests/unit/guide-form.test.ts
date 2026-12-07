@@ -99,6 +99,8 @@ describe('guideFormState, guideRequestBody', () => {
     const state = guideFormState(record(), [PHOTO]);
     expect(guideShown(state)).toBe(true);
     expect(guideShown({ ...state, option_reader_draws: { vi: ' ', en: '' } })).toBe(false);
+    // Chỉ có bản tiếng Anh: server không lưu được (bản tiếng Việt bắt buộc), website không hiện.
+    expect(guideShown({ ...state, option_reader_draws: { vi: '', en: 'x' } })).toBe(false);
     // Có phần mở đầu, Cách 2, ảnh mà Cách 1 trống: website vẫn ẩn mục.
     expect(guideShown(guideFormState(EMPTY_ASTROLOGY, []))).toBe(false);
   });

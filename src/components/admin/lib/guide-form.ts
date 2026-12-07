@@ -51,9 +51,12 @@ export function guideRequestBody(state: GuideFormState) {
   };
 }
 
-/** Website hiện mục này: Cách 1 có nội dung (trống thì cả mục bị ẩn, DS-134). */
+/**
+ * Website hiện mục này: bản tiếng Việt của Cách 1 có nội dung (trống thì cả mục bị ẩn, DS-134). Chỉ
+ * có bản tiếng Anh thì server không lưu (bản tiếng Việt bắt buộc), nên không tính là "sẽ hiện".
+ */
 export const guideShown = (state: GuideFormState): boolean =>
-  locTextOrNull(state.option_reader_draws) !== null;
+  state.option_reader_draws.vi.trim() !== '';
 
 /** Kiểm tra trước khi gửi: body dựng từ form qua đúng schema của server (lỗi cùng path, cùng câu). */
 export function guideFormSchema() {

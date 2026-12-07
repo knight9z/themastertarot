@@ -4,9 +4,11 @@
 // `option_reader_draws` NULL: website ẩn mục đó (DS-134), không bao giờ ghi "đang cập nhật".
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { loadGuideEditPage, loadGuideListPage } from '../../src/server/admin/guides';
-import { getGuideForEdit } from '../../src/server/modules/guides/service';
+import type { AdminContext } from '../../src/server/lib/write';
+import { getGuideForEdit, updateDrawGuide } from '../../src/server/modules/guides/service';
 import type { AdminUser } from '../../src/shared/api-types';
-import { db, setGuide, snapshotDb, testCfg } from './fixtures';
+import type { GuideMethod } from '../../src/shared/enums';
+import { addAdminUser, addMedia, db, setGuide, snapshotDb, testCfg } from './fixtures';
 
 const OWNER: AdminUser = {
   id: 1,
@@ -16,6 +18,29 @@ const OWNER: AdminUser = {
   readerId: null,
 };
 const MEO: AdminUser = { ...OWNER, id: 2, role: 'reader', readerId: 'meo' };
+
+const ctx = (): AdminContext => ({
+  db: db(),
+  cfg: testCfg,
+  user: { email: OWNER.email },
+  now: () => new Date('2026-12-05T09:30:00.000Z'),
+  waitUntil: () => {},
+  purge: async () => {},
+});
+
+/** Lưu một hướng dẫn qua service (như PUT): giữ nội dung, thay ảnh infographic; ghi audit_log. */
+async function saveGuide(method: GuideMethod, infographicIds: string[]): Promise<void> {
+  const { record } = await getGuideForEdit(db(), testCfg, method);
+  await updateDrawGuide(ctx(), method, {
+    title: record.title,
+    author: record.author,
+    body: record.body,
+    option_reader_draws: record.option_reader_draws,
+    option_self_draw: record.option_self_draw,
+    infographic_ids: infographicIds,
+    expected_updated_at: record.updated_at,
+  });
+}
 
 let restore: () => Promise<void>;
 beforeAll(async () => {
@@ -53,11 +78,26 @@ describe('loadGuideListPage (PG-17)', () => {
   it('dòng mô tả: người viết theo phân công (Q-M05): UP cho bản đồ sao, Mèo cho Kinh Dịch', async () => {
     const { items } = await loadGuideListPage(db(), OWNER);
     expect(items.map((i) => i.where)).toEqual([
-      'Hai cách bốc bài, số lá theo chủ đề và ảnh infographic.',
+      'Hai cách bốc bài, số lá theo chủ đề.',
       'Người viết theo phân công: UP.',
       'Người viết theo phân công: Mèo.',
     ]);
     expect(JSON.stringify(items)).not.toContain('Hiền Minh');
+  });
+
+  it('Tarot có N ảnh infographic → dòng mô tả ghi "N ảnh infographic"; không có ảnh thì bỏ phần này', async () => {
+    await saveGuide('tarot', [await addMedia('image'), await addMedia('image')]);
+    const { items } = await loadGuideListPage(db(), OWNER);
+    expect(items.map((i) => i.where)).toEqual([
+      'Hai cách bốc bài, số lá theo chủ đề, 2 ảnh infographic.',
+      'Người viết theo phân công: UP.',
+      'Người viết theo phân công: Mèo.',
+    ]);
+
+    await saveGuide('tarot', []);
+    expect((await loadGuideListPage(db(), OWNER)).items[0]?.where).toBe(
+      'Hai cách bốc bài, số lá theo chủ đề.',
+    );
   });
 
   it('Q-A21: tài khoản Reader thấy lời nhắc, chủ dự án thì không', async () => {
@@ -73,6 +113,13 @@ describe('loadGuideEditPage (PG-18)', () => {
     expect(view?.guide).toEqual(await getGuideForEdit(db(), testCfg, 'astrology'));
     expect(view?.lastSaved).toBeNull();
     expect(view?.agreementNote).toBe(false);
+  });
+
+  it('đã lưu qua service → "Lưu lần cuối" có giờ Việt Nam và tên người lưu (toLastSavedView)', async () => {
+    await addAdminUser({ email: OWNER.email, displayName: 'Chủ dự án', role: 'owner' });
+    await saveGuide('i_ching', []);
+    const view = await loadGuideEditPage(db(), testCfg, OWNER, 'kinh-dich');
+    expect(view?.lastSaved).toEqual({ at: '05/12/2026 16:30', by: 'Chủ dự án' });
   });
 
   it.each(['i_ching', 'astrology', 'toString', '__proto__', 'constructor', '', 'TAROT'])(

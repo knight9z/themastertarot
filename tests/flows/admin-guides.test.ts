@@ -116,12 +116,28 @@ describe('/admin/guides/[method]', () => {
 });
 
 describe('trang công khai khi hướng dẫn trống (DS-134)', () => {
-  it('/huong-dan-trai-bai ẩn mục trống, không ghi "đang cập nhật"', async () => {
-    await setGuide('tarot', { optionReaderDraws: null });
-    const html = await (await fetchPage('/huong-dan-trai-bai')).text();
-    expect(html.toLowerCase()).not.toContain('đang cập nhật');
+  it('/huong-dan-trai-bai hiện mục Tarot đã viết, ẩn hai mục trống, không ghi "đang cập nhật"', async () => {
+    const res = await fetchPage('/huong-dan-trai-bai');
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    expect(html).toMatch(/<h1[^>]*>\s*Hướng dẫn trải bài\s*<\/h1>/);
+    expect(html).toContain('id="tarot"');
     expect(html).not.toContain('id="ban-do-sao"');
     expect(html).not.toContain('id="kinh-dich"');
-    expect(html).not.toContain('id="tarot"');
+    expect(html.toLowerCase()).not.toContain('đang cập nhật');
+  });
+
+  it('Bản đồ sao có Cách 1 → mục hiện; Cách 1 về NULL → mục ẩn lại', async () => {
+    await setGuide('astrology', { optionReaderDraws: 'Reader đọc bản đồ sao cho bạn.' });
+    const shown = await fetchPage('/huong-dan-trai-bai');
+    expect(shown.status).toBe(200);
+    expect(await shown.text()).toContain('id="ban-do-sao"');
+
+    await setGuide('astrology', { optionReaderDraws: null });
+    const hidden = await fetchPage('/huong-dan-trai-bai');
+    expect(hidden.status).toBe(200);
+    const html = await hidden.text();
+    expect(html).toContain('id="tarot"');
+    expect(html).not.toContain('id="ban-do-sao"');
   });
 });

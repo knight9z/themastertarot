@@ -19,12 +19,24 @@ import { getGuideForEdit, listGuidesForAdmin } from '../modules/guides/service';
 
 const isReader = (user: AdminUser) => user.role === 'reader';
 
+/**
+ * Dòng phụ: Tarot tóm tắt nội dung (kèm số ảnh infographic khi có), hai hướng dẫn còn lại ghi người
+ * viết theo phân công (Q-M05).
+ */
+function guideWhere(guide: DrawGuideRecord): string {
+  const photos = guide.infographic_ids.length;
+  if (guide.method !== 'tarot') return ta(`guides.where.${guide.method}`);
+  return photos > 0
+    ? ta('guides.where.tarot.infographics', { n: photos })
+    : ta('guides.where.tarot');
+}
+
 function guideRow(guide: DrawGuideRecord): BlockListItemView {
   const on = guide.option_reader_draws !== null;
   return {
     href: adminGuideHref(guide.method),
     title: ta('guide.title', { method: ta(`guide.method.${guide.method}`) }),
-    where: ta(`guides.where.${guide.method}`),
+    where: guideWhere(guide),
     state: { on, text: ta(on ? 'guides.state.shown' : 'guides.state.empty') },
   };
 }
