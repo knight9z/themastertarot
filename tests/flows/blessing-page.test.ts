@@ -52,6 +52,14 @@ const cardState = (section: HTMLElement) =>
   section.querySelector('figure.bcard')?.getAttribute('data-state');
 
 let restore: () => Promise<void>;
+/** File JS của site qua Worker đã build (binding ASSETS): 200, kiểu JavaScript. */
+async function getScript(path: string): Promise<string> {
+  const res = await fetchPage(path);
+  expect(res.status).toBe(200);
+  expect(res.headers.get('Content-Type')).toMatch(/javascript/);
+  return res.text();
+}
+
 beforeAll(async () => {
   restore = await snapshotDb();
 });
@@ -76,13 +84,33 @@ describe('GET /thong-diep-vu-tru', () => {
     expect(html).toMatch(/<a class="next-row[^"]*"[^>]*href="\/dich-vu"/);
     expect(html).toMatch(/<a class="next-row[^"]*"[^>]*href="\/ve-chung-toi#reader"/);
     expect(html).toMatch(/href="\/thong-diep-vu-tru" aria-current="page"/);
-    // Script của khối: inline có hash trong script-src, hoặc file của site khi Vite tách phần dùng
-    // chung (shared/dates) với island quản trị (từ T5.10); không có handler inline.
-    expect(html).toMatch(
-      /\/api\/blessing\/today|<script type="module" src="\/_astro\/BlessingBlock[^"]*\.js"><\/script>/,
-    );
+    // Script của khối là file của site (từ T5.10 Vite tách shared/dates thành chunk dùng chung với
+    // island quản trị); không có handler inline.
     await expectScriptsAllowed(html, scriptSrc);
     expect(html).not.toMatch(/\son(click|load)=/);
+  });
+
+  it('script của khối: file /_astro/ gọi /api/blessing/today, chỉ kéo theo chunk không có Preact', async () => {
+    const { html } = await get('/thong-diep-vu-tru');
+    const src = /<script type="module" src="(\/_astro\/BlessingBlock[^"]*\.js)"><\/script>/.exec(
+      html,
+    )?.[1];
+    expect(src).toBeDefined();
+    // File của khối và mọi chunk nó import (đệ quy): không có chunk nào của Preact, của island.
+    const files = new Map<string, string>();
+    const queue = [(src ?? '').replace('/_astro/', '')];
+    while (queue.length > 0) {
+      const name = queue.shift() ?? '';
+      if (files.has(name)) continue;
+      const text = await getScript(`/_astro/${name}`);
+      files.set(name, text);
+      for (const m of text.matchAll(/(?:from|import)\s*"\.\/([^"]+\.js)"/g)) queue.push(m[1] ?? '');
+    }
+    expect([...files.values()].join('\n')).toContain('/api/blessing/today');
+    for (const name of files.keys()) {
+      expect(name).not.toMatch(/^(preact|hooks|jsxRuntime|signals|client)\./);
+    }
+    expect([...files.values()].join('\n')).not.toMatch(/options\.vnode|__H/);
   });
 
   it('chưa có thông điệp: trang riêng hiện lá trống (DS-133)', async () => {

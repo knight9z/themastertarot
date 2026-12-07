@@ -2,7 +2,8 @@
 // ListToolbar, EntityList, vùng thông báo, khung hướng dẫn và SaveBar "Lưu thứ tự". Đổi thứ tự là
 // một chế độ riêng, lưu một lần (`PUT /api/admin/sort-order/{collection}` gửi đủ mọi id, mục 6.7):
 // không lưu sau từng lần bấm lên/xuống. Lỗi khi lưu giữ nguyên thứ tự đang xếp (thông báo đỏ + Lưu
-// lại); 400 (danh sách đổi ở nơi khác) thì Lưu tắt, chỉ còn "Tải lại danh sách". Huỷ trả thứ tự cũ.
+// lại); 400 (danh sách đổi ở nơi khác) thì chỉ Lưu tắt, còn "Tải lại danh sách" và Huỷ. Huỷ trả
+// thứ tự cũ.
 // Focus: thao tác người dùng (Đổi thứ tự, lên/xuống, Huỷ) dời thẳng; lưu xong (tự xảy ra) chỉ dời
 // khi `mayRestoreFocus`.
 import { useEffect, useId, useRef, useState } from 'preact/hooks';
@@ -16,8 +17,14 @@ import { mayRestoreFocus } from './lib/focus';
 import { reloadLatest, type SaveTone } from './lib/form-state';
 import { moveItem } from './lib/reorder';
 import { showSnackbar } from './lib/snackbar';
+import { useUnloadGuard } from './lib/unload-guard';
 
-/** Danh sách có màn hình này; chuỗi riêng theo collection nằm ở `reorder.{collection}.*`. */
+/**
+ * Danh sách có màn hình này. Mỗi collection cần các khoá trong admin.vi.json:
+ * `{collection}.add`, `{collection}.listLabel`,
+ * `{collection}.summary.oneOn|oneOff|allOn|mixed`, và
+ * `reorder.{collection}.guideTitle|guideBody|saved|changed.title|changed.body`.
+ */
 export type ReorderCollection = 'readers';
 
 type Failure = 'changed' | 'network' | 'server' | 'session';
@@ -85,13 +92,12 @@ export default function ReorderMode({
   const moveButtons = useRef(new Map<string, HTMLButtonElement>());
   // Nút nhận focus sau lần render tới; `settle`: vì request trả về, chỉ dời khi `mayRestoreFocus`.
   const focusNext = useRef<{ key: string; settle: boolean } | null>(null);
-  const unloadGuardOff = useRef(false);
 
   const reordering = order !== null;
   const changed = reordering && !sameOrder(order, saved);
   const locked = notice?.kind === 'changed';
-  const latest = useRef({ changed });
-  latest.current = { changed };
+  // Rời trang khi thứ tự mới chưa lưu: trình duyệt hỏi lại.
+  const unloadGuard = useUnloadGuard(() => changed);
 
   useEffect(() => {
     const next = focusNext.current;
@@ -108,17 +114,6 @@ export default function ReorderMode({
     document.body?.classList.add('has-savebar');
     return () => document.body?.classList.remove('has-savebar');
   }, [reordering]);
-
-  // Rời trang khi thứ tự mới chưa lưu: trình duyệt hỏi lại.
-  useEffect(() => {
-    const onBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (unloadGuardOff.current || !latest.current.changed) return;
-      e.preventDefault();
-      (e as unknown as { returnValue: string }).returnValue = '';
-    };
-    window.addEventListener('beforeunload', onBeforeUnload);
-    return () => window.removeEventListener('beforeunload', onBeforeUnload);
-  }, []);
 
   const show = (next: Notice | null) => {
     setNotice(next);
@@ -181,12 +176,7 @@ export default function ReorderMode({
   };
 
   const reloadList = () =>
-    reloadLatest({
-      disableUnloadGuard: () => {
-        unloadGuardOff.current = true;
-      },
-      reload: () => location.reload(),
-    });
+    reloadLatest({ disableUnloadGuard: unloadGuard.disable, reload: () => location.reload() });
 
   const bar = ((): { tone: SaveTone; text: string } => {
     if (saving) return { tone: '', text: ta('reorder.status.saving') };
@@ -275,7 +265,7 @@ export default function ReorderMode({
         />
       )}
 
-      {reordering && !locked && (
+      {reordering && (
         <FormNotice
           tone="info"
           class="page-note"

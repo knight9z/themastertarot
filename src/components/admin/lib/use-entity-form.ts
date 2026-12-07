@@ -20,6 +20,7 @@ import {
   type Path,
   type PathValue,
 } from './form-state';
+import { useUnloadGuard } from './unload-guard';
 
 export type EntityFormApi<T> = {
   state: FormState<T>;
@@ -58,7 +59,6 @@ export function useEntityForm<T>(opts: {
   const current = useRef(state);
   current.current = state;
   const inFlight = useRef(false);
-  const unloadGuardOff = useRef(false);
   const optsRef = useRef(opts);
   optsRef.current = opts;
   // Phần tử giữ focus lúc bấm Lưu; `pending` = chờ lưu xong để trả focus.
@@ -82,17 +82,7 @@ export function useEntityForm<T>(opts: {
     (target as HTMLElement | null)?.focus({ preventScroll: true });
   }, [state]);
 
-  useEffect(() => {
-    const onBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (unloadGuardOff.current || !blocksUnload(current.current)) return;
-      e.preventDefault();
-      // Trình duyệt cũ (Safari trước 17, Chrome trước 119) chỉ hỏi khi có returnValue.
-      // (Thuộc tính đã cũ trong kiểu DOM nên gán qua kiểu rộng hơn.)
-      (e as unknown as { returnValue: string }).returnValue = '';
-    };
-    window.addEventListener('beforeunload', onBeforeUnload);
-    return () => window.removeEventListener('beforeunload', onBeforeUnload);
-  }, []);
+  const unloadGuard = useUnloadGuard(() => blocksUnload(current.current));
 
   const edit = (value: T) => {
     latest.current = value;
@@ -136,15 +126,10 @@ export function useEntityForm<T>(opts: {
       );
     },
     reloadLatest: () =>
-      reloadLatest({
-        disableUnloadGuard: () => {
-          unloadGuardOff.current = true;
-        },
-        reload: () => location.reload(),
-      }),
+      reloadLatest({ disableUnloadGuard: unloadGuard.disable, reload: () => location.reload() }),
     fail: (title, result) => dispatch({ type: 'actionFailed', title, result }),
     leave: (href) => {
-      unloadGuardOff.current = true;
+      unloadGuard.disable();
       location.assign(href);
     },
   };

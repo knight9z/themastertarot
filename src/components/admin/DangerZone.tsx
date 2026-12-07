@@ -7,6 +7,7 @@
 import type { ComponentChildren } from 'preact';
 import { useId, useState } from 'preact/hooks';
 import ConfirmDialog from './ConfirmDialog';
+import FormPanel from './FormPanel';
 
 interface DangerZoneProps {
   title: string;
@@ -37,33 +38,25 @@ export default function DangerZone({
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   return (
-    <section class="panel" id="delete-panel" aria-labelledby={`${id}-title`}>
-      <div class="panel-head">
-        <h2 class="panel-title" id={`${id}-title`}>
-          {title}
-        </h2>
-        {desc && <p class="panel-desc">{desc}</p>}
-      </div>
-      <div class="stack-sm">
-        {disabledReason && (
-          <p class="hint" id={`${id}-hint`}>
-            {disabledReason}
-          </p>
-        )}
-        <div>
-          <button
-            type="button"
-            class="btn btn-danger btn-sm"
-            disabled={Boolean(disabledReason)}
-            aria-describedby={disabledReason ? `${id}-hint` : undefined}
-            onClick={() => setOpen(true)}
-          >
-            <svg class="icon" aria-hidden="true">
-              <use href="#i-trash" />
-            </svg>
-            {buttonLabel}
-          </button>
-        </div>
+    <FormPanel id="delete-panel" title={title} desc={desc} body="stack-sm">
+      {disabledReason && (
+        <p class="hint" id={`${id}-hint`}>
+          {disabledReason}
+        </p>
+      )}
+      <div>
+        <button
+          type="button"
+          class="btn btn-danger btn-sm"
+          disabled={Boolean(disabledReason)}
+          aria-describedby={disabledReason ? `${id}-hint` : undefined}
+          onClick={() => setOpen(true)}
+        >
+          <svg class="icon" aria-hidden="true">
+            <use href="#i-trash" />
+          </svg>
+          {buttonLabel}
+        </button>
       </div>
       <ConfirmDialog
         open={open}
@@ -85,6 +78,6 @@ export default function DangerZone({
       >
         {confirm.body}
       </ConfirmDialog>
-    </section>
+    </FormPanel>
   );
 }

@@ -214,6 +214,86 @@ describe('ReorderMode: đổi thứ tự trên DOM', () => {
     expect(dom.root.textContent).toContain('Danh sách Reader vừa thay đổi ở nơi khác');
     expect(dom.root.findAll(byText('Tải lại danh sách'))).toHaveLength(1);
     expect(first(dom, byText('Lưu thứ tự')).hasAttribute('disabled')).toBe(true);
+
+    // Huỷ vẫn còn: thoát chế độ, trả thứ tự cũ.
+    await click(first(dom, byText('Huỷ, giữ thứ tự cũ')));
+    expect(dom.root.find('ul')?.getAttribute('data-mode')).toBe('list');
+    expect(names(dom)).toEqual(['Mèo', 'Lan Uyên', 'Jane']);
+  });
+
+  it('rời trang khi thứ tự mới chưa lưu: beforeunload bị chặn; "Tải lại danh sách" tắt chặn rồi tải lại', async () => {
+    const unload = () => {
+      const e = new Event('beforeunload', { cancelable: true });
+      (window as unknown as EventTarget).dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    const reload = vi.fn();
+    vi.stubGlobal('location', { reload });
+    expect(unload()).toBe(false);
+    await click(first(dom, byText('Đổi thứ tự')));
+    await click(first(dom, byLabel('Đưa Mèo xuống vị trí 2')));
+    expect(unload()).toBe(true);
+
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ error: { code: 'VALIDATION_FAILED', message: 'x' } }), {
+        status: 400,
+      }),
+    );
+    await click(first(dom, byText('Lưu thứ tự')));
+    await click(first(dom, byText('Tải lại danh sách')));
+    expect(reload).toHaveBeenCalledOnce();
+    expect(unload()).toBe(false);
+  });
+
+  it('đang lưu: lên/xuống và Huỷ mang aria-disabled, bấm không đổi gì, chỉ một PUT', async () => {
+    let resolve: (res: Response) => void = () => {};
+    fetchMock.mockReturnValue(new Promise<Response>((r) => (resolve = r)));
+    await click(first(dom, byText('Đổi thứ tự')));
+    await click(first(dom, byLabel('Đưa Mèo xuống vị trí 2')));
+    await click(first(dom, byText('Lưu thứ tự')));
+
+    const down = first(dom, byLabel('Đưa Lan Uyên xuống vị trí 2'));
+    const cancel = first(dom, byText('Huỷ, giữ thứ tự cũ'));
+    expect(down.getAttribute('aria-disabled')).toBe('true');
+    expect(cancel.getAttribute('aria-disabled')).toBe('true');
+    const saveButton = first(dom, (el) => el.getAttribute('aria-busy') === 'true');
+    expect(saveButton.getAttribute('aria-disabled')).toBe('true');
+    await click(down);
+    await click(cancel);
+    await click(saveButton);
+    expect(names(dom)).toEqual(['Lan Uyên', 'Mèo', 'Jane']);
+    expect(dom.root.find('ul')?.getAttribute('data-mode')).toBe('reorder');
+    expect(fetchMock).toHaveBeenCalledOnce();
+
+    await act(async () => {
+      resolve(new Response(JSON.stringify({ ids: ['lan-uyen', 'meo', 'jane'] }), { status: 200 }));
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(dom.root.find('ul')?.getAttribute('data-mode')).toBe('list');
+  });
+
+  it('500: thông báo có mã yêu cầu; "Lưu lại" gửi PUT lần hai cùng thứ tự', async () => {
+    fetchMock
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ error: { code: 'INTERNAL', message: 'x' } }), {
+          status: 500,
+          headers: { 'X-Request-Id': 'req-500' },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ ids: ['lan-uyen', 'meo', 'jane'] }), { status: 200 }),
+      );
+    await click(first(dom, byText('Đổi thứ tự')));
+    await click(first(dom, byLabel('Đưa Mèo xuống vị trí 2')));
+    await click(first(dom, byText('Lưu thứ tự')));
+
+    expect(dom.root.textContent).toContain('req-500');
+    expect(names(dom)).toEqual(['Lan Uyên', 'Mèo', 'Jane']);
+    await click(first(dom, byText('Lưu lại')));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const [, init] = fetchMock.mock.calls[1] as [string, RequestInit];
+    expect(JSON.parse(String(init.body))).toEqual({ ids: ['lan-uyen', 'meo', 'jane'] });
+    expect(dom.root.find('ul')?.getAttribute('data-mode')).toBe('list');
   });
 
   it('Huỷ: trả thứ tự cũ, báo Snackbar, focus về Đổi thứ tự', async () => {

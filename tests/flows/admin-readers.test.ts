@@ -81,6 +81,7 @@ describe('/admin/readers', () => {
     expect(hrefs.filter((h) => h !== 'new')).toEqual(['meo', 'lan-uyen', 'jane']);
     expect(html).toContain('href="/admin/readers/new"');
     expect(html).toContain('<astro-island');
+    expect(html).toContain('href="/admin/catalog"');
   });
 });
 
@@ -124,6 +125,14 @@ describe('/admin/readers/new và /admin/readers/{id}', () => {
     expect(res.status).toBe(200);
     const { html } = await page('/admin/readers/meo');
     expect(html).toMatch(/Lưu lần cuối \d{2}\/\d{2}\/\d{4} \d{2}:\d{2} bởi Jane/);
+    // Island chỉ nhận bản ghi: email của người lưu không nằm trong props gửi xuống trình duyệt.
+    expect(html).not.toContain('jane@example.vn');
+  });
+
+  it('form sửa có link sang Danh mục ở dòng chảy, công cụ và ảnh của công cụ', async () => {
+    const { html } = await page('/admin/readers/meo');
+    expect(html).toContain('href="/admin/catalog#dong-chay"');
+    expect(html.match(/href="\/admin\/catalog#cong-cu"/g)).toHaveLength(2);
   });
 });
 

@@ -204,7 +204,8 @@ body.no-scroll {
   border-color: var(--line-strong);
 }
 
-.icon-btn:disabled {
+.icon-btn:disabled,
+.icon-btn[aria-disabled='true'] {
   color: var(--lilac-300);
   background: var(--paper);
   border-color: var(--lilac-100);

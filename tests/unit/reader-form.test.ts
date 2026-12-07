@@ -10,16 +10,11 @@ import {
   readerFormState,
   readerReadiness,
   readerRequestBody,
+  readerViewHref,
   type ReaderFormState,
 } from '../../src/components/admin/lib/reader-form';
 import { fieldErrorsFromZod } from '../../src/shared/field-errors';
-import type {
-  LineageRecord,
-  MediaRef,
-  ReaderEditView,
-  ReaderRecord,
-  ToolRecord,
-} from '../../src/shared/api-types';
+import type { LineageRecord, MediaRef, ReaderRecord, ToolRecord } from '../../src/shared/api-types';
 import { READER_MISSING_FIELD_ERRORS, readerMissingFields } from '../../src/shared/readiness';
 import { renderComponent } from './helpers/render';
 
@@ -90,12 +85,6 @@ function record(patch: Partial<ReaderRecord> = {}): ReaderRecord {
     ...patch,
   };
 }
-
-const view = (patch: Partial<ReaderRecord> = {}): ReaderEditView => ({
-  record: record(patch),
-  tool_photos: [],
-  last_saved: null,
-});
 
 describe('readerFormState: dữ liệu ban đầu từ bản ghi (Q-A14)', () => {
   it('hai audio cùng file → "Dùng cùng file giới thiệu", không giữ file riêng', () => {
@@ -216,14 +205,38 @@ describe('readerFormSchema: kiểm tra phía trình duyệt bằng schema dùng 
     expect(errorsOf({ ...base, id: 'hoa-mai' }, 'create')).toEqual([]);
   });
 
-  it('"Dùng cùng file" khi chưa có audio giới thiệu, "Dùng file riêng" khi chưa có file → lỗi tại ô', () => {
+  it('"Dùng cùng file" khi chưa có audio giới thiệu, "Dùng file riêng" khi chưa có file → lỗi ở nhóm lựa chọn, câu riêng', () => {
     const base = readerFormState(record({ is_active: false }));
-    expect(errorsOf({ ...base, intro_audio: null, connection: 'same' }, 'edit')).toEqual([
-      ['intro_audio_id', 'required'],
+    const messagesOf = (state: ReaderFormState) => {
+      const parsed = readerFormSchema('edit').safeParse(state);
+      return parsed.success ? [] : fieldErrorsFromZod(parsed.error);
+    };
+    expect(messagesOf({ ...base, intro_audio: null, connection: 'same' })).toEqual([
+      {
+        path: 'connection',
+        code: 'required',
+        message:
+          'Chưa có audio giới thiệu để dùng chung. Tải audio giới thiệu lên, hoặc chọn Chưa có.',
+      },
     ]);
-    expect(errorsOf({ ...base, connection: 'own', connection_audio: null }, 'edit')).toEqual([
-      ['connection_audio_id', 'required'],
+    expect(messagesOf({ ...base, connection: 'own', connection_audio: null })).toEqual([
+      {
+        path: 'connection',
+        code: 'required',
+        message: 'Chưa có file riêng. Tải file lên, hoặc chọn Chưa có.',
+      },
     ]);
+  });
+});
+
+describe('readerViewHref: "Xem trên website" chỉ khi hồ sơ đã lưu và đang hiện', () => {
+  it('đã lưu, đang hiện → link tới thẻ của Reader', () => {
+    expect(readerViewHref(readerFormState(record()))).toBe('/ve-chung-toi#reader-meo');
+  });
+
+  it('đang ẩn, hoặc chưa có id đã lưu (thêm mới) → null', () => {
+    expect(readerViewHref(readerFormState(record({ is_active: false })))).toBeNull();
+    expect(readerViewHref({ ...readerFormState(null), is_active: true })).toBeNull();
   });
 });
 
@@ -266,7 +279,7 @@ describe('readerReadiness (VAL-13, DS-136)', () => {
 
 describe('ReaderForm render phía server', () => {
   const props = (mode: 'create' | 'edit') => ({
-    initial: mode === 'edit' ? view() : null,
+    initial: mode === 'edit' ? record() : null,
     lineages: LINEAGES,
     tools: TOOLS,
     mode,
@@ -309,6 +322,23 @@ describe('ReaderForm render phía server', () => {
       'https://media.example.test/kd-2',
     ]);
     expect(root.querySelectorAll(`#${fieldId('deck_photo_ids')} .photo-row`)).toHaveLength(1);
+  });
+
+  it('gợi ý dòng chảy, công cụ, ảnh của công cụ có link sang Danh mục (PG-12)', async () => {
+    const root = await renderComponent(ReaderForm, props('edit'));
+    const links = root
+      .querySelectorAll('p.hint a.link')
+      .map((a) => [a.getAttribute('href'), a.text]);
+    expect(links).toEqual([
+      ['/admin/catalog#dong-chay', 'Danh mục'],
+      ['/admin/catalog#cong-cu', 'Danh mục'],
+      ['/admin/catalog#cong-cu', 'Danh mục'],
+    ]);
+  });
+
+  it('audio kết nối: nhóm lựa chọn mang path `connection`', async () => {
+    const root = await renderComponent(ReaderForm, props('edit'));
+    expect(root.querySelector(`fieldset#${fieldId('connection')}`)).not.toBeNull();
   });
 
   it('dòng chảy hiện "Website hiện: Trung Hoa, Trương Quả Lão."', async () => {

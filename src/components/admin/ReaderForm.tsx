@@ -5,17 +5,19 @@
 // Không chặn quyền theo Reader (Q-A21): lời nhắc thoả thuận do trang hiện, form luôn sửa được.
 import { useRef } from 'preact/hooks';
 import { ta } from '../../i18n/t';
-import type {
-  LineageRecord,
-  ReaderEditView,
-  ReaderRecord,
-  ToolRecord,
-} from '../../shared/api-types';
+import type { LineageRecord, ReaderRecord, ToolRecord } from '../../shared/api-types';
 import { LIMITS } from '../../shared/limits';
 import { localize } from '../../shared/localized';
-import { ADMIN_READERS_HREF, adminReaderHref, readerPublicHref } from '../../shared/routes';
+import {
+  ADMIN_CATALOG_LINEAGES_HREF,
+  ADMIN_CATALOG_TOOLS_HREF,
+  ADMIN_READERS_HREF,
+  adminReaderHref,
+  readerAnchor,
+} from '../../shared/routes';
 import { suggestSlug } from '../../shared/slug';
 import ActiveToggle from './ActiveToggle';
+import CatalogHint from './CatalogHint';
 import ChoiceList from './ChoiceList';
 import DangerZone from './DangerZone';
 import DeckPhotoList from './DeckPhotoList';
@@ -34,6 +36,7 @@ import {
   readerFormState,
   readerReadiness,
   readerRequestBody,
+  readerViewHref,
   selectedTools,
   type ConnectionChoice,
   type ReaderFormMode,
@@ -44,8 +47,11 @@ import { useEntityForm } from './lib/use-entity-form';
 const READERS_API = '/api/admin/readers';
 
 interface ReaderFormProps {
-  /** Dữ liệu ban đầu (`getReaderForEdit`); `null` khi thêm mới. */
-  initial: ReaderEditView | null;
+  /**
+   * Bản ghi ban đầu (`record` của `getReaderForEdit`); `null` khi thêm mới. Chỉ bản ghi, không kèm
+   * `last_saved` (email người lưu không gửi xuống trình duyệt; dòng "Lưu lần cuối" render ở server).
+   */
+  initial: ReaderRecord | null;
   lineages: LineageRecord[];
   tools: ToolRecord[];
   mode: ReaderFormMode;
@@ -66,6 +72,7 @@ function fieldMeta(): FieldMeta[] {
     { path: 'suited_audience.vi', label: ta('reader.field.audience'), copy: true },
     { path: 'tool_ids', label: ta('reader.section.tools') },
     { path: 'intro_audio_id', label: ta('reader.field.intro') },
+    { path: 'connection', label: ta('reader.field.connection') },
     { path: 'connection_audio_id', label: ta('reader.field.connection') },
     { path: 'deck_photo_ids', label: ta('reader.section.deck') },
     { path: 'is_active', label: ta('active.label') },
@@ -73,11 +80,11 @@ function fieldMeta(): FieldMeta[] {
 }
 
 export default function ReaderForm({ initial, lineages, tools, mode }: ReaderFormProps) {
-  const readerId = initial?.record.id ?? '';
+  const readerId = initial?.id ?? '';
   // Tạo mới: đường dẫn đi theo tên cho tới khi người dùng tự sửa ô đường dẫn.
   const idTouched = useRef(false);
   const form = useEntityForm<ReaderFormState>({
-    initial: readerFormState(initial?.record ?? null),
+    initial: readerFormState(initial),
     schema: readerFormSchema(mode),
     save: async (value) => {
       const body = readerRequestBody(value, mode);
@@ -116,7 +123,7 @@ export default function ReaderForm({ initial, lineages, tools, mode }: ReaderFor
       form={form}
       fields={fieldMeta()}
       submitLabel={mode === 'create' ? ta('reader.create') : undefined}
-      viewHref={baseline.is_active ? readerPublicHref(readerId) : null}
+      viewHref={readerViewHref(baseline)}
       savedNotice={
         baseline.is_active
           ? undefined
@@ -166,7 +173,7 @@ export default function ReaderForm({ initial, lineages, tools, mode }: ReaderFor
             path="id"
             label={ta('reader.field.id')}
             value={value.id}
-            prefix="#reader-"
+            prefix={`#${readerAnchor('')}`}
             code
             hint={ta('reader.field.id.hint')}
             error={err('id')}
@@ -182,7 +189,6 @@ export default function ReaderForm({ initial, lineages, tools, mode }: ReaderFor
           value={value.lineage_id}
           placeholder={ta('reader.field.lineage.placeholder')}
           options={lineages.map((l) => ({ value: l.id, label: localize(l.name, 'vi') ?? l.id }))}
-          hint={ta('reader.field.lineage.hint')}
           error={err('lineage_id')}
           preview={
             lineage &&
@@ -195,6 +201,7 @@ export default function ReaderForm({ initial, lineages, tools, mode }: ReaderFor
           }
           onChange={(id) => form.set('lineage_id', id)}
         />
+        <CatalogHint text={ta('reader.field.lineage.hint')} href={ADMIN_CATALOG_LINEAGES_HREF} />
       </FormPanel>
 
       <FormPanel title={ta('reader.section.thumbnail')} desc={ta('reader.section.thumbnail.desc')}>
@@ -308,7 +315,6 @@ export default function ReaderForm({ initial, lineages, tools, mode }: ReaderFor
           path="tool_ids"
           type="checkbox"
           legend={ta('reader.field.tools')}
-          hint={ta('reader.field.tools.hint')}
           options={tools.map((tool) => ({
             value: tool.id,
             label: localize(tool.name, 'vi') ?? tool.id,
@@ -320,6 +326,7 @@ export default function ReaderForm({ initial, lineages, tools, mode }: ReaderFor
           error={err('tool_ids')}
           onChange={(ids) => form.set('tool_ids', ids)}
         />
+        <CatalogHint text={ta('reader.field.tools.hint')} href={ADMIN_CATALOG_TOOLS_HREF} />
       </FormPanel>
 
       <FormPanel title={ta('reader.section.audio')} desc={ta('reader.section.audio.desc')}>
@@ -348,6 +355,7 @@ export default function ReaderForm({ initial, lineages, tools, mode }: ReaderFor
             sub: ta(`reader.connection.${choice}.sub`),
           }))}
           selected={[value.connection]}
+          error={err('connection')}
           onChange={([choice]) => form.set('connection', choice as ConnectionChoice)}
         />
         {value.connection === 'own' && (

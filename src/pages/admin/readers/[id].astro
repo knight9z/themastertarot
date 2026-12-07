@@ -1,6 +1,7 @@
 ---
-// Sửa hồ sơ Reader (PG-12): dữ liệu ban đầu đọc ở frontmatter bằng loadReaderEditPage, truyền vào
-// island ReaderForm (không gọi API khi mở form). Không có hồ sơ → 404 trong khung (AccessGate).
+// Sửa hồ sơ Reader (PG-12): dữ liệu ban đầu đọc ở frontmatter bằng loadReaderEditPage; island
+// ReaderForm chỉ nhận bản ghi (không gọi API khi mở form), "Lưu lần cuối" render ở đầu trang (không
+// gửi email người lưu xuống trình duyệt). Không có hồ sơ → 404 trong khung (AccessGate).
 // `?created=1`: vừa tạo xong ở /admin/readers/new, báo "Đã tạo hồ sơ". Không chặn quyền theo
 // Reader (Q-A21): tài khoản Reader mở hồ sơ người khác chỉ thấy lời nhắc.
 import AccessGate from '../../../components/admin/AccessGate.astro';
@@ -50,7 +51,7 @@ const created = Astro.url.searchParams.has('created');
     )}
     <ReaderForm
       client:load
-      initial={view.reader}
+      initial={reader}
       lineages={view.lineages}
       tools={view.tools}
       mode="edit"

@@ -44,6 +44,11 @@ export const ADMIN_READER_NEW_HREF = `${ADMIN_READERS_HREF}/new`;
 export const readerPublicHref = (id: string): string =>
   `${localizedPath('about', 'vi')}#${readerAnchor(id)}`;
 
+/** Danh mục (PG-15): dòng chảy và công cụ; các mục có neo riêng. */
+export const ADMIN_CATALOG_HREF = '/admin/catalog';
+export const ADMIN_CATALOG_LINEAGES_HREF = `${ADMIN_CATALOG_HREF}#dong-chay`;
+export const ADMIN_CATALOG_TOOLS_HREF = `${ADMIN_CATALOG_HREF}#cong-cu`;
+
 /** Trang chặn: middleware chuyển `/admin*` bị chặn tới đây bằng `next()` kèm `locals.gate`. */
 export const ADMIN_GATE_PATH = '/admin/gate';
 
@@ -80,7 +85,7 @@ export function mediaUsageHref(u: Usage): string {
     case 'package':
       return `/admin/packages/${id}`;
     case 'tool':
-      return '/admin/catalog#cong-cu';
+      return ADMIN_CATALOG_TOOLS_HREF;
     case 'draw_guide':
       return isGuideMethod(u.entity_id)
         ? `${ADMIN_GUIDES_HREF}/${GUIDE_ANCHORS[u.entity_id]}`

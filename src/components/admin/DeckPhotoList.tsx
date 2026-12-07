@@ -5,7 +5,9 @@
 import { ta } from '../../i18n/t';
 import type { MediaRef, ToolRecord } from '../../shared/api-types';
 import { localize } from '../../shared/localized';
+import { ADMIN_CATALOG_TOOLS_HREF } from '../../shared/routes';
 import AdminEmptyState from './AdminEmptyState';
+import CatalogHint from './CatalogHint';
 import PhotoRows from './PhotoRows';
 import type { UploadDeps } from './lib/upload';
 
@@ -55,7 +57,7 @@ export default function DeckPhotoList({
             <AdminEmptyState variant="inline" text={ta('deck.toolPhotos.empty')} />
           )}
         </div>
-        <p class="hint">{ta('deck.toolPhotos.hint')}</p>
+        <CatalogHint text={ta('deck.toolPhotos.hint')} href={ADMIN_CATALOG_TOOLS_HREF} />
       </div>
       <PhotoRows
         path="deck_photo_ids"

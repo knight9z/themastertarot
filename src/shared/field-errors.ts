@@ -9,7 +9,13 @@ function isFieldErrorCode(value: string): value is FieldErrorCode {
   return (FIELD_ERROR_CODES as readonly string[]).includes(value);
 }
 
-type Mapped = { code: FieldErrorCode; key?: ErrorKey; params?: Record<string, number> };
+type Mapped = {
+  code: FieldErrorCode;
+  key?: ErrorKey;
+  params?: Record<string, number>;
+  /** Câu đã dịch sẵn (refine của form quản trị, `params: { text }`), thay cho câu theo mã. */
+  text?: string;
+};
 
 // Thông báo cho out_of_range chỉ nêu những cận đã biết, không bao giờ in cận thiếu.
 function outOfRange(min?: number, max?: number): Mapped {
@@ -51,7 +57,8 @@ function mapIssue(issue: ZodError['issues'][number]): Mapped {
         // Refine có thể đưa cận qua `params: { min, max }`.
         return outOfRange(numberParam(issue.params, 'min'), numberParam(issue.params, 'max'));
       }
-      return { code: issue.message };
+      const text = (issue.params as { text?: unknown } | undefined)?.text;
+      return typeof text === 'string' ? { code: issue.message, text } : { code: issue.message };
     }
     default:
       return { code: 'invalid_format' };
@@ -61,11 +68,11 @@ function mapIssue(issue: ZodError['issues'][number]): Mapped {
 /** Mỗi issue của zod thành một lỗi trường: `path` dạng chấm, `code` theo mục 7, câu theo errors.vi.json. */
 export function fieldErrorsFromZod(error: ZodError): FieldError[] {
   return error.issues.map((issue) => {
-    const { code, key, params } = mapIssue(issue);
+    const { code, key, params, text } = mapIssue(issue);
     return {
       path: issue.path.map(String).join('.'),
       code,
-      message: te(key ?? code, params),
+      message: text ?? te(key ?? code, params),
     };
   });
 }

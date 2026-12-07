@@ -10,6 +10,7 @@ import {
   readerMissingFields,
   type ReaderMissingField,
 } from '../../../shared/readiness';
+import { readerPublicHref } from '../../../shared/routes';
 import { readerCreateSchema, readerUpdateSchema } from '../../../shared/schemas/reader';
 import type { ReadinessItem } from '../ReadinessChecklist';
 
@@ -140,20 +141,34 @@ export function readerRequestBody(state: ReaderFormState, mode: ReaderFormMode) 
 
 /**
  * Kiểm tra trước khi gửi: body dựng từ form qua đúng schema của server (lỗi cùng path, cùng câu),
- * cộng hai lựa chọn audio kết nối thiếu file (PG-12 "Lỗi dữ liệu").
+ * cộng hai lựa chọn audio kết nối thiếu file (PG-12 "Lỗi dữ liệu"): lỗi đặt ở nhóm lựa chọn
+ * (`connection`, chỉ có ở form), câu riêng theo lựa chọn.
  */
 export function readerFormSchema(mode: ReaderFormMode) {
   const body = mode === 'create' ? readerCreateSchema : readerUpdateSchema;
   return z.custom<ReaderFormState>().superRefine((state, ctx) => {
     const parsed = body.safeParse(readerRequestBody(state, mode), { reportInput: true });
     if (!parsed.success) for (const issue of parsed.error.issues) ctx.addIssue({ ...issue });
-    if (state.connection === 'same' && state.intro_audio === null) {
-      ctx.addIssue({ code: 'custom', message: 'required', path: ['intro_audio_id'] });
-    }
-    if (state.connection === 'own' && state.connection_audio === null) {
-      ctx.addIssue({ code: 'custom', message: 'required', path: ['connection_audio_id'] });
+    const missing =
+      state.connection === 'same' && state.intro_audio === null
+        ? ta('reader.connection.error.same')
+        : state.connection === 'own' && state.connection_audio === null
+          ? ta('reader.connection.error.own')
+          : null;
+    if (missing) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'required',
+        path: ['connection'],
+        params: { text: missing },
+      });
     }
   });
+}
+
+/** "Xem trên website": chỉ khi hồ sơ đã lưu (có id) và đang hiện. */
+export function readerViewHref(saved: ReaderFormState): string | null {
+  return saved.is_active && saved.id !== '' ? readerPublicHref(saved.id) : null;
 }
 
 /** Ảnh của các công cụ đang chọn, theo thứ tự công cụ (chỉ xem; sửa ở Danh mục). */

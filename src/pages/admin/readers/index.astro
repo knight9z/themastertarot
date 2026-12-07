@@ -3,6 +3,7 @@
 // chế độ đổi thứ tự là island ReorderMode. Chưa có Reader thì khối trống, ẩn thanh thao tác.
 import AdminEmptyState from '../../../components/admin/AdminEmptyState';
 import AdminPageHead from '../../../components/admin/AdminPageHead.astro';
+import CatalogHint from '../../../components/admin/CatalogHint';
 import ReorderMode from '../../../components/admin/ReorderMode';
 import { getConfig } from '../../../config/env';
 import { ta } from '../../../i18n/t';
@@ -10,7 +11,11 @@ import AdminLayout from '../../../layouts/AdminLayout.astro';
 import { loadReaderListPage } from '../../../server/admin/readers';
 import { pageUser } from '../../../server/admin/user';
 import { getDb } from '../../../server/db/client';
-import { ADMIN_READER_NEW_HREF, READER_LIST_HREF } from '../../../shared/routes';
+import {
+  ADMIN_CATALOG_HREF,
+  ADMIN_READER_NEW_HREF,
+  READER_LIST_HREF,
+} from '../../../shared/routes';
 
 const user = pageUser(Astro.locals);
 const view = await loadReaderListPage(getDb(), getConfig(), user);
@@ -42,12 +47,7 @@ const view = await loadReaderListPage(getDb(), getConfig(), user);
           </svg>
           {ta('form.viewSite')} <span class="sr-only">{ta('admin.newTab')}</span>
         </a>
-        <p class="hint">
-          {ta('readers.catalogHint')}{' '}
-          <a class="link" href="/admin/catalog">
-            {ta('nav.catalog')}
-          </a>
-        </p>
+        <CatalogHint text={ta('readers.catalogHint')} href={ADMIN_CATALOG_HREF} />
       </div>
     </>
   )}
