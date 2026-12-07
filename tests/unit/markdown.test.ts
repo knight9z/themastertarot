@@ -1,0 +1,136 @@
+import { describe, expect, it } from 'vitest';
+import { renderMarkdown, videoEmbedHtml } from '../../src/shared/markdown';
+
+const YT = 'https://youtu.be/dQw4w9WgXcQ';
+
+describe('renderMarkdown', () => {
+  it('trả null khi rỗng, null hoặc chỉ khoảng trắng', () => {
+    expect(renderMarkdown(null)).toBeNull();
+    expect(renderMarkdown('')).toBeNull();
+    expect(renderMarkdown('  \n\t ')).toBeNull();
+  });
+
+  it('escape HTML thô, không sinh thẻ script', () => {
+    const html = renderMarkdown('<script>alert(1)</script>') as string;
+    expect(html).not.toContain('<script');
+    expect(html).toContain('&lt;script&gt;');
+  });
+
+  it('bỏ link javascript:', () => {
+    const html = renderMarkdown('[x](javascript:alert(1))') as string;
+    expect(html).not.toContain('href="javascript:');
+  });
+
+  it('giữ link https thường', () => {
+    expect(renderMarkdown('[a](https://example.com)')).toContain('href="https://example.com"');
+  });
+
+  it('hai dòng liền nhau có <br> (D-05)', () => {
+    expect(renderMarkdown('dòng 1\ndòng 2')).toContain('<br>');
+  });
+
+  it('tiêu đề # và ## thành h3, từ ### thành h4', () => {
+    const html = renderMarkdown('# a\n\n## b\n\n### c') as string;
+    expect(html).toContain('<h3>a</h3>');
+    expect(html).toContain('<h3>b</h3>');
+    expect(html).toContain('<h4>c</h4>');
+    expect(html).not.toContain('<h1');
+  });
+
+  describe('nhúng video', () => {
+    it('dòng chỉ có link YouTube thành figure.video, không có iframe', () => {
+      const html = renderMarkdown(`Mở đầu\n\n${YT}\n\nKết`) as string;
+      expect(html).toContain('<figure class="video" data-state="idle" data-provider="youtube"');
+      expect(html).toContain(
+        'data-embed-src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1"',
+      );
+      expect(html).toContain('https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg');
+      for (const cls of [
+        'video-frame',
+        'video-poster',
+        'video-play',
+        'video-player',
+        'video-error',
+        'video-link',
+      ]) {
+        expect(html).toContain(cls);
+      }
+      expect(html).toContain('role="alert"');
+      expect(html).toContain('<button');
+      expect(html).not.toContain('<iframe');
+      expect(html).toContain('Mở đầu');
+      expect(html).toContain('Kết');
+    });
+
+    it('nhận youtube.com/watch?v= và dạng <link>', () => {
+      const a = renderMarkdown('https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=5') as string;
+      const b = renderMarkdown('<https://youtu.be/dQw4w9WgXcQ>') as string;
+      expect(a).toContain('data-provider="youtube"');
+      expect(b).toContain('data-provider="youtube"');
+    });
+
+    it('nhãn lấy từ i18n', () => {
+      const html = renderMarkdown(YT) as string;
+      expect(html).toContain('aria-label="Phát video trong trang"');
+      expect(html).toContain('Chưa tải được video.');
+      expect(html).toContain('Xem video trên YouTube');
+      expect(html).toContain('(mở ở tab mới)');
+    });
+
+    it('videoMode placeholder chỉ có p.md-pv-video', () => {
+      const html = renderMarkdown(YT, { videoMode: 'placeholder' }) as string;
+      expect(html).toContain('<p class="md-pv-video">Website hiện khung video YouTube ở đây.</p>');
+      expect(html).not.toContain('<figure');
+      expect(html).not.toContain('<iframe');
+    });
+
+    it('id YouTube sai dạng giữ là link thường', () => {
+      const html = renderMarkdown('https://youtu.be/abc') as string;
+      expect(html).not.toContain('<figure');
+      expect(html).toContain('https://youtu.be/abc');
+    });
+
+    it('video Facebook: không có video-poster', () => {
+      const html = renderMarkdown(
+        'https://www.facebook.com/tramdonghanh/videos/1234567890',
+      ) as string;
+      expect(html).toContain('data-provider="facebook"');
+      expect(html).toContain('https://www.facebook.com/plugins/video.php?href=');
+      expect(html).not.toContain('video-poster');
+      expect(html).not.toContain('<iframe');
+    });
+
+    it('link Facebook không phải video giữ là link thường', () => {
+      expect(renderMarkdown('https://www.facebook.com/tramdonghanh')).not.toContain('<figure');
+    });
+
+    it('tên miền khác giữ là link thường', () => {
+      expect(renderMarkdown('https://evil.example/watch?v=dQw4w9WgXcQ')).not.toContain('<figure');
+      expect(renderMarkdown('https://youtube.com.evil.example/watch?v=dQw4w9WgXcQ')).not.toContain(
+        '<figure',
+      );
+    });
+
+    it('link YouTube giữa câu giữ là link thường', () => {
+      const html = renderMarkdown(`Xem ${YT} nhé`) as string;
+      expect(html).not.toContain('<figure');
+    });
+
+    it('link có chữ khác không thành video', () => {
+      expect(renderMarkdown(`[xem](${YT})`)).not.toContain('<figure');
+    });
+  });
+});
+
+describe('videoEmbedHtml', () => {
+  const labels = { play: 'Phát', error: 'Lỗi', link: 'Xem' };
+
+  it('escape url và nhãn', () => {
+    const html = videoEmbedHtml(
+      { provider: 'youtube', id: 'dQw4w9WgXcQ', url: 'https://youtu.be/dQw4w9WgXcQ?a="x"' },
+      { ...labels, play: '"><b>' },
+    );
+    expect(html).not.toContain('<b>');
+    expect(html).not.toContain('a="x"');
+  });
+});

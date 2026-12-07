@@ -1,4 +1,12 @@
 {
   "booking.cta": "Đặt lịch",
-  "reader.thumbnailAlt": "Ảnh đại diện của {name}"
+  "reader.thumbnailAlt": "Ảnh đại diện của {name}",
+  "video.play": "Phát video trong trang",
+  "video.error": "Chưa tải được video. Bạn vẫn xem được trên YouTube bằng link bên dưới.",
+  "video.errorFacebook": "Chưa tải được video. Bạn vẫn xem được trên Facebook bằng link bên dưới.",
+  "video.linkYoutube": "Xem video trên YouTube",
+  "video.linkFacebook": "Xem video trên Facebook",
+  "video.newTab": " (mở ở tab mới)",
+  "video.previewYoutube": "Website hiện khung video YouTube ở đây.",
+  "video.previewFacebook": "Website hiện khung video Facebook ở đây."
 }

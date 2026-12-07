@@ -1,0 +1,132 @@
+import MarkdownIt, { type Token } from 'markdown-it';
+import { t } from '../i18n/t';
+
+// Nguồn duy nhất của markup `figure.video` (CMP-51, TD-26): không có iframe phía server,
+// trình duyệt tạo iframe từ `data-embed-src` khi người xem bấm phát (src/scripts/video.ts).
+
+export type VideoProvider = 'youtube' | 'facebook';
+export interface VideoRef {
+  provider: VideoProvider;
+  id: string;
+  url: string;
+}
+export interface VideoLabels {
+  play: string;
+  error: string;
+  link: string;
+}
+export interface RenderOptions {
+  // `placeholder`: tab "Xem trước" của trang quản trị, không tải trình phát.
+  videoMode?: 'embed' | 'placeholder';
+}
+
+const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
+const YOUTUBE_HOSTS = new Set(['youtube.com', 'www.youtube.com', 'm.youtube.com']);
+const FACEBOOK_HOSTS = new Set(['facebook.com', 'www.facebook.com', 'm.facebook.com']);
+const FACEBOOK_VIDEO_PATH = /^\/(?:[^/]+\/videos\/|watch\/?$|reel\/|share\/[vr]\/)/;
+
+const { escapeHtml } = new MarkdownIt().utils;
+// Mỗi lần gọi `renderMarkdown` tạo bộ render riêng để chế độ video không rò sang lần khác.
+const baseOptions = { html: false, breaks: true, linkify: false } as const;
+
+export function parseVideoUrl(raw: string): VideoRef | null {
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
+  let id: string | null = null;
+  if (url.hostname === 'youtu.be') {
+    id = url.pathname.slice(1);
+  } else if (YOUTUBE_HOSTS.has(url.hostname) && url.pathname === '/watch') {
+    id = url.searchParams.get('v');
+  } else if (FACEBOOK_HOSTS.has(url.hostname)) {
+    if (!FACEBOOK_VIDEO_PATH.test(url.pathname)) return null;
+    return { provider: 'facebook', id: '', url: url.href };
+  }
+  if (id === null || !YOUTUBE_ID.test(id)) return null;
+  return { provider: 'youtube', id, url: url.href };
+}
+
+export function videoEmbedHtml(video: VideoRef, labels: VideoLabels): string {
+  const esc = escapeHtml;
+  const embedSrc =
+    video.provider === 'youtube'
+      ? `https://www.youtube-nocookie.com/embed/${video.id}?autoplay=1`
+      : `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(video.url)}&show_text=false&autoplay=true`;
+  const poster =
+    video.provider === 'youtube'
+      ? `<img class="video-poster" src="https://i.ytimg.com/vi/${video.id}/hqdefault.jpg" alt="" loading="lazy" decoding="async">`
+      : '';
+  return (
+    `<figure class="video" data-state="idle" data-provider="${video.provider}" data-embed-src="${esc(embedSrc)}">` +
+    `<div class="video-frame">${poster}` +
+    `<button class="video-play" type="button" aria-label="${esc(labels.play)}"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-play"/></svg></button>` +
+    `<div class="video-player"></div>` +
+    `<div class="video-error" role="alert"><p>${esc(labels.error)}</p></div>` +
+    `</div>` +
+    `<figcaption class="video-link"><a class="link" href="${esc(video.url)}" target="_blank" rel="noopener">${esc(labels.link)} ` +
+    `<svg class="icon" aria-hidden="true" focusable="false"><use href="#i-external"/></svg>` +
+    `<span class="sr-only">${esc(t('video.newTab'))}</span></a></figcaption>` +
+    `</figure>`
+  );
+}
+
+function labelsFor(provider: VideoProvider): VideoLabels {
+  return provider === 'youtube'
+    ? { play: t('video.play'), error: t('video.error'), link: t('video.linkYoutube') }
+    : { play: t('video.play'), error: t('video.errorFacebook'), link: t('video.linkFacebook') };
+}
+
+// Dòng chỉ chứa một link: chữ trần hoặc <autolink>. `[chữ](url)` giữ là link thường.
+function loneUrl(inline: Token): string | null {
+  const kids = inline.children ?? [];
+  const isBare = kids.length > 0 && kids.every((k) => k.type === 'text');
+  const isAuto =
+    kids.length === 3 &&
+    kids[0].type === 'link_open' &&
+    kids[1].type === 'text' &&
+    kids[2].type === 'link_close' &&
+    kids[0].markup === 'autolink';
+  if (!isBare && !isAuto) return null;
+  const text = isAuto ? String(kids[0].attrGet('href') ?? '') : inline.content.trim();
+  return /^\S+$/.test(text) ? text : null;
+}
+
+export function renderMarkdown(source: string | null, opts: RenderOptions = {}): string | null {
+  if (source === null || source.trim() === '') return null;
+  const mode = opts.videoMode ?? 'embed';
+  const md = new MarkdownIt(baseOptions);
+
+  md.core.ruler.push('masters_tarot', (state) => {
+    const tokens = state.tokens;
+    for (let i = 0; i < tokens.length; i++) {
+      const tok = tokens[i];
+      if (tok.type === 'heading_open' || tok.type === 'heading_close') {
+        tok.tag = tok.tag === 'h1' || tok.tag === 'h2' ? 'h3' : 'h4';
+      }
+      if (
+        tok.type === 'paragraph_open' &&
+        tokens[i + 1]?.type === 'inline' &&
+        tokens[i + 2]?.type === 'paragraph_close'
+      ) {
+        const raw = loneUrl(tokens[i + 1]);
+        const video = raw === null ? null : parseVideoUrl(raw);
+        if (video === null) continue;
+        if (tok.level !== 0) continue; // trong danh sách hoặc trích dẫn: giữ link thường
+        const block = new state.Token('html_block', '', 0);
+        block.content =
+          (mode === 'placeholder'
+            ? `<p class="md-pv-video">${escapeHtml(
+                t(video.provider === 'youtube' ? 'video.previewYoutube' : 'video.previewFacebook'),
+              )}</p>`
+            : videoEmbedHtml(video, labelsFor(video.provider))) + '\n';
+        tokens.splice(i, 3, block);
+      }
+    }
+  });
+
+  return md.render(source);
+}
