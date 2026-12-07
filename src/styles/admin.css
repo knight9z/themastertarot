@@ -3353,6 +3353,12 @@ a.ent-link:focus-visible {
   display: contents;
 }
 
+/* Lời nhắc sau khi lưu đổi link Google Form (PG-22, EX-20): vùng status luôn có trong form để trình
+   đọc màn hình đọc lên; lúc trống không tạo hộp nên không thêm khoảng cách giữa các khối. */
+.saved-reminder:empty {
+  display: contents;
+}
+
 /* Nơi hiện và trạng thái trên website của một mục. */
 .where {
   display: grid;

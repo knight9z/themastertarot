@@ -1,6 +1,7 @@
 // Ghi và xoá một bản ghi qua API quản trị, dùng chung cho form sửa (ReaderForm, PackageForm) và danh
 // sách sửa tại chỗ (CatalogList): thêm mới là `POST <api>`, sửa là `PUT <api>/<id>`, xoá là
-// `DELETE <api>/<id>` (id luôn mã hoá). Kết quả là ApiResult của `adminFetch` (không ném lỗi).
+// `DELETE <api>/<id>` (id luôn mã hoá); bản ghi duy nhất (cài đặt chung) là `PUT <api>`. Kết quả là
+// ApiResult của `adminFetch` (không ném lỗi).
 import { adminFetch, type ApiResult } from './api';
 import type { EntityFormApi } from './use-entity-form';
 
@@ -15,6 +16,11 @@ export function saveEntity<R>(
   return id === null
     ? adminFetch<R>('POST', api, body)
     : adminFetch<R>('PUT', entityPath(api, id), body);
+}
+
+/** Bản ghi duy nhất không có id (cài đặt chung, PG-22): luôn `PUT <api>`. */
+export function saveSingleton<R>(api: string, body: unknown): Promise<ApiResult<R>> {
+  return adminFetch<R>('PUT', api, body);
 }
 
 export function deleteEntity(api: string, id: string): Promise<ApiResult<void>> {

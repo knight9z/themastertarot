@@ -12,6 +12,7 @@ import type {
   PackageEditView,
   ReaderEditView,
   SiteContentEditView,
+  SiteSettingsRecord,
   ToolRecord,
   TopicRecord,
 } from './api-types';
@@ -206,6 +207,16 @@ export type ContentEditPageView = {
   lastSaved: LastSavedView | null;
   /** Tài khoản Reader: lời nhắc Q-A21. */
   agreementNote: boolean;
+};
+
+/**
+ * Trang Cài đặt chung (PG-22), chỉ chủ dự án. Island chỉ nhận `record` (không gửi email người lưu
+ * xuống trình duyệt).
+ */
+export type SettingsPageView = {
+  record: SiteSettingsRecord;
+  /** Đầu trang "Lưu lần cuối…" (`toLastSavedView` trên `last_saved`). */
+  lastSaved: LastSavedView | null;
 };
 
 /**

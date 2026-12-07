@@ -6,6 +6,7 @@ import {
   deleteAndLeave,
   deleteEntity,
   saveEntity,
+  saveSingleton,
 } from '../../src/components/admin/lib/entity-save';
 
 const ok = (status = 200) =>
@@ -31,6 +32,18 @@ describe('saveEntity, deleteEntity', () => {
     ]);
     expect(JSON.parse(String(calls[0]?.[1].body))).toEqual({ id: 'a' });
     expect(removed.ok).toBe(true);
+  });
+
+  it('saveSingleton: bản ghi duy nhất (cài đặt chung) → PUT <api>, không có id', async () => {
+    const fetchMock = vi.fn(async () => ok());
+    vi.stubGlobal('fetch', fetchMock);
+    const result = await saveSingleton('/api/admin/site-settings', { booking_form_url: 'x' });
+    const calls = fetchMock.mock.calls as unknown as [string, RequestInit][];
+    expect(calls.map(([url, init]) => [init.method, url])).toEqual([
+      ['PUT', '/api/admin/site-settings'],
+    ]);
+    expect(JSON.parse(String(calls[0]?.[1].body))).toEqual({ booking_form_url: 'x' });
+    expect(result.ok).toBe(true);
   });
 });
 

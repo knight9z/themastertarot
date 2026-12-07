@@ -241,6 +241,9 @@ export type SiteSettingsRecord = {
   updated_at: string;
 };
 
+// Dữ liệu ban đầu của `SettingsForm` (PG-22); `last_saved` lấy từ audit_log.
+export type SiteSettingsEditView = { record: SiteSettingsRecord; last_saved: LastSaved | null };
+
 export type AdminUser = {
   id: number;
   email: string;

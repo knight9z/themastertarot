@@ -1,11 +1,13 @@
 // Cài đặt chung (api-specification.md mục 6.6, F-AD10): chủ dự án sửa link Google Form chung,
 // fanpage, Messenger, email; xoá cache nên mọi nút "Đặt lịch" đổi theo ngay (EX-20).
-// Quyền (chỉ owner) kiểm ở handler. Mọi ghi qua commitWrite.
-import type { SiteSettingsRecord } from '../../../shared/api-types';
+// Quyền (chỉ owner) kiểm ở handler và ở trang /admin/settings. Mọi ghi qua commitWrite.
+import type { SiteSettingsEditView, SiteSettingsRecord } from '../../../shared/api-types';
 import type { SiteSettingsUpdateInput } from '../../../shared/schemas/site-settings';
 import type { SiteSettings } from '../../../shared/views';
+import type { Database } from '../../db/client';
 import { ApiError } from '../../lib/errors';
 import { assertFresh, commitWrite, nowIso, type AdminContext } from '../../lib/write';
+import { lastSaved } from '../audit/repository';
 import { getSiteSettings, updateSiteSettingsStatement } from './repository';
 
 // Dạng trả về (snake_case); cũng là ảnh chụp ghi vào audit_log.
@@ -46,4 +48,18 @@ export async function updateSiteSettings(
     { guard: { index: 0, error: new ApiError(409, 'STALE_WRITE') } },
   );
   return record;
+}
+
+// --- Đọc cho trang quản trị ---
+
+/**
+ * Dữ liệu ban đầu của form Cài đặt chung (PG-22): bản ghi và lần lưu cuối. Nơi gọi đã kiểm quyền
+ * (chỉ owner); Reader không bao giờ tới đây.
+ */
+export async function getSiteSettingsForEdit(db: Database): Promise<SiteSettingsEditView> {
+  const [settings, saved] = await Promise.all([
+    getSiteSettings(db),
+    lastSaved(db, 'site_settings', '1'),
+  ]);
+  return { record: toSiteSettingsRecord(settings), last_saved: saved };
 }
