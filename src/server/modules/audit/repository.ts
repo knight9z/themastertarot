@@ -1,8 +1,23 @@
 // Câu lệnh ghi audit_log (database-design.md mục 5.17). Chỉ dựng câu lệnh; commitWrite chạy batch.
-import { getTableColumns, sql, type Column } from 'drizzle-orm';
+import { and, desc, eq, getTableColumns, inArray, sql, type Column, type SQL } from 'drizzle-orm';
 import type { BatchItem } from 'drizzle-orm/batch';
+import type { LastSaved } from '../../../shared/api-types';
+import type { AuditAction, EntityType } from '../../../shared/enums';
 import type { Database } from '../../db/client';
-import { auditLog } from '../../db/schema';
+import {
+  adminUsers,
+  auditLog,
+  blessings,
+  categories,
+  drawGuides,
+  lineages,
+  media,
+  packages,
+  readers,
+  siteContent,
+  tools,
+  topics,
+} from '../../db/schema';
 
 export type NewAuditRow = {
   occurredAt: string;
@@ -68,4 +83,111 @@ export function auditInsertStatements(
   return chunks(rows, AUDIT_ROWS_PER_STATEMENT).map((chunk) =>
     opts.onlyIfPreviousChanged ? guardedInsert(db, chunk) : db.insert(auditLog).values(chunk),
   );
+}
+
+// Chỉ có hàm đọc và chèn: audit_log không có đường sửa hay xoá (AR-07).
+
+export type AuditFilter = { entityType?: EntityType; actorEmail?: string; action?: AuditAction };
+
+// admin_users.email là NOCASE: đặt cột này bên trái để phép so sánh không phân biệt hoa thường.
+const actorJoin = eq(adminUsers.email, auditLog.actorEmail);
+// Đặt bí danh để batch D1 của Drizzle (ánh xạ cột theo tên) không lẫn cột trùng tên.
+const actorName = sql<string | null>`${adminUsers.displayName}`.as('actor_display_name');
+
+function filterWhere(filter: AuditFilter): SQL | undefined {
+  const conditions: SQL[] = [];
+  if (filter.entityType) conditions.push(eq(auditLog.entityType, filter.entityType));
+  if (filter.actorEmail) conditions.push(eq(auditLog.actorEmail, filter.actorEmail));
+  if (filter.action) conditions.push(eq(auditLog.action, filter.action));
+  return conditions.length > 0 ? and(...conditions) : undefined;
+}
+
+/** Hai lệnh cho một batch: tổng số dòng khớp bộ lọc và một trang, mới nhất trước (F38). */
+export function auditPageStatements(
+  db: Database,
+  filter: AuditFilter,
+  paging: { page: number; pageSize: number },
+) {
+  const where = filterWhere(filter);
+  const count = db
+    .select({ total: sql<number>`count(*)`.as('total') })
+    .from(auditLog)
+    .where(where);
+  const rows = db
+    .select({ ...getTableColumns(auditLog), actorDisplayName: actorName })
+    .from(auditLog)
+    .leftJoin(adminUsers, actorJoin)
+    .where(where)
+    .orderBy(desc(auditLog.occurredAt), desc(auditLog.id))
+    .limit(paging.pageSize)
+    .offset((paging.page - 1) * paging.pageSize);
+  return [count, rows] as const;
+}
+
+// Cột khoá của bảng nguồn ứng với từng loại thực thể (site_settings luôn có đúng một dòng).
+const ENTITY_KEY = {
+  reader: readers.id,
+  package: packages.id,
+  lineage: lineages.id,
+  tool: tools.id,
+  category: categories.id,
+  topic: topics.id,
+  draw_guide: drawGuides.method,
+  blessing: blessings.id,
+  site_content: siteContent.key,
+  media: media.id,
+} as const;
+
+/** Một truy vấn cho mỗi loại có mặt: các id còn tồn tại, theo từng loại. */
+export async function existingEntityIds(
+  db: Database,
+  wanted: Map<EntityType, Set<string>>,
+): Promise<Map<EntityType, Set<string>>> {
+  const out = new Map<EntityType, Set<string>>();
+  const types: (keyof typeof ENTITY_KEY)[] = [];
+  const queries: BatchItem<'sqlite'>[] = [];
+  for (const [type, ids] of wanted) {
+    if (type === 'site_settings' || ids.size === 0) continue;
+    const column = ENTITY_KEY[type];
+    const key = sql<string>`cast(${column} as text)`;
+    types.push(type);
+    queries.push(
+      db
+        .select({ id: key.as('entity_id') })
+        .from(column.table as typeof readers)
+        .where(inArray(key, [...ids])),
+    );
+  }
+  const [first, ...rest] = queries;
+  if (!first) return out;
+  const results = (await db.batch([first, ...rest])) as unknown as { id: string }[][];
+  types.forEach((type, i) => out.set(type, new Set((results[i] ?? []).map((r) => r.id))));
+  return out;
+}
+
+/** Lần lưu cuối của một thực thể; người làm đã bị xoá khỏi admin_users thì tên là null. */
+export async function lastSaved(
+  db: Database,
+  entityType: EntityType,
+  entityId: string,
+): Promise<LastSaved | null> {
+  const [row] = await db
+    .select({ at: auditLog.occurredAt, email: auditLog.actorEmail, name: actorName })
+    .from(auditLog)
+    .leftJoin(adminUsers, actorJoin)
+    .where(and(eq(auditLog.entityType, entityType), eq(auditLog.entityId, entityId)))
+    .orderBy(desc(auditLog.occurredAt), desc(auditLog.id))
+    .limit(1);
+  return row ? { at: row.at, actor_email: row.email, actor_display_name: row.name } : null;
+}
+
+/** Người đã từng ghi nhật ký, gồm cả người đã bị xoá khỏi admin_users (bộ lọc "Người làm"). */
+export async function listAuditActors(
+  db: Database,
+): Promise<{ email: string; displayName: string | null }[]> {
+  return db
+    .selectDistinct({ email: auditLog.actorEmail, displayName: actorName })
+    .from(auditLog)
+    .leftJoin(adminUsers, actorJoin)
+    .orderBy(auditLog.actorEmail);
 }

@@ -49,6 +49,9 @@ export type ApiErrorBody = {
   error: { code: ErrorCode; message: string; fields?: FieldError[]; usages?: Usage[] };
 };
 
+// Lần lưu cuối của một thực thể (từ audit_log); dạng duy nhất dùng cho mọi form quản trị.
+export type LastSaved = { at: string; actor_email: string; actor_display_name: string | null };
+
 export type Paged<T> = { items: T[]; page: number; page_size: number; total: number };
 
 export type AdminUser = {
