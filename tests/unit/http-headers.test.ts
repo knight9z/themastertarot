@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   applyAstroScriptSrc,
   cachePolicy,
+  isAdminApiPath,
   isAdminPath,
   requestIdFrom,
   securityHeaders,
@@ -61,6 +62,15 @@ describe('isAdminPath', () => {
     expect(isAdminPath('/administrator')).toBe(false);
     expect(isAdminPath('/')).toBe(false);
     expect(isAdminPath('/api/health')).toBe(false);
+  });
+});
+
+describe('isAdminApiPath', () => {
+  it('chỉ nhận /api/admin và /api/admin/*', () => {
+    expect(isAdminApiPath('/api/admin')).toBe(true);
+    expect(isAdminApiPath('/api/admin/me')).toBe(true);
+    expect(isAdminApiPath('/api/adminx')).toBe(false);
+    expect(isAdminApiPath('/admin/readers')).toBe(false);
   });
 });
 

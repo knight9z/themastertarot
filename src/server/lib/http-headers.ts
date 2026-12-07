@@ -25,6 +25,11 @@ export function isAdminPath(pathname: string): boolean {
   return underPrefix(pathname, '/admin') || underPrefix(pathname, '/api/admin');
 }
 
+/** `/api/admin/*`. */
+export function isAdminApiPath(pathname: string): boolean {
+  return underPrefix(pathname, '/api/admin');
+}
+
 /** Header cache theo loại đường dẫn; `null` = giữ header do route đặt. */
 export function cachePolicy(pathname: string, status: number): CachePolicy | null {
   if (ROUTE_MANAGED_CACHE.has(pathname)) return null;

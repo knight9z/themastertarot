@@ -5,7 +5,9 @@ import type { AppConfig } from '../../../config/config';
 import type { AdminUser } from '../../../shared/api-types';
 import type { Database } from '../../db/client';
 import { ApiError, AuthError, errorResponse } from '../../lib/errors';
-import { isAdminPath } from '../../lib/http-headers';
+import { json } from '../../lib/http';
+import { isAdminApiPath, isAdminPath } from '../../lib/http-headers';
+import { assertSameOrigin } from '../../lib/origin';
 import { verifyAccessJwt } from './jwt';
 import { findActiveAdminByEmail } from './repository';
 
@@ -47,12 +49,10 @@ export async function authenticateAdmin(request: Request, deps: AuthDeps): Promi
   return user;
 }
 
-const isAdminApiPath = (pathname: string) =>
-  pathname === '/api/admin' || pathname.startsWith('/api/admin/');
-
 /**
  * `null` với đường dẫn công khai (không tra D1). Lỗi xác thực: API trả `{ response }` JSON,
- * trang trả `{ gate }` để hiện trang chặn (T3.5).
+ * trang trả `{ gate }` để hiện trang chặn (T3.5). Với API: xác thực → `assertSameOrigin` cho
+ * POST/PUT/DELETE (403 ORIGIN_MISMATCH) → handler (system-architecture.md mục 5.2, F29).
  */
 export async function adminGate(
   request: Request,
@@ -60,12 +60,25 @@ export async function adminGate(
   deps: AuthDeps & { requestId: string },
 ): Promise<AdminGateResult | null> {
   if (!isAdminPath(pathname)) return null;
+  const isApi = isAdminApiPath(pathname);
   try {
-    return { user: await authenticateAdmin(request, deps) };
+    const user = await authenticateAdmin(request, deps);
+    if (isApi) assertSameOrigin(request);
+    return { user };
   } catch (err) {
+    if (!(err instanceof ApiError)) throw err;
+    if (isApi) return { response: errorResponse(err, deps.requestId) };
     if (!(err instanceof AuthError)) throw err;
-    if (isAdminApiPath(pathname)) return { response: errorResponse(err, deps.requestId) };
     const kind = err.status === 403 ? 403 : 401;
     return { gate: err.email === undefined ? { kind } : { kind, email: err.email } };
   }
+}
+
+export function handleMe(user: AdminUser): Response {
+  return json({
+    email: user.email,
+    display_name: user.displayName,
+    role: user.role,
+    reader_id: user.readerId,
+  });
 }

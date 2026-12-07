@@ -60,6 +60,8 @@ async function guardAdmin(
   pathname: string,
   requestId: string,
 ): Promise<Response | null> {
+  // Đường dẫn công khai không dựng db/jwks (ngân sách CPU, AR-02).
+  if (!isAdminPath(pathname)) return null;
   const cfg = getConfig();
   const gate = await adminGate(context.request, pathname, {
     db: getDb(),

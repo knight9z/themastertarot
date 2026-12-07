@@ -39,10 +39,15 @@ function sign(email: string) {
     .sign(privateKey);
 }
 
-async function req(path: string, email?: string): Promise<Request> {
+async function req(
+  path: string,
+  email?: string,
+  init: { method?: string; origin?: string } = {},
+): Promise<Request> {
   const headers = new Headers();
   if (email) headers.set('Cf-Access-Jwt-Assertion', await sign(email));
-  return new Request(`https://example.com${path}`, { headers });
+  if (init.origin) headers.set('Origin', init.origin);
+  return new Request(`https://example.com${path}`, { headers, method: init.method ?? 'GET' });
 }
 
 const deps = (over: Partial<{ cfg: AppConfig; db: Database }> = {}) => ({
@@ -203,6 +208,47 @@ describe('adminGate', () => {
       user: owner,
     });
     expect(await adminGate(await req('/admin'), '/admin', deps())).toEqual({ gate: { kind: 401 } });
+  });
+
+  it('K4: đã xác thực, PUT với Origin lạ → { response } 403 ORIGIN_MISMATCH', async () => {
+    await addAdminUser({ email: 'owner@example.vn', role: 'owner' });
+    const path = '/api/admin/readers/meo';
+    const request = await req(path, 'owner@example.vn', {
+      method: 'PUT',
+      origin: 'https://evil.example',
+    });
+    const result = await adminGate(request, path, deps());
+    if (!result || !('response' in result)) throw new Error('phải trả { response }');
+    expect(result.response.status).toBe(403);
+    expect(result.response.headers.get('X-Request-Id')).toBe('req-auth');
+    expect(((await result.response.json()) as ApiErrorBody).error.code).toBe('ORIGIN_MISMATCH');
+  });
+
+  it('K4: chưa xác thực, PUT với Origin lạ → 401 (xác thực trước Origin)', async () => {
+    const path = '/api/admin/readers/meo';
+    const request = await req(path, undefined, { method: 'PUT', origin: 'https://evil.example' });
+    const result = await adminGate(request, path, deps());
+    if (!result || !('response' in result)) throw new Error('phải trả { response }');
+    expect(result.response.status).toBe(401);
+  });
+
+  it('PUT cùng Origin → { user }; GET không có Origin → { user }', async () => {
+    const owner = await addAdminUser({ email: 'owner@example.vn', role: 'owner' });
+    const path = '/api/admin/readers/meo';
+    const put = await req(path, 'owner@example.vn', {
+      method: 'PUT',
+      origin: 'https://example.com',
+    });
+    expect(await adminGate(put, path, deps())).toEqual({ user: owner });
+    expect(await adminGate(await req(path, 'owner@example.vn'), path, deps())).toEqual({
+      user: owner,
+    });
+  });
+
+  it('trang /admin gửi POST không có Origin → vẫn { user } (chỉ API bị kiểm tra Origin)', async () => {
+    const owner = await addAdminUser({ email: 'owner@example.vn', role: 'owner' });
+    const request = await req('/admin', 'owner@example.vn', { method: 'POST' });
+    expect(await adminGate(request, '/admin', deps())).toEqual({ user: owner });
   });
 
   it.each(['/', '/api/blessing/today', '/administrator', '/api/adminx'])(
