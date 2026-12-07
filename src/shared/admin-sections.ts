@@ -3,7 +3,7 @@
 // CMP-19). Chỉ là dữ liệu; lọc theo quyền ở server (`visibleSectionGroups`, `can()`), kết quả đi vào
 // component qua props.
 import type { AdminKey } from '../i18n/t';
-import { ADMIN_HISTORY_HREF, ADMIN_READERS_HREF } from './routes';
+import { ADMIN_GUIDES_HREF, ADMIN_HISTORY_HREF, ADMIN_READERS_HREF } from './routes';
 
 /** Mục đang mở của khung quản trị (`aria-current`). `profile`: "Hồ sơ của tôi". */
 export type AdminNavKey =
@@ -72,7 +72,7 @@ export const ADMIN_SECTION_GROUPS: readonly AdminSectionGroup[] = [
       },
       {
         key: 'guides',
-        href: '/admin/guides',
+        href: ADMIN_GUIDES_HREF,
         icon: 'i-book',
         label: 'nav.guides',
         desc: 'nav.guides.desc',

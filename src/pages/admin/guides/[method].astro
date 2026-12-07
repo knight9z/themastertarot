@@ -1,0 +1,54 @@
+---
+// Sửa một hướng dẫn trải bài (PG-18). `method` của đường dẫn là slug quản trị (`tarot`, `ban-do-sao`,
+// `kinh-dich`, giống anchor công khai), tra GUIDE_ADMIN_SLUGS trong loadGuideEditPage (D-04); slug
+// lạ, kể cả method thô của API (`i_ching`), → 404 trong khung (AccessGate). Island GuideForm chỉ nhận
+// bản ghi và ảnh (không gọi API khi mở form); "Lưu lần cuối" và ghi chú phân công người viết (Q-M05)
+// render ở đầu trang. Tài khoản Reader thấy lời nhắc Q-A21, trừ hướng dẫn Kinh Dịch (Mèo viết).
+import AccessGate from '../../../components/admin/AccessGate.astro';
+import AdminPageHead from '../../../components/admin/AdminPageHead.astro';
+import FormNotice from '../../../components/admin/FormNotice';
+import GuideForm from '../../../components/admin/GuideForm';
+import { getConfig } from '../../../config/env';
+import { ta } from '../../../i18n/t';
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { loadGuideEditPage } from '../../../server/admin/guides';
+import { pageUser } from '../../../server/admin/user';
+import { getDb } from '../../../server/db/client';
+import { ADMIN_GUIDES_HREF } from '../../../shared/routes';
+
+const user = pageUser(Astro.locals);
+const view = await loadGuideEditPage(getDb(), getConfig(), user, Astro.params.method ?? '');
+// `Cache-Control: no-store` do middleware đặt cho mọi đường dẫn quản trị.
+if (!view) Astro.response.status = 404;
+const title = view ? ta('guide.title', { method: ta(`guide.method.${view.method}`) }) : '';
+---
+
+{view ? (
+  <AdminLayout title={title} user={user} current="guides">
+    <AdminPageHead
+      title={title}
+      back={{ label: ta('guide.back'), href: ADMIN_GUIDES_HREF }}
+      lastSaved={view.lastSaved}
+    >
+      <p class="author-note">
+        <svg class="icon" aria-hidden="true">
+          <use href="#i-pencil" />
+        </svg>
+        <span>{ta(`guide.authorNote.${view.method}`)}</span>
+      </p>
+    </AdminPageHead>
+    {view.agreementNote && (
+      <FormNotice tone="info" class="page-note">
+        <p>{ta('guide.agreementNote')}</p>
+      </FormNotice>
+    )}
+    <GuideForm
+      client:load
+      initial={{ record: view.guide.record, infographics: view.guide.infographics }}
+    />
+  </AdminLayout>
+) : (
+  <AdminLayout title={ta('gate.404.title')} user={user} current="guides">
+    <AccessGate kind={404} />
+  </AdminLayout>
+)}

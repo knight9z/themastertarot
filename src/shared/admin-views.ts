@@ -4,12 +4,14 @@
 import type { AdminSectionGroup } from './admin-sections';
 import type {
   CatalogAdminView,
+  GuideEditView,
   LineageRecord,
   PackageEditView,
   ReaderEditView,
   ToolRecord,
   TopicRecord,
 } from './api-types';
+import type { GuideMethod } from './enums';
 import type { LastSavedView } from './last-saved';
 
 /** Thẻ "Hồ sơ của tôi" (CMP-76). */
@@ -140,5 +142,39 @@ export type CatalogPageView = {
 export type TopicsPageView = {
   topics: TopicRecord[];
   /** Tài khoản Reader: lời nhắc Q-A21 "danh sách chủ đề do chủ dự án sửa" (chỉ nhắc, không chặn). */
+  agreementNote: boolean;
+};
+
+/**
+ * Một dòng của BlockList (CMP-71): mục cố định mở màn hình sửa riêng (`/admin/guides`,
+ * `/admin/content`). Chữ dựng sẵn ở loader; `state.on = false` là mục đang trống, website ẩn.
+ */
+export type BlockListItemView = {
+  href: string;
+  title: string;
+  /** Dòng phụ: nơi hiện, hoặc người viết theo phân công (hướng dẫn). */
+  where: string;
+  state: { on: boolean; text: string };
+  /** Thẻ cạnh tên, vd. "Nguyên văn" (BR-17). */
+  tag?: string;
+};
+
+/** Trang `/admin/guides` (PG-17): đúng ba hướng dẫn theo thứ tự trên website. */
+export type GuideListPageView = {
+  items: BlockListItemView[];
+  /** Tài khoản Reader: lời nhắc Q-A21 (riêng Kinh Dịch do Mèo viết; chỉ nhắc, không chặn). */
+  agreementNote: boolean;
+};
+
+/**
+ * Trang `/admin/guides/[method]` (PG-18). Island chỉ nhận `guide.record` và `guide.infographics`
+ * (không gửi email người lưu xuống trình duyệt).
+ */
+export type GuideEditPageView = {
+  method: GuideMethod;
+  guide: GuideEditView;
+  /** Đầu trang "Lưu lần cuối…" (`toLastSavedView` trên `guide.last_saved`). */
+  lastSaved: LastSavedView | null;
+  /** Tài khoản Reader, trừ hướng dẫn Kinh Dịch (Mèo viết theo phân công): lời nhắc Q-A21. */
   agreementNote: boolean;
 };

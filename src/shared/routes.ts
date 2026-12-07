@@ -87,11 +87,25 @@ export const GUIDE_ADMIN_SLUGS = Object.fromEntries(
   Object.entries(GUIDE_ANCHORS).map(([method, slug]) => [slug, method]),
 ) as Record<GuideAdminSlug, GuideMethod>;
 
-const ADMIN_GUIDES_HREF = '/admin/guides';
+/** Danh sách ba hướng dẫn (PG-17). */
+export const ADMIN_GUIDES_HREF = '/admin/guides';
 
 /** Trang sửa một hướng dẫn (PG-18), theo slug quản trị (D-04). */
 export const adminGuideHref = (method: GuideMethod): string =>
   `${ADMIN_GUIDES_HREF}/${GUIDE_ANCHORS[method]}`;
+
+/**
+ * Slug của `/admin/guides/[method]` → `method` của API; slug lạ → `null` (trang hiện 404). Chỉ khoá
+ * riêng của GUIDE_ADMIN_SLUGS: `i_ching` (method thô), `toString`, `__proto__` đều không phải slug.
+ */
+export const guideMethodFromSlug = (slug: string | undefined): GuideMethod | null =>
+  slug !== undefined && Object.hasOwn(GUIDE_ADMIN_SLUGS, slug)
+    ? GUIDE_ADMIN_SLUGS[slug as GuideAdminSlug]
+    : null;
+
+/** Mục của một hướng dẫn trên trang Hướng dẫn trải bài ("Hiện ở", "Xem trên website"). */
+export const guidePublicHref = (method: GuideMethod): string =>
+  `${localizedPath('drawGuide', 'vi')}#${GUIDE_ANCHORS[method]}`;
 
 /** Màn hình sửa một khoá của Nội dung chung `/admin/content/[key]` (PG-19, D-04). */
 export const adminContentHref = (key: SiteContentKey): string => `/admin/content/${key}`;

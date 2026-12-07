@@ -1,0 +1,38 @@
+---
+// Danh sách hướng dẫn trải bài (PG-17): đúng ba hướng dẫn tạo sẵn, dữ liệu đọc ở frontmatter bằng
+// loadGuideListPage; mỗi hàng (BlockList) dẫn tới `/admin/guides/<slug>` theo anchor công khai
+// (D-04), kèm "Đang hiện" hoặc "Đang trống, website ẩn mục này" (DS-134). Không thêm, không xoá.
+// Tài khoản Reader thấy lời nhắc Q-A21 (chỉ nhắc, không chặn).
+import AdminPageHead from '../../../components/admin/AdminPageHead.astro';
+import BlockList from '../../../components/admin/BlockList.astro';
+import FormNotice from '../../../components/admin/FormNotice';
+import { localizedPath } from '../../../i18n/routes';
+import { ta } from '../../../i18n/t';
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { loadGuideListPage } from '../../../server/admin/guides';
+import { pageUser } from '../../../server/admin/user';
+import { getDb } from '../../../server/db/client';
+
+const user = pageUser(Astro.locals);
+const view = await loadGuideListPage(getDb(), user);
+const publicHref = localizedPath('drawGuide', 'vi');
+---
+
+<AdminLayout title={ta('guides.title')} user={user} current="guides">
+  <AdminPageHead title={ta('guides.title')} lead={ta('guides.lead')} />
+  {view.agreementNote && (
+    <FormNotice tone="info" class="page-note">
+      <p>{ta('guides.agreementNote')}</p>
+    </FormNotice>
+  )}
+  <BlockList items={view.items} label={ta('guides.listLabel')} />
+  <div class="page-foot">
+    <a class="btn btn-outline btn-sm" href={publicHref} target="_blank" rel="noopener">
+      <svg class="icon" aria-hidden="true">
+        <use href="#i-eye"></use>
+      </svg>
+      {ta('form.viewSite')} <span class="sr-only">{ta('admin.newTab')}</span>
+    </a>
+    <p class="hint">{ta('guides.footHint')}</p>
+  </div>
+</AdminLayout>

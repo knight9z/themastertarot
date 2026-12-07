@@ -1,7 +1,8 @@
 ---
 // Đầu trang quản trị (CMP-18, PG-12 khối 0): link quay lại, h1, câu dẫn, dòng "Lưu lần cuối {giờ}
 // bởi {người}". `lastSaved` là kết quả toLastSavedView trên `last_saved` của `get…ForEdit`; bản
-// ghi mới (null) không có dòng này.
+// ghi mới (null) không có dòng này. Slot mặc định: ghi chú dưới h1, trước dòng lưu cuối (vd. ghi
+// chú phân công người viết của hướng dẫn, PG-18).
 import { ta } from '../../i18n/t';
 import type { LastSavedView } from '../../shared/last-saved';
 
@@ -26,5 +27,6 @@ const { title, lead, back, lastSaved } = Astro.props;
   )}
   <h1 class="page-title">{title}</h1>
   {lead && <p class="page-lead">{lead}</p>}
+  <slot />
   {lastSaved && <p class="meta">{ta('admin.lastSaved', lastSaved)}</p>}
 </div>
