@@ -370,7 +370,7 @@ describe('formReducer: lỗi của thao tác khác trên form (xoá) — actionF
     ...extra,
   });
 
-  it('giữ trạng thái lưu và bản đang sửa; gắn thông báo riêng, tăng seq', () => {
+  it('giữ trạng thái lưu và bản đang sửa; thông báo riêng có seq riêng', () => {
     const before = dirty();
     const after = formReducer(before, {
       type: 'actionFailed',
@@ -385,8 +385,16 @@ describe('formReducer: lỗi của thao tác khác trên form (xoá) — actionF
       message: 'Cần tắt trước khi xoá.',
       requestId: null,
       session: false,
+      seq: 1,
     });
-    expect(after.seq).toBe(before.seq + 1);
+    // Thông báo của lần lưu không gắn lại (vd. ConflictNotice sau 409 giữ nguyên, không lấy focus).
+    expect(after.seq).toBe(before.seq);
+    const again = formReducer(after, {
+      type: 'actionFailed',
+      title: 'Chưa xoá được',
+      result: failure('network'),
+    });
+    expect(again.actionError?.seq).toBe(2);
   });
 
   it('mất mạng, lỗi máy chủ (kèm mã), hết phiên → câu riêng của thao tác', () => {

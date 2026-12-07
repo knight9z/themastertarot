@@ -804,6 +804,14 @@ describe('Skeleton (CMP-86)', () => {
     expect(list.querySelector('[role="status"]')).not.toBeNull();
   });
 
+  it('CSS: có đủ các lớp của khung form CMP-56 (trừ .where, .where-row của màn hình nội dung)', () => {
+    const css = readFileSync(join(import.meta.dirname, '../../src/styles/admin.css'), 'utf8');
+    const classes = ['panel', 'panel-head', 'panel-title', 'panel-desc', 'stack', 'stack-sm'];
+    for (const name of [...classes, 'stack-panels', 'notices']) {
+      expect(css, `.${name}`).toMatch(new RegExp(`\\.${name}(?![\\w-])[^{]*\\{`));
+    }
+  });
+
   it('CSS: khung xương chỉ nhấp nháy khi người dùng không bật giảm chuyển động', () => {
     const css = readFileSync(join(import.meta.dirname, '../../src/styles/admin.css'), 'utf8');
     const animated = [...css.matchAll(/([^{}]*)\{[^{}]*animation:[^;]*pulse/g)].map((m) => m.index);

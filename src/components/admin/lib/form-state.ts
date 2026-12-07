@@ -15,8 +15,9 @@ export type FormStatus = 'idle' | 'dirty' | 'saving' | 'saved' | 'invalid' | 'st
 export type FailReason = 'network' | 'server' | 'session' | 'not_found';
 
 /**
- * Lỗi của một thao tác khác trên cùng form (vd. Xoá, CMP-69): hiện ở vùng thông báo của form và nhận
- * focus như lỗi lưu, nhưng không đổi trạng thái lưu (bản đang sửa vẫn lưu được).
+ * Lỗi của một thao tác khác trên cùng form (vd. Xoá, CMP-69): một thông báo riêng ở đầu vùng thông báo
+ * của form, nhận focus; không đổi trạng thái lưu (bản đang sửa vẫn lưu được) và không thay thông báo
+ * của lần lưu (vd. ConflictNotice sau 409 vẫn giữ Tải lại, Sao chép).
  */
 export type ActionError = {
   /** Tiêu đề do màn hình đặt, vd. "Chưa xoá được". */
@@ -25,6 +26,8 @@ export type ActionError = {
   requestId: string | null;
   /** Hết phiên: kèm link đăng nhập lại ở tab mới. */
   session: boolean;
+  /** Tăng sau mỗi lỗi thao tác: thông báo mới gắn lại và lấy focus (tách khỏi `seq` của lần lưu). */
+  seq: number;
 };
 
 export type FormState<T = unknown> = {
@@ -163,16 +166,19 @@ export function formReducer<T>(state: FormState<T>, action: FormAction<T>): Form
         seq: state.seq + 1,
       };
     case 'actionFailed':
+      // Không tăng `seq`: thông báo của lần lưu (vd. ConflictNotice) giữ nguyên, không lấy lại focus.
       return {
         ...state,
-        actionError: actionErrorOf(action.title, action.result),
-        seq: state.seq + 1,
+        actionError: {
+          ...actionErrorOf(action.title, action.result),
+          seq: (state.actionError?.seq ?? 0) + 1,
+        },
       };
   }
 }
 
 /** Câu lỗi của thao tác khác (xoá…): mất mạng, máy chủ, hết phiên có câu riêng; còn lại theo mã. */
-function actionErrorOf(title: string, result: ApiFailure): ActionError {
+function actionErrorOf(title: string, result: ApiFailure): Omit<ActionError, 'seq'> {
   const body = result.error?.error;
   const base = { title, requestId: result.requestId, session: false };
   switch (result.kind) {
@@ -215,6 +221,9 @@ export function actionForFailure(result: ApiFailure): FormAction<never> {
 export function fieldErrorFor(errors: readonly FieldError[], path: string): string | undefined {
   return errors.find((e) => e.path === path)?.message;
 }
+
+/** Id nút Lưu của EntityForm (mỗi trang một form): đích trả focus sau khi lưu. */
+export const SAVE_BUTTON_ID = 'form-save';
 
 /** Id phần tử của trường `path`: ô nhập và link trong tóm tắt lỗi dùng chung. */
 export function fieldId(path: string): string {

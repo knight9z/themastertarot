@@ -15,6 +15,8 @@ import LoadMore from '../../src/components/admin/LoadMore';
 import MoneyField from '../../src/components/admin/MoneyField';
 import ReadinessChecklist from '../../src/components/admin/ReadinessChecklist';
 import SaveBar from '../../src/components/admin/SaveBar';
+import TextField from '../../src/components/admin/TextField';
+import { jumpToField } from '../../src/components/admin/FieldParts';
 import { FormSkeleton } from '../../src/components/admin/Skeleton';
 import type { ApiResult } from '../../src/components/admin/lib/api';
 import { useEntityForm, type EntityFormApi } from '../../src/components/admin/lib/use-entity-form';
@@ -518,5 +520,134 @@ describe('EntityFormApi.set: kiểu giá trị theo path', () => {
       form.set('price', 1);
     };
     expect(typed).toBeTypeOf('function');
+  });
+});
+
+describe('Vòng sửa 2: focus sau khi lưu, đụng độ cùng lỗi xoá, phần tiếng Anh, đích nhảy tới', () => {
+  function nameForm(save: (v: Bio) => Promise<ApiResult<Bio>>) {
+    const harness: { api: EntityFormApi<Bio> | null } = { api: null };
+    function App() {
+      const form = useEntityForm<Bio>({
+        initial: { display_name: 'Mèo' },
+        schema: z.object({}),
+        save,
+      });
+      harness.api = form;
+      return h(
+        EntityForm<Bio>,
+        { form, fields: [{ path: 'display_name', label: 'Tên', copy: true }] },
+        h(TextField, {
+          path: 'display_name',
+          label: 'Tên',
+          value: form.state.value.display_name,
+          onInput: (v: string) => form.set('display_name', v),
+          error: form.fieldError('display_name'),
+        }),
+      );
+    }
+    return { harness, App };
+  }
+
+  it('Enter trong ô → fieldset tắt làm mất focus → lưu xong: focus trở lại đúng ô', async () => {
+    const dom = setup();
+    let finish: (r: ApiResult<Bio>) => void = () => {};
+    const save = vi.fn(() => new Promise<ApiResult<Bio>>((resolve) => (finish = resolve)));
+    const { harness, App } = nameForm(save);
+    await mount(dom, h(App, {}));
+    const input = byId(dom, 'f-display_name');
+    await type(input, 'Mèo 2');
+    input.focus();
+    let done: Promise<void> | undefined;
+    await act(() => {
+      done = harness.api?.submit();
+    });
+    // Đang lưu: fieldset#form-body tắt, ô mất focus (như trình duyệt).
+    expect(focusedElement()).toBeNull();
+    await act(async () => {
+      finish({ ok: true, data: { display_name: 'Mèo 2' } });
+      await done;
+    });
+    expect(harness.api?.state.status).toBe('saved');
+    expect(focusedElement()).toBe(input);
+    await unmount(dom);
+  });
+
+  it('bấm Lưu khi không có phần tử nào giữ focus (iOS) → lưu xong: focus về nút Lưu', async () => {
+    const dom = setup();
+    const { harness, App } = nameForm(async (v) => ({ ok: true, data: v }));
+    await mount(dom, h(App, {}));
+    await type(byId(dom, 'f-display_name'), 'Mèo 2');
+    resetFocus();
+    await act(() => harness.api?.submit());
+    expect(focusedElement()?.getAttribute('id')).toBe('form-save');
+    await unmount(dom);
+  });
+
+  it('409 rồi xoá lỗi: ConflictNotice (Tải lại, Sao chép) vẫn còn; lỗi xoá ở trên và nhận focus', async () => {
+    const dom = setup();
+    const { harness, App } = nameForm(async () => ({
+      ok: false,
+      kind: 'stale',
+      error: { error: { code: 'STALE_WRITE', message: 'x' } },
+      requestId: null,
+    }));
+    await mount(dom, h(App, {}));
+    await type(byId(dom, 'f-display_name'), 'Mèo 2');
+    await act(() => harness.api?.submit());
+    expect(harness.api?.state.status).toBe('stale');
+    await act(() =>
+      harness.api?.fail('Chưa xoá được', {
+        ok: false,
+        kind: 'network',
+        error: null,
+        requestId: null,
+      }),
+    );
+    const notices = dom.root.findAll(hasClass('notice'));
+    expect(notices.map((n) => n.getAttribute('class'))).toEqual([
+      expect.stringContaining('notice--error'),
+      expect.stringContaining('notice--warn'),
+    ]);
+    expect(notices[0]?.textContent).toContain('Chưa xoá được');
+    expect(notices[1]?.textContent).toContain('Tải lại bản mới nhất');
+    expect(notices[1]?.textContent).toContain('Sao chép phần đã sửa');
+    expect(focusedElement()).toBe(notices[0]);
+    await unmount(dom);
+  });
+
+  it('EnglishFieldDisclosure: đang mở, người dùng gập lại, có lỗi mới ở bản tiếng Anh → mở lại', async () => {
+    const dom = setup();
+    await mount(dom, h(EnglishFieldDisclosure, { open: true }, 'x'));
+    const details = first(dom, (el) => el.localName === 'details') as unknown as {
+      open: boolean;
+    } & FakeElement;
+    expect(details.open).toBe(true);
+    details.open = false;
+    await act(() => {
+      details.dispatchEvent(new Event('toggle'));
+    });
+    await mount(dom, h(EnglishFieldDisclosure, { open: true }, 'x'));
+    expect(details.open).toBe(false);
+    await mount(dom, h(EnglishFieldDisclosure, { open: true, error: 'Tối đa 600 ký tự.' }, 'x'));
+    expect(details.open).toBe(true);
+    await unmount(dom);
+  });
+
+  it('jumpToField: fieldset không có tabindex → focus ô đầu tiên trong nhóm', async () => {
+    const dom = setup();
+    await mount(
+      dom,
+      h(
+        'fieldset',
+        { id: 'f-range' },
+        h('input', { id: 'f-range-a' }),
+        h('input', { id: 'f-range-b' }),
+      ),
+    );
+    const e = new Event('click', { cancelable: true });
+    jumpToField('range', e);
+    expect(e.defaultPrevented).toBe(true);
+    expect(focusedElement()?.getAttribute('id')).toBe('f-range-a');
+    await unmount(dom);
   });
 });

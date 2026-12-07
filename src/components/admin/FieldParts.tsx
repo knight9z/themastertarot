@@ -1,6 +1,11 @@
 // Mảnh dùng chung của các trường form quản trị (CMP-57–CMP-62): id theo path, dấu "không bắt buộc",
 // dòng lỗi dưới ô. Id: ô `fieldId(path)`, lỗi `…-err`, gợi ý `…-hint`, xem trước `…-preview`; tóm
 // tắt lỗi đầu form (EntityForm) link tới `#fieldId(path)`.
+//
+// Đích của `jumpToField`: phần tử có id `fieldId(path)` (hoặc của path cha gần nhất). Ô nhập nhận focus
+// chính nó. Nhóm `fieldset` chỉ nhận focus chính nó khi có `tabindex` (ListEditor, ChoiceList đặt
+// `tabIndex={-1}` và nối lỗi của nhóm bằng `aria-describedby` trên fieldset); không có `tabindex` thì
+// focus ô đầu tiên trong nhóm. Phần tử khác: ô hoặc nút đầu tiên bên trong.
 import { ta } from '../../i18n/t';
 import { fieldId, pathAncestors } from './lib/form-state';
 
@@ -52,7 +57,7 @@ export function FieldHint({ id, hint }: { id: string; hint?: string | undefined 
 /**
  * Link tới một trường (tóm tắt lỗi đầu form, mục thiếu của ReadinessChecklist): mở phần mở rộng chứa
  * trường, cuộn tới và đặt focus. Không có phần tử của `path` thì thử trường cha gần nhất. Nhóm
- * (`fieldset` của ListEditor, ChoiceList) nhận focus chính nó để trình đọc màn hình đọc lỗi của nhóm.
+ * có `tabindex` (ListEditor, ChoiceList) nhận focus chính nó để trình đọc màn hình đọc lỗi của nhóm.
  */
 export function jumpToField(path: string, e: Event) {
   let el: HTMLElement | null = null;
@@ -65,7 +70,10 @@ export function jumpToField(path: string, e: Event) {
   const details = el.closest('details');
   if (details) details.open = true;
   el.scrollIntoView({ block: 'center' });
-  const control = el.matches('input, select, textarea, fieldset')
+  const focusable =
+    el.matches('input, select, textarea') ||
+    (el.matches('fieldset') && el.hasAttribute('tabindex'));
+  const control = focusable
     ? el
     : (el.querySelector<HTMLElement>('input, select, textarea, button') ?? el);
   control.focus({ preventScroll: true });

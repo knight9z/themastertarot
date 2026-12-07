@@ -13,6 +13,7 @@ import {
   formReducer,
   initialFormState,
   reloadLatest,
+  SAVE_BUTTON_ID,
   setAt,
   type FormAction,
   type FormState,
@@ -60,6 +61,22 @@ export function useEntityForm<T>(opts: {
   const unloadGuardOff = useRef(false);
   const optsRef = useRef(opts);
   optsRef.current = opts;
+  // Phần tử giữ focus lúc bấm Lưu; `pending` = chờ lưu xong để trả focus.
+  const focusBack = useRef<{ el: Element | null; pending: boolean }>({ el: null, pending: false });
+
+  // Lưu xong (thông báo thành công không lấy focus, DS-114): nếu focus đã rơi về `<body>` (ô nằm
+  // trong `fieldset#form-body` bị tắt lúc lưu, hoặc trình duyệt không focus nút khi bấm như iOS) thì
+  // trả về phần tử cũ nếu còn trong trang, không thì về nút Lưu. Chạy sau khi render (fieldset đã bật).
+  useEffect(() => {
+    const back = focusBack.current;
+    if (!back.pending || state.status === 'saving') return;
+    back.pending = false;
+    if (state.status !== 'saved') return;
+    const active = document.activeElement;
+    if (active && active !== document.body) return;
+    const target = back.el?.isConnected ? back.el : document.getElementById(SAVE_BUTTON_ID);
+    (target as HTMLElement | null)?.focus({ preventScroll: true });
+  }, [state]);
 
   useEffect(() => {
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
@@ -95,6 +112,7 @@ export function useEntityForm<T>(opts: {
         return;
       }
       inFlight.current = true;
+      focusBack.current = { el: document.activeElement, pending: true };
       dispatch({ type: 'save' });
       let result: ApiResult<T>;
       try {

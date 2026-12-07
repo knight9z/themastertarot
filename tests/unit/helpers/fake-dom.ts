@@ -48,6 +48,7 @@ export class FakeElement extends FakeNode {
   onchange = null;
   onsubmit = null;
   onblur = null;
+  ontoggle = null;
 
   constructor(readonly localName: string) {
     super(1);
@@ -57,20 +58,37 @@ export class FakeElement extends FakeNode {
     return [...this.attrs].map(([name, value]) => ({ name, value }));
   }
 
+  // Tên thuộc tính HTML không phân biệt hoa thường (Preact đặt `tabIndex`, đọc lại là `tabindex`).
   setAttribute(name: string, value: unknown): void {
-    this.attrs.set(name, String(value));
+    this.attrs.set(name.toLowerCase(), String(value));
+    // Như trình duyệt: ô đang focus mà bị tắt (kể cả qua `fieldset` cha) thì mất focus về `<body>`.
+    if (name.toLowerCase() === 'disabled' && focus.current && this.contains(focus.current)) {
+      focus.current = null;
+    }
   }
 
   getAttribute(name: string): string | null {
-    return this.attrs.get(name) ?? null;
+    return this.attrs.get(name.toLowerCase()) ?? null;
   }
 
   hasAttribute(name: string): boolean {
-    return this.attrs.has(name);
+    return this.attrs.has(name.toLowerCase());
   }
 
   removeAttribute(name: string): void {
-    this.attrs.delete(name);
+    this.attrs.delete(name.toLowerCase());
+  }
+
+  contains(node: FakeNode | null): boolean {
+    if (!node) return false;
+    if (node === this) return true;
+    return node.parentNode ? this.contains(node.parentNode) : false;
+  }
+
+  /** Còn nằm trong cây của tài liệu (tổ tiên trên cùng là `html`). */
+  get isConnected(): boolean {
+    if (this.localName === 'html') return true;
+    return this.parentNode?.isConnected ?? false;
   }
 
   insertBefore<T extends FakeNode>(node: T, ref: FakeNode | null): T {

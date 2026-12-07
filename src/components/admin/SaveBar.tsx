@@ -6,6 +6,8 @@ import { ta } from '../../i18n/t';
 import type { SaveTone } from './lib/form-state';
 
 interface SaveBarProps {
+  /** Id của nút (EntityForm: `SAVE_BUTTON_ID`, để trả focus sau khi lưu). */
+  id?: string;
   tone: SaveTone;
   text: string;
   /** Nhãn nút: "Lưu", "Tạo hồ sơ", "Tạo gói", "Lưu thứ tự". */
@@ -19,6 +21,7 @@ interface SaveBarProps {
 }
 
 export default function SaveBar({
+  id,
   tone,
   text,
   label,
@@ -41,6 +44,7 @@ export default function SaveBar({
         )}
       </div>
       <button
+        id={id}
         type={onSave ? 'button' : 'submit'}
         class="btn btn-gold"
         disabled={disabled && !busy}

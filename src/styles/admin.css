@@ -753,6 +753,13 @@ body.no-scroll {
   font-weight: 440;
 }
 
+/* Lời dẫn dưới tiêu đề khối (CMP-56: `.panel-head > h2.panel-title + p.panel-desc`). */
+.panel-desc {
+  font-size: var(--fs-14);
+  color: var(--ink-soft);
+  max-width: var(--measure);
+}
+
 .stack {
   display: grid;
   gap: var(--sp-5);

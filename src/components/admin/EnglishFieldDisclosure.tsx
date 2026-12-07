@@ -1,27 +1,33 @@
 // Phần mở rộng "Thêm bản tiếng Anh (không bắt buộc)" ngay dưới ô tiếng Việt (CMP-63, DS-117, F-AD11).
 // `<details>` thật nên mở/đóng không cần JavaScript; để trống thì website dùng bản tiếng Việt.
 // Mở/đóng do người dùng giữ (state riêng). Prop `open` chỉ ép mở khi chuyển sang `true` (đã có bản
-// tiếng Anh, hoặc bản tiếng Anh vừa có lỗi), không bao giờ tự đóng: xoá hết chữ tiếng Anh khi đang gõ
-// không làm phần này gập lại.
+// tiếng Anh), không bao giờ tự đóng: xoá hết chữ tiếng Anh khi đang gõ không làm phần này gập lại.
+// Mỗi lỗi mới của bản tiếng Anh (`error`) cũng mở lại, kể cả khi người dùng đã tự gập phần này.
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { ta } from '../../i18n/t';
 
 interface EnglishFieldDisclosureProps {
-  /** Ép mở: có bản tiếng Anh hoặc bản tiếng Anh đang có lỗi. */
+  /** Ép mở: đã có bản tiếng Anh. */
   open?: boolean;
+  /** Lỗi của ô tiếng Anh (thường là `form.fieldError('….en')`): mỗi lỗi mới mở lại phần này. */
+  error?: string | undefined;
   /** TextField (hoặc ô Markdown) cho khoá `en`. */
   children?: ComponentChildren;
 }
 
 export default function EnglishFieldDisclosure({
   open = false,
+  error,
   children,
 }: EnglishFieldDisclosureProps) {
-  const [shown, setShown] = useState(open);
+  const [shown, setShown] = useState(open || Boolean(error));
   useEffect(() => {
     if (open) setShown(true);
   }, [open]);
+  useEffect(() => {
+    if (error) setShown(true);
+  }, [error]);
 
   return (
     <details

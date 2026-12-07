@@ -14,7 +14,9 @@ import {
   changedTexts,
   fieldId,
   pathAncestors,
+  SAVE_BUTTON_ID,
   saveBarView,
+  type ActionError,
   type FieldMeta,
 } from './lib/form-state';
 import type { EntityFormApi } from './lib/use-entity-form';
@@ -43,6 +45,18 @@ function metaFor(path: string, fields: readonly FieldMeta[]): FieldMeta | undefi
   return undefined;
 }
 
+/** Lỗi của thao tác khác (xoá): `form.fail`. Mọi kết quả lưu sau đó đều xoá nó. */
+function ActionNotice({ error }: { error: ActionError }) {
+  return (
+    <FormNotice tone="error" title={error.title} actions={error.session && <SessionLoginLink />}>
+      <p>
+        {error.message}
+        <RequestIdLine requestId={error.requestId} />
+      </p>
+    </FormNotice>
+  );
+}
+
 function SaveNotice<T>({
   form,
   fields,
@@ -51,19 +65,6 @@ function SaveNotice<T>({
   back,
 }: Omit<EntityFormProps<T>, 'children' | 'submitLabel'>) {
   const { state } = form;
-
-  // Mới nhất: mọi kết quả lưu sau đó đều xoá `actionError`.
-  if (state.actionError) {
-    const { title, message, requestId, session } = state.actionError;
-    return (
-      <FormNotice tone="error" title={title} actions={session && <SessionLoginLink />}>
-        <p>
-          {message}
-          <RequestIdLine requestId={requestId} />
-        </p>
-      </FormNotice>
-    );
-  }
 
   if (state.status === 'saved') {
     return (
@@ -202,6 +203,10 @@ export default function EntityForm<T>({
       }}
     >
       <div class="notices">
+        {/* Thông báo mới nhất ở trên và nhận focus; thông báo của lần lưu giữ nguyên bên dưới. */}
+        {state.actionError && (
+          <ActionNotice key={state.actionError.seq} error={state.actionError} />
+        )}
         <SaveNotice
           key={state.seq}
           form={form}
@@ -215,6 +220,7 @@ export default function EntityForm<T>({
         {children}
       </fieldset>
       <SaveBar
+        id={SAVE_BUTTON_ID}
         tone={bar.tone}
         text={bar.text}
         label={submitLabel ?? ta('form.save')}
