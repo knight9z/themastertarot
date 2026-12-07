@@ -4,7 +4,7 @@
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/sqlite-core';
 import { mediaUrl, type AppConfig } from '../../config/config';
-import type { Database } from '../db/client';
+import type { BatchResults, Database } from '../db/client';
 import {
   lineages,
   media,
@@ -12,11 +12,11 @@ import {
   readerDeckPhotos,
   readers,
   readerTools,
-  siteContent,
   toolPhotos,
   tools,
 } from '../db/schema';
 import { siteSettingsQuery, toSiteLinks } from '../modules/settings/repository';
+import { siteContentQuery, toSiteContent } from '../modules/site-content/repository';
 import { localize, localizeList, type Locale } from '../../shared/localized';
 import { renderMarkdown } from '../../shared/markdown';
 import type { AboutPageView, ImageView, ReaderView } from '../../shared/views';
@@ -116,7 +116,6 @@ export function readerViewsQueries(db: Database, opts: ReaderFilter) {
 export type ReaderQueries = ReturnType<typeof readerViewsQueries>;
 /** Phần kết quả batch ứng với `ReaderQueries`, cùng thứ tự. */
 export type ReaderQueryResults = BatchResults<ReaderQueries>;
-export type BatchResults<T extends readonly unknown[]> = { [K in keyof T]: Awaited<T[K]> };
 
 function groupByReader<T extends { readerId: string }>(rows: T[]): Map<string, T[]> {
   const groups = new Map<string, T[]>();
@@ -183,19 +182,14 @@ export async function loadAboutPage(
 ): Promise<AboutPageView> {
   const [settingsRows, contentRows, ...readerResults] = await db.batch([
     siteSettingsQuery(db),
-    db
-      .select({ key: siteContent.key, value: siteContent.value })
-      .from(siteContent)
-      .where(inArray(siteContent.key, ['mission', 'philosophy'])),
+    siteContentQuery(db, ['mission', 'philosophy']),
     ...readerViewsQueries(db, {}),
   ]);
-  const content = new Map(contentRows.map((row) => [row.key, row.value]));
-  const html = (key: 'mission' | 'philosophy') =>
-    renderMarkdown(localize(content.get(key) ?? null, locale));
+  const content = toSiteContent(contentRows, locale);
 
   return {
-    missionHtml: html('mission'),
-    philosophyHtml: html('philosophy'),
+    missionHtml: content.html('mission'),
+    philosophyHtml: content.html('philosophy'),
     readers: toReaderViews(readerResults, cfg, locale),
     links: toSiteLinks(settingsRows),
   };

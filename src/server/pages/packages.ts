@@ -4,10 +4,10 @@
 import { and, asc, count, eq, inArray, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/sqlite-core';
 import { mediaUrl, type AppConfig } from '../../config/config';
-import type { Database } from '../db/client';
-import { categories, media, offerings, packages, readers, siteContent, topics } from '../db/schema';
+import type { BatchResults, Database } from '../db/client';
+import { categories, media, offerings, packages, readers, topics } from '../db/schema';
 import { siteSettingsQuery, toSiteLinks } from '../modules/settings/repository';
-import type { SiteContentKey } from '../../shared/enums';
+import { siteContentQuery, toSiteContent } from '../modules/site-content/repository';
 import { localize, type Locale, type LocText } from '../../shared/localized';
 import { renderMarkdown } from '../../shared/markdown';
 import { isRomanceTopic } from '../../shared/topics';
@@ -18,7 +18,7 @@ import type {
   PackageReaderChipView,
   PackagesIndexView,
 } from '../../shared/views';
-import { readerViewsQueries, toReaderViews, type BatchResults } from './about';
+import { readerViewsQueries, toReaderViews } from './about';
 
 /** Câu lệnh dựng CategoryView (nhóm, gói đang bật, Reader nhận gói), để ghép vào `db.batch`. */
 export function categoryViewsQueries(db: Database) {
@@ -138,19 +138,6 @@ export function toTopicNames(rows: TopicRow[], locale: Locale): string[] {
     .map(({ name }) => localize(name, locale) ?? '');
 }
 
-function siteContentQuery(db: Database, keys: SiteContentKey[]) {
-  return db
-    .select({ key: siteContent.key, value: siteContent.value })
-    .from(siteContent)
-    .where(inArray(siteContent.key, keys));
-}
-
-/** Hàm đọc HTML của một khoá `site_content`; khoá NULL hoặc rỗng trả `null`. */
-function contentHtml(rows: { key: SiteContentKey; value: LocText | null }[], locale: Locale) {
-  const content = new Map(rows.map((row) => [row.key, row.value]));
-  return (key: SiteContentKey) => renderMarkdown(localize(content.get(key) ?? null, locale));
-}
-
 export async function loadPackagesIndex(
   db: Database,
   cfg: AppConfig,
@@ -162,7 +149,7 @@ export async function loadPackagesIndex(
     topicsQuery(db),
     ...categoryViewsQueries(db),
   ]);
-  const html = contentHtml(contentRows, locale);
+  const { html } = toSiteContent(contentRows, locale);
 
   return {
     categories: toCategoryViews(categoryResults, cfg, locale),
@@ -226,7 +213,7 @@ export async function loadPackagePage(
     ]);
   const row = packageRows[0];
   if (!row) return null;
-  const html = contentHtml(contentRows, locale);
+  const { html } = toSiteContent(contentRows, locale);
 
   return {
     id: row.id,
