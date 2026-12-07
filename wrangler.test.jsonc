@@ -1,0 +1,21 @@
+// Cấu hình cho project test "workers": như wrangler.jsonc nhưng không có main, assets.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tmt-test",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "tmt-content",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations",
+    },
+  ],
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "tmt-media" }],
+  "vars": {
+    "SITE_NAME": "The Masters Tarot",
+    "MEDIA_BASE_URL": "https://media.example.invalid",
+    "BLESSING_MODE": "per_visitor",
+  },
+}

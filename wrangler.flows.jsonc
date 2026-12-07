@@ -1,0 +1,27 @@
+// Cấu hình cho project test "flows": chạy Worker Astro đã build (`npm run build`)
+// với cùng binding D1/R2 và thư mục migration như wrangler.test.jsonc; vars như production.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tmt-flows",
+  "main": "./dist/server/entry.mjs",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "binding": "ASSETS",
+    "directory": "./dist/client",
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "tmt-content",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations",
+    },
+  ],
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "tmt-media" }],
+  "vars": {
+    "SITE_NAME": "The Masters Tarot",
+    "MEDIA_BASE_URL": "https://media.example.invalid",
+    "BLESSING_MODE": "per_visitor",
+  },
+}

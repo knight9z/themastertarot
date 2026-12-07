@@ -1,0 +1,10 @@
+dist/
+.astro/
+.wrangler/
+.superpowers/
+.claude/
+package-lock.json
+worker-configuration.d.ts
+# Tài liệu viết tay, không định dạng tự động.
+docs/
+*.md

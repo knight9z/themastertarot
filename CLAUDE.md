@@ -4,7 +4,7 @@ Hướng dẫn cho Claude Code (claude.ai/code) khi làm việc trong repository
 
 ## Tình trạng dự án
 
-Chưa triển khai. Đã chọn tech stack và kiến trúc (v1.0, đã duyệt 30/11/2026, xem mục "Kiến trúc" bên dưới). Đã xong thiết kế giao diện (v1.0, duyệt nội bộ 02/12/2026, chờ khách góp ý theo Q-M15). Đã có kế hoạch triển khai tại [docs/implementation/implementation-plan.md](docs/implementation/implementation-plan.md) (v1.1, người bảo trì kỹ thuật duyệt 02/12/2026; 20 quyết định D-01 đến D-20 ở mục 3 của kế hoạch đã ghi vào các tài liệu kiến trúc và thiết kế). Chưa có code, chưa có lệnh build/lint/test: chúng được dựng ở milestone M1 của kế hoạch. **Chỉ viết code ứng dụng theo kế hoạch triển khai đã được người dùng duyệt.**
+Đang triển khai. Đã chọn tech stack và kiến trúc (v1.0, đã duyệt 30/11/2026, xem mục "Kiến trúc" bên dưới). Đã xong thiết kế giao diện (v1.0, duyệt nội bộ 02/12/2026, chờ khách góp ý theo Q-M15). Đã có kế hoạch triển khai tại [docs/implementation/implementation-plan.md](docs/implementation/implementation-plan.md) (v1.1, người bảo trì kỹ thuật duyệt 02/12/2026; 20 quyết định D-01 đến D-20 ở mục 3 của kế hoạch đã ghi vào các tài liệu kiến trúc và thiết kế). Đã có khung dự án, công cụ và lệnh build/lint/test (T1.1; milestone M1 đang làm, xem lệnh ở mục "Kiến trúc"). **Chỉ viết code ứng dụng theo kế hoạch triển khai đã được người dùng duyệt.**
 
 Nguồn yêu cầu gốc (source of truth): brief của khách hàng tại [docs/website-spec.md](docs/website-spec.md). Bộ phân tích dựa trên brief nằm trong [docs/requirements/](docs/requirements/), bản v0.5 cập nhật ngày 30/11/2026 theo câu trả lời vòng 2 của khách hàng và kiến trúc đã duyệt. Các mục GĐ, ĐX và câu hỏi mở vẫn chờ khách hàng:
 
@@ -53,7 +53,29 @@ Chi tiết và lý do: [docs/architecture/](docs/architecture/).
 - **Phân quyền:** không chặn quyền theo Reader (Q-A21). Ngoại lệ duy nhất là cài đặt chung (`site_settings`): chỉ vai trò `owner` sửa được.
 - **Cấu hình:** cài đặt chung (link Google Form chung, fanpage, Messenger, email liên hệ) nằm trong bảng `site_settings` của D1. Cấu hình kỹ thuật (`SITE_NAME`, `MEDIA_BASE_URL`, `BLESSING_MODE`, thông tin Access) là biến môi trường trong `wrangler.jsonc`.
 - **Conventions:** ESLint (`typescript-eslint`, `eslint-plugin-astro`), Prettier (`prettier-plugin-astro`), `astro check`, npm. Bảng và cột D1 dùng snake_case tiếng Anh. Chuỗi hiển thị nằm trong `src/i18n/*.json`.
-- **Lệnh build, lint, test, chạy một test đơn lẻ:** bổ sung vào đây khi dựng khung dự án.
+- **Lệnh build, lint, test:** cần Node ≥ 22 (`.nvmrc`). Sau khi clone: `npm ci` rồi `npm run cf-typegen`.
+
+  | Lệnh | Việc làm |
+  |---|---|
+  | `npm run dev` | Chạy `astro dev` trên workerd, D1/R2 local |
+  | `npm run build` | Build Worker ra `dist/` |
+  | `npm run check` | `astro check`: kiểm kiểu TypeScript và file `.astro` |
+  | `npm run lint` | ESLint |
+  | `npm run format`, `npm run format:check` | Prettier: sửa định dạng, chỉ kiểm |
+  | `npm test` | Chạy hai project `unit` và `workers` |
+  | `npm run test:unit` | Project `unit` (Node): hàm thuần, component Astro, island Preact, `tests/unit/` |
+  | `npm run test:workers` | Project `workers` (workerd, D1/R2 local, `wrangler.test.jsonc`): `tests/workers/` |
+  | `npm run test:flows` | Build rồi chạy project `flows` trên Worker đã build (`wrangler.flows.jsonc`): `tests/flows/` |
+  | `npm run db:generate` | Sinh migration từ schema Drizzle vào `migrations/` |
+  | `npm run db:migrate:local` | Áp migration vào D1 local |
+  | `npm run cf-typegen` | Sinh `worker-configuration.d.ts` (kiểu binding, không commit); chạy lại sau khi sửa `wrangler.jsonc` |
+
+  Kiểm tra đầy đủ như CI: `npm run cf-typegen && npm test && npm run check && npm run lint && npm run format:check && npm run build && npm run test:flows`.
+
+  Chạy một test đơn lẻ (bỏ `-t` để chạy cả file):
+  - unit: `npx vitest run --project unit tests/unit/smoke.test.ts -t "tên test"`
+  - workers: `npx vitest run --project workers tests/workers/smoke.test.ts -t "tên test"`
+  - flows: `npm run build && npx vitest run --config vitest.flows.config.ts tests/flows/smoke.test.ts -t "tên test"` (project này chạy bản build, nên build lại sau mỗi lần sửa `src/`)
 
 ## Quy tắc làm việc
 

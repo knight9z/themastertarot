@@ -1,0 +1,3 @@
+# Chép thành .dev.vars để chạy local. Không commit .dev.vars.
+# Email dùng thay cho đăng nhập Cloudflare Access khi chạy `npm run dev`; bản build bỏ qua biến này.
+DEV_ADMIN_EMAIL=
