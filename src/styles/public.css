@@ -219,6 +219,48 @@ body.no-scroll {
   font-weight: 340;
 }
 
+/* ---------- Các bước và chọn Reader (CMP-38, CMP-39): Trang chủ (#quy-trinh) và /quy-trinh ----------
+   Điện thoại: các bước rồi khối chọn Reader; từ 1024 px hai cột 6fr/5fr. Nút vàng rộng hết cột
+   trên điện thoại, cỡ tự nhiên từ 600 px (một quy tắc cho cả hai trang). */
+.process-layout {
+  display: grid;
+  gap: var(--sp-8);
+}
+
+.choose {
+  display: grid;
+  gap: var(--sp-6);
+  align-content: start;
+}
+
+.choose-links {
+  display: grid;
+  gap: var(--sp-3);
+  justify-items: start;
+}
+
+.choose .btn-block {
+  justify-self: stretch;
+}
+
+@media (min-width: 600px) {
+  .choose .btn-block {
+    justify-self: start;
+  }
+}
+
+@media (min-width: 1024px) {
+  .process-layout {
+    grid-template-columns: 6fr 5fr;
+    gap: var(--sp-9);
+  }
+}
+
+/* ---------- Danh sách GuideSection (CMP-43): Trang chủ và /huong-dan-trai-bai ---------- */
+.xp-list {
+  border-top: 1px solid var(--lilac-300);
+}
+
 /* ---------- GiltList (CMP-10): hai đường mạ vàng giữa các mục ---------- */
 .gilt-list > li + li {
   position: relative;

@@ -7,7 +7,7 @@ import type { BatchResults, Database } from '../db/client';
 import { drawGuideInfographics, drawGuides, media } from '../db/schema';
 import { siteSettingsQuery, toSiteLinks } from '../modules/settings/repository';
 import { GUIDE_METHODS } from '../../shared/enums';
-import { dropRepeatRule, parseTopicCounts } from '../../shared/guide-parse';
+import { parseTopicCounts } from '../../shared/guide-parse';
 import { localize, type Locale } from '../../shared/localized';
 import { renderMarkdown } from '../../shared/markdown';
 import { GUIDE_ANCHORS } from '../../shared/routes';
@@ -53,10 +53,7 @@ export type GuideQueries = ReturnType<typeof guideViewsQueries>;
 /** Phần kết quả batch ứng với `GuideQueries`, cùng thứ tự. */
 export type GuideQueryResults = BatchResults<GuideQueries>;
 
-/**
- * Theo thứ tự tarot, astrology, i_ching. Chỉ Tarot tách dòng số lá thành `topicCounts` (D-07); khi
- * tách được thì dòng quy tắc không trùng số cũng rời khỏi chữ Cách 2 (RuleNote của CMP-44).
- */
+/** Theo thứ tự tarot, astrology, i_ching. Chỉ Tarot tách dòng số lá thành `topicCounts` (D-07). */
 export function toGuideViews(
   results: GuideQueryResults,
   cfg: Pick<AppConfig, 'mediaBaseUrl'>,
@@ -80,15 +77,13 @@ export function toGuideViews(
         row.method === 'tarot' && selfDraw !== null
           ? parseTopicCounts(selfDraw)
           : { counts: [], rest: selfDraw };
-      // Có dòng số lá thì TopicCountList hiện quy tắc không trùng số (CMP-44): bỏ dòng đó khỏi chữ.
-      const selfDrawText = counts.length > 0 && rest !== null ? dropRepeatRule(rest) : rest;
       return {
         method: row.method,
         anchor: GUIDE_ANCHORS[row.method],
         title: localize(row.title, locale) ?? '',
         author: row.author,
         optionReaderDrawsHtml: renderMarkdown(localize(row.optionReaderDraws, locale)) ?? '',
-        optionSelfDrawHtml: renderMarkdown(selfDrawText),
+        optionSelfDrawHtml: renderMarkdown(rest),
         topicCounts: counts,
         bodyHtml: renderMarkdown(localize(row.body, locale)),
         infographics: imagesByMethod.get(row.method) ?? [],

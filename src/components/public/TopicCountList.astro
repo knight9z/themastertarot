@@ -1,9 +1,9 @@
 ---
 // Số con số cần chọn theo chủ đề khi tự bốc Tarot (CMP-44, BR-03 đến BR-05): dải 0–77, mỗi chủ
-// đề vẽ N lá nhỏ (trang trí) kèm "N số", rồi RuleNote không chọn trùng số. Đây là nơi duy nhất
-// trang nói quy tắc đó: loader đã bỏ dòng quy tắc khỏi chữ Cách 2 (`dropRepeatRule`). Dòng đếm
-// dựng từ Markdown theo D-07 (`parseTopicCounts`). `compact`: bản gọn ở Trang chủ, không có dải
-// 0–77 và câu dẫn. Danh sách rỗng thì không render.
+// đề vẽ N lá nhỏ (trang trí) kèm "N số", rồi RuleNote không chọn trùng số. `rule = false` khi chữ
+// Cách 2 của admin đã nói quy tắc đó (`hasRepeatRule`), để trang không nói hai lần mà không bỏ chữ
+// nào của admin. Dòng đếm dựng từ Markdown theo D-07 (`parseTopicCounts`). `compact`: bản gọn ở
+// Trang chủ, không có dải 0–77 và câu dẫn. Danh sách rỗng thì không render.
 import { t } from '../../i18n/t';
 import type { TopicCount } from '../../shared/guide-parse';
 import MiniCard from './MiniCard.astro';
@@ -12,9 +12,11 @@ import RuleNote from './RuleNote.astro';
 interface Props {
   counts: TopicCount[];
   compact?: boolean;
+  /** Hiện RuleNote không chọn trùng số. */
+  rule?: boolean;
 }
 
-const { counts, compact = false } = Astro.props;
+const { counts, compact = false, rule = true } = Astro.props;
 // Bộ bài có 78 lá: số lá vẽ không vượt quá cả bộ, dù nội dung ghi số lớn hơn.
 const DECK_SIZE = 78;
 ---
@@ -44,7 +46,7 @@ const DECK_SIZE = 78;
         </li>
       ))}
     </ul>
-    <RuleNote text={t('guide.repeatRule')} />
+    {rule && <RuleNote text={t('guide.repeatRule')} />}
   </div>
 )}
 

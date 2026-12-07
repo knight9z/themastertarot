@@ -6,8 +6,6 @@ export type TopicCount = { topic: string; count: number };
 
 // Không dùng `\b`: với cờ `u`, `\b` vẫn chỉ hiểu chữ ASCII nên sai ở "số".
 const TOPIC_COUNT_LINE = /^\s*(?:[-*]|\d+\.)\s+(.+?):\s*(\d+)\s*số(?=\s|$).*$/u;
-// Quy tắc "không chọn trùng số" viết thành một dòng (vd. "Lưu ý: không chọn hai con số trùng nhau…").
-const REPEAT_RULE_LINE = /^\s*(?:lưu ý\s*:\s*)?không\s+(?:được\s+)?chọn[^\n]*trùng/iu;
 const STEP_ITEM = /^\s*(?:\d+\.|-)\s+(.*)$/u;
 const STEP_PREFIX = /^Bước\s*\d+\s*:\s*/iu;
 
@@ -35,13 +33,27 @@ export function parseTopicCounts(markdown: string): { counts: TopicCount[]; rest
   return { counts, rest: joinRest(rest) };
 }
 
+// Trong một câu: "không", tối đa ba từ, "chọn", rồi "trùng" (không phải "trùng hợp"). So trên chữ
+// đã bỏ dấu và viết thường nên chịu được "Không được chọn", "KHÔNG CHỌN", chữ đậm, mục danh sách.
+const REPEAT_RULE = /\bkhong\s+(?:[^\s.!?]+\s+){0,3}?chon\b[^.!?]*?\btrung\b(?!\s+hop\b)/;
+
+/** Bỏ thẻ HTML, bỏ dấu tiếng Việt, viết thường; giữ dấu câu để không ghép hai câu khác nhau. */
+function plain(text: string): string {
+  return text
+    .replace(/<[^>]*>/g, ' ')
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/[đĐ]/g, 'd')
+    .toLowerCase();
+}
+
 /**
- * Bỏ dòng quy tắc không chọn trùng số khỏi Cách 2 của Tarot khi đã tách được dòng số lá: quy tắc
- * này do RuleNote của TopicCountList hiện (CMP-44, BR-05), để trang không nói hai lần. Dòng khác
- * giữ nguyên.
+ * Chữ (Markdown hoặc HTML đã render) có câu quy tắc không chọn trùng số hay chưa. TopicCountList
+ * chỉ thêm RuleNote khi chữ Cách 2 chưa nói quy tắc này (CMP-44, BR-05): chữ của admin luôn giữ
+ * nguyên (D-07); nhận sai thì quy tắc hiện hai lần, không bao giờ mất.
  */
-export function dropRepeatRule(markdown: string): string {
-  return joinRest(lines(markdown).filter((line) => !REPEAT_RULE_LINE.test(line)));
+export function hasRepeatRule(text: string): boolean {
+  return REPEAT_RULE.test(plain(text));
 }
 
 /**

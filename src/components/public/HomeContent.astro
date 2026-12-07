@@ -350,17 +350,6 @@ const hasGuides = guides.length > 0 || energyConnectionHtml !== null;
   }
 
   /* ---------- Cách đăng ký ---------- */
-  .process-layout {
-    display: grid;
-    gap: var(--sp-8);
-  }
-
-  .choose {
-    display: grid;
-    gap: var(--sp-6);
-    align-content: start;
-  }
-
   .guides {
     max-width: 48rem;
     margin-top: var(--sp-9);
@@ -372,18 +361,8 @@ const hasGuides = guides.length > 0 || energyConnectionHtml !== null;
     margin-bottom: var(--sp-5);
   }
 
-  .xp-list {
-    border-top: 1px solid var(--lilac-300);
-  }
-
   .guides-more {
     margin-top: var(--sp-4);
-  }
-
-  @media (min-width: 600px) {
-    .choose > :global(.btn) {
-      justify-self: start;
-    }
   }
 
   @media (min-width: 1024px) {
@@ -427,11 +406,6 @@ const hasGuides = guides.length > 0 || energyConnectionHtml !== null;
 
     .pkg-layout {
       grid-template-columns: 5fr 7fr;
-      gap: var(--sp-9);
-    }
-
-    .process-layout {
-      grid-template-columns: 6fr 5fr;
       gap: var(--sp-9);
     }
   }

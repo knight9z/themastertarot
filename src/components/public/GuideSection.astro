@@ -7,6 +7,7 @@
 // 5.11), nên không có trạng thái "Đang cập nhật" (DS-134 đã bỏ).
 import { t } from '../../i18n/t';
 import type { GuideMethod } from '../../shared/enums';
+import { hasRepeatRule } from '../../shared/guide-parse';
 import type { GuideView } from '../../shared/views';
 import GuideInfographics from './GuideInfographics.astro';
 import Icon from './Icon.astro';
@@ -27,6 +28,8 @@ const ART: Record<GuideMethod, string> = {
   i_ching: 'art-chinese',
 };
 const hasSelfDraw = guide.optionSelfDrawHtml !== null || guide.topicCounts.length > 0;
+// Chữ Cách 2 đã nói quy tắc không trùng số thì TopicCountList không thêm RuleNote (CMP-44).
+const repeatRuleInText = hasRepeatRule(guide.optionSelfDrawHtml ?? '');
 const options = [
   { n: 1, title: t('guide.readerDraws'), html: guide.optionReaderDrawsHtml, counts: [] },
   ...(hasSelfDraw
@@ -60,7 +63,7 @@ const options = [
             {option.title}
           </h4>
           <Prose html={option.html} />
-          <TopicCountList counts={option.counts} compact />
+          <TopicCountList counts={option.counts} rule={!repeatRuleInText} compact />
         </div>
       ))}
     </div>
@@ -101,7 +104,7 @@ const options = [
                 {option.title}
               </h3>
               <Prose html={option.html} />
-              <TopicCountList counts={option.counts} />
+              <TopicCountList counts={option.counts} rule={!repeatRuleInText} />
             </div>
           </div>
         </>

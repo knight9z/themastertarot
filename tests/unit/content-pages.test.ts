@@ -501,6 +501,23 @@ describe('GuideSection (CMP-43) và TopicCountList (CMP-44)', () => {
     expect(text(root).split(REPEAT_RULE)).toHaveLength(2);
   });
 
+  it('Cách 2 đã viết quy tắc không trùng số: giữ nguyên chữ của admin, không thêm RuleNote', async () => {
+    const seedRule = 'Lưu ý: không chọn hai con số trùng nhau cho cùng một chủ đề xem.';
+    const guide = tarot({
+      optionSelfDrawHtml: `<p>Bộ bài có 78 lá tương ứng với các con số từ 0–77.</p>\n<p>${seedRule}</p>\n`,
+    });
+    for (const root of [
+      await renderComponent(GuideSection, { guide }),
+      await renderComponent(GuideSection, { guide, compact: true }),
+    ]) {
+      expect(text(root)).toContain(seedRule);
+      expect(text(root)).not.toContain(REPEAT_RULE);
+      expect(root.querySelector('.rule-note')).toBeNull();
+      expect(root.querySelectorAll('.count-list > li')).toHaveLength(3);
+      expect(text(root).match(/trùng/g)).toHaveLength(1);
+    }
+  });
+
   it('TopicCountList rỗng thì không render', async () => {
     const root = await renderComponent(TopicCountList, { counts: [] });
     expect(root.toString().trim()).toBe('');

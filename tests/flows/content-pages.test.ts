@@ -147,7 +147,9 @@ describe('GET /huong-dan-trai-bai', () => {
       '7',
     ]);
     expect(html).toContain('0–77');
-    expect(html).toContain('Không chọn trùng số trong cùng một chủ đề.');
+    // Chữ của admin giữ nguyên (D-07); RuleNote của TopicCountList không lặp lại quy tắc.
+    expect(html).toContain('Lưu ý: không chọn hai con số trùng nhau cho cùng một chủ đề xem.');
+    expect(html).not.toContain('Không chọn trùng số trong cùng một chủ đề.');
     expect(html.match(/trùng/g)).toHaveLength(1);
     expect(html).not.toContain('Đang cập nhật');
   });

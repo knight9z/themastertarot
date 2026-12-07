@@ -168,27 +168,6 @@ const jumpLinks = [
 </section>
 
 <style>
-  .process-layout {
-    display: grid;
-    gap: var(--sp-8);
-  }
-
-  .choose {
-    display: grid;
-    gap: var(--sp-6);
-    align-content: start;
-  }
-
-  .choose-links {
-    display: grid;
-    gap: var(--sp-3);
-    justify-items: start;
-  }
-
-  .choose-links > :global(.btn-block) {
-    justify-self: stretch;
-  }
-
   .result-more {
     color: var(--ink-soft);
   }
@@ -220,7 +199,6 @@ const jumpLinks = [
   }
 
   @media (min-width: 600px) {
-    .choose-links > :global(.btn-block),
     .start-actions > :global(.btn-block) {
       justify-self: start;
     }
@@ -230,13 +208,6 @@ const jumpLinks = [
       justify-content: start;
       align-items: center;
       gap: var(--sp-6);
-    }
-  }
-
-  @media (min-width: 1024px) {
-    .process-layout {
-      grid-template-columns: 6fr 5fr;
-      gap: var(--sp-9);
     }
   }
 </style>

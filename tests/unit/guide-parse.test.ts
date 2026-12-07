@@ -1,7 +1,7 @@
 // Parser theo quy ước Markdown D-07 (T4.4): dòng số lá của Tarot và các bước đăng ký.
 // Dữ liệu khởi tạo thật (migration 0001) được kiểm thêm ở tests/workers/content-loaders.test.ts.
 import { describe, expect, it } from 'vitest';
-import { dropRepeatRule, parseSteps, parseTopicCounts } from '../../src/shared/guide-parse';
+import { hasRepeatRule, parseSteps, parseTopicCounts } from '../../src/shared/guide-parse';
 
 describe('parseTopicCounts', () => {
   it('dòng "{chủ đề}: N số" thành dòng đếm, dòng khác vào rest', () => {
@@ -95,21 +95,37 @@ describe('parseSteps', () => {
   });
 });
 
-describe('dropRepeatRule', () => {
-  it('bỏ dòng quy tắc không chọn trùng số (TopicCountList đã có RuleNote, CMP-44)', () => {
-    expect(
-      dropRepeatRule(
-        'Bộ bài có 78 lá.\n\nLưu ý: không chọn hai con số trùng nhau cho cùng một chủ đề xem.',
-      ),
-    ).toBe('Bộ bài có 78 lá.');
-    expect(dropRepeatRule('Không chọn trùng số.\nMở đầu')).toBe('Mở đầu');
-    expect(dropRepeatRule('Mở đầu\n\nKhông được chọn số trùng nhau.\n\nCuối')).toBe(
-      'Mở đầu\n\nCuối',
+describe('hasRepeatRule', () => {
+  it('nhận ra câu quy tắc của dữ liệu khởi tạo (dòng thường)', () => {
+    expect(hasRepeatRule('Lưu ý: không chọn hai con số trùng nhau cho cùng một chủ đề xem.')).toBe(
+      true,
     );
   });
 
-  it('giữ dòng khác, kể cả dòng có chữ "trùng" mà không phải quy tắc chọn số', () => {
-    const md = 'Bạn chọn con số bất kỳ.\n\nSố trùng với ngày sinh cũng được.';
-    expect(dropRepeatRule(md)).toBe(md);
+  it('chữ đậm, mục danh sách, HTML đã render, không phân biệt hoa thường và dấu', () => {
+    expect(hasRepeatRule('**Lưu ý:** Không chọn trùng số.')).toBe(true);
+    expect(hasRepeatRule('- Không được chọn số trùng nhau')).toBe(true);
+    expect(hasRepeatRule('<p><strong>Lưu ý:</strong> không <em>chọn</em> số trùng.</p>')).toBe(
+      true,
+    );
+    expect(hasRepeatRule('KHONG CHON TRUNG SO')).toBe(true);
+  });
+
+  it('quy tắc nằm giữa một đoạn dài, kể cả xuống dòng giữa câu', () => {
+    expect(
+      hasRepeatRule(
+        'Bộ bài có 78 lá. Lưu ý: không chọn hai con số\ntrùng nhau cho cùng một chủ đề. Sau đó gửi số cho Reader.',
+      ),
+    ).toBe(true);
+  });
+
+  it('chữ "trùng" không thuộc quy tắc chọn số thì không tính', () => {
+    expect(hasRepeatRule('Bạn chọn số bất kỳ, trùng ngày sinh cũng được.')).toBe(false);
+    expect(hasRepeatRule('Không phải trùng hợp khi bạn chọn con số đó.')).toBe(false);
+    // "trùng hợp" không phải quy tắc không trùng số, kể cả đứng sau "không … chọn".
+    expect(hasRepeatRule('Không ai chọn được trùng hợp này.')).toBe(false);
+    // "không" và "trùng" ở hai câu khác nhau.
+    expect(hasRepeatRule('Không cần vội. Hãy chọn số trùng với cảm nhận.')).toBe(false);
+    expect(hasRepeatRule('')).toBe(false);
   });
 });
