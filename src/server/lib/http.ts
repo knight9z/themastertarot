@@ -59,7 +59,8 @@ export function noContent(): Response {
   return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
 }
 
-const DEFAULT_PAGE_SIZE = 30;
+/** `page_size` khi request không gửi (mục 3.5); trang render phía server dùng cùng cỡ (PG-21). */
+export const DEFAULT_PAGE_SIZE = 30;
 const MAX_PAGE_SIZE = 100;
 
 function intParam(value: string | null, fallback: number): number {

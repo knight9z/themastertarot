@@ -1,7 +1,7 @@
 import { localizedPath } from '../i18n/routes';
 import type { UiKey } from '../i18n/t';
 import type { Usage } from './api-types';
-import type { BlessingFilter, GuideMethod, SiteContentKey } from './enums';
+import type { BlessingFilter, GuideMethod, MediaKind, SiteContentKey } from './enums';
 
 export const READER_LIST_HREF = `${localizedPath('about', 'vi')}#reader`;
 
@@ -118,6 +118,11 @@ export const BLESSING_PUBLIC_HREF = localizedPath('blessing', 'vi');
 
 /** Thông điệp vũ trụ quản trị (PG-20). */
 export const ADMIN_BLESSINGS_HREF = '/admin/blessings';
+export const ADMIN_MEDIA_HREF = '/admin/media';
+
+/** `/admin/media` với bộ lọc loại file (`?kind=image|audio`; tất cả thì không có tham số). */
+export const adminMediaHref = (kind: MediaKind | null): string =>
+  kind === null ? ADMIN_MEDIA_HREF : `${ADMIN_MEDIA_HREF}?kind=${kind}`;
 
 /** Neo của một thông điệp trong danh sách quản trị (`li#b-<id>`). */
 export const blessingAnchor = (id: number): string => `b-${id}`;

@@ -2000,6 +2000,36 @@ body.no-scroll {
   }
 }
 
+/* Thư viện (PG-21): thông báo 409 IN_USE trong thẻ liệt kê nơi vừa gắn, mỗi nơi một link. */
+.mf-inuse {
+  display: grid;
+  padding-left: var(--sp-5);
+  list-style: disc;
+}
+.mf-inuse a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-underline-offset: 4px;
+}
+/* Hộp xoá file: tên file. */
+.dlg-file {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+/* Ô lưới hẹp (từ 768 px): thông báo trong thẻ gọn, bỏ icon. */
+@media (min-width: 768px) {
+  .mf-msg .notice {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--sp-3);
+    font-size: var(--fs-14);
+    line-height: 1.5;
+  }
+  .mf-msg .notice > .icon {
+    display: none;
+  }
+}
+
 /* ---------- Hàng đợi tải lên thư viện (CMP-55 UploadQueue) ---------- */
 .up-pick {
   display: flex;

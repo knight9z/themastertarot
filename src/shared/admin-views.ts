@@ -7,13 +7,15 @@ import type {
   CatalogAdminView,
   GuideEditView,
   LineageRecord,
+  MediaListItem,
+  Paged,
   PackageEditView,
   ReaderEditView,
   SiteContentEditView,
   ToolRecord,
   TopicRecord,
 } from './api-types';
-import type { BlessingFilter, GuideMethod, SiteContentKey } from './enums';
+import type { BlessingFilter, GuideMethod, MediaKind, SiteContentKey } from './enums';
 import type { LastSavedView } from './last-saved';
 
 /** Thẻ "Hồ sơ của tôi" (CMP-76). */
@@ -217,4 +219,13 @@ export type BlessingsPageView = {
   nextId: number | null;
   /** Lời nhắc thoả thuận Q-A21 cho tài khoản Reader (chỉ nhắc, không chặn). */
   agreementNote: boolean;
+};
+
+/**
+ * Thư viện ảnh và audio (PG-21). `initial`: trang 1 của bộ lọc (page_size mặc định của API, các trang
+ * sau island đọc qua `GET /api/admin/media`); `kind`: bộ lọc từ `?kind=`, `null` là tất cả.
+ */
+export type MediaPageView = {
+  initial: Paged<MediaListItem>;
+  kind: MediaKind | null;
 };
