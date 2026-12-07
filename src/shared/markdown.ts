@@ -27,7 +27,7 @@ const FACEBOOK_VIDEO_PATH = /^\/(?:[^/]+\/videos\/|watch\/?$|reel\/|share\/[vr]\
 
 const { escapeHtml } = new MarkdownIt().utils;
 // Mỗi lần gọi `renderMarkdown` tạo bộ render riêng để chế độ video không rò sang lần khác.
-const baseOptions = { html: false, breaks: true, linkify: false } as const;
+const baseOptions = { html: false, breaks: true, linkify: true } as const;
 
 export function parseVideoUrl(raw: string): VideoRef | null {
   let url: URL;
@@ -52,6 +52,10 @@ export function parseVideoUrl(raw: string): VideoRef | null {
 
 export function videoEmbedHtml(video: VideoRef, labels: VideoLabels): string {
   const esc = escapeHtml;
+  // Hàm xuất ra ngoài nên tự kiểm tra, không dựa vào việc người gọi đã qua parseVideoUrl.
+  if (video.provider === 'youtube' && !YOUTUBE_ID.test(video.id)) {
+    throw new Error('Id video YouTube không hợp lệ');
+  }
   const embedSrc =
     video.provider === 'youtube'
       ? `https://www.youtube-nocookie.com/embed/${video.id}?autoplay=1`
@@ -61,7 +65,7 @@ export function videoEmbedHtml(video: VideoRef, labels: VideoLabels): string {
       ? `<img class="video-poster" src="https://i.ytimg.com/vi/${video.id}/hqdefault.jpg" alt="" loading="lazy" decoding="async">`
       : '';
   return (
-    `<figure class="video" data-state="idle" data-provider="${video.provider}" data-embed-src="${esc(embedSrc)}">` +
+    `<figure class="video" data-state="idle" data-provider="${esc(video.provider)}" data-embed-src="${esc(embedSrc)}">` +
     `<div class="video-frame">${poster}` +
     `<button class="video-play" type="button" aria-label="${esc(labels.play)}"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-play"/></svg></button>` +
     `<div class="video-player"></div>` +
@@ -80,18 +84,17 @@ function labelsFor(provider: VideoProvider): VideoLabels {
     : { play: t('video.play'), error: t('video.errorFacebook'), link: t('video.linkFacebook') };
 }
 
-// Dòng chỉ chứa một link: chữ trần hoặc <autolink>. `[chữ](url)` giữ là link thường.
+// Dòng chỉ chứa một link: chữ trần (linkify) hoặc <autolink>. `[chữ](url)` giữ là link thường.
 function loneUrl(inline: Token): string | null {
   const kids = inline.children ?? [];
-  const isBare = kids.length > 0 && kids.every((k) => k.type === 'text');
   const isAuto =
     kids.length === 3 &&
     kids[0].type === 'link_open' &&
     kids[1].type === 'text' &&
     kids[2].type === 'link_close' &&
-    kids[0].markup === 'autolink';
-  if (!isBare && !isAuto) return null;
-  const text = isAuto ? String(kids[0].attrGet('href') ?? '') : inline.content.trim();
+    (kids[0].markup === 'autolink' || kids[0].markup === 'linkify');
+  if (!isAuto) return null;
+  const text = String(kids[0].attrGet('href') ?? '');
   return /^\S+$/.test(text) ? text : null;
 }
 
@@ -99,6 +102,9 @@ export function renderMarkdown(source: string | null, opts: RenderOptions = {}):
   if (source === null || source.trim() === '') return null;
   const mode = opts.videoMode ?? 'embed';
   const md = new MarkdownIt(baseOptions);
+  // Chỉ http, https, mailto thành link (component-library: Xem trước). markdown-it đã chuẩn hoá
+  // địa chỉ trước khi gọi hàm này nên thủ thuật entity hay khoảng trắng không lọt.
+  md.validateLink = (url) => /^(?:https?:|mailto:)/i.test(url.trim());
 
   md.core.ruler.push('masters_tarot', (state) => {
     const tokens = state.tokens;

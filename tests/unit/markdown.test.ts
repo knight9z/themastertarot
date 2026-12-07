@@ -21,6 +21,14 @@ describe('renderMarkdown', () => {
     expect(html).not.toContain('href="javascript:');
   });
 
+  it('chỉ http, https, mailto thành link', () => {
+    expect(renderMarkdown('[a](https://example.com)')).toContain('<a href="https://example.com"');
+    expect(renderMarkdown('[a](mailto:a@b.vn)')).toContain('<a href="mailto:a@b.vn"');
+    for (const bad of ['tel:123', 'ftp://a.b', '//evil.com', 'javascript:alert(1)', '/relative']) {
+      expect(renderMarkdown(`[x](${bad})`), bad).not.toContain('<a ');
+    }
+  });
+
   it('giữ link https thường', () => {
     expect(renderMarkdown('[a](https://example.com)')).toContain('href="https://example.com"');
   });
@@ -87,7 +95,7 @@ describe('renderMarkdown', () => {
     it('id YouTube sai dạng giữ là link thường', () => {
       const html = renderMarkdown('https://youtu.be/abc') as string;
       expect(html).not.toContain('<figure');
-      expect(html).toContain('https://youtu.be/abc');
+      expect(html).toContain('<a href="https://youtu.be/abc"');
     });
 
     it('video Facebook: không có video-poster', () => {
@@ -101,10 +109,15 @@ describe('renderMarkdown', () => {
     });
 
     it('link Facebook không phải video giữ là link thường', () => {
-      expect(renderMarkdown('https://www.facebook.com/tramdonghanh')).not.toContain('<figure');
+      const html = renderMarkdown('https://www.facebook.com/tramdonghanh') as string;
+      expect(html).not.toContain('<figure');
+      expect(html).toContain('<a href="https://www.facebook.com/tramdonghanh"');
     });
 
     it('tên miền khác giữ là link thường', () => {
+      const other = renderMarkdown('https://vimeo.com/1') as string;
+      expect(other).not.toContain('<figure');
+      expect(other).toContain('<a href="https://vimeo.com/1"');
       expect(renderMarkdown('https://evil.example/watch?v=dQw4w9WgXcQ')).not.toContain('<figure');
       expect(renderMarkdown('https://youtube.com.evil.example/watch?v=dQw4w9WgXcQ')).not.toContain(
         '<figure',
@@ -114,6 +127,7 @@ describe('renderMarkdown', () => {
     it('link YouTube giữa câu giữ là link thường', () => {
       const html = renderMarkdown(`Xem ${YT} nhé`) as string;
       expect(html).not.toContain('<figure');
+      expect(html).toContain(`<a href="${YT}"`);
     });
 
     it('link có chữ khác không thành video', () => {
@@ -124,6 +138,12 @@ describe('renderMarkdown', () => {
 
 describe('videoEmbedHtml', () => {
   const labels = { play: 'Phát', error: 'Lỗi', link: 'Xem' };
+
+  it('id không hợp lệ bị từ chối', () => {
+    expect(() =>
+      videoEmbedHtml({ provider: 'youtube', id: '"><img src=x onerror=1>', url: YT }, labels),
+    ).toThrow();
+  });
 
   it('escape url và nhãn', () => {
     const html = videoEmbedHtml(
