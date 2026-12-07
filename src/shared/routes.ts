@@ -31,6 +31,12 @@ export const ADMIN_HOME_HREF = '/admin';
 
 export const ADMIN_HISTORY_HREF = '/admin/history';
 
+export const ADMIN_READERS_HREF = '/admin/readers';
+
+/** Trang sửa hồ sơ một Reader (PG-12); cũng là "Hồ sơ của tôi" của tài khoản gắn Reader đó. */
+export const adminReaderHref = (id: string): string =>
+  `${ADMIN_READERS_HREF}/${encodeURIComponent(id)}`;
+
 /** Trang chặn: middleware chuyển `/admin*` bị chặn tới đây bằng `next()` kèm `locals.gate`. */
 export const ADMIN_GATE_PATH = '/admin/gate';
 
@@ -63,7 +69,7 @@ export function mediaUsageHref(u: Usage): string {
   const id = encodeURIComponent(u.entity_id);
   switch (u.entity_type) {
     case 'reader':
-      return `/admin/readers/${id}`;
+      return adminReaderHref(u.entity_id);
     case 'package':
       return `/admin/packages/${id}`;
     case 'tool':

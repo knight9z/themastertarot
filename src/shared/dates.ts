@@ -14,3 +14,9 @@ export function secondsUntilVnMidnight(now: Date): number {
   const sinceMidnight = (now.getTime() + VN_OFFSET_MS) % DAY_MS;
   return Math.ceil((DAY_MS - sinceMidnight) / 1000);
 }
+
+/** `dd/mm/yyyy HH:mm` theo giờ Việt Nam (dòng "Lưu lần cuối", nhật ký thay đổi). */
+export function vnDateTimeDisplay(at: Date): string {
+  const iso = new Date(at.getTime() + VN_OFFSET_MS).toISOString();
+  return `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)} ${iso.slice(11, 16)}`;
+}

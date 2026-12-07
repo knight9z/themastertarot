@@ -1,0 +1,31 @@
+// Snackbar quản trị (CMP-83): thông báo ngắn cho thao tác phụ (đã gỡ ảnh, đã sao chép, đã lưu thứ
+// tự…). Mọi island gọi `showSnackbar`; Snackbar do AdminLayout gắn một lần nghe sự kiện và hiện
+// 4,2 giây, tin mới thay tin cũ. Lỗi không đi qua đây mà qua FormNotice.
+
+export const SNACKBAR_EVENT = 'admin:snackbar';
+export const SNACKBAR_MS = 4200;
+
+export type SnackbarDetail = { message: string };
+
+/** Hiện một tin trên Snackbar của trang. */
+export function showSnackbar(message: string): void {
+  document.dispatchEvent(new CustomEvent<SnackbarDetail>(SNACKBAR_EVENT, { detail: { message } }));
+}
+
+/** `hideAt`: mốc (ms) tin đang hiện hết hạn; tin mới đẩy mốc này đi. */
+export type SnackbarState = { message: string; visible: boolean; hideAt: number };
+
+export type SnackbarAction =
+  { type: 'show'; message: string; now: number } | { type: 'tick'; now: number };
+
+export const HIDDEN_SNACKBAR: SnackbarState = { message: '', visible: false, hideAt: 0 };
+
+export function snackbarReducer(state: SnackbarState, action: SnackbarAction): SnackbarState {
+  switch (action.type) {
+    case 'show':
+      return { message: action.message, visible: true, hideAt: action.now + SNACKBAR_MS };
+    case 'tick':
+      // Hẹn giờ của tin cũ hết trước mốc của tin mới thì không ẩn tin mới.
+      return state.visible && action.now >= state.hideAt ? { ...state, visible: false } : state;
+  }
+}

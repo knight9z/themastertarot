@@ -1,0 +1,18 @@
+---
+// Trang đầu quản trị (PG-10): dữ liệu đọc ở frontmatter (quy ước mọi trang quản trị, T5.7), render
+// bằng AdminHomeContent trong AdminLayout.
+import AdminHomeContent from '../../components/admin/AdminHomeContent.astro';
+import { getConfig } from '../../config/env';
+import { ta } from '../../i18n/t';
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { loadAdminHome } from '../../server/admin/home';
+import { pageUser } from '../../server/admin/user';
+import { getDb } from '../../server/db/client';
+
+const user = pageUser(Astro.locals);
+const view = await loadAdminHome(getDb(), getConfig(), user);
+---
+
+<AdminLayout title={ta('home.title')} user={user} current="home" wide>
+  <AdminHomeContent user={user} view={view} />
+</AdminLayout>

@@ -1,9 +1,53 @@
-// Hàm dùng chung của project flows: gọi Worker đã build, đọc CSP, kiểm script của trang.
+// Hàm dùng chung của project flows: gọi Worker đã build, đọc CSP, kiểm script của trang,
+// giả lập Cloudflare Access.
 import { exports } from 'cloudflare:workers';
-import { expect } from 'vitest';
+import { SignJWT, exportJWK, generateKeyPair } from 'jose';
+import { expect, vi } from 'vitest';
 
 export const fetchPage = (path: string, init?: RequestInit) =>
   exports.default.fetch(`https://example.com${path}`, init);
+
+// Khớp vars của wrangler.flows.jsonc.
+const ACCESS_TEAM_DOMAIN = 'https://test.cloudflareaccess.com';
+const ACCESS_AUD = 'test-aud-0000000000000000000000000000000000000000000000000000000';
+
+async function signer(): Promise<{ jwks: string; sign: (email: string) => Promise<string> }> {
+  const pair = await generateKeyPair('RS256');
+  const jwk = { ...(await exportJWK(pair.publicKey)), kid: 'flows', alg: 'RS256', use: 'sig' };
+  const sign = (email: string) =>
+    new SignJWT({ email })
+      .setProtectedHeader({ alg: 'RS256', kid: 'flows' })
+      .setAudience(ACCESS_AUD)
+      .setIssuer(ACCESS_TEAM_DOMAIN)
+      .setIssuedAt()
+      .setExpirationTime('1h')
+      .sign(pair.privateKey);
+  return { jwks: JSON.stringify({ keys: [jwk] }), sign };
+}
+
+/**
+ * Giả lập JWKS của Access (chặn fetch tới /cdn-cgi/access/certs); gọi trong `beforeAll`.
+ * Trả `sign` (JWT hợp lệ cho một email) và `forge` (JWT cùng dạng, cùng `kid`, nhưng ký bằng khoá
+ * không có trong JWKS).
+ */
+export async function mockAccess(): Promise<{
+  sign: (email: string) => Promise<string>;
+  forge: (email: string) => Promise<string>;
+}> {
+  const real = await signer();
+  const fake = await signer();
+  const realFetch = globalThis.fetch;
+  vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
+    const url = input instanceof Request ? input.url : String(input);
+    if (url === `${ACCESS_TEAM_DOMAIN}/cdn-cgi/access/certs`) {
+      return Promise.resolve(
+        new Response(real.jwks, { headers: { 'Content-Type': 'application/json' } }),
+      );
+    }
+    return realFetch(input, init);
+  });
+  return { sign: real.sign, forge: fake.sign };
+}
 
 /** Giá trị của một chỉ thị CSP (vd. `script-src`), `undefined` khi không có. */
 export function directive(policy: string, name: string): string[] | undefined {

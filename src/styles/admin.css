@@ -1,11 +1,28 @@
 /* Style trang quản trị (design-system 15, component-library CMP-02, CMP-82). Token lấy từ
    tokens.css (qua global.css), gồm token riêng của quản trị. Nguồn: prototype/assets/admin.css.
-   T3.5 tạo phần nền tảng, thanh trên rút gọn và trang chặn (.gate*); T5.7 bổ sung khung đầy đủ. */
+   T3.5 tạo phần nền tảng, thanh trên rút gọn và trang chặn (.gate*); T5.7 bổ sung khung đầy đủ
+   (menu, đầu trang, panel, thông báo, snackbar, trang đầu). */
 
 /* ---------- Nền tảng ---------- */
+/* Cuộn tới ô có lỗi không bị thanh trên và thanh lưu dính đáy che. */
+html {
+  scroll-padding-top: calc(var(--header-h) + 16px);
+  scroll-padding-bottom: calc(var(--savebar-h) + 16px);
+}
+
 body {
   background: var(--lilac-50);
   line-height: 1.6;
+}
+
+/* Menu sheet đang mở: khoá cuộn trang phía sau. */
+body.no-scroll {
+  overflow: hidden;
+}
+
+.meta {
+  font-size: var(--fs-14);
+  color: var(--ink-soft);
 }
 
 .skip-link {
@@ -105,6 +122,14 @@ body {
   text-decoration-color: var(--ink);
 }
 
+.link .icon {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  vertical-align: -2px;
+  margin-left: 2px;
+}
+
 /* ---------- Thanh trên cùng ---------- */
 .admin-bar {
   position: sticky;
@@ -152,6 +177,54 @@ body {
   white-space: nowrap;
 }
 
+/* Email, vai trò và Đăng xuất trên thanh: ẩn dưới 768 / 1024 px (nằm ở chân menu). */
+.bar-user {
+  display: none;
+  margin-left: auto;
+  text-align: right;
+  line-height: 1.3;
+  min-width: 0;
+}
+
+.bar-user .user-email {
+  display: block;
+  font-size: var(--fs-14);
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 22rem;
+}
+
+.bar-user .user-role {
+  font-size: var(--fs-12);
+  color: var(--ink-soft);
+}
+
+.bar-logout {
+  display: none;
+}
+
+.menu-btn {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 44px;
+  padding: 0 var(--sp-3) 0 var(--sp-4);
+  background: var(--paper);
+  border: 1px solid var(--lilac-300);
+  border-radius: var(--r-pill);
+  font-size: var(--fs-14);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.menu-btn .icon {
+  width: 20px;
+  height: 20px;
+}
+
 @media (max-width: 389px) {
   .wordmark {
     font-size: 1.0625rem;
@@ -160,6 +233,576 @@ body {
   .admin-bar-row {
     gap: var(--sp-2);
   }
+}
+
+@media (min-width: 768px) {
+  .bar-user {
+    display: block;
+  }
+
+  .menu-btn {
+    margin-left: 0;
+  }
+}
+
+@media (min-width: 1024px) {
+  .menu-btn {
+    display: none;
+  }
+
+  .bar-logout {
+    display: inline-flex;
+  }
+}
+
+/* ---------- Khung: menu + nội dung (CMP-02, CMP-17) ---------- */
+.admin-shell {
+  min-height: calc(100vh - var(--header-h));
+}
+
+/* Dưới 1024 px: sheet toàn màn hình dưới thanh trên, mở bằng nút Menu (AdminNavMenu). */
+.admin-nav {
+  display: none;
+  flex-direction: column;
+  gap: var(--sp-5);
+  position: fixed;
+  inset: var(--header-h) 0 0 0;
+  z-index: 25;
+  padding: var(--sp-4) var(--gutter) var(--sp-7);
+  background: var(--paper);
+  overflow-y: auto;
+}
+
+.admin-nav.is-open {
+  display: flex;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .admin-nav.is-open {
+    animation: sheet-in 0.18s ease-out;
+  }
+
+  @keyframes sheet-in {
+    from {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+  }
+}
+
+.nav-group-title {
+  padding: 0 var(--sp-3) var(--sp-1);
+  font-size: var(--fs-12);
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.nav-list {
+  display: grid;
+  gap: 2px;
+}
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 48px;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-field);
+  text-decoration: none;
+  font-size: var(--fs-16);
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.nav-link .icon {
+  width: 20px;
+  height: 20px;
+  color: var(--gold-700);
+}
+
+.nav-link:hover {
+  background: var(--lilac-50);
+}
+
+/* Mục hiện tại: nền lilac-100 và vạch vàng trái. */
+.nav-link[aria-current='page'] {
+  background: var(--lilac-100);
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--gold-500);
+}
+
+.nav-foot {
+  display: grid;
+  gap: var(--sp-2);
+  margin-top: auto;
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--lilac-200);
+}
+
+.nav-user {
+  display: grid;
+  padding: 0 var(--sp-3) var(--sp-2);
+  line-height: 1.35;
+}
+
+.nav-user .user-email {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.nav-user .user-role {
+  font-size: var(--fs-14);
+  color: var(--ink-soft);
+}
+
+@media (min-width: 768px) {
+  .nav-user {
+    display: none;
+  }
+}
+
+/* Từ 1024 px: menu là cột trái 264 px dính khi cuộn; cột nội dung giữ nền tím nhạt. */
+@media (min-width: 1024px) {
+  .admin-shell {
+    display: grid;
+    grid-template-columns: var(--admin-nav-w) minmax(0, 1fr);
+    background: var(--paper);
+  }
+
+  .admin-main {
+    background: var(--lilac-50);
+    border-left: 1px solid var(--lilac-200);
+  }
+
+  .admin-nav {
+    display: flex;
+    position: sticky;
+    top: var(--header-h);
+    inset: auto;
+    z-index: 1;
+    height: calc(100vh - var(--header-h));
+    padding: var(--sp-5) var(--sp-4);
+    animation: none;
+  }
+
+  .nav-link {
+    font-size: var(--fs-14);
+    min-height: 44px;
+  }
+}
+
+.admin-main {
+  min-width: 0;
+  padding: var(--sp-5) var(--gutter) var(--sp-8);
+}
+
+@media (min-width: 1024px) {
+  .admin-main {
+    padding: var(--sp-6) var(--sp-7) var(--sp-8);
+  }
+}
+
+.page {
+  width: 100%;
+  max-width: 46rem;
+  margin-inline: auto;
+}
+
+.page--wide {
+  max-width: 52rem;
+}
+
+@media (min-width: 1024px) {
+  .page {
+    margin-inline: 0;
+  }
+}
+
+/* ---------- Đầu trang (CMP-18) ---------- */
+.page-head {
+  display: grid;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-5);
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  justify-self: start;
+  min-height: 44px;
+  margin-left: -6px;
+  padding-right: var(--sp-2);
+  font-size: var(--fs-14);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.back .icon {
+  width: 20px;
+  height: 20px;
+}
+
+.back:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.page-title {
+  font-size: var(--fs-30);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+.page-lead {
+  max-width: var(--measure);
+}
+
+@media (min-width: 768px) {
+  .page-title {
+    font-size: var(--fs-36);
+  }
+}
+
+.page-foot {
+  margin-top: var(--sp-6);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3) var(--sp-5);
+  align-items: center;
+}
+
+/* ---------- Khối (panel) ---------- */
+.panel {
+  background: var(--paper);
+  border: 1px solid var(--lilac-200);
+  border-radius: var(--r-panel);
+  padding: var(--sp-5) var(--sp-4);
+}
+
+.panel + .panel,
+.stack-panels > * + * {
+  margin-top: var(--sp-4);
+}
+
+@media (min-width: 600px) {
+  .panel {
+    padding: var(--sp-6);
+  }
+}
+
+/* ---------- Thông báo trong trang (CMP-84, CMP-85) ---------- */
+.notice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  border: 1px solid var(--lilac-300);
+  border-radius: var(--r-panel);
+  background: var(--paper);
+}
+
+.notice > .icon {
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+}
+
+.notice-body {
+  display: grid;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.notice-title {
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-3);
+  align-items: center;
+  margin-top: var(--sp-1);
+}
+
+.notice-actions .link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.notice--error {
+  background: var(--danger-50);
+  border-color: var(--danger-700);
+}
+
+.notice--error > .icon {
+  color: var(--danger-700);
+}
+
+.notice--success {
+  background: var(--success-50);
+  border-color: var(--success-700);
+}
+
+.notice--success > .icon {
+  color: var(--success-700);
+}
+
+.notice--warn {
+  background: var(--gold-50);
+  border-color: var(--gold-500);
+}
+
+.notice--warn > .icon,
+.notice--info > .icon {
+  color: var(--gold-700);
+}
+
+.notice:focus {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.load-error {
+  margin-bottom: var(--sp-4);
+}
+
+/* ---------- Thẻ nhỏ và trạng thái (CMP-89) ---------- */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border: 1px solid var(--lilac-300);
+  border-radius: var(--r-pill);
+  font-size: var(--fs-12);
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.state-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  font-size: var(--fs-14);
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.state-pill::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--success-700);
+}
+
+.state-pill[data-on='false']::before {
+  background: var(--paper);
+  border: 1.5px solid var(--ink-soft);
+}
+
+/* ---------- Trang đầu /admin (PG-10, CMP-19, CMP-76) ---------- */
+.mine {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: var(--sp-3) var(--sp-4);
+  border-color: var(--gold-500);
+}
+
+.mine-thumb {
+  width: 72px;
+  aspect-ratio: 7 / 11;
+  overflow: hidden;
+  border-radius: var(--r-field);
+  background: var(--lilac-200);
+}
+
+.mine-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mine-body {
+  display: grid;
+  gap: var(--sp-1);
+  align-content: center;
+  min-width: 0;
+}
+
+.mine-kicker {
+  font-family: var(--font-body);
+  font-size: var(--fs-14);
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--ink-soft);
+}
+
+.mine-name {
+  font-family: var(--font-display);
+  font-size: var(--fs-24);
+  font-weight: 420;
+  line-height: 1.2;
+}
+
+.mine-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-4);
+}
+
+.mine-actions .link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+@media (min-width: 600px) {
+  .mine {
+    grid-template-columns: 88px minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .mine-thumb {
+    width: 88px;
+  }
+
+  .mine-actions {
+    grid-column: auto;
+    flex-direction: column;
+    align-items: flex-end;
+  }
+}
+
+.sections {
+  margin-top: var(--sp-6);
+}
+
+.sec-group + .sec-group {
+  margin-top: var(--sp-6);
+}
+
+.sec-group-title {
+  margin-bottom: var(--sp-3);
+  font-family: var(--font-body);
+  font-size: var(--fs-14);
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.sec-list {
+  background: var(--paper);
+  border: 1px solid var(--lilac-200);
+  border-radius: var(--r-panel);
+  overflow: hidden;
+}
+
+.sec-list li + li {
+  border-top: 1px solid var(--lilac-100);
+}
+
+/* Cả dòng là một link cao ≥ 72 px. */
+.sec-link {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 20px;
+  gap: var(--sp-4);
+  align-items: center;
+  min-height: 72px;
+  padding: var(--sp-3) var(--sp-4);
+  text-decoration: none;
+}
+
+.sec-link:hover {
+  background: var(--lilac-50);
+}
+
+.sec-link:hover .sec-title {
+  text-decoration: underline;
+  text-decoration-color: var(--gold-500);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.sec-icon {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-field);
+  background: var(--lilac-100);
+}
+
+.sec-icon .icon {
+  width: 22px;
+  height: 22px;
+  color: var(--gold-700);
+}
+
+.sec-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sec-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-2);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.sec-desc {
+  font-size: var(--fs-14);
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
+.sec-link > .icon {
+  width: 20px;
+  height: 20px;
+  color: var(--gold-700);
+}
+
+/* ---------- Snackbar (CMP-83) ---------- */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--toast-bottom, 16px) + env(safe-area-inset-bottom));
+  z-index: 50;
+  max-width: min(26rem, calc(100% - 32px));
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: var(--r-panel);
+  font-size: var(--fs-14);
+  line-height: 1.45;
+  opacity: 0;
+  transform: translate(-50%, 12px);
+  pointer-events: none;
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
+}
+
+.toast.is-on {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* Trang có thanh lưu dính đáy: snackbar nằm trên thanh lưu. */
+body.has-savebar {
+  --toast-bottom: calc(var(--savebar-h) + 16px);
 }
 
 /* ---------- Trang chặn và trang lỗi (CMP-82) ---------- */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { directive, expectScriptsAllowed, fetchPage, sha256Base64 } from './helpers';
+import { directive, expectScriptsAllowed, fetchPage } from './helpers';
 
 // Cách phát CSP đã chọn (system-architecture.md mục 9.1): một chính sách duy nhất qua header,
 // `script-src` lấy từ Astro (`security.csp`, có hash của script inline).
@@ -28,29 +28,12 @@ describe('CSP và header bảo mật trên Worker đã build', () => {
     ]);
   });
 
-  it('GET /csp-probe: mọi script inline của island có hash trong script-src', async () => {
+  // Island hydrate dưới CSP: kiểm trên island quản trị thật ở admin-pages.test.ts (T5.7 xoá
+  // trang tạm /csp-probe của T2.6).
+  it('GET /csp-probe (trang tạm của T2.6) không còn', async () => {
     const res = await fetchPage('/csp-probe');
-    expect(res.status).toBe(200);
-    const policy = res.headers.get('Content-Security-Policy') ?? '';
-    const html = await res.text();
-    const scriptSrc = directive(policy, 'script-src') ?? [];
-
-    expect(html).toContain('<astro-island');
-    expect(html).toContain('name="robots" content="noindex');
-    expect(scriptSrc).not.toContain("'unsafe-inline'");
-
-    const inline = [...html.matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g)]
-      .map((m) => m[1] ?? '')
-      .filter((body) => body.length > 0);
-    expect(inline.length).toBeGreaterThan(0);
-    for (const body of inline) {
-      expect(scriptSrc).toContain(`'sha256-${await sha256Base64(body)}'`);
-    }
-
-    // Module của island tải từ chính site (được 'self' cho phép).
-    for (const m of html.matchAll(/(?:component|renderer)-url="([^"]+)"/g)) {
-      expect(m[1]).toMatch(/^\/_astro\//);
-    }
+    expect(res.status).toBe(404);
+    await res.body?.cancel();
   });
 
   it('GET / (PublicLayout): không có JS framework, script của trang có hash hoặc từ chính site', async () => {

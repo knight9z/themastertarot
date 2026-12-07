@@ -53,15 +53,23 @@ describe('trang chặn quản trị trên Worker đã build', () => {
   });
 
   // Astro chuẩn hoá context.url (giải mã nhiều lần, gộp mọi dấu / trùng) khác với khi so route:
-  // các biến thể này không được coi là /admin/gate để bỏ qua xác thực.
-  it.each(['/admin//gate', '/admin/%2567ate'])(
-    'GET %s không có JWT → không bỏ qua xác thực, trang chặn 401',
-    async (path) => {
-      const res = await fetchPath(path);
-      expect(res.status).toBe(401);
-      expect(await res.text()).toContain('Phiên đăng nhập đã hết hạn');
-    },
-  );
+  // các biến thể này không được coi là /admin/gate để bỏ qua xác thực. Từ T5.7 nhiều biến thể khớp
+  // route `/admin/[...rest]` (404 trong khung): không JWT thì vẫn là trang chặn, không phải 404 đó.
+  it.each([
+    '/admin//gate',
+    '/admin/%2567ate',
+    '/admin/%67ate',
+    '/admin/gate/',
+    '/admin/GATE',
+    '/admin/gate/x',
+  ])('GET %s không có JWT → không bỏ qua xác thực, trang chặn 401', async (path) => {
+    const res = await fetchPath(path);
+    expect(res.status).toBe(401);
+    const html = await res.text();
+    expect(html).toContain('Phiên đăng nhập đã hết hạn');
+    expect(html).not.toContain('gate-card--inline');
+    expect(html).not.toContain('id="admin-nav"');
+  });
 
   it('GET /admin/gate trực tiếp → 404, không có trang chặn', async () => {
     const logs = captureRequestLogs();
