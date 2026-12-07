@@ -665,7 +665,7 @@
   "guide.infographics.empty": "Chưa có ảnh infographic.",
   "guide.infographics.hint": "Ảnh dọc đọc dễ hơn trên điện thoại. JPG, PNG hoặc WebP, tối đa 20 MB mỗi ảnh.",
   "content.title": "Nội dung chung",
-  "content.lead": "Các đoạn chữ chung của website. Chọn một mục để sửa. Mục nào để trống thì website ẩn phần đó, riêng Ranh giới chủ đề dùng câu mặc định.",
+  "content.lead": "Các đoạn chữ chung của website. Chọn một mục để sửa. Mục nào để trống thì website ẩn phần đó hoặc dùng câu mặc định; trạng thái ghi ở từng dòng.",
   "content.agreementNote": "Theo thoả thuận của nhóm, nội dung chung do chủ dự án sửa.",
   "content.back": "Nội dung chung",
   "content.page.home": "Trang chủ",

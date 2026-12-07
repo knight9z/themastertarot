@@ -4,6 +4,8 @@
 // trang Chủ đề (BoundaryNote, T5.12) mở được màn hình sửa `scope_disclaimer`.
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { adminUsers, auditLog } from '../../src/server/db/schema';
+import { SITE_CONTENT_KEYS, type SiteContentKey } from '../../src/shared/enums';
+import { CONTENT_EMPTY, CONTENT_GROUPS } from '../../src/shared/site-content-blocks';
 import { addAdminUser, db, setContent, snapshotDb } from '../workers/fixtures';
 import { fetchPage, mockAccess } from './helpers';
 
@@ -74,6 +76,25 @@ describe('/admin/content', () => {
     expect(html).toContain('Đang trống, website ẩn phần này');
     expect([...html.matchAll(/<span class="tag">Nguyên văn<\/span>/g)]).toHaveLength(2);
     expect(html).not.toContain('Theo thoả thuận của nhóm');
+  });
+
+  it('câu dẫn không liệt kê ngoại lệ cứng; mọi khoá trống có pill đúng việc website làm (CONTENT_EMPTY)', async () => {
+    for (const key of SITE_CONTENT_KEYS) await setContent(key, null);
+    const { html } = await page('/admin/content');
+    const lead = /<p class="page-lead">([^<]*)<\/p>/.exec(html)?.[1] ?? '';
+    expect(lead).toContain('Mục nào để trống thì website ẩn phần đó hoặc dùng câu mặc định');
+    expect(lead).not.toContain('riêng Ranh giới chủ đề');
+    const rows = [
+      ...html.matchAll(
+        /<a class="blk-link" href="\/admin\/content\/(\w+)"[\s\S]*?<span class="state-pill" data-on="(\w+)">\s*([^<]*?)\s*<\/span>/g,
+      ),
+    ].map((m) => [m[1] as SiteContentKey, m[2], m[3]] as const);
+    expect(rows.map(([key]) => key)).toEqual([...CONTENT_GROUPS.flatMap((g) => g.keys)]);
+    for (const [key, on, text] of rows) {
+      expect(on, key).toBe('false');
+      if (CONTENT_EMPTY[key] === 'hide') expect(text, key).toBe('Đang trống, website ẩn phần này');
+      else expect(text, key).toContain('dùng câu mặc định');
+    }
   });
 
   it('tài khoản Reader: lời nhắc Q-A21', async () => {

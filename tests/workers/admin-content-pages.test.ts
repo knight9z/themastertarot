@@ -10,6 +10,7 @@ import {
 } from '../../src/server/modules/site-content/service';
 import type { AdminUser } from '../../src/shared/api-types';
 import { SITE_CONTENT_KEYS } from '../../src/shared/enums';
+import { CONTENT_EMPTY } from '../../src/shared/site-content-blocks';
 import { addAdminUser, db, setContent, snapshotDb, testCfg } from './fixtures';
 
 const OWNER: AdminUser = {
@@ -131,6 +132,24 @@ describe('loadContentListPage (PG-19)', () => {
     // Không khoá nào có câu mặc định lại bị báo là "website ẩn phần này".
     for (const key of ['tagline', 'energy_connection', 'scope_disclaimer']) {
       expect(states[key]?.text).not.toBe('Đang trống, website ẩn phần này');
+    }
+  });
+
+  it('mọi khoá trống: khoá có câu mặc định (CONTENT_EMPTY khác hide) không bao giờ báo "website ẩn phần này"', async () => {
+    for (const key of SITE_CONTENT_KEYS) await setContent(key, null);
+    const { groups } = await loadContentListPage(db(), OWNER);
+    const states = new Map(
+      groups.flatMap((g) => g.items.map((i) => [i.href.split('/').pop() ?? '', i.state])),
+    );
+    for (const key of SITE_CONTENT_KEYS) {
+      const state = states.get(key);
+      expect(state?.on, key).toBe(false);
+      if (CONTENT_EMPTY[key] === 'hide') {
+        expect(state?.text, key).toBe('Đang trống, website ẩn phần này');
+      } else {
+        expect(state?.text, key).not.toBe('Đang trống, website ẩn phần này');
+        expect(state?.text, key).toContain('dùng câu mặc định');
+      }
     }
   });
 
