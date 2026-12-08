@@ -286,6 +286,7 @@ const capHint = ta('history.capHint', {
 <script>
   // "Chép lại nội dung cũ": chỉ hiện khi có JS. Không có Clipboard API hoặc trình duyệt từ chối thì báo
   // qua Snackbar (vùng status của trang) để người dùng chọn chữ trong ô Trước rồi chép tay.
+  import { copyText } from './lib/clipboard';
   import { showSnackbar } from './lib/snackbar';
 
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy-before]')) {
@@ -296,13 +297,8 @@ const capHint = ta('history.capHint', {
     const button = target?.closest<HTMLButtonElement>('[data-copy-before]');
     if (!button) return;
     const text = button.parentElement?.querySelector('.diff-text')?.textContent ?? '';
-    const failed = () => showSnackbar(button.dataset.copyFailed ?? '');
-    if (typeof navigator.clipboard?.writeText !== 'function') {
-      failed();
-      return;
-    }
-    navigator.clipboard
-      .writeText(text)
-      .then(() => showSnackbar(button.dataset.copied ?? ''), failed);
+    void copyText(text).then((ok) =>
+      showSnackbar((ok ? button.dataset.copied : button.dataset.copyFailed) ?? ''),
+    );
   });
 </script>

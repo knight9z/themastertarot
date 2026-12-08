@@ -141,6 +141,7 @@ const lockIcon = kind === 401 || kind === 403 || kind === 'owner_only';
             class="btn btn-ghost btn-sm"
             data-copy-id={requestId}
             data-copied={ta('gate.500.copied', { id: requestId ?? '' })}
+            data-copy-failed={ta('gate.500.copyFailed')}
           >
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
               <rect
@@ -199,22 +200,21 @@ const lockIcon = kind === 401 || kind === 403 || kind === 'owner_only';
   </div>
   <script>
     // Trang 500: "Sao chép mã" và "Tải lại trang" (PG-24). Không có JS thì mã vẫn hiện để chép tay.
-    // Đặt trong khung để Astro render script trong <body> của trang chặn.
-    document.addEventListener('click', (event) => {
-      const target = event.target instanceof Element ? event.target : null;
-      if (target?.closest('[data-reload-page]')) {
-        location.reload();
-        return;
-      }
-      const copy = target?.closest('[data-copy-id]');
-      if (!(copy instanceof HTMLElement)) return;
-      const status = copy.parentElement?.querySelector('[data-copy-status]');
-      navigator.clipboard
-        .writeText(copy.dataset.copyId ?? '')
-        .then(() => {
-          if (status) status.textContent = copy.dataset.copied ?? '';
-        })
-        .catch(() => {});
-    });
+    // Đặt trong khung để Astro render script trong <body> của trang chặn. Chỉ gắn vào nút có trên
+    // trang (biến thể khác không có nút nào nên không làm gì).
+    import { copyText } from './lib/clipboard';
+
+    for (const reload of document.querySelectorAll('[data-reload-page]')) {
+      reload.addEventListener('click', () => location.reload());
+    }
+    for (const copy of document.querySelectorAll<HTMLElement>('[data-copy-id]')) {
+      copy.addEventListener('click', () => {
+        const status = copy.parentElement?.querySelector('[data-copy-status]');
+        void copyText(copy.dataset.copyId ?? '').then((ok) => {
+          if (status)
+            status.textContent = (ok ? copy.dataset.copied : copy.dataset.copyFailed) ?? '';
+        });
+      });
+    }
   </script>
 </Wrapper>

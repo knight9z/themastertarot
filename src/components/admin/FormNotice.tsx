@@ -9,6 +9,7 @@ import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import { ta } from '../../i18n/t';
 import { ADMIN_HOME_HREF } from '../../shared/routes';
 import type { ApiFailure } from './lib/api';
+import { copyText } from './lib/clipboard';
 import { showSnackbar } from './lib/snackbar';
 
 export type NoticeTone = 'success' | 'error' | 'warn' | 'info';
@@ -207,14 +208,10 @@ export function ConflictNotice({ items, onReload, title, steps }: ConflictNotice
   const [copyFailed, setCopyFailed] = useState(false);
   const copy = async () => {
     const text = items.map((item) => `${item.label}:\n${item.text}`).join('\n\n');
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopyFailed(false);
-      showSnackbar(ta('conflict.copied'));
-    } catch {
-      // Không có quyền ghi clipboard: chữ vẫn chọn được trong các ô chỉ đọc.
-      setCopyFailed(true);
-    }
+    // Không có Clipboard API hoặc không có quyền ghi: chữ vẫn chọn được trong các ô chỉ đọc.
+    const ok = await copyText(text);
+    setCopyFailed(!ok);
+    if (ok) showSnackbar(ta('conflict.copied'));
   };
 
   return (

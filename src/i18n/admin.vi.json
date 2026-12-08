@@ -83,6 +83,7 @@
   "gate.500.sendId": "Thử tải lại trang sau ít phút. Nếu vẫn lỗi, gửi mã này cho người bảo trì kỹ thuật:",
   "gate.500.copy": "Sao chép mã",
   "gate.500.copied": "Đã sao chép mã {id}.",
+  "gate.500.copyFailed": "Không sao chép tự động được. Hãy chọn mã ở trên rồi sao chép.",
   "gate.500.reload": "Tải lại trang",
   "gate.ownerOnly.title": "Chỉ chủ dự án mở được trang này",
   "gate.ownerOnly.body": "Cài đặt chung gồm link Google Form của mọi nút Đặt lịch, link fanpage, Messenger và email liên hệ. Một link sai ở đây làm hỏng mọi nút Đặt lịch, nên chỉ chủ dự án sửa được.",

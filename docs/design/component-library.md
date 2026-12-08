@@ -1582,7 +1582,7 @@ Cột "Dùng ở" ghi đường dẫn thật của trang. Mã trang và bản m�
 | Bản mẫu | [prototype/admin/loi.html?ma=401](prototype/admin/loi.html?ma=401), [?ma=403](prototype/admin/loi.html?ma=403), [?ma=404](prototype/admin/loi.html?ma=404), [?ma=500](prototype/admin/loi.html?ma=500), [settings.html?role=reader](prototype/admin/settings.html?role=reader) |
 | Yêu cầu | api-specification mục 2.1, 2.2, 7; F-AD10, TD-17 |
 
-- **Cấu tạo.** `.gate > .gate-card` (`.icon-lg`, `h1.gate-title`, đoạn giải thích, `.gate-actions`); trong khung dùng `.gate-card--inline`. 500 có `.err-code` và `.err-id` (mã request + nút Sao chép mã).
+- **Cấu tạo.** `.gate > .gate-card` (`.icon-lg`, `h1.gate-title`, đoạn giải thích, `.gate-actions`); trong khung dùng `.gate-card--inline`. 500 có `.err-code` và `.err-id` (mã request + nút Sao chép mã; chép xong vùng status báo "Đã sao chép mã …", trình duyệt không có Clipboard API hoặc từ chối thì báo "Không sao chép tự động được. Hãy chọn mã ở trên rồi sao chép.").
 - **Biến thể.**
 
 | Mã | Tiêu đề | Hành động | Khung |

@@ -61,7 +61,12 @@ describe('AccessGate: biến thể trang (thay cả khung)', () => {
     expect(text(root.querySelector('h1'))).toBe('Trang quản trị đang gặp lỗi');
     expect(text(root.querySelector('.err-code'))).toBe('Lỗi 500');
     expect(text(root.querySelector('.err-id strong'))).toBe('req-0c4d7e91');
-    expect(button(root, 'Sao chép mã')).toBeDefined();
+    const copy = button(root, 'Sao chép mã');
+    expect(copy?.getAttribute('data-copy-id')).toBe('req-0c4d7e91');
+    // Không có Clipboard API thì báo chép tay, không im lặng.
+    expect(copy?.getAttribute('data-copy-failed')).toBe(
+      'Không sao chép tự động được. Hãy chọn mã ở trên rồi sao chép.',
+    );
     expect(button(root, 'Tải lại trang')).toBeDefined();
     expect(linkTo(root, 'Về trang đầu quản trị')).toBe('/admin');
   });
