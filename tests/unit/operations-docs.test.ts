@@ -145,3 +145,39 @@ describe('lệnh npm trong tài liệu', () => {
     expect(scripts).toContain('docs:screenshots');
   });
 });
+
+describe('chuỗi "Kiểm tra đầy đủ như CI" trong CLAUDE.md', () => {
+  /** Lệnh `run:` một dòng của từng job trong .github/workflows/ci.yml. */
+  function ciRunsByJob(): Map<string, string[]> {
+    const jobs = new Map<string, string[]>();
+    let job: string | undefined;
+    for (const line of read('.github/workflows/ci.yml').split('\n')) {
+      const header = /^ {2}([\w-]+):\s*$/.exec(line)?.[1];
+      if (header) {
+        job = header;
+        jobs.set(job, []);
+        continue;
+      }
+      const run = /^\s+(?:- )?run: (.+)$/.exec(line)?.[1];
+      if (job && run) jobs.get(job)?.push(run.trim());
+    }
+    return jobs;
+  }
+
+  const chain = (/Kiểm tra đầy đủ như CI[^:]*: `([^`]+)`/.exec(read('CLAUDE.md'))?.[1] ?? '')
+    .split('&&')
+    .map((cmd) => cmd.trim());
+
+  it('chạy mọi lệnh kiểm tra của job check, e2e, budgets (trừ bước cài đặt)', () => {
+    const jobs = ciRunsByJob();
+    const runs = ['check', 'e2e', 'budgets'].flatMap((name) => {
+      expect(jobs.has(name), name).toBe(true);
+      return jobs.get(name) ?? [];
+    });
+    const checks = runs.filter(
+      (cmd) => cmd !== 'npm ci' && !cmd.startsWith('npx playwright install'),
+    );
+    expect(checks.length).toBeGreaterThan(5);
+    expect(checks.filter((cmd) => !chain.includes(cmd))).toEqual([]);
+  });
+});

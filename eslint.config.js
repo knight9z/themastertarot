@@ -9,6 +9,13 @@ import tseslint from 'typescript-eslint';
 const ISLAND_BOUNDARY =
   'Island quản trị chỉ import src/shared/, src/i18n/, src/components/admin/**.';
 
+// `cloudflare:test` (kiểu khai trong tsconfig cho test workers/flows) chỉ có trong Vitest, không có
+// trên Worker thật: code ứng dụng không bao giờ import.
+const TEST_ONLY_MODULE = {
+  name: 'cloudflare:test',
+  message: 'cloudflare:test chỉ dùng trong tests/, không có trên Worker.',
+};
+
 export default defineConfig(
   globalIgnores([
     'dist/',
@@ -24,12 +31,17 @@ export default defineConfig(
   tseslint.configs.recommended,
   eslintPluginAstro.configs.recommended,
   {
+    files: ['src/**/*.{ts,tsx,astro,mjs,js}'],
+    rules: { 'no-restricted-imports': ['error', { paths: [TEST_ONLY_MODULE] }] },
+  },
+  {
+    // Khối sau thay hẳn tuỳ chọn của luật (không gộp), nên nhắc lại TEST_ONLY_MODULE.
     files: ['src/components/admin/**/*.{ts,tsx,astro}'],
     rules: {
       'no-restricted-imports': [
         'error',
         {
-          paths: [{ name: 'cloudflare:workers', message: ISLAND_BOUNDARY }],
+          paths: [TEST_ONLY_MODULE, { name: 'cloudflare:workers', message: ISLAND_BOUNDARY }],
           patterns: [
             {
               // Một bước `../` rồi (có thể qua `src/`) tới thư mục `server` hoặc `config`, ở bất kỳ

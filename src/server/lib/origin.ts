@@ -1,4 +1,4 @@
-// Chống CSRF cho API quản trị (api-specification.md mục 6.2): request ghi phải cùng origin.
+// Chống CSRF cho API quản trị (api-specification.md mục 3.6): request ghi phải cùng origin.
 // API không bật CORS nên không có ngoại lệ.
 import { ApiError } from './errors';
 

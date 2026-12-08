@@ -67,7 +67,7 @@ Chi tiết và lý do: [docs/architecture/](docs/architecture/).
 - **Phân quyền:** không chặn quyền theo Reader (Q-A21). Ngoại lệ duy nhất là cài đặt chung (`site_settings`): chỉ vai trò `owner` sửa được.
 - **Cấu hình:** cài đặt chung (link Google Form chung, fanpage, Messenger, email liên hệ) nằm trong bảng `site_settings` của D1. Cấu hình kỹ thuật (`SITE_NAME`, `MEDIA_BASE_URL`, `BLESSING_MODE`, thông tin Access) là biến môi trường trong `wrangler.jsonc`.
 - **Conventions:** ESLint (`typescript-eslint`, `eslint-plugin-astro`), Prettier (`prettier-plugin-astro`), `astro check`, npm. Bảng và cột D1 dùng snake_case tiếng Anh. Chuỗi hiển thị nằm trong `src/i18n/*.json`.
-- **Lệnh build, lint, test:** cần Node ≥ 22.23.4 (`.nvmrc`). Sau khi clone: `npm ci` rồi `npm run cf-typegen`.
+- **Lệnh build, lint, test:** cần Node ≥ 22.23.4 (`.nvmrc`). Sau khi clone: `npm ci` rồi `npm run cf-typegen`. Để chạy `npm run dev`: `cp .dev.vars.example .dev.vars`, điền `DEV_ADMIN_EMAIL` (email dùng thay đăng nhập Access khi dev), `npm run db:migrate:local`, rồi `npm run admin-user -- add --email <cùng email> --name "<tên>" --role owner`; thiếu bước nào thì trang không có bảng D1 hoặc `/admin` trả 401/403.
 
   | Lệnh | Việc làm |
   |---|---|
@@ -75,6 +75,7 @@ Chi tiết và lý do: [docs/architecture/](docs/architecture/).
   | `npm run build` | Build Worker ra `dist/` |
   | `npm run check` | `astro check`: kiểm kiểu TypeScript và file `.astro` |
   | `npm run lint` | ESLint |
+  | `npm run lint:sh` | ShellCheck cho `scripts/*.sh`; báo lỗi rõ khi máy chưa cài `shellcheck` (CI dùng bản có sẵn của ubuntu) |
   | `npm run format`, `npm run format:check` | Prettier: sửa định dạng, chỉ kiểm |
   | `npm test` | Chạy hai project `unit` và `workers` |
   | `npm run test:unit` | Project `unit` (Node): hàm thuần, component Astro, island Preact, `tests/unit/` |
@@ -86,10 +87,12 @@ Chi tiết và lý do: [docs/architecture/](docs/architecture/).
   | `npm run docs:screenshots` | Chụp lại ảnh điện thoại của `docs/operations/admin-guide.md` vào `docs/operations/images/` (`tests/screenshots/`, `playwright.screenshots.config.ts`; không chạy trong `test:e2e`). Dùng máy chủ `astro dev` của E2E nên **xoá D1 local** (`.wrangler/state/v3/d1`) rồi dựng lại từ migration và `tests/e2e/fixtures/seed-e2e.sql`, đọc `.dev.vars.e2e`, không đụng `.dev.vars`; ảnh tải lên trong lúc chụp nằm lại ở R2 local. Cùng cổng nên không chạy song song với `test:e2e`. Lần đầu: `npx playwright install chromium` |
   | `npm run docs:guide` | Tạo bản hướng dẫn gửi Reader từ `docs/operations/admin-guide.md` (`scripts/render-guide.mjs`, markdown-it, HTML thô tắt): `guide-out/huong-dan-quan-tri.html` (ảnh nhúng sẵn) và `.pdf` (Chromium của Playwright). `guide-out/` không commit; runbook mục 4.1 bước 4 |
   | `npm run db:generate` | Sinh migration từ schema Drizzle vào `migrations/` |
+  | `npm run db:check` | `drizzle-kit generate` rồi so `migrations/` trước và sau: có file mới hay file đổi (schema Drizzle khác migration) thì lỗi; file vừa sinh để lại để xem và commit |
   | `npm run db:migrate:local` | Áp migration vào D1 local |
+  | `npm run admin-user` | Thêm, tắt, gắn Reader cho người dùng quản trị (`admin_users`) trên D1 local; thêm `--remote` cho production. Cách dùng: `docs/operations/runbook.md` mục 4 |
   | `npm run cf-typegen` | Sinh `worker-configuration.d.ts` (kiểu binding, không commit); chạy lại sau khi sửa `wrangler.jsonc` |
 
-  Kiểm tra đầy đủ như CI: `npm run cf-typegen && npm test && npm run test:backup && npm run check && npm run lint && npm run format:check && npm run build && npm run test:flows && npm run test:e2e && npm run check:budgets`.
+  Kiểm tra đầy đủ như CI (cần `shellcheck`): `npm run cf-typegen && npm run lint:sh && npm run db:check && npm test && npm run test:backup && npm run check && npm run lint && npm run format:check && npm run test:flows && npm run test:e2e && npm run check:budgets`. `test:flows`, `test:e2e`, `check:budgets` tự build.
 
   Chạy một test đơn lẻ (bỏ `-t` để chạy cả file):
   - unit: `npx vitest run --project unit tests/unit/smoke.test.ts -t "tên test"`

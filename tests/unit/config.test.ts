@@ -13,7 +13,10 @@ const prod = { isDev: false };
 const dev = { isDev: true };
 
 function readVars(file: string): Record<string, unknown> {
-  return unstable_readConfig({ config: file }).vars;
+  const vars = unstable_readConfig({ config: file }).vars;
+  // Đọc sai file hay sai khoá thì wrangler trả {}: test bên dưới sẽ qua mà không kiểm gì.
+  expect(Object.keys(vars).length, file).toBeGreaterThan(0);
+  return vars;
 }
 
 describe('parseConfig', () => {
@@ -114,5 +117,27 @@ describe('mediaUrl', () => {
     expect(mediaUrl({ mediaBaseUrl: 'https://media.example/' }, 'images/a.webp')).toBe(expected);
     expect(mediaUrl({ mediaBaseUrl: 'https://media.example' }, 'images/a.webp')).toBe(expected);
     expect(mediaUrl({ mediaBaseUrl: 'https://media.example' }, '/images/a.webp')).toBe(expected);
+  });
+});
+
+describe('cấu hình wrangler của test khớp wrangler.jsonc', () => {
+  /** Phần phải giống nhau: ngày tương thích, cờ, binding và thư mục migration, tên biến (trừ ACCESS_*). */
+  function shape(file: string) {
+    const cfg = unstable_readConfig({ config: file });
+    return {
+      compatibility_date: cfg.compatibility_date,
+      compatibility_flags: cfg.compatibility_flags,
+      d1: cfg.d1_databases.map((d) => ({ binding: d.binding, migrations_dir: d.migrations_dir })),
+      r2: cfg.r2_buckets.map((b) => b.binding),
+      vars: Object.keys(cfg.vars)
+        .filter((name) => !name.startsWith('ACCESS_'))
+        .sort(),
+    };
+  }
+
+  it.each(['wrangler.test.jsonc', 'wrangler.flows.jsonc'])('%s', (file) => {
+    const prod = shape('wrangler.jsonc');
+    expect(prod.d1.length).toBeGreaterThan(0);
+    expect(shape(file)).toEqual(prod);
   });
 });

@@ -11,6 +11,7 @@
     "build": "astro build",
     "check": "astro check",
     "lint": "eslint .",
+    "lint:sh": "command -v shellcheck >/dev/null 2>&1 || { echo 'lint:sh: chưa cài ShellCheck (https://www.shellcheck.net, vd. apt install shellcheck hoặc brew install shellcheck).' >&2; exit 1; }; shellcheck scripts/*.sh",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
@@ -23,6 +24,7 @@
     "docs:guide": "node scripts/render-guide.mjs",
     "check:budgets": "node scripts/check-budgets.mjs",
     "db:generate": "drizzle-kit generate",
+    "db:check": "node scripts/check-migrations.mjs",
     "admin-user": "node seed/admin-user.mjs",
     "db:migrate:local": "wrangler d1 migrations apply DB -c wrangler.jsonc --local",
     "cf-typegen": "wrangler types"

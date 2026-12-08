@@ -42,19 +42,21 @@ const baseSchema = z.object({
 
 /** Đọc và kiểm tra biến môi trường; sai hoặc thiếu thì ném lỗi nêu tên biến. */
 export function parseConfig(env: Record<string, unknown>, opts: { isDev: boolean }): AppConfig {
+  const fail = (problems: string[]) =>
+    new Error(`Cấu hình môi trường không hợp lệ: ${problems.join('; ')}`);
   const result = baseSchema.safeParse(env);
-  const issues = result.success ? [] : result.error.issues.map((i) => ({ ...i }));
-  const parsed = result.success ? result.data : undefined;
+  if (!result.success) {
+    throw fail(result.error.issues.map((i) => `${String(i.path[0] ?? '?')}: ${i.message}`));
+  }
+  const parsed = result.data;
 
-  const problems = issues.map((i) => `${String(i.path[0] ?? '?')}: ${i.message}`);
-  if (!opts.isDev && parsed) {
+  const problems: string[] = [];
+  if (!opts.isDev) {
     if (!parsed.ACCESS_TEAM_DOMAIN)
       problems.push('ACCESS_TEAM_DOMAIN: bắt buộc khi không chạy dev');
     if (!parsed.ACCESS_AUD) problems.push('ACCESS_AUD: bắt buộc khi không chạy dev');
   }
-  if (problems.length > 0 || !parsed) {
-    throw new Error(`Cấu hình môi trường không hợp lệ: ${problems.join('; ')}`);
-  }
+  if (problems.length > 0) throw fail(problems);
 
   return {
     siteName: parsed.SITE_NAME,

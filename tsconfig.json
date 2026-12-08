@@ -1,7 +1,16 @@
 {
   "extends": "astro/tsconfigs/strict",
   "include": [".astro/types.d.ts", "**/*"],
-  "exclude": ["dist", "docs", ".superpowers", ".claude", "test-results", "playwright-report"],
+  "exclude": [
+    "dist",
+    "docs",
+    ".superpowers",
+    ".claude",
+    ".wrangler",
+    "guide-out",
+    "test-results",
+    "playwright-report"
+  ],
   "compilerOptions": {
     "jsx": "react-jsx",
     "jsxImportSource": "preact",

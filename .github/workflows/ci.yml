@@ -19,6 +19,8 @@ jobs:
   check:
     name: Kiểm tra và test
     runs-on: ubuntu-latest
+    # Giới hạn để wrangler hay workerd treo không ăn hết 360 phút mặc định của GitHub.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -27,16 +29,18 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run cf-typegen
-      # scripts/smoke.sh chạy trong job `deploy`, scripts/backup.sh trong backup.yml; ShellCheck có sẵn
-      # trên ubuntu-latest.
-      - run: shellcheck scripts/smoke.sh scripts/backup.sh
+      # ShellCheck cho scripts/*.sh (smoke.sh chạy trong job `deploy`, backup.sh trong backup.yml);
+      # ShellCheck có sẵn trên ubuntu-latest.
+      - run: npm run lint:sh
+      # schema.ts khớp migrations/: drizzle-kit generate không sinh file nào.
+      - run: npm run db:check
       - run: npm run check
       - run: npm run lint
       - run: npm run format:check
       - run: npm test
       # Sao lưu rồi khôi phục D1 bằng wrangler trên D1/R2 local, thư mục tạm (T7.3); không `--remote`.
       - run: npm run test:backup
-      - run: npm run build
+      # test:flows tự build trước khi chạy.
       - run: npm run test:flows
 
   e2e:
@@ -113,6 +117,9 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # wrangler.jsonc còn id D1 giả, MEDIA_BASE_URL hay ACCESS_* mẫu thì dừng (runbook mục 2.3 bước 1).
+      - name: Kiểm wrangler.jsonc không còn giá trị giữ chỗ
+        run: node scripts/check-deploy-config.mjs
       # Build trước bước đụng tới Cloudflare: build lỗi thì chưa có gì thay đổi trên production.
       - run: npm run build
       # `-c wrangler.jsonc`: ghim cấu hình gốc. Build ghi .wrangler/deploy/config.json trỏ sang
