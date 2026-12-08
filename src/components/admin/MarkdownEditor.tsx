@@ -45,7 +45,7 @@ interface MarkdownEditorProps {
   videoHint?: boolean;
   error?: string | undefined;
   /** Lần lưu đã báo `error` (`form.state.seq`): cùng câu lỗi ở lần lưu sau cũng về tab Soạn. */
-  errorSeq?: number;
+  errorSeq: number;
   optional?: boolean;
   /** Ô tiếng Anh: `en` (vùng xem trước giữ cùng `lang`). */
   lang?: string;

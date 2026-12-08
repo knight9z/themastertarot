@@ -211,6 +211,7 @@ describe('MarkdownEditor (CMP-64, DS-139)', () => {
     return h(MarkdownEditor, {
       path: 'full_bio.vi',
       label: 'Giới thiệu chi tiết',
+      errorSeq: 0,
       value,
       maxLength: 20000,
       error: props.error,
@@ -313,6 +314,7 @@ describe('MarkdownEditor (CMP-64, DS-139)', () => {
         h(MarkdownEditor, {
           path: 'full_bio.vi',
           label: 'Giới thiệu',
+          errorSeq: 0,
           value: 'x',
           maxLength: 20000,
           error,
@@ -348,6 +350,7 @@ describe('MarkdownEditor (CMP-64, DS-139)', () => {
       h(MarkdownEditor, {
         path: 'description.vi',
         label: 'Mô tả',
+        errorSeq: 0,
         value: '',
         maxLength: 20000,
         videoHint: true,

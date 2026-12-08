@@ -15,7 +15,7 @@ interface EnglishFieldDisclosureProps {
   /** Lỗi của ô tiếng Anh (thường là `form.fieldError('….en')`): mỗi lỗi mới mở lại phần này. */
   error?: string | undefined;
   /** Lần lưu đã báo `error` (`form.state.seq`): cùng câu lỗi ở lần lưu sau cũng mở lại. */
-  errorSeq?: number;
+  errorSeq: number;
   /** TextField (hoặc ô Markdown) cho khoá `en`. */
   children?: ComponentChildren;
 }

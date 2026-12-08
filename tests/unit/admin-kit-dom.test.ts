@@ -456,12 +456,12 @@ describe('ChoiceList trên DOM (CMP-62)', () => {
 describe('EnglishFieldDisclosure: prop open chỉ mở, không tự đóng khi đang gõ', () => {
   it('open true → false: vẫn mở; false → true: mở', async () => {
     const dom = setup();
-    await mount(dom, h(EnglishFieldDisclosure, { open: false }, 'x'));
+    await mount(dom, h(EnglishFieldDisclosure, { open: false, errorSeq: 0 }, 'x'));
     const details = first(dom, (el) => el.localName === 'details') as unknown as { open: boolean };
     expect(details.open).toBe(false);
-    await mount(dom, h(EnglishFieldDisclosure, { open: true }, 'x'));
+    await mount(dom, h(EnglishFieldDisclosure, { open: true, errorSeq: 0 }, 'x'));
     expect(details.open).toBe(true);
-    await mount(dom, h(EnglishFieldDisclosure, { open: false }, 'x'));
+    await mount(dom, h(EnglishFieldDisclosure, { open: false, errorSeq: 0 }, 'x'));
     expect(details.open).toBe(true);
     await unmount(dom);
   });
@@ -608,14 +608,30 @@ describe('Vòng sửa 2: focus sau khi lưu, đụng độ cùng lỗi xoá, ph�
     await unmount(dom);
   });
 
-  it('bấm Lưu khi không có phần tử nào giữ focus (iOS) → lưu xong: focus về nút Lưu', async () => {
+  // Trường hợp không có gì giữ focus (iOS) → nút Lưu: admin-kit.test.ts ("lưu thành công khi không có
+  // gì giữ focus").
+  it('người dùng chuyển focus sang chỗ khác trong lúc lưu → lưu xong: không kéo focus về ô cũ', async () => {
     const dom = setup();
-    const { harness, App } = nameForm(async (v) => ({ ok: true, data: v }));
+    let finish: (r: ApiResult<Bio>) => void = () => {};
+    const save = vi.fn(() => new Promise<ApiResult<Bio>>((resolve) => (finish = resolve)));
+    const { harness, App } = nameForm(save);
     await mount(dom, h(App, {}));
-    await type(byId(dom, 'f-display_name'), 'Mèo 2');
-    resetFocus();
-    await act(() => harness.api?.submit());
-    expect(focusedElement()?.getAttribute('id')).toBe('form-save');
+    // Một link ngoài form (vd. menu quản trị), không bị tắt khi form đang lưu.
+    const elsewhere = dom.doc.documentElement.appendChild(dom.doc.createElement('a'));
+    const input = byId(dom, 'f-display_name');
+    await type(input, 'Mèo 2');
+    input.focus();
+    let done: Promise<void> | undefined;
+    await act(() => {
+      done = harness.api?.submit();
+    });
+    elsewhere.focus();
+    await act(async () => {
+      finish({ ok: true, data: { display_name: 'Mèo 2' } });
+      await done;
+    });
+    expect(harness.api?.state.status).toBe('saved');
+    expect(focusedElement()).toBe(elsewhere);
     await unmount(dom);
   });
 
@@ -696,7 +712,7 @@ describe('Vòng sửa 2: focus sau khi lưu, đụng độ cùng lỗi xoá, ph�
 
   it('EnglishFieldDisclosure: đang mở, người dùng gập lại, có lỗi mới ở bản tiếng Anh → mở lại', async () => {
     const dom = setup();
-    await mount(dom, h(EnglishFieldDisclosure, { open: true }, 'x'));
+    await mount(dom, h(EnglishFieldDisclosure, { open: true, errorSeq: 0 }, 'x'));
     const details = first(dom, (el) => el.localName === 'details') as unknown as {
       open: boolean;
     } & FakeElement;
@@ -705,9 +721,12 @@ describe('Vòng sửa 2: focus sau khi lưu, đụng độ cùng lỗi xoá, ph�
     await act(() => {
       details.dispatchEvent(new Event('toggle'));
     });
-    await mount(dom, h(EnglishFieldDisclosure, { open: true }, 'x'));
+    await mount(dom, h(EnglishFieldDisclosure, { open: true, errorSeq: 0 }, 'x'));
     expect(details.open).toBe(false);
-    await mount(dom, h(EnglishFieldDisclosure, { open: true, error: 'Tối đa 600 ký tự.' }, 'x'));
+    await mount(
+      dom,
+      h(EnglishFieldDisclosure, { open: true, error: 'Tối đa 600 ký tự.', errorSeq: 0 }, 'x'),
+    );
     expect(details.open).toBe(true);
     await unmount(dom);
   });
