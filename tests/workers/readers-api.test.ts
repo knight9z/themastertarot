@@ -546,6 +546,41 @@ describe('PUT /api/admin/readers/{id}', () => {
     expect(await findReader('giu-slug')).toBeDefined();
   });
 
+  it('sở trường là chủ đề tình cảm → 400 romance_topic đúng dòng, không ghi (BR-01)', async () => {
+    await addReader('tinh-cam');
+    const before = await recordOf('tinh-cam');
+    const rowBefore = await findReader('tinh-cam');
+    const put = await expectNoWrite((ctx) =>
+      update(
+        'tinh-cam',
+        readerPutBody(before, { specialties: { vi: ['Công việc', 'Tình duyên'] } }),
+        ctx,
+      ),
+    );
+    expect(put.status).toBe(400);
+    expect((await errorOf(put)).fields).toEqual([
+      { path: 'specialties.vi.1', code: 'romance_topic', message: te('romance_topic') },
+    ]);
+    expect(await findReader('tinh-cam')).toEqual(rowBefore);
+
+    const post = await expectNoWrite((ctx) =>
+      create(
+        {
+          id: 'moi-tinh-cam',
+          display_name: 'Mới',
+          lineage_id: 'greek',
+          specialties: { vi: ['Người yêu'] },
+        },
+        ctx,
+      ),
+    );
+    expect(post.status).toBe(400);
+    expect(pairs(await errorOf(post))).toEqual([
+      { path: 'specialties.vi.0', code: 'romance_topic' },
+    ]);
+    expect(await findReader('moi-tinh-cam')).toBeUndefined();
+  });
+
   it('expected_updated_at cũ → 409 STALE_WRITE, DB không đổi; thiếu → 400', async () => {
     const photo = await addMedia('image');
     await addReader('cu', { toolIds: ['tarot-rider'], deckPhotoIds: [photo] });
