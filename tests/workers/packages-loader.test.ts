@@ -158,6 +158,15 @@ describe('loadPackagesIndex', () => {
     expect(card.hasNoReaders).toBe(true);
   });
 
+  it('gói chỉ có offering đang tắt (Reader đang bật) thì readers rỗng, hasNoReaders = true (EX-10)', async () => {
+    await addActiveReader({ id: 'r-a' });
+    await addActivePackage({ id: 'p-a', inactiveReaderIds: ['r-a'] });
+    const [card] = (await loadPackagesIndex(db(), testCfg, 'vi')).categories[0].packages;
+    expect(card.id).toBe('p-a');
+    expect(card.readers).toEqual([]);
+    expect(card.hasNoReaders).toBe(true);
+  });
+
   it('ảnh Reader trên thẻ gói dựng từ MEDIA_BASE_URL', async () => {
     await addActiveReader({ id: 'r-a' });
     await addActivePackage({ id: 'p-a', readerIds: ['r-a'] });
