@@ -1,7 +1,13 @@
 // Loader trang Về chúng tôi (T4.2): Reader đang hiện, ảnh bộ bài, audio, link Đặt lịch, một batch.
 import { eq, notInArray } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { media, offerings, readers, toolPhotos } from '../../src/server/db/schema';
+import {
+  media,
+  offerings,
+  readerDeckPhotos,
+  readers,
+  toolPhotos,
+} from '../../src/server/db/schema';
 import { getSiteSettings } from '../../src/server/modules/settings/repository';
 import { loadAboutPage, readerViewsQueries, toReaderViews } from '../../src/server/pages/about';
 import {
@@ -75,6 +81,29 @@ describe('loadAboutPage', () => {
       width: 800,
       height: 1200,
     });
+  });
+
+  it('một ảnh vừa là ảnh công cụ vừa là ảnh riêng, hoặc thuộc hai công cụ, chỉ hiện một lần', async () => {
+    const shared = await addToolPhoto('tarot-rider');
+    await db().insert(toolPhotos).values({ toolId: 'isis-oracle', mediaId: shared, sortOrder: 1 });
+    await addActiveReader({
+      id: 'r-a',
+      toolIds: ['tarot-rider', 'isis-oracle'],
+      deckPhotoCount: 0,
+    });
+    await db().insert(readerDeckPhotos).values({ readerId: 'r-a', mediaId: shared, sortOrder: 1 });
+    const [r] = (await loadAboutPage(db(), testCfg, 'vi')).readers;
+    expect(r.deckPhotos.map((p) => p.url)).toEqual([imageUrl(shared)]);
+  });
+
+  it('Sở trường là chủ đề tình cảm (dữ liệu cũ hoặc ghi ngoài API) không hiện (VAL-15)', async () => {
+    await addActiveReader({ id: 'r-a' });
+    await db()
+      .update(readers)
+      .set({ specialties: { vi: ['Công việc', 'Tình duyên', 'Tài chính'] } })
+      .where(eq(readers.id, 'r-a'));
+    const [r] = (await loadAboutPage(db(), testCfg, 'vi')).readers;
+    expect(r.specialties).toEqual(['Công việc', 'Tài chính']);
   });
 
   it('Reader không có ảnh nào thì deckPhotos rỗng, không lấy ảnh của Reader khác', async () => {

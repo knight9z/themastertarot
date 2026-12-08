@@ -280,7 +280,7 @@ Không có API cho `admin_users`: người bảo trì quản lý bằng script (
 | `display_name` | bắt buộc | bắt buộc | 1–80 ký tự (D-03, theo quyết định của người bảo trì kỹ thuật (02/12/2026)) |
 | `lineage_id` | bắt buộc | bắt buộc | Phải tồn tại |
 | `short_bio`, `full_bio` | tuỳ chọn | tuỳ chọn | `LocText`; `full_bio` là Markdown |
-| `specialties`, `suited_audience` | tuỳ chọn | tuỳ chọn | `LocList` |
+| `specialties`, `suited_audience` | tuỳ chọn | tuỳ chọn | `LocList`. Phần tử nào của `specialties` (vi hoặc en) là chủ đề tình cảm theo `isRomanceTopic` (mục 6.5) → 400 `romance_topic` tại `specialties.vi.<i>` hoặc `specialties.en.<i>`; trang công khai cũng bỏ các phần tử đó khi hiển thị (VAL-15; nguồn: phán quyết của controller khi review toàn nhánh (08/12/2026), thực thi chặt hơn quy tắc XN; chờ người bảo trì kỹ thuật xác nhận) |
 | `tool_ids` | tuỳ chọn, mặc định `[]` | bắt buộc | Mỗi id phải tồn tại, không trùng |
 | `thumbnail_id` | tuỳ chọn | tuỳ chọn | Media loại `image` |
 | `intro_audio_id`, `connection_audio_id` | tuỳ chọn | tuỳ chọn | Media loại `audio`; hai trường được trỏ cùng một media (Q-A14) |
@@ -329,7 +329,7 @@ Body lỗi 409 `IN_USE` của các dòng trên có trường `usages` theo mục
 
 Sửa `photo_ids` của một công cụ mà làm một Reader đang bật không còn ảnh bộ bài nào (Reader đó dùng công cụ này và không có ảnh riêng) thì trả 400 `VALIDATION_FAILED`, `fields: [{ "path": "photo_ids", "code": "min_items" }]`, kèm tên Reader bị ảnh hưởng trong `message` (VAL-13).
 
-**Chủ đề tình cảm** (VAL-15, BR-01): nếu `name.vi` hoặc `name.en` là chủ đề tình cảm theo `isRomanceTopic`, API trả 400 `VALIDATION_FAILED`, `fields: [{ "path": "name.vi", "code": "romance_topic" }]`. `isRomanceTopic` chuẩn hoá chuỗi (chữ thường, bỏ dấu, `đ` → `d`), rồi kiểm tra các cụm: `tinh cam`, `tinh yeu`, `nguoi yeu`, `hen ho`, `love`, `romance`, `dating`. Danh sách cụm nằm trong `src/shared/` và có test.
+**Chủ đề tình cảm** (VAL-15, BR-01): nếu `name.vi` hoặc `name.en` là chủ đề tình cảm theo `isRomanceTopic`, API trả 400 `VALIDATION_FAILED`, `fields: [{ "path": "name.vi", "code": "romance_topic" }]`. `isRomanceTopic` chuẩn hoá chuỗi (bỏ ký tự định dạng `\p{Cf}` như zero-width space, coi dấu câu và ký hiệu như `-`, `_`, `/` là khoảng trắng, chữ thường, bỏ dấu, `đ` → `d`), rồi kiểm tra các cụm: `tinh cam`, `tinh yeu`, `nguoi yeu`, `hen ho`, `tinh duyen`, `yeu duong`, `love`, `romance`, `romantic`, `dating`. Ba cụm `tinh duyen`, `yeu duong`, `romantic` và cách chuẩn hoá ký tự định dạng, dấu câu được thêm theo nguồn: phán quyết của controller khi review toàn nhánh (08/12/2026), thực thi chặt hơn quy tắc XN; chờ người bảo trì kỹ thuật xác nhận. Danh sách cụm nằm trong `src/shared/` và có test. Cùng quy tắc áp cho "Sở trường" (`specialties`) của Reader (mục 6.3).
 
 ### 6.6. Hướng dẫn trải bài và nội dung chung
 

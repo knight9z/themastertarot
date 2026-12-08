@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { secondsUntilVnMidnight, vnDateString } from '../../src/shared/dates';
 import { formatInteger, formatVnd, metaDescription } from '../../src/shared/format';
 import { LIMITS } from '../../src/shared/limits';
-import { locListSchema, localize, localizeList, locTextSchema } from '../../src/shared/localized';
+import {
+  locListSchema,
+  localize,
+  localizeList,
+  locTextSchema,
+  type LocText,
+} from '../../src/shared/localized';
 import { localizedPath } from '../../src/i18n/routes';
 import {
   GUIDE_ANCHORS,
@@ -25,6 +31,14 @@ describe('isRomanceTopic', () => {
     'Romance',
     'Dating',
     'Self-love',
+    // Từ hay dùng cho xem bài tình cảm (WB1 #2) và cách gõ/dán lách chuẩn hoá cũ.
+    'Tình duyên',
+    'Yêu đương',
+    'Romantic relationships',
+    'Tình-cảm',
+    'tình_yêu',
+    'Tình \u200bcảm',
+    'Hẹn h\u00adò',
   ])('%s là chủ đề tình cảm', (n) => expect(isRomanceTopic(n)).toBe(true));
   it.each([
     'Phát triển bản thân',
@@ -40,6 +54,13 @@ describe('isRomanceTopic', () => {
     expect(isRomanceName({ vi: 'Hẹn hò', en: 'Family' })).toBe(true);
     expect(isRomanceName({ vi: 'Gia đình' })).toBe(false);
     expect(isRomanceName({ vi: 'Gia đình', en: 'Family' })).toBe(false);
+  });
+  it('isRomanceName xét mọi bản ngôn ngữ có trong tên, không chỉ vi/en', () => {
+    const withFr = { vi: 'Gia đình', fr: 'Rendez-vous dating' } as unknown as LocText;
+    expect(isRomanceName(withFr)).toBe(true);
+  });
+  it('normalizeVi bỏ ký tự định dạng (zero-width, soft hyphen)', () => {
+    expect(normalizeVi('Gia\u200b đình\u00ad\u2060')).toBe('gia dinh');
   });
   it('normalizeVi bỏ dấu, đổi đ, gộp khoảng trắng', () => {
     expect(normalizeVi('  Đạo  Trương ')).toBe('dao truong');

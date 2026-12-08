@@ -94,13 +94,31 @@ describe('test bắt buộc 4: danh sách chủ đề không bao giờ chứa ch
     }
   });
 
-  it('chủ đề "Hẹn hò XYZ" chèn thẳng D1 → không hiện ở /, /dich-vu, /dich-vu/pkg-flow; câu ranh giới vẫn có', async () => {
+  it.each([
+    { vi: 'Tình duyên' },
+    { vi: 'Yêu đương' },
+    { vi: 'Tình-cảm' },
+    { vi: 'Tình \u200bcảm' },
+    { vi: 'Các mối quan hệ khác', en: 'Romantic relationships' },
+  ])('POST /api/admin/topics %o → 400 romance_topic, D1 không có dòng mới', async (name) => {
+    const res = await adminRequest(OWNER, 'POST', '/api/admin/topics', { id: 'chu-de-moi', name });
+    expect(res.status).toBe(400);
+    const body = (await res.json()) as ApiErrorBody;
+    expect(body.error.fields?.map((f) => f.code)).toEqual(['romance_topic']);
+    expect(await db().select().from(topics).where(eq(topics.id, 'chu-de-moi'))).toEqual([]);
+  });
+
+  it('chủ đề "Hẹn hò XYZ", "Tình duyên" chèn thẳng D1 → không hiện ở /, /dich-vu, /dich-vu/pkg-flow; câu ranh giới vẫn có', async () => {
     await db()
       .insert(topics)
-      .values({ id: 'hen-ho-xyz', name: { vi: 'Hẹn hò XYZ' }, sortOrder: 0 });
+      .values([
+        { id: 'hen-ho-xyz', name: { vi: 'Hẹn hò XYZ' }, sortOrder: 0 },
+        { id: 'tinh-duyen', name: { vi: 'Tình duyên' }, sortOrder: 0 },
+      ]);
     for (const path of PAGES) {
       const { html, items, note } = await topicBlock(path);
       expect(html).not.toContain('Hẹn hò XYZ');
+      expect(html).not.toContain('Tình duyên');
       expect(items).toEqual(SEED_TOPICS);
       expect(items.filter(isRomanceTopic)).toEqual([]);
       expect(note).toBe(SEED_BOUNDARY);

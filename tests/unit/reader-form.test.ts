@@ -13,6 +13,7 @@ import {
   readerViewHref,
   type ReaderFormState,
 } from '../../src/components/admin/lib/reader-form';
+import { te } from '../../src/i18n/t';
 import { fieldErrorsFromZod } from '../../src/shared/field-errors';
 import type { LineageRecord, MediaRef, ReaderRecord, ToolRecord } from '../../src/shared/api-types';
 import { READER_MISSING_FIELD_ERRORS, readerMissingFields } from '../../src/shared/readiness';
@@ -196,6 +197,21 @@ describe('readerFormSchema: kiểm tra phía trình duyệt bằng schema dùng 
       ['lineage_id', 'required'],
       ['specialties.vi.1', 'required'],
     ]);
+  });
+
+  it('Sở trường là chủ đề tình cảm → romance_topic tại đúng dòng, cả vi lẫn en (VAL-15)', () => {
+    const state: ReaderFormState = {
+      ...readerFormState(record()),
+      specialties: { vi: ['Công việc', 'Tình duyên'], en: ['Career', 'Love life'] },
+    };
+    expect(errorsOf(state, 'edit')).toEqual([
+      ['specialties.vi.1', 'romance_topic'],
+      ['specialties.en.1', 'romance_topic'],
+    ]);
+    const parsed = readerFormSchema('edit').safeParse(state);
+    expect(parsed.success ? [] : fieldErrorsFromZod(parsed.error)[0]?.message).toBe(
+      te('romance_topic'),
+    );
   });
 
   it('tạo mới: đường dẫn `new` bị giữ chỗ (D-20), sai dạng → invalid_format', () => {

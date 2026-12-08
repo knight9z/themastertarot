@@ -19,6 +19,7 @@ import { siteSettingsQuery, toSiteLinks } from '../modules/settings/repository';
 import { siteContentQuery, toSiteContent } from '../modules/site-content/repository';
 import { localize, localizeList, type Locale } from '../../shared/localized';
 import { renderMarkdown } from '../../shared/markdown';
+import { isRomanceTopic } from '../../shared/topics';
 import type { AboutPageView, ImageView, ReaderView } from '../../shared/views';
 
 type ReaderFilter = { packageId?: string };
@@ -127,6 +128,17 @@ function groupByReader<T extends { readerId: string }>(rows: T[]): Map<string, T
   return groups;
 }
 
+/** Bỏ phần tử trùng khoá, giữ lần xuất hiện đầu (một ảnh vừa của công cụ vừa là ảnh riêng). */
+function uniqueBy<T>(items: T[], key: (item: T) => string): T[] {
+  const seen = new Set<string>();
+  return items.filter((item) => {
+    const k = key(item);
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
+
 export function toReaderViews(
   results: ReaderQueryResults,
   cfg: Pick<AppConfig, 'mediaBaseUrl'>,
@@ -153,7 +165,8 @@ export function toReaderViews(
       lineageFigure: localize(row.lineageFigure, locale) ?? '',
       shortBio: localize(row.shortBio, locale) ?? '',
       fullBioHtml: renderMarkdown(localize(row.fullBio, locale)) ?? '',
-      specialties: localizeList(row.specialties, locale),
+      // Lọc lại khi render (VAL-15): dữ liệu lưu trước khi API chặn, hoặc ghi ngoài API.
+      specialties: localizeList(row.specialties, locale).filter((s) => !isRomanceTopic(s)),
       suitedAudience: localizeList(row.suitedAudience, locale),
       tools: (toolsByReader.get(row.id) ?? []).map((t) => localize(t.name, locale) ?? ''),
       thumbnail: image({
@@ -167,10 +180,10 @@ export function toReaderViews(
           ? { url: mediaUrl(cfg, row.connectionAudioKey) }
           : null,
       introIsConnection,
-      deckPhotos: [
-        ...(toolPhotosByReader.get(row.id) ?? []),
-        ...(deckPhotosByReader.get(row.id) ?? []),
-      ].map(image),
+      deckPhotos: uniqueBy(
+        [...(toolPhotosByReader.get(row.id) ?? []), ...(deckPhotosByReader.get(row.id) ?? [])],
+        (p) => p.r2Key,
+      ).map(image),
     };
   });
 }

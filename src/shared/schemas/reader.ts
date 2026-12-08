@@ -3,6 +3,7 @@
 // Kiểm tra cần D1 (dòng chảy, công cụ, media tồn tại và đúng loại; VAL-13) nằm ở service.
 import { z } from 'zod';
 import { LIMITS } from '../limits';
+import { isRomanceTopic } from '../topics';
 import {
   expectedUpdatedAtSchema,
   locListField,
@@ -14,12 +15,29 @@ import {
 const mediaId = z.string().min(1).nullable().default(null);
 const locList = locListField(LIMITS.listItems, LIMITS.listItem).nullable().default(null);
 
+/**
+ * "Sở trường" hiện dưới dạng chủ đề Reader nhận xem, nên cũng không được có chủ đề tình cảm (VAL-15,
+ * BR-01): lỗi `romance_topic` tại đúng dòng (`specialties.vi.2`).
+ */
+const specialties = locListField(LIMITS.listItems, LIMITS.listItem)
+  .superRefine((list, ctx) => {
+    for (const [lang, items] of Object.entries(list)) {
+      items?.forEach((item, i) => {
+        if (isRomanceTopic(item)) {
+          ctx.addIssue({ code: 'custom', message: 'romance_topic', path: [lang, i] });
+        }
+      });
+    }
+  })
+  .nullable()
+  .default(null);
+
 const readerFields = {
   display_name: z.string().trim().min(1).max(LIMITS.displayName),
   lineage_id: z.string().min(1),
   short_bio: locTextField(LIMITS.shortText).nullable().default(null),
   full_bio: locTextField(LIMITS.markdown).nullable().default(null),
-  specialties: locList,
+  specialties,
   suited_audience: locList,
   thumbnail_id: mediaId,
   // Hai trường audio được trỏ cùng một media (Q-A14).
