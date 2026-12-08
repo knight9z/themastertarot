@@ -120,7 +120,7 @@ Chỉ có một chiều được bảo đảm: code **cũ** chạy được trê
    ```
 
    Lệnh `restore` in ra bookmark của trạng thái ngay trước khi khôi phục ("To undo this operation…"); ghi lại để hoàn tác nếu cần (`restore --bookmark <bookmark đó>`).
-4. **Chạy smoke test bằng tay** (mục 2.1): phải ra mã 0.
+4. **Chạy smoke test bằng tay** (mục 2.1): phải ra mã 0. Sau đó xoá cache HTML như mục 3.5, nếu không website có thể hiện bản trước khi khôi phục tới 24 giờ.
 5. **Sửa trên `main`, rồi mới bật lại deploy tự động.** Bảng `d1_migrations` cũng đã quay về trước N, nên N vẫn còn trên `main` thì lần deploy sau sẽ áp lại N.
    - Lỗi ở code, còn N đúng: sửa code. Lần deploy sau áp lại N rồi deploy code đã sửa.
    - Lỗi ở chính N: sửa bằng **migration mới** (N+1); không sửa file của một migration đã áp ở production. Riêng trường hợp chạy lại N sẽ làm hỏng dữ liệu một lần nữa (N+1 không kịp cứu): lúc này N không còn áp ở production nên mới được thay nội dung N. Thay xong thì dựng lại D1 local từ migration.
