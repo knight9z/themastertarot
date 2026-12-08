@@ -5,6 +5,7 @@ import { env } from 'cloudflare:workers';
 import { asc, count, eq, inArray, notInArray } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AdminApiContext } from '../../src/server/api/admin-route';
+import { handleCatalogUpdate } from '../../src/server/api/catalog';
 import { handleSortOrderUpdate } from '../../src/server/api/sort-order';
 import { handleTopicUpdate } from '../../src/server/api/topics';
 import { createDb, type Database } from '../../src/server/db/client';
@@ -80,6 +81,26 @@ function batchSizesDb(): { db: Database; sizes: number[] } {
     },
   };
   return { db: createDb(d1 as unknown as D1Database), sizes };
+}
+
+/**
+ * D1 bọc binding thật: trước lượt `batch` đầu tiên chạy `between` (vd. một lần sắp lại của người
+ * khác), tức là sau khi service đã đọc bản ghi và trước khi nó ghi.
+ */
+function interleavedDb(between: () => Promise<unknown>): Database {
+  const real = env.DB;
+  let pending = true;
+  const d1 = {
+    prepare: (query: string) => real.prepare(query),
+    batch: async (stmts: D1PreparedStatement[]) => {
+      if (pending) {
+        pending = false;
+        await between();
+      }
+      return real.batch(stmts);
+    },
+  };
+  return createDb(d1 as unknown as D1Database);
 }
 
 const reorder = (collection: string, body: unknown, ctx = harness().ctx) =>
@@ -295,6 +316,42 @@ describe('PUT /api/admin/sort-order/readers', () => {
     );
     expect(saved.status).toBe(200);
   });
+});
+
+describe('sửa một mục trong lúc người khác sắp lại', () => {
+  const EDITS = {
+    topics: { id: 'work', body: { name: { vi: 'Công việc mới' } } },
+    lineages: { id: 'greek', body: { name: { vi: 'Hy Lạp' }, figure: { vi: 'Athena' } } },
+    tools: { id: 'buddha', body: { name: { vi: 'Buddha' }, type: 'tarot_deck', photo_ids: [] } },
+    categories: { id: 'vong-lap-tam-thuc', body: { name: { vi: 'Vòng lặp' } } },
+  } as const;
+
+  it.each(Object.keys(EDITS) as (keyof typeof EDITS)[])(
+    '%s: PUT với expected_updated_at lúc mở → 200, sort_order giữ thứ tự vừa sắp',
+    async (collection) => {
+      const { id, body } = EDITS[collection];
+      const table = TABLES[collection] as typeof topics;
+      const [opened] = await db().select().from(table).where(eq(table.id, id));
+      const wanted = [...SEED[collection]].reverse();
+      const database = interleavedDb(async () => {
+        expect((await reorder(collection, { ids: wanted })).status).toBe(200);
+      });
+      const request = new Request(`${SITE}/api/admin/${collection}/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...body, expected_updated_at: opened?.updatedAt }),
+      });
+      const ctx = harness(database).ctx;
+      const res =
+        collection === 'topics'
+          ? await handleTopicUpdate(id, request, ctx, REQUEST_ID)
+          : await handleCatalogUpdate(collection, id, request, ctx, REQUEST_ID);
+      expect(res.status).toBe(200);
+      const after = await ordered(collection);
+      expect(after.map((r) => r.id)).toEqual(wanted);
+      expect(after.find((r) => r.id === id)?.sortOrder).toBe(wanted.indexOf(id));
+    },
+  );
 });
 
 describe('PUT /api/admin/sort-order/{collection}', () => {

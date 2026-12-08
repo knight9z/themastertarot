@@ -25,7 +25,10 @@ export async function nextTopicSortOrder(db: Database): Promise<number> {
 
 export const insertTopicStatement = (db: Database, row: TopicRow) => db.insert(topics).values(row);
 
-/** `UPDATE` chỉ đổi dòng khi `updated_at` còn bằng `expected` (guard của commitWrite). */
+/**
+ * `UPDATE` chỉ đổi dòng khi `updated_at` còn bằng `expected` (guard của commitWrite). Chỉ ghi
+ * `name`, `updated_at`: ghi lại `sort_order` cũ sẽ làm mất lần sắp lại vừa xong của người khác.
+ */
 export function updateTopicStatement(
   db: Database,
   id: string,
@@ -34,7 +37,7 @@ export function updateTopicStatement(
 ) {
   return db
     .update(topics)
-    .set(patch)
+    .set({ name: patch.name, updatedAt: patch.updatedAt })
     .where(and(eq(topics.id, id), eq(topics.updatedAt, expected)));
 }
 

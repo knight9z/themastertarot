@@ -67,7 +67,12 @@ export const insertToolStatement = (db: Database, row: ToolRow) => db.insert(too
 export const insertCategoryStatement = (db: Database, row: CategoryRow) =>
   db.insert(categories).values(row);
 
-/** `UPDATE` chỉ đổi dòng khi `updated_at` còn bằng `expected` (dùng làm guard của commitWrite). */
+/**
+ * `UPDATE` chỉ đổi dòng khi `updated_at` còn bằng `expected` (dùng làm guard của commitWrite).
+ * Chỉ ghi các cột trong `patch`, liệt kê tường minh: nơi gọi có thể truyền cả dòng (TypeScript cho
+ * phép), và ghi lại `sort_order` cũ sẽ làm mất lần sắp lại vừa xong của người khác (mục 6.7 không
+ * đổi `updated_at` nên guard không bắt được).
+ */
 export function updateLineageStatement(
   db: Database,
   id: string,
@@ -76,7 +81,7 @@ export function updateLineageStatement(
 ) {
   return db
     .update(lineages)
-    .set(patch)
+    .set({ name: patch.name, figure: patch.figure, updatedAt: patch.updatedAt })
     .where(and(eq(lineages.id, id), eq(lineages.updatedAt, expected)));
 }
 
@@ -88,7 +93,7 @@ export function updateToolStatement(
 ) {
   return db
     .update(tools)
-    .set(patch)
+    .set({ name: patch.name, type: patch.type, updatedAt: patch.updatedAt })
     .where(and(eq(tools.id, id), eq(tools.updatedAt, expected)));
 }
 
@@ -100,7 +105,7 @@ export function updateCategoryStatement(
 ) {
   return db
     .update(categories)
-    .set(patch)
+    .set({ name: patch.name, updatedAt: patch.updatedAt })
     .where(and(eq(categories.id, id), eq(categories.updatedAt, expected)));
 }
 
