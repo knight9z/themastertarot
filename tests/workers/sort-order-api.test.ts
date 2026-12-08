@@ -181,7 +181,7 @@ afterEach(() => {
 });
 
 describe('PUT /api/admin/sort-order/readers', () => {
-  it("['lan-uyen','meo','jane'] → 200; loader trả thứ tự mới; 3 dòng audit update; updated_at không đổi; một batch", async () => {
+  it("['lan-uyen','meo','jane'] → 200; loader trả thứ tự mới; audit update cho id đổi chỗ; updated_at không đổi; một batch", async () => {
     await activateSeedReaders();
     const before = await ordered('readers');
     const { db: counting, counts } = countingDb();
@@ -206,7 +206,8 @@ describe('PUT /api/admin/sort-order/readers', () => {
     expect(updatedAt(after)).toEqual(updatedAt(before));
 
     const audit = await db().select().from(auditLog).orderBy(asc(auditLog.id));
-    expect(audit).toHaveLength(3);
+    // `meo` giữ sort_order 1 nên không có dòng audit (database-design.md mục 5.17).
+    expect(audit).toHaveLength(2);
     expect(
       audit.map((r) => ({
         action: r.action,
@@ -230,15 +231,6 @@ describe('PUT /api/admin/sort-order/readers', () => {
       {
         action: 'update',
         entityType: 'reader',
-        entityId: 'meo',
-        actorEmail: USER.email,
-        occurredAt: NOW.toISOString(),
-        before: { sort_order: 1 },
-        after: { sort_order: 1 },
-      },
-      {
-        action: 'update',
-        entityType: 'reader',
         entityId: 'jane',
         actorEmail: USER.email,
         occurredAt: NOW.toISOString(),
@@ -248,6 +240,20 @@ describe('PUT /api/admin/sort-order/readers', () => {
     ]);
     await settle();
     expect(purge).toHaveBeenCalledWith(['site-html']);
+  });
+
+  it('không id nào đổi sort_order → 200; không ghi audit, không xoá cache', async () => {
+    expect((await reorder('readers', { ids: SEED.readers })).status).toBe(200);
+    await db().delete(auditLog);
+    const { ctx, purge, settle } = harness();
+
+    const res = await reorder('readers', { ids: SEED.readers }, ctx);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ids: SEED.readers });
+    expect(await auditCount()).toBe(0);
+    await settle();
+    expect(purge).not.toHaveBeenCalled();
+    expect((await ordered('readers')).map((r) => r.sortOrder)).toEqual([0, 1, 2]);
   });
 
   it('thiếu một id → 400 tại ids; không ghi, không xoá cache, thứ tự giữ nguyên', async () => {
@@ -367,7 +373,7 @@ describe('PUT /api/admin/sort-order/{collection}', () => {
     },
   );
 
-  it('40 chủ đề trong một request → 200; một batch dưới 50 câu lệnh; 40 dòng audit', async () => {
+  it('40 chủ đề trong một request → 200; một batch dưới 50 câu lệnh; audit cho 39 id đổi chỗ', async () => {
     const extra = Array.from({ length: 34 }, (_, i) => `chu-de-${String(i).padStart(2, '0')}`);
     for (const [i, id] of extra.entries()) {
       await db()
@@ -387,7 +393,8 @@ describe('PUT /api/admin/sort-order/{collection}', () => {
     expect(rows.map((r) => r.id)).toEqual(wanted);
     expect(rows.map((r) => r.sortOrder)).toEqual(wanted.map((_, i) => i));
     const audit = await db().select().from(auditLog).orderBy(asc(auditLog.id));
-    expect(audit.map((r) => r.entityId)).toEqual(wanted);
+    // Chủ đề ở vị trí 20 có sort_order cũ 20 (= 40 - 20), không đổi nên không có dòng audit.
+    expect(audit.map((r) => r.entityId)).toEqual(wanted.filter((_, i) => i !== 20));
     expect(new Set(audit.map((r) => `${r.action}:${r.entityType}`))).toEqual(
       new Set(['update:topic']),
     );
@@ -416,7 +423,8 @@ describe('PUT /api/admin/sort-order/{collection}', () => {
       ['cau-hoi-hien-tai-tuong-lai', ['goi-b', 'goi-a']],
     ]);
     const audit = await db().select().from(auditLog);
-    expect(audit.filter((r) => r.entityType === 'package')).toHaveLength(8);
+    // `goi-c` đã có sort_order 0 nên không có dòng audit.
+    expect(audit.filter((r) => r.entityType === 'package')).toHaveLength(7);
     expect(audit.filter((r) => r.entityType === 'category')).toHaveLength(3);
   });
 
@@ -435,8 +443,10 @@ describe('PUT /api/admin/sort-order/{collection}', () => {
       expect(after.map((r) => [r.id, r.sortOrder])).toEqual(wanted.map((id, i) => [id, i]));
       const updatedAt = (rows: typeof before) => new Map(rows.map((r) => [r.id, r.updatedAt]));
       expect(updatedAt(after)).toEqual(updatedAt(before));
-      const audit = await db().select().from(auditLog);
-      expect(audit).toHaveLength(wanted.length);
+      // Chỉ id đổi sort_order có dòng audit (công cụ ở giữa danh sách giữ nguyên chỗ).
+      const moved = wanted.filter((id, i) => before.find((r) => r.id === id)?.sortOrder !== i);
+      const audit = await db().select().from(auditLog).orderBy(asc(auditLog.id));
+      expect(audit.map((r) => r.entityId)).toEqual(moved);
       expect(audit.every((r) => r.entityType === type && r.action === 'update')).toBe(true);
     },
   );

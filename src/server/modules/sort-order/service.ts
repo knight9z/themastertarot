@@ -1,7 +1,8 @@
 // Sắp lại thứ tự Reader, gói, nhóm dịch vụ, dòng chảy, công cụ, chủ đề (api-specification.md mục
 // 6.7, F45; PG-11, PG-13). `ids` phải chứa đúng và đủ id của collection. Cả thao tác là một batch
-// qua commitWrite: một lệnh UPDATE và một dòng audit `update` cho mỗi id. Không kiểm
-// `expected_updated_at` và không đổi `updated_at`: thứ tự gửi sau cùng được giữ.
+// qua commitWrite: một lệnh UPDATE và một dòng audit `update` cho mỗi id đổi `sort_order` (ảnh
+// chụp chỉ có `sort_order`, ngoại lệ của database-design.md mục 5.17). Không id nào đổi thì không
+// ghi gì. Không kiểm `expected_updated_at` và không đổi `updated_at`: thứ tự gửi sau cùng được giữ.
 import { te } from '../../../i18n/t';
 import type { FieldError } from '../../../shared/api-types';
 import type { EntityType } from '../../../shared/enums';
@@ -47,12 +48,19 @@ export async function reorder(
   );
   assertExactIds(ids, current);
   const entityType = ENTITY_TYPE[collection];
-  const audit: AuditEntry[] = ids.map((id, i) => ({
-    action: 'update',
-    entityType,
-    entityId: id,
-    before: { sort_order: current.get(id) },
-    after: { sort_order: i },
-  }));
+  const audit: AuditEntry[] = ids.flatMap((id, i) =>
+    current.get(id) === i
+      ? []
+      : [
+          {
+            action: 'update' as const,
+            entityType,
+            entityId: id,
+            before: { sort_order: current.get(id) },
+            after: { sort_order: i },
+          },
+        ],
+  );
+  if (audit.length === 0) return;
   await commitWrite(ctx, [reorderStatement(ctx.db, collection, ids)], audit);
 }

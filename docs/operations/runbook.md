@@ -281,7 +281,7 @@ Chỉ cần lại vài bản ghi (không thay cả database): làm bước 2–4
 
 ### 3.7. Khôi phục một bản ghi từ `audit_log`
 
-Mỗi thao tác ghi trên trang quản trị thêm một dòng `audit_log` (database-design.md mục 5.17) trong cùng batch với lệnh ghi: `occurred_at` (UTC, dạng `2026-12-08T03:00:00.000Z`), `actor_email`, `action` (`create`, `update`, `delete`), `entity_type` (`reader`, `package`, `lineage`, `tool`, `category`, `topic`, `draw_guide`, `blessing`, `site_content`, `site_settings`, `media`), `entity_id` (id hoặc slug; `method` với hướng dẫn bốc bài; `key` với nội dung chung), `before_json` (bản đầy đủ trước khi đổi, NULL khi `create`), `after_json` (bản đầy đủ sau khi đổi, NULL khi `delete`). Bản đầy đủ của Reader gồm cả `tool_ids`, `deck_photo_ids`; của gói gồm danh sách Reader nhận gói; media ghi theo id.
+Mỗi thao tác ghi trên trang quản trị thêm một dòng `audit_log` (database-design.md mục 5.17) trong cùng batch với lệnh ghi: `occurred_at` (UTC, dạng `2026-12-08T03:00:00.000Z`), `actor_email`, `action` (`create`, `update`, `delete`), `entity_type` (`reader`, `package`, `lineage`, `tool`, `category`, `topic`, `draw_guide`, `blessing`, `site_content`, `site_settings`, `media`), `entity_id` (id hoặc slug; `method` với hướng dẫn bốc bài; `key` với nội dung chung), `before_json` (bản đầy đủ trước khi đổi, NULL khi `create`), `after_json` (bản đầy đủ sau khi đổi, NULL khi `delete`). Bản đầy đủ của Reader gồm cả `tool_ids`, `deck_photo_ids`; của gói gồm danh sách Reader nhận gói; media ghi theo id. Ngoại lệ: dòng do sắp lại thứ tự chỉ ghi `{"sort_order": …}`, không có `updated_at`.
 
 **Cách 1, nên dùng: qua trang quản trị.** Lưu qua trang quản trị có sẵn kiểm đụng độ `expected_updated_at`, ghi `audit_log` và xoá cache.
 
@@ -315,6 +315,7 @@ SELECT strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), '<email người bảo trì>', 'up
                 '$.full_bio', json(old.before_json -> '$.full_bio'),
                 '$.updated_at', (SELECT updated_at FROM readers WHERE id = 'meo'))
 FROM (SELECT after_json FROM audit_log WHERE entity_type = 'reader' AND entity_id = 'meo'
+        AND json_extract(after_json, '$.updated_at') IS NOT NULL
       ORDER BY occurred_at DESC, id DESC LIMIT 1) AS cur,
      (SELECT before_json FROM audit_log WHERE id = 123) AS old
 WHERE changes() > 0;
@@ -325,7 +326,7 @@ npx wrangler d1 execute DB -c wrangler.jsonc --remote --file khoi-phuc.sql -y
 npx wrangler d1 execute DB -c wrangler.jsonc --remote --command "SELECT full_bio, updated_at FROM readers WHERE id = 'meo'"
 ```
 
-`full_bio` chưa đổi, hoặc `updated_at` không phải thời điểm vừa chạy lệnh, thì có người khác vừa sửa (`updated_at` mang thời điểm lần sửa của họ) và lệnh không đổi gì: đọc lại rồi làm lại. Dòng nhật ký mới lấy bản sau cùng của bản ghi (`after_json` mới nhất) làm bản trước. Trường nằm ở bảng nối (`tool_ids`, `deck_photo_ids`, Reader nhận gói) thì dùng cách 1. Xong thì xoá cache như mục 3.5. Đã chạy thử mẫu SQL này trên D1 local (08/12/2026): ghi đúng trường, có dòng nhật ký; chạy lại với `updated_at` cũ thì không đổi gì và không thêm dòng nhật ký.
+`full_bio` chưa đổi, hoặc `updated_at` không phải thời điểm vừa chạy lệnh, thì có người khác vừa sửa (`updated_at` mang thời điểm lần sửa của họ) và lệnh không đổi gì: đọc lại rồi làm lại. Dòng nhật ký mới lấy bản đầy đủ sau cùng của bản ghi (`after_json` mới nhất có `updated_at`) làm bản trước; điều kiện `updated_at` bỏ qua dòng sắp lại thứ tự, vì dòng đó chỉ có `sort_order` (database-design.md mục 5.17). Nếu có lần sắp lại sau bản đầy đủ đó thì `sort_order` trong ảnh chụp của dòng mới là giá trị cũ: dữ liệu không sai, chỉ ảnh chụp lệch. Trường nằm ở bảng nối (`tool_ids`, `deck_photo_ids`, Reader nhận gói) thì dùng cách 1. Xong thì xoá cache như mục 3.5. Đã chạy thử mẫu SQL này trên D1 local (08/12/2026): ghi đúng trường, có dòng nhật ký; chạy lại với `updated_at` cũ thì không đổi gì và không thêm dòng nhật ký. Điều kiện `updated_at` của bản trước (thêm khi review toàn nhánh) đã chạy thử trên SQLite của Node với một dòng sắp lại đứng sau bản đầy đủ: dòng mới lấy đúng bản đầy đủ.
 
 ### 3.8. Mục tiêu khôi phục và nhật ký khôi phục thử
 

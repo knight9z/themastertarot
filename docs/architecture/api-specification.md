@@ -372,7 +372,7 @@ Lưu thành công thì xoá cache HTML như mọi thao tác ghi, nên mọi nút
 { "ids": ["lan-uyen", "meo", "jane"] }
 ```
 
-`ids` phải chứa **đúng và đủ** mọi id hiện có của collection; thiếu hoặc thừa trả 400. `sort_order` của mỗi bản ghi đặt bằng vị trí trong mảng, đếm từ 0. Trang quản trị dùng nút lên/xuống, không kéo thả, cho dễ thao tác trên điện thoại. Mỗi id trong `ids` ghi một dòng `audit_log` với `action = update`. Việc sắp thứ tự **không đổi `updated_at`** của bản ghi: đây là ngoại lệ của quy tắc "ứng dụng tự cập nhật `updated_at` khi sửa" ở database-design.md mục 2 (dòng Thời gian), để đổi thứ tự không làm hỏng kiểm tra `expected_updated_at` của form đang mở. Cả thao tác là một lệnh `UPDATE` dùng `json_each` trong `batch` D1 (F45). Không cần `expected_updated_at`; thứ tự gửi sau cùng được giữ.
+`ids` phải chứa **đúng và đủ** mọi id hiện có của collection; thiếu hoặc thừa trả 400. `sort_order` của mỗi bản ghi đặt bằng vị trí trong mảng, đếm từ 0. Trang quản trị dùng nút lên/xuống, không kéo thả, cho dễ thao tác trên điện thoại. Mỗi id có `sort_order` thật sự đổi ghi một dòng `audit_log` với `action = update`; ảnh chụp của dòng này chỉ có `{ "sort_order": … }`, không phải bản đầy đủ (ngoại lệ của database-design.md mục 5.17). Không id nào đổi chỗ thì không ghi gì và không xoá cache, vẫn trả 200. Việc sắp thứ tự **không đổi `updated_at`** của bản ghi: đây là ngoại lệ của quy tắc "ứng dụng tự cập nhật `updated_at` khi sửa" ở database-design.md mục 2 (dòng Thời gian), để đổi thứ tự không làm hỏng kiểm tra `expected_updated_at` của form đang mở. Cả thao tác là một lệnh `UPDATE` dùng `json_each` trong `batch` D1 (F45). Không cần `expected_updated_at`; thứ tự gửi sau cùng được giữ.
 
 ### 6.8. Thông điệp vũ trụ
 

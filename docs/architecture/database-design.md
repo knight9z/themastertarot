@@ -375,6 +375,8 @@ Bảng này mới, không có trong data-model.md: phục vụ F-AD01 và nhật
 
 "Bản đầy đủ" là cả cụm dữ liệu của bản ghi. Với Reader gồm hồ sơ, danh sách `tool_ids` và `deck_photo_ids`; với gói gồm danh sách Reader nhận gói.
 
+Ngoại lệ: dòng `update` do sắp lại thứ tự (api-specification.md mục 6.7) chỉ ghi `{"sort_order": …}` ở cả `before_json` và `after_json`, và chỉ cho bản ghi đổi `sort_order`. Bản đầy đủ luôn có `updated_at`, ảnh chụp sắp lại thì không: khi cần bản đầy đủ mới nhất của một bản ghi (vd. runbook mục 3.7), lọc `json_extract(after_json, '$.updated_at') IS NOT NULL`.
+
 Index:
 - `idx_audit_entity` trên `(entity_type, entity_id, occurred_at DESC)`: lịch sử một bản ghi.
 - `idx_audit_time` trên `(occurred_at DESC)`: trang nhật ký.
