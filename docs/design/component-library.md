@@ -474,7 +474,7 @@ Cột "Dùng ở" ghi đường dẫn thật của trang. Mã trang và bản m�
 - **Dữ liệu.** `html: string | null` (từ `site_content.value`, `readers.full_bio`, `packages.description`, `draw_guides.*`), `variant?: 'default' | 'lead' | 'policy'`.
 - **Biến thể.** `.prose--lead` chữ 18 px. `.prose.policy` (PolicyLedger, dùng cho `payment_summary`): đoạn mở 18 px, mỗi dòng danh sách dạng `- **Nhãn:** câu` thành một hàng kẻ lilac; chữ đậm đầu dòng là cột nhãn 14 px `--ink-soft` (nằm trên câu dưới 600 px, thành cột trái 8.5rem từ 600 px).
 - **Trạng thái.** Đang tải, Lỗi, Thành công, Tắt: không áp dụng. Trống: `html = null` thì không render khối và ẩn cả tiêu đề phần.
-- **Responsive.** Rộng tối đa `--measure`. Marker danh sách `--gold-700`; `h3`, `h4` Fraunces 21 px.
+- **Responsive.** Rộng tối đa `--measure`. Marker danh sách `--gold-700`; `h3`, `h4`, `h5` Fraunces 21 px. `#`, `##` thành `h3`, từ `###` thành `h4`; riêng mô tả dài trong ReaderCard (dưới tên Reader `h3`) lùi một cấp: `h4`, `h5` (`headingBase: 4`).
 - **Truy cập.** Nội dung là HTML ngữ nghĩa từ Markdown; link trong nội dung dùng kiểu TextLink.
 - **Link tự nhận.** Link http(s) viết trần và địa chỉ email viết trần (vd. `abc@gmail.com`) tự thành link; email thành link `mailto:` (`linkify` của `markdown-it`, giữ `fuzzyEmail`; phán quyết của controller khi review toàn nhánh, 08/12/2026).
 - **Lớp CSS.** `.prose .prose--lead .policy`.
@@ -1265,7 +1265,7 @@ Cột "Dùng ở" ghi đường dẫn thật của trang. Mã trang và bản m�
   3. `.md-panel.md-preview[role="tabpanel"][tabindex="0"][hidden]`: `p.md-preview-note` "Chữ sẽ hiện trên website như dưới đây. Bấm Soạn để sửa tiếp." + `.md-preview-body.md-prose` (chữ đã render).
 
   Dưới khối là `.field-foot` (gợi ý, bộ đếm 20.000).
-- **Xem trước.** Tab "Xem trước" hiện Markdown như trên website: cùng hàm render của Worker (hàm thuần trong `src/shared/`: `markdown-it`, HTML thô tắt), chạy trong island. `.md-prose` dùng cùng kiểu chữ với `.prose` của trang công khai; `#`, `##` thành `h3`, từ `###` thành `h4` như website. Link chỉ thành link khi là http(s) hoặc mailto; HTML người nhập hiện thành chữ thường. Dòng chỉ chứa link YouTube hoặc Facebook (CMP-51) không tải trình phát mà hiện khung chờ `p.md-pv-video` "Website hiện khung video YouTube ở đây.". Đây không phải trang xem trước khi xuất bản (F-AD09 vẫn là ĐX); Lưu vẫn là lên web ngay. Đổi tab không tính là thay đổi chưa lưu.
+- **Xem trước.** Tab "Xem trước" hiện Markdown như trên website: cùng hàm render của Worker (hàm thuần trong `src/shared/`: `markdown-it`, HTML thô tắt), chạy trong island. `.md-prose` dùng cùng kiểu chữ với `.prose` của trang công khai; `#`, `##` thành `h3`, từ `###` thành `h4` như phần lớn trang của website (mô tả dài trong thẻ Reader lùi một cấp, CMP-21). Link chỉ thành link khi là http(s) hoặc mailto; HTML người nhập hiện thành chữ thường. Dòng chỉ chứa link YouTube hoặc Facebook (CMP-51) không tải trình phát mà hiện khung chờ `p.md-pv-video` "Website hiện khung video YouTube ở đây.". Đây không phải trang xem trước khi xuất bản (F-AD09 vẫn là ĐX); Lưu vẫn là lên web ngay. Đổi tab không tính là thay đổi chưa lưu.
 - **Gợi ý video.** Gợi ý dưới ô của các trường Markdown chính (`full_bio`, `description`, phần mở đầu hướng dẫn) có câu: "Muốn chèn video: dán link YouTube hoặc Facebook trên một dòng riêng, website sẽ hiện thành khung video." (CMP-51).
 - **Trạng thái.**
   - Đang tải, Thành công: không áp dụng.

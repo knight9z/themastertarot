@@ -55,6 +55,16 @@ describe('renderMarkdown', () => {
     expect(html).not.toContain('<h1');
   });
 
+  it('headingBase 4 (mô tả dài dưới tên Reader h3): # và ## thành h4, từ ### thành h5', () => {
+    const html = renderMarkdown('# a\n\n## b\n\n### c', { headingBase: 4 }) as string;
+    expect(html).toContain('<h4>a</h4>');
+    expect(html).toContain('<h4>b</h4>');
+    expect(html).toContain('<h5>c</h5>');
+    expect(html).not.toContain('<h3');
+    // Lần gọi sau không mang theo cấp của lần trước.
+    expect(renderMarkdown('# a')).toContain('<h3>a</h3>');
+  });
+
   describe('nhúng video', () => {
     it('dòng chỉ có link YouTube thành figure.video, không có iframe', () => {
       const html = renderMarkdown(`Mở đầu\n\n${YT}\n\nKết`) as string;

@@ -198,6 +198,18 @@ describe('loadAboutPage', () => {
     });
   });
 
+  it('tiêu đề Markdown trong mô tả dài thấp hơn tên Reader (h3): ## thành h4, ### thành h5', async () => {
+    await addActiveReader({ id: 'r-a' });
+    await db()
+      .update(readers)
+      .set({ fullBio: { vi: '## Hành trình\n\n### Bộ bài\n\nMô tả' } })
+      .where(eq(readers.id, 'r-a'));
+    const [r] = (await loadAboutPage(db(), testCfg, 'vi')).readers;
+    expect(r.fullBioHtml).toContain('<h4>Hành trình</h4>');
+    expect(r.fullBioHtml).toContain('<h5>Bộ bài</h5>');
+    expect(r.fullBioHtml).not.toContain('<h3');
+  });
+
   it('locale en: trường thiếu bản en dùng bản vi', async () => {
     await addActiveReader({ id: 'r-a' });
     const [r] = (await loadAboutPage(db(), testCfg, 'en')).readers;

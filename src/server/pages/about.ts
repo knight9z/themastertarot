@@ -164,7 +164,8 @@ export function toReaderViews(
       lineageName: localize(row.lineageName, locale) ?? '',
       lineageFigure: localize(row.lineageFigure, locale) ?? '',
       shortBio: localize(row.shortBio, locale) ?? '',
-      fullBioHtml: renderMarkdown(localize(row.fullBio, locale)) ?? '',
+      // Dưới tên Reader h3 trong ReaderCard: tiêu đề trong mô tả dài bắt đầu từ h4.
+      fullBioHtml: renderMarkdown(localize(row.fullBio, locale), { headingBase: 4 }) ?? '',
       // Lọc lại khi render (VAL-15): dữ liệu lưu trước khi API chặn, hoặc ghi ngoài API.
       specialties: localizeList(row.specialties, locale).filter((s) => !isRomanceTopic(s)),
       suitedAudience: localizeList(row.suitedAudience, locale),

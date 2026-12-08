@@ -20,7 +20,14 @@ export interface VideoLabels {
 export interface RenderOptions {
   // `placeholder`: tab "Xem trước" của trang quản trị, không tải trình phát.
   videoMode?: 'embed' | 'placeholder';
+  /**
+   * Cấp của `#` và `##` (mặc định 3, các cấp dưới thêm một). Chữ đặt dưới một tiêu đề h3 (mô tả dài
+   * trong thẻ Reader) truyền 4 để tiêu đề trong chữ không cùng cấp với tên Reader.
+   */
+  headingBase?: 3 | 4;
 }
+
+type RenderEnv = { headingBase?: 3 | 4 };
 
 const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
 const YOUTUBE_HOSTS = new Set(['youtube.com', 'www.youtube.com', 'm.youtube.com']);
@@ -141,7 +148,8 @@ function createBlockRenderer(mode: VideoMode) {
     for (let i = 0; i < tokens.length; i++) {
       const tok = tokens[i];
       if (tok.type === 'heading_open' || tok.type === 'heading_close') {
-        tok.tag = tok.tag === 'h1' || tok.tag === 'h2' ? 'h3' : 'h4';
+        const base = (state.env as RenderEnv | undefined)?.headingBase ?? 3;
+        tok.tag = `h${tok.tag === 'h1' || tok.tag === 'h2' ? base : base + 1}`;
       }
       if (
         tok.type === 'paragraph_open' &&
@@ -176,5 +184,6 @@ const blockRenderers: Record<VideoMode, ReturnType<typeof createRenderer>> = {
 
 export function renderMarkdown(source: string | null, opts: RenderOptions = {}): string | null {
   if (source === null || source.trim() === '') return null;
-  return blockRenderers[opts.videoMode ?? 'embed'].render(source);
+  const env: RenderEnv = { headingBase: opts.headingBase };
+  return blockRenderers[opts.videoMode ?? 'embed'].render(source, env);
 }
