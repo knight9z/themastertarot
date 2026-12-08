@@ -230,7 +230,7 @@ describe('initBlessingBlock: nối script với khối (globals giả, không c�
       },
     });
     const today = vnDateString(new Date());
-    const fetch = vi.fn(async () =>
+    const fetch = vi.fn<typeof globalThis.fetch>(async () =>
       json({ date: today, blessing: { id: 7, text: 'Tin vào mình.' } }),
     );
     vi.stubGlobal('fetch', fetch);
