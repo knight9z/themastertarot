@@ -2,8 +2,8 @@
 // Chạy script thật bằng bash và curl vào một máy chủ HTTP nhỏ trong test; máy chủ ghi lại mọi request
 // để kiểm đường dẫn, số lần thử lại và header service token Access.
 import { execFile } from 'node:child_process';
-import { createServer, type IncomingHttpHeaders, type Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
+import { createServer, type IncomingHttpHeaders } from 'node:http';
+import { createServer as createTcpServer, type AddressInfo, type Server } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -29,6 +29,20 @@ async function serve(handler: Handler): Promise<string> {
     const status = handler(path, seen.filter((s) => s.path === path).length);
     if (status === 302) res.setHeader('Location', '/cdn-cgi/access/login');
     res.writeHead(status).end('ok');
+  });
+  await new Promise<void>((resolve) => server!.listen(0, '127.0.0.1', resolve));
+  return `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+}
+
+/**
+ * Máy chủ TCP nhận kết nối rồi đóng ngay, không trả HTTP: curl báo lỗi (52 hoặc 56 tuỳ thời điểm), status
+ * 000. Tất định và nhanh, không dựa vào một cổng vừa giải phóng (file test khác có thể lấy lại cổng đó).
+ */
+async function serveNoReply(): Promise<string> {
+  seen = [];
+  server = createTcpServer((socket) => {
+    seen.push({ path: '', headers: {} });
+    socket.destroy();
   });
   await new Promise<void>((resolve) => server!.listen(0, '127.0.0.1', resolve));
   return `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -82,7 +96,7 @@ describe('scripts/smoke.sh', () => {
   it('/api/health trả 500 → mã khác 0, thử lại đúng SMOKE_ATTEMPTS lần rồi dừng', async () => {
     const url = await serve((path) => (path === '/' ? 200 : 500));
     const { code, output } = await smoke([url]);
-    expect(code).not.toBe(0);
+    expect(code).toBe(1);
     expect(output).toMatch(/GET \/api\/health → 500/);
     expect(seen.filter((s) => s.path === '/api/health')).toHaveLength(2);
   });
@@ -90,35 +104,38 @@ describe('scripts/smoke.sh', () => {
   it('/ không trả 200 → mã khác 0 dù /api/health 200', async () => {
     const url = await serve((path) => (path === '/api/health' ? 200 : 503));
     const { code, output } = await smoke([url]);
-    expect(code).not.toBe(0);
+    expect(code).toBe(1);
     expect(output).toMatch(/GET \/ → 503/);
   });
 
   it('đường dẫn sai trong base URL (404) → mã khác 0', async () => {
     const url = await serve(healthy);
     const { code } = await smoke([`${url}/duong-dan-sai`]);
-    expect(code).not.toBe(0);
+    expect(code).toBe(1);
     expect(seen.map((s) => s.path)).toContain('/duong-dan-sai/api/health');
   });
 
-  it('không kết nối được (cổng đã đóng) → mã khác 0', async () => {
-    const url = await serve(healthy);
-    await new Promise((resolve) => server!.close(resolve));
-    server = undefined;
+  it('máy chủ không trả HTTP (đóng kết nối) → status 000 kèm lỗi của curl, mã 1', async () => {
+    const url = await serveNoReply();
     const { code, output } = await smoke([url], { SMOKE_TIMEOUT_SECONDS: '2' });
-    expect(code).not.toBe(0);
+    expect(code).toBe(1);
+    expect(seen.length).toBeGreaterThan(0);
     expect(output).toMatch(/GET \/api\/health → 000/);
+    // --show-error: curl nói vì sao không có status.
+    expect(output).toMatch(/curl: \(\d+\) \S/);
   });
 
   it('chuyển hướng (302 tới trang đăng nhập Access) → không đi theo, mã khác 0', async () => {
     const url = await serve(() => 302);
-    const { code } = await smoke([url]);
-    expect(code).not.toBe(0);
+    const { code, output } = await smoke([url]);
+    expect(code).toBe(1);
+    expect(seen.length).toBeGreaterThan(0);
+    expect(output).toMatch(/GET \/ → 302/);
     expect(seen.some((s) => s.path.startsWith('/cdn-cgi'))).toBe(false);
   });
 
   it('lần đầu 503, lần sau 200 (Worker vừa deploy) → thử lại rồi mã thoát 0', async () => {
-    const url = await serve((path, count) => (count === 1 ? 503 : 200));
+    const url = await serve((_path, count) => (count === 1 ? 503 : 200));
     const { code } = await smoke([url]);
     expect(code).toBe(0);
     expect(seen.filter((s) => s.path === '/api/health')).toHaveLength(2);
@@ -126,8 +143,23 @@ describe('scripts/smoke.sh', () => {
 
   it('thiếu đối số → mã khác 0 và in cách dùng', async () => {
     const { code, output } = await smoke([]);
-    expect(code).not.toBe(0);
+    expect(code).toBe(2);
     expect(output).toContain('scripts/smoke.sh <base-url>');
+  });
+
+  it.each([
+    ['SMOKE_ATTEMPTS', 'abc'],
+    ['SMOKE_ATTEMPTS', '0'],
+    ['SMOKE_DELAY_SECONDS', '1.5'],
+    ['SMOKE_TIMEOUT_SECONDS', '10s'],
+    ['SMOKE_TIMEOUT_SECONDS', '0'],
+  ])('%s=%j không hợp lệ → mã 2, in cách dùng, không gửi request', async (name, value) => {
+    const url = await serve(healthy);
+    const { code, output } = await smoke([url], { [name]: value });
+    expect(code).toBe(2);
+    expect(output).toContain('scripts/smoke.sh <base-url>');
+    expect(output).toContain(name);
+    expect(seen).toHaveLength(0);
   });
 
   it('có cả hai biến service token → gửi hai header Access ở mọi route, không in giá trị', async () => {

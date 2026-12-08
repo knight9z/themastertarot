@@ -1,6 +1,6 @@
 # Sổ tay vận hành (runbook)
 
-Phiên bản 0.1, ngày 08/12/2026. Tài liệu cho người bảo trì kỹ thuật (Việt Anh, Q-M19): dựng môi trường, deploy, quay lui, sao lưu. Mỗi task của milestone M7 bổ sung một mục (implementation-plan.md mục 6, M7). Bản này mới có mục "Deploy và quay lui" (T7.2); tài khoản Cloudflare chưa có (chờ Q-M23) nên các lệnh trong mục đó chưa chạy thử trên tài khoản thật.
+Phiên bản 0.2, ngày 08/12/2026 (0.2: thứ tự quay lui dữ liệu, đọc status smoke test). Tài liệu cho người bảo trì kỹ thuật (Việt Anh, Q-M19): dựng môi trường, deploy, quay lui, sao lưu. Mỗi task của milestone M7 bổ sung một mục (implementation-plan.md mục 6, M7). Bản này mới có mục "Deploy và quay lui" (T7.2); tài khoản Cloudflare chưa có (chờ Q-M23) nên các lệnh trong mục đó chưa chạy thử trên tài khoản thật.
 
 Yêu cầu liên quan: TD-22, TD-23, system-architecture.md mục 8 và 9.5, NFR-11.
 
@@ -26,15 +26,24 @@ Các bước, theo thứ tự:
 
 Job có `concurrency` riêng (`deploy-production`) và không bao giờ bị huỷ giữa chừng; hai lần push liên tiếp vào `main` thì lần sau chờ lần trước xong (GitHub chỉ giữ một lần chờ; nhiều push dồn lại thì lần chờ cũ được thay bằng lần mới nhất). Ở mức workflow, push mới chỉ huỷ lần chạy cũ trên nhánh khác `main`.
 
-Smoke test đỏ nghĩa là bản mới **đã** lên production nhưng không trả lời đúng: làm theo mục 2.4 ngay.
+Smoke test đỏ thì bản mới **đã** lên production. Đọc status script in ra trước khi quay lui, vì lỗi có thể nằm ở cấu hình chứ không ở bản mới:
 
-Chạy smoke test bằng tay (từ máy có bash và curl):
+| Status | Thường do | Làm gì |
+|---|---|---|
+| 302, 403 | Service token sai hoặc hết hạn, hay ứng dụng Access thiếu policy Service Auth (mục 2.2) | Sửa secret hoặc policy, chạy lại smoke test bằng tay. Không quay lui |
+| 000 (kèm dòng `curl: (…)`) | `PRODUCTION_URL` sai, lỗi DNS, hoặc Worker không trả lời | Kiểm `PRODUCTION_URL` và mở URL trên trình duyệt; URL đúng mà vẫn 000 thì quay lui (mục 2.4) |
+| 500, 503, 404 ở `/` hoặc `/api/health` | Bản mới lỗi | Quay lui ngay (mục 2.4; bản có migration thì mục 2.5) |
+
+Chạy smoke test bằng tay (từ máy có bash và curl). Nhập service token bằng `read -rs` để giá trị không nằm trên dòng lệnh và không vào lịch sử shell:
 
 ```bash
-CF_ACCESS_CLIENT_ID=… CF_ACCESS_CLIENT_SECRET=… scripts/smoke.sh https://tmt-web.<tên-tài-khoản>.workers.dev
+read -rs -p 'CF-Access-Client-Id: ' CF_ACCESS_CLIENT_ID; echo; export CF_ACCESS_CLIENT_ID
+read -rs -p 'CF-Access-Client-Secret: ' CF_ACCESS_CLIENT_SECRET; echo; export CF_ACCESS_CLIENT_SECRET
+scripts/smoke.sh https://tmt-web.<tên-tài-khoản>.workers.dev
+unset CF_ACCESS_CLIENT_ID CF_ACCESS_CLIENT_SECRET
 ```
 
-Mã thoát 0: đạt; 1: có route không trả 200; 2: thiếu đối số. Thiếu một trong hai biến service token thì script không gửi header Access nào. Biến tuỳ chỉnh: `SMOKE_ATTEMPTS` (mặc định 5), `SMOKE_DELAY_SECONDS` (5), `SMOKE_TIMEOUT_SECONDS` (10).
+Mã thoát 0: đạt; 1: có route không trả 200; 2: sai cách dùng (thiếu đối số, hoặc biến tuỳ chỉnh không phải số nguyên hợp lệ). Thiếu một trong hai biến service token thì script không gửi header Access nào. Biến tuỳ chỉnh (số nguyên): `SMOKE_ATTEMPTS` (≥ 1, mặc định 5), `SMOKE_DELAY_SECONDS` (≥ 0, mặc định 5), `SMOKE_TIMEOUT_SECONDS` (≥ 1, mặc định 10).
 
 ### 2.2. Secret và variable trên GitHub
 
@@ -85,22 +94,36 @@ npx wrangler rollback <version-id> -m "lý do quay lui"   # về một phiên b�
 
 Chạy ở thư mục gốc repo, với `CLOUDFLARE_API_TOKEN` và `CLOUDFLARE_ACCOUNT_ID` trong biến môi trường (hoặc đã `wrangler login`). Sau khi quay lui, chạy lại smoke test bằng tay (mục 2.1), rồi sửa lỗi trên `main`: lần push sau deploy bản mới đè lên bản đã quay lui.
 
-Cách khác: revert commit lỗi trên `main`; job `deploy` build và deploy lại.
+Cách khác, chỉ khi commit lỗi không có migration: revert commit đó trên `main`; job `deploy` build và deploy lại.
+
+**Không** quay lui bằng nút "Re-run" một lần chạy cũ của `main` trong tab Actions: lần chạy đó build và deploy lại commit cũ và chạy lại bước áp migration, nên dễ nhầm và chậm hơn. Dùng `wrangler rollback`.
 
 ### 2.5. Quay lui dữ liệu: D1 Time Travel
 
 **Migration không tự quay lui theo code.** `wrangler rollback` chỉ đổi phiên bản Worker; schema và dữ liệu D1 giữ nguyên như sau migration. Migration của dự án viết tương thích ngược (system-architecture.md mục 8), nên code cũ vẫn chạy được trên schema mới và thường không cần đụng tới dữ liệu.
 
-Chỉ quay lui dữ liệu khi migration hoặc thao tác ghi làm hỏng dữ liệu. Time Travel đưa **toàn bộ** database về một thời điểm trong 7 ngày gần nhất (gói Free): mọi nội dung Reader sửa sau thời điểm đó cũng mất. Báo trước cho người sửa nội dung và tắt deploy tự động (mục 2.3) trong lúc làm.
+Chỉ quay lui dữ liệu khi migration hoặc thao tác ghi làm hỏng dữ liệu. Time Travel đưa **toàn bộ** database về một thời điểm trong 7 ngày gần nhất (gói Free): mọi nội dung Reader sửa sau thời điểm đó cũng mất. Báo trước cho người sửa nội dung.
 
-```bash
-# Lấy bookmark của thời điểm muốn quay về (giờ UTC, RFC3339 hoặc Unix timestamp)
-npx wrangler d1 time-travel info tmt-content --timestamp 2026-12-08T03:00:00Z
-# Khôi phục về thời điểm đó (hoặc --bookmark <bookmark> lấy từ lệnh trên)
-npx wrangler d1 time-travel restore tmt-content --timestamp 2026-12-08T03:00:00Z
-```
+Chỉ có một chiều được bảo đảm: code **cũ** chạy được trên schema **mới**. Code mới (build cho migration N) chạy trên schema cũ thì không, nên **không** khôi phục D1 về trước N khi Worker đang chạy vẫn là bản mới: site sẽ trả 500 tới lần deploy sau, và lần deploy đó lại áp N. Làm đúng thứ tự:
 
-Lệnh `restore` in ra bookmark của trạng thái ngay trước khi khôi phục; ghi lại để hoàn tác lần khôi phục nếu cần (`restore --bookmark <bookmark đó>`). Bảng `d1_migrations` cũng quay về thời điểm đó, nên migration áp sau thời điểm đó sẽ được áp lại ở lần deploy sau: nếu chính migration đó gây lỗi, sửa hoặc thay nó trên `main` trước khi bật lại deploy tự động.
+1. **Tắt deploy tự động:** đổi variable `DEPLOY_ENABLED` sang giá trị khác `true` (mục 2.3), để không push nào deploy hay áp lại N giữa chừng.
+2. **Quay lui code trước:** `npx wrangler deployments list`, tìm phiên bản deploy cuối cùng **trước** commit chứa N, rồi `npx wrangler rollback <version-id> -m "quay lui migration N"`. Code cũ chạy được trên schema có N, nên site vẫn trả lời trong lúc làm bước 3.
+3. **Khôi phục D1** về thời điểm ngay trước khi N được áp (giờ của bước "Áp migration D1 (remote)" trong log job `deploy`, đổi sang UTC):
+
+   ```bash
+   # Xem bookmark của thời điểm muốn quay về (RFC3339 hoặc Unix timestamp)
+   npx wrangler d1 time-travel info tmt-content --timestamp 2026-12-08T03:00:00Z
+   # Khôi phục về thời điểm đó (hoặc --bookmark <bookmark> lấy từ lệnh trên)
+   npx wrangler d1 time-travel restore tmt-content --timestamp 2026-12-08T03:00:00Z
+   ```
+
+   Lệnh `restore` in ra bookmark của trạng thái ngay trước khi khôi phục ("To undo this operation…"); ghi lại để hoàn tác nếu cần (`restore --bookmark <bookmark đó>`).
+4. **Chạy smoke test bằng tay** (mục 2.1): phải ra mã 0.
+5. **Sửa trên `main`, rồi mới bật lại deploy tự động.** Bảng `d1_migrations` cũng đã quay về trước N, nên N vẫn còn trên `main` thì lần deploy sau sẽ áp lại N.
+   - Lỗi ở code, còn N đúng: sửa code. Lần deploy sau áp lại N rồi deploy code đã sửa.
+   - Lỗi ở chính N: sửa bằng **migration mới** (N+1); không sửa file của một migration đã áp ở production. Riêng trường hợp chạy lại N sẽ làm hỏng dữ liệu một lần nữa (N+1 không kịp cứu): lúc này N không còn áp ở production nên mới được thay nội dung N. Thay xong thì dựng lại D1 local từ migration.
+
+   Sau đó đặt lại `DEPLOY_ENABLED` = `true` và theo dõi job `deploy` xanh.
 
 Sửa nhầm một bản ghi thì không cần Time Travel: dựng lại từ bản trước trong `audit_log` (system-architecture.md mục 9.5; quy trình chi tiết ở mục 3, T7.3).
 
