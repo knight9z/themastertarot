@@ -1,7 +1,8 @@
 // Trang Nhật ký thay đổi (T5.18; PG-23, CMP-79) trên Worker đã build: dòng nhóm theo ngày giờ Việt Nam,
-// bộ lọc là form GET đọc phía server (giá trị lạ → không lọc), "Xem thêm" giữ bộ lọc, Reader không
-// thấy giá trị trước/sau của Cài đặt chung (không có trong HTML), không có nút khôi phục, script của
-// trang được CSP cho phép.
+// bộ lọc là form GET đọc phía server (giá trị lạ → không lọc), "Xem thêm" giữ bộ lọc, ở trần số trang
+// "Xem các thay đổi cũ hơn" mở khung mới, tên đọc được của summary và ô Trước/Sau có tên mục và giờ,
+// Reader không thấy giá trị trước/sau của Cài đặt chung (không có trong HTML), không có nút khôi phục,
+// script của trang được CSP cho phép.
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { adminUsers, auditLog } from '../../src/server/db/schema';
 import { addAdminUser, db, snapshotDb } from '../workers/fixtures';
@@ -113,14 +114,18 @@ describe('/admin/history', () => {
     expect(html).toContain('bởi da-xoa@example.vn');
 
     expect(html).toContain('Xem thay đổi (1 mục)');
-    // Tên mục trong tên đọc được của summary (các summary không trùng chữ nhau).
-    expect(html).toContain('<span class="sr-only">, Mèo</span>');
+    // Tên mục và ngày giờ trong tên đọc được của summary, ô Trước/Sau và nút chép: hai lần sửa cùng một
+    // mục không trùng tên nhau.
+    expect(html).toContain('<span class="sr-only">, Mèo, 02/12/2026 00:30</span>');
     // Ô Trước/Sau cuộn được bằng bàn phím, có tên vùng.
     expect(html).toMatch(
-      /<div class="diff-val diff-val--before" role="region" tabindex="0" aria-label="Mô tả ngắn, nội dung trước">/,
+      /<div class="diff-val diff-val--before" role="region" tabindex="0" aria-label="Mô tả ngắn của Mèo \(02\/12\/2026 00:30\), nội dung trước">/,
     );
     expect(html).toMatch(
-      /<div class="diff-val diff-val--after" role="region" tabindex="0" aria-label="Mô tả ngắn, nội dung sau">/,
+      /<div class="diff-val diff-val--after" role="region" tabindex="0" aria-label="Mô tả ngắn của Mèo \(02\/12\/2026 00:30\), nội dung sau">/,
+    );
+    expect(html).toContain(
+      'aria-label="Chép lại nội dung cũ của Mô tả ngắn (Mèo, 02/12/2026 00:30)"',
     );
     expect(html).toContain('<dt>Mô tả ngắn</dt>');
     expect(html).toContain('<span class="diff-text">Mô tả cũ</span>');
@@ -267,7 +272,11 @@ describe('/admin/history', () => {
     const ids = rowIds(next.html);
     expect(ids).toHaveLength(5);
     expect(new Set([...rowIds(first.html), ...ids]).size).toBe(305);
-    expect(next.html).toContain('Đang xem các thay đổi trước');
+    // Khung cũ hơn gồm cả các dòng cùng phút với mốc (mốc là dòng cuối đã hiện, giờ hiện tới phút).
+    expect(next.html).toMatch(
+      /Đang xem các thay đổi từ \d{2}\/\d{2}\/\d{4} \d{2}:\d{2} trở về trước\./,
+    );
+    expect(next.html).toMatch(/\d+ thay đổi từ \d{2}\/\d{2}\/\d{4} \d{2}:\d{2} trở về trước/);
     expect(next.html).toMatch(
       /<a class="link" href="\/admin\/history\?action=update">\s*Về các thay đổi mới nhất/,
     );

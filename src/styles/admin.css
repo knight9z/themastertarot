@@ -3974,6 +3974,12 @@ body.has-savebar {
   margin-top: var(--sp-5);
 }
 
+.log-window a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
 .log-gone {
   margin-left: 0.3em;
   font-weight: 400;

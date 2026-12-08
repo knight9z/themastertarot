@@ -2,12 +2,15 @@
 // Nhật ký thay đổi chỉ xem (CMP-79, PG-23), render phía server: bộ lọc GET (Nội dung, Người làm, Thao
 // tác), nhóm theo ngày giờ Việt Nam, mỗi dòng giờ, thao tác (có chữ), loại, tên mục (link, hoặc
 // "(đã xoá)"), người làm, "Xem thay đổi" Trước/Sau từng trường; cuối là LoadMore chế độ `href`, và ở
-// trần số trang là "Xem các thay đổi cũ hơn" (khung mới từ dòng cuối). Bộ lọc áp dụng khi bấm Lọc (không
-// tự tải lại khi đổi lựa chọn, WCAG 3.2.2). Không có nút khôi phục (ĐX): ô Trước có nút "Chép lại nội
-// dung cũ" (script nhỏ cuối file, Astro đóng gói, CSP cho phép theo `script-src 'self'`).
+// trần số trang là "Xem các thay đổi cũ hơn" (khung mới từ dòng cuối, kèm dòng "Đang xem các thay đổi từ
+// … trở về trước"). Tên đọc được của summary, ô Trước/Sau và nút chép có tên mục và ngày giờ của dòng,
+// để hai lần sửa cùng một mục không trùng tên. Bộ lọc áp dụng khi bấm Lọc (không tự tải lại khi đổi lựa
+// chọn, WCAG 3.2.2). Không có nút khôi phục (ĐX): ô Trước có nút "Chép lại nội dung cũ" (script nhỏ cuối
+// file, Astro đóng gói, CSP cho phép theo `script-src 'self'`).
 import { ta } from '../../i18n/t';
 import type { HistoryPageView, HistoryRowView } from '../../shared/admin-views';
 import { AUDIT_ACTIONS, ENTITY_TYPES } from '../../shared/enums';
+import { vnDateTimeDisplay } from '../../shared/dates';
 import { formatInteger } from '../../shared/format';
 import { LIMITS } from '../../shared/limits';
 import { ADMIN_HISTORY_HREF, historyAnchor } from '../../shared/routes';
@@ -27,6 +30,12 @@ const countText = view.window
 const moreCount = ta('history.moreCount', {
   shown: formatInteger(view.shown),
   total: formatInteger(view.total),
+});
+
+/** Tên mục và ngày giờ (giờ Việt Nam) của dòng, cho tên đọc được của summary, ô Trước/Sau, nút chép. */
+const whoWhen = (row: HistoryRowView) => ({
+  name: row.entityLabel,
+  at: vnDateTimeDisplay(new Date(row.iso)),
 });
 
 const summaryOf = (row: HistoryRowView) =>
@@ -189,7 +198,7 @@ const capHint = ta('history.capHint', {
                 <details class="log-more">
                   <summary>
                     {summaryOf(row)}
-                    <span class="sr-only">{ta('history.more.of', { name: row.entityLabel })}</span>
+                    <span class="sr-only">{ta('history.more.of', whoWhen(row))}</span>
                     <svg class="icon" aria-hidden="true">
                       <use href="#i-chevron-down" />
                     </svg>
@@ -207,6 +216,7 @@ const capHint = ta('history.capHint', {
                                 tabindex="0"
                                 aria-label={ta('history.diff.regionBefore', {
                                   field: change.label,
+                                  ...whoWhen(row),
                                 })}
                               >
                                 <span class="diff-k">{ta('history.diff.before')}</span>
@@ -220,7 +230,10 @@ const capHint = ta('history.capHint', {
                                 <button
                                   type="button"
                                   class="btn btn-ghost btn-sm diff-copy"
-                                  aria-label={ta('history.diff.copyOf', { field: change.label })}
+                                  aria-label={ta('history.diff.copyOf', {
+                                    field: change.label,
+                                    ...whoWhen(row),
+                                  })}
                                   data-copy-before
                                   data-copied={ta('history.diff.copied', { field: change.label })}
                                   data-copy-failed={ta('history.diff.copyFailed')}
@@ -240,7 +253,10 @@ const capHint = ta('history.capHint', {
                                 class="diff-val diff-val--after"
                                 role="region"
                                 tabindex="0"
-                                aria-label={ta('history.diff.regionAfter', { field: change.label })}
+                                aria-label={ta('history.diff.regionAfter', {
+                                  field: change.label,
+                                  ...whoWhen(row),
+                                })}
                               >
                                 <span class="diff-k">{ta('history.diff.after')}</span>
                                 {change.after === null ? (

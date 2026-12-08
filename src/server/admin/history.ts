@@ -1,7 +1,9 @@
-// Dữ liệu trang Nhật ký thay đổi (PG-23, CMP-79): loader mỏng trên listAuditLog, listAuditActors
-// (T4.5), không có SQL riêng. Bộ lọc và "Xem thêm" là link (`?entity_type=…&actor_email=…&action=…&page=N`),
-// không có API đọc: trang N lấy một lần N × 30 dòng mới nhất (cộng dồn, như /admin/blessings). Giá trị
-// trước/sau của Cài đặt chung chỉ tới người sửa được cài đặt chung (F-AD10): lọc ở đây, phía server.
+// Dữ liệu trang Nhật ký thay đổi (PG-23, CMP-79): loader mỏng trên listAuditLog, listAuditActors,
+// resolveAuditRefs của module audit, không có SQL riêng. Bộ lọc và "Xem thêm" là link
+// (`?entity_type=…&actor_email=…&action=…&before=…&page=N`), không có API đọc: trang N lấy một lần
+// N × 30 dòng mới nhất (cộng dồn, như /admin/blessings); ở trần số trang, "Xem các thay đổi cũ hơn" mở
+// một khung mới bắt đầu sau dòng cuối đã hiện (`before=<occurred_at>_<id>`). Giá trị trước/sau của Cài
+// đặt chung chỉ tới người sửa được cài đặt chung (F-AD10): lọc ở đây, phía server.
 import {
   auditFieldLabel,
   auditValueText,
@@ -66,8 +68,12 @@ const HIDDEN_PATHS = new Set(['updated_at', 'created_at']);
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** `<occurred_at>_<id>`: giờ ISO 8601 UTC như cột occurred_at, id nguyên dương. */
-const CURSOR = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z)_([1-9]\d{0,14})$/;
+/**
+ * `<occurred_at>_<id>`: giờ đúng dạng cột occurred_at (`YYYY-MM-DDTHH:MM:SS.sssZ`, UTC), id nguyên
+ * dương. Mốc so với cột bằng so sánh chữ, nên dạng khác (thiếu hoặc ít chữ số phần nghìn giây) sẽ so sai
+ * thứ tự: không nhận.
+ */
+const CURSOR = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z)_([1-9]\d{0,14})$/;
 
 function parseCursor(raw: string | null): AuditCursor | null {
   const match = raw === null ? null : CURSOR.exec(raw);

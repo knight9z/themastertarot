@@ -1,6 +1,7 @@
 // Bố cục ở khung hình chuẩn 360 px (design-system mục 11.1): không trang nào cuộn ngang. Trang sửa
 // của quản trị: `fieldset#form-body` không có khung mặc định của trình duyệt (viền, padding) vì khung
-// đó ăn mất chiều ngang của form trên điện thoại (review toàn nhánh #3, #14).
+// đó ăn mất chiều ngang của form trên điện thoại (review toàn nhánh #3, #14). Link "Về các thay đổi mới
+// nhất" của Nhật ký thay đổi có vùng chạm ≥ 44 px như các link khác của trang quản trị (#103).
 import { expect, openAdmin, test } from './support';
 
 const PUBLIC_PAGES = [
@@ -53,3 +54,11 @@ for (const path of ['/admin/readers/meo', '/admin/settings']) {
     expect(box).toEqual({ border: '0px', borderStyle: 'none', padding: '0px', margin: '0px' });
   });
 }
+
+test('360 px: link "Về các thay đổi mới nhất" của Nhật ký cao ít nhất 44 px', async ({ page }) => {
+  await openAdmin(page, '/admin/history?before=2026-12-01T00%3A00%3A00.000Z_1');
+  const link = page.locator('.log-window a');
+  await expect(link).toHaveText('Về các thay đổi mới nhất');
+  const box = await link.boundingBox();
+  expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+});

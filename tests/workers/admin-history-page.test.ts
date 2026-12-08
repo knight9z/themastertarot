@@ -1,7 +1,9 @@
 // Dữ liệu trang Nhật ký thay đổi (T5.18, PG-23, CMP-79): đọc `?entity_type`, `?actor_email`, `?action`,
-// `?page` phía server (giá trị lạ → không lọc, số trang có trần), nhóm theo ngày giờ Việt Nam, "Xem
-// thêm" giữ bộ lọc, bộ lọc người làm có cả người đã bị xoá, link tới mục (null khi mục đã xoá hoặc
-// Cài đặt chung với tài khoản không sửa được), giá trị Cài đặt chung không bao giờ tới Reader.
+// `?before`, `?page` phía server (giá trị lạ → không lọc, số trang có trần, mốc sai dạng → khung mới
+// nhất), nhóm theo ngày giờ Việt Nam, "Xem thêm" giữ bộ lọc, ở trần số trang "Xem các thay đổi cũ hơn"
+// mở khung mới từ dòng cuối (keyset), bộ lọc người làm có cả người đã bị xoá, link tới mục (null khi
+// mục đã xoá hoặc Cài đặt chung với tài khoản không sửa được), tên trường và giá trị dễ đọc, giá trị Cài
+// đặt chung không bao giờ tới Reader.
 import { sql } from 'drizzle-orm';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
@@ -104,11 +106,12 @@ describe('parseHistoryQuery', () => {
       occurredAt: '2026-12-01T00:00:00.000Z',
       id: 42,
     });
-    expect(query('before=2026-12-01T00:00:00Z_7').before).toEqual({
-      occurredAt: '2026-12-01T00:00:00Z',
-      id: 7,
-    });
     for (const bad of [
+      // Giờ thiếu phần nghìn giây so sai thứ tự với giá trị lưu `…SS.sssZ` khi so dạng chữ
+      // ('…00Z' > '…00.500Z'): chỉ nhận đúng dạng của cột occurred_at.
+      '2026-12-01T00:00:00Z_7',
+      '2026-12-01T00:00:00.5Z_7',
+      '2026-12-01T00:00:00.50Z_7',
       '',
       '42',
       '2026-12-01T00:00:00.000Z',
