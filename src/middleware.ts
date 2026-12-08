@@ -96,7 +96,8 @@ async function guardAdmin(
 }
 
 export const onRequest = defineMiddleware(async (context, next) => {
-  const started = Date.now();
+  const started = context.locals.requestStartedAt ?? Date.now();
+  context.locals.requestStartedAt = started;
   // Trang lỗi (404, 500) render lại qua middleware với cùng `locals`: giữ request id đã có để
   // mã sự cố trên trang 500 và header `X-Request-Id` trùng với dòng log `error` của lần đầu.
   const requestId = context.locals.requestId || requestIdFrom(context.request.headers);
