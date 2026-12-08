@@ -62,6 +62,8 @@ export function noContent(): Response {
 /** `page_size` khi request không gửi (mục 3.5); trang render phía server dùng cùng cỡ (PG-21). */
 export const DEFAULT_PAGE_SIZE = 30;
 const MAX_PAGE_SIZE = 100;
+// Trần của `page`: đủ xa cho mọi danh sách thật, chặn OFFSET khổng lồ từ URL gõ tay.
+const MAX_PAGE = 10_000;
 
 function intParam(value: string | null, fallback: number): number {
   const n = Number.parseInt(value ?? '', 10);
@@ -69,7 +71,7 @@ function intParam(value: string | null, fallback: number): number {
 }
 
 export function parsePaging(url: URL): { page: number; pageSize: number } {
-  const page = Math.max(1, intParam(url.searchParams.get('page'), 1));
+  const page = Math.min(MAX_PAGE, Math.max(1, intParam(url.searchParams.get('page'), 1)));
   const pageSize = Math.min(
     MAX_PAGE_SIZE,
     Math.max(1, intParam(url.searchParams.get('page_size'), DEFAULT_PAGE_SIZE)),

@@ -78,8 +78,12 @@ export async function commitWrite(
     throw new RangeError(`guard.index ${guard.index} ngoài phạm vi statements`);
   }
 
+  const entries = Array.isArray(audit) ? audit : [audit];
+  // Mọi thao tác ghi đều có nhật ký: thiếu audit là lỗi lập trình, không ghi gì.
+  if (entries.length === 0) throw new RangeError('commitWrite cần ít nhất một dòng audit');
+
   const occurredAt = nowIso(ctx.now());
-  const rows: NewAuditRow[] = (Array.isArray(audit) ? audit : [audit]).map((entry) => ({
+  const rows: NewAuditRow[] = entries.map((entry) => ({
     occurredAt,
     actorEmail: ctx.user.email,
     action: entry.action,

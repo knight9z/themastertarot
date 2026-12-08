@@ -232,6 +232,15 @@ describe('commitWrite', () => {
       expect(h.purge).toHaveBeenCalledWith(['site-html']);
     });
 
+    it('mảng audit rỗng thì ném RangeError trước khi ghi (mọi thao tác ghi đều có nhật ký)', async () => {
+      const h = harness();
+      const write = commitWrite(h.ctx, [conditionalUpdate(h.ctx.db, SEEDED_AT)], []);
+      await expect(write).rejects.toThrow(RangeError);
+      expect(await topicName('cong-viec')).toEqual({ vi: 'Công việc' });
+      expect(await auditRows()).toEqual([]);
+      expect(h.purge).not.toHaveBeenCalled();
+    });
+
     it('chỉ số guard ngoài phạm vi statements thì ném lỗi trước khi ghi', async () => {
       const h = harness();
       const write = commitWrite(

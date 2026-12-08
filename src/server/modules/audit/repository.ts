@@ -63,11 +63,14 @@ function guardedInsert(db: Database, rows: NewAuditRow[]): BatchItem<'sqlite'> {
     ),
     sql`, `,
   );
+  // Cùng danh sách cột Drizzle ghi cho INSERT: bỏ cột generated (shouldDisableInsert).
   const projection = sql.join(
-    Object.values(getTableColumns(auditLog)).map((column) => {
-      const i = COLUMNS.indexOf(column);
-      return i < 0 ? sql`null` : sql.identifier(`column${i + 1}`);
-    }),
+    Object.values(getTableColumns(auditLog))
+      .filter((column) => !column.shouldDisableInsert())
+      .map((column) => {
+        const i = COLUMNS.indexOf(column);
+        return i < 0 ? sql`null` : sql.identifier(`column${i + 1}`);
+      }),
     sql`, `,
   );
   return db

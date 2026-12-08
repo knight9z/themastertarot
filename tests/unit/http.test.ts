@@ -96,6 +96,10 @@ describe('readJson: giới hạn khi đọc luồng', () => {
 });
 
 describe('parsePaging', () => {
+  it('page quá lớn kẹp về 10.000 (không dựng OFFSET khổng lồ)', () => {
+    expect(parsePaging(new URL('https://x/?page=1000000000')).page).toBe(10_000);
+    expect(parsePaging(new URL('https://x/?page=10000')).page).toBe(10_000);
+  });
   it('kẹp về khoảng hợp lệ', () => {
     expect(parsePaging(new URL('https://x/?page=0&page_size=500'))).toEqual({
       page: 1,
