@@ -276,6 +276,35 @@ describe('POST /api/admin/readers', () => {
     expect(purge).not.toHaveBeenCalled();
   });
 
+  it('công cụ và ảnh bị xoá giữa lúc kiểm tra và lúc ghi (khoá ngoại hỏng) → 400 not_found đúng path, không tạo, không audit', async () => {
+    const tool = await addTool();
+    const photo = await addMedia('image');
+    const racing = interleavedDb(async () => {
+      await db().delete(tools).where(eq(tools.id, tool));
+      await db().delete(media).where(eq(media.id, photo));
+    });
+    const { ctx, purge } = harness(racing);
+    const auditBefore = await auditCount();
+    const res = await create(
+      {
+        id: 'fk-dua-tao',
+        display_name: 'FK đua',
+        lineage_id: 'greek',
+        tool_ids: ['tarot', tool],
+        deck_photo_ids: [photo],
+      },
+      ctx,
+    );
+    expect(res.status).toBe(400);
+    expect(pairs(await errorOf(res))).toEqual([
+      { path: 'tool_ids.1', code: 'not_found' },
+      { path: 'deck_photo_ids.0', code: 'not_found' },
+    ]);
+    expect(await findReader('fk-dua-tao')).toBeUndefined();
+    expect(await auditCount()).toBe(auditBefore);
+    expect(purge).not.toHaveBeenCalled();
+  });
+
   it('is_active=true khi thiếu mọi trường → 400, fields gồm đúng 7 cặp path/code của VAL-13', async () => {
     const res = await expectNoWrite((ctx) =>
       create({ id: 'thieu-het', display_name: 'Thiếu', lineage_id: 'greek', is_active: true }, ctx),
@@ -625,6 +654,35 @@ describe('PUT /api/admin/readers/{id}', () => {
     expect(res.status).toBe(200);
     expect((await findReader('jane'))?.shortBio).toEqual({ vi: 'Mèo sửa giúp' });
     expect((await auditRows('jane')).at(-1)?.actorEmail).toBe('meo@example.vn');
+  });
+
+  it('ảnh đại diện và ảnh bộ bài bị xoá giữa lúc kiểm tra và lúc ghi (khoá ngoại hỏng) → 400 not_found đúng path, hồ sơ không đổi', async () => {
+    const kept = await addMedia('image');
+    await addReader('fk-dua-sua', { toolIds: ['tarot'], deckPhotoIds: [kept] });
+    const before = await recordOf('fk-dua-sua');
+    const rowBefore = await findReader('fk-dua-sua');
+    const thumb = await addMedia('image');
+    const gone = await addMedia('image');
+    const racing = interleavedDb(async () => {
+      await db().delete(media).where(eq(media.id, thumb));
+      await db().delete(media).where(eq(media.id, gone));
+    });
+    const { ctx, purge } = harness(racing);
+    const res = await update(
+      'fk-dua-sua',
+      readerPutBody(before, { thumbnail_id: thumb, deck_photo_ids: [kept, gone] }),
+      ctx,
+    );
+    expect(res.status).toBe(400);
+    expect(pairs(await errorOf(res))).toEqual([
+      { path: 'thumbnail_id', code: 'not_found' },
+      { path: 'deck_photo_ids.1', code: 'not_found' },
+    ]);
+    expect(await findReader('fk-dua-sua')).toEqual(rowBefore);
+    expect(await toolIdsOf('fk-dua-sua')).toEqual(['tarot']);
+    expect(await deckPhotoIdsOf('fk-dua-sua')).toEqual([kept]);
+    expect(await auditRows('fk-dua-sua')).toHaveLength(0);
+    expect(purge).not.toHaveBeenCalled();
   });
 
   it('hồ sơ bị xoá sau khi đọc mà trước khi ghi → 404 NOT_FOUND, không ghi', async () => {
