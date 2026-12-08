@@ -875,7 +875,7 @@ Cột "Dùng ở" ghi đường dẫn thật của trang. Mã trang và bản m�
 | Yêu cầu | F-D03, BR-03, BR-04, BR-05, Q-C04, Q-A16, EX-16 |
 
 - **Cấu tạo.** `p.deck-range` (MiniCard "0", `.deck-range-line` "78 lá", MiniCard "77"; trang trí, `aria-hidden`) → `ul.count-list > li` (`.count-topic`, `.count-cards > i` × N, `.count-n` "4 số") → `p.count-note` → RuleNote "Không chọn trùng số trong cùng một chủ đề." → `figure.draw-example` (ĐX, mặc định không render).
-- **Dữ liệu.** Dựng từ Markdown `draw_guides.option_self_draw` (Tarot): mỗi dòng bắt đầu bằng `-`, `*` hoặc `N.` có dạng `{chủ đề}: N số` (cho phép chữ hoặc dấu câu sau `số`, vd. `5 số.`) thành một hàng; dòng không khớp mẫu hiện thành chữ thường (`parseTopicCounts`, T4.4; quy ước D-07, theo quyết định của người bảo trì kỹ thuật (02/12/2026); Q-A16 đã bỏ trường số lá có cấu trúc). Số đã biết: Công việc – tài chính 4, Mối quan hệ 5, Phát triển bản thân 7. Chữ Cách 2 đã có câu quy tắc (trong một câu, không qua ranh giới đoạn hay mục danh sách: "không", tối đa một từ, "chọn", rồi "trùng"; `hasRepeatRule`) thì không thêm RuleNote để không nói hai lần.
+- **Dữ liệu.** Dựng từ Markdown `draw_guides.option_self_draw` (Tarot): mỗi dòng bắt đầu bằng `-`, `*` hoặc `N.` có dạng `{chủ đề}: N số` (cho phép chữ hoặc dấu câu sau `số`, vd. `5 số.`) thành một hàng; dòng không khớp mẫu hiện thành chữ thường đúng chỗ admin viết: chữ trước dòng đếm đầu tiên ở trên danh sách, chữ sau (vd. câu "Lưu ý") ở dưới (`parseTopicCounts`, T4.4; quy ước D-07, theo quyết định của người bảo trì kỹ thuật (02/12/2026); Q-A16 đã bỏ trường số lá có cấu trúc). Số đã biết: Công việc – tài chính 4, Mối quan hệ 5, Phát triển bản thân 7. Chữ Cách 2 đã có câu quy tắc (trong một câu, không qua ranh giới đoạn hay mục danh sách: "không", tối đa một từ, "chọn", rồi "trùng"; `hasRepeatRule`) thì không thêm RuleNote để không nói hai lần.
 - **Trạng thái.** Đang tải, Lỗi, Tắt: không áp dụng. Trống: chủ đề chưa có số (Kinh doanh, Gia đình, Q-C04) hiện "Đang cập nhật" (`.count-n--pending`), không vẽ lá, kèm câu "Reader sẽ trao đổi với bạn qua email" (EX-16); phương án "chưa đưa vào nội dung" (bỏ hai dòng, như seed hiện tại) cũng có trong bảng Bản mẫu. Thành công: các hàng có lá.
 - **Responsive.** Dưới 600 px mỗi hàng hai tầng (tên + số, rồi hàng lá); từ 600 px một hàng 13rem | lá | số.
 - **Truy cập.** Lá nhỏ là trang trí; con số đọc bằng chữ trong `.count-n`.
@@ -997,12 +997,12 @@ Cột "Dùng ở" ghi đường dẫn thật của trang. Mã trang và bản m�
 | Bản mẫu | [prototype/huong-dan-trai-bai.html?open=tarot](prototype/huong-dan-trai-bai.html?open=tarot), lỗi: [?info=error&open=tarot](prototype/huong-dan-trai-bai.html?info=error&open=tarot) |
 | Yêu cầu | F-D04, Q-M05 |
 
-- **Cấu tạo.** `.ginfo-block[data-ginfo] > h3.sub-title + p.meta + ul.ginfo-list > li > a.ginfo[data-state]` (ảnh `object-fit: contain` theo `width`/`height` của media, `.ginfo-skel`, `.ginfo-error`, `.deck-photo-open`, chữ ẩn).
+- **Cấu tạo.** `.ginfo-block > h3.sub-title + p.meta + ul.ginfo-list > li > a.ginfo` (ảnh `object-fit: contain` theo `width`/`height` của media, `.deck-photo-open`, chữ ẩn). Không có JS.
 - **Dữ liệu.** `images: ImageView[]` (`draw_guide_infographics` theo `sort_order`), `methodLabel`.
-- **Trạng thái.** Đang tải: khung `--lilac-100` nhấp nháy giữ chỗ, `aria-busy`. Trống: không có ảnh thì ẩn cả khối. Lỗi: icon + "Chưa tải được ảnh. Bấm để mở ảnh ở tab mới." Thành công: ảnh. Tắt: không áp dụng.
+- **Trạng thái.** Không có trạng thái tải riêng (như DeckPhotos, CMP-49; bản code không mang `.ginfo-skel`, `.ginfo-error` của bản mẫu sang để trang công khai không thêm JS). Đang tải: ảnh `loading="lazy"` có `width`/`height`, nền lilac giữ chỗ. Trống: không có ảnh thì ẩn cả khối. Lỗi: ảnh hỏng để lại khung lilac, link vẫn mở ảnh gốc ở tab mới. Thành công: ảnh. Tắt: không áp dụng. (Sửa theo code khi review toàn nhánh 08/12/2026.)
 - **Responsive.** 1 cột tối đa 24rem trên điện thoại; 2 cột tối đa 34rem từ 600 px.
 - **Truy cập.** Tên link ẩn "Ảnh hướng dẫn bốc bài Tarot, ảnh 1 (mở ở tab mới)".
-- **Lớp CSS.** `.ginfo-block .ginfo-list .ginfo .ginfo-ph .ginfo-skel .ginfo-error` (CSS riêng của trang), `.deck-photo-open`.
+- **Lớp CSS.** `.ginfo-block .ginfo-list .ginfo` (CSS riêng của component), `.deck-photo-open`.
 - **ĐX.** Thêm trường alt hoặc chú thích cho ảnh infographic, hoặc quy định phần chữ Markdown phải bao trùm nội dung ảnh, vì người dùng trình đọc màn hình không đọc được chữ trong ảnh.
 
 ### CMP-51. VideoEmbed

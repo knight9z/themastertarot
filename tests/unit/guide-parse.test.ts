@@ -4,22 +4,24 @@ import { describe, expect, it } from 'vitest';
 import { hasRepeatRule, parseSteps, parseTopicCounts } from '../../src/shared/guide-parse';
 
 describe('parseTopicCounts', () => {
-  it('dòng "{chủ đề}: N số" thành dòng đếm, dòng khác vào rest', () => {
+  it('dòng "{chủ đề}: N số" thành dòng đếm; chữ sau dòng đếm đầu tiên vào after', () => {
     expect(parseTopicCounts('- Công việc – tài chính: 4 số\n- Mối quan hệ: 5 số\nGhi chú')).toEqual(
       {
         counts: [
           { topic: 'Công việc – tài chính', count: 4 },
           { topic: 'Mối quan hệ', count: 5 },
         ],
-        rest: 'Ghi chú',
+        before: '',
+        after: 'Ghi chú',
       },
     );
   });
 
-  it('dòng chưa có số nằm trong rest', () => {
+  it('dòng chưa có số nằm trong after (giữ chỗ sau danh sách)', () => {
     const r = parseTopicCounts('- Mối quan hệ: 5 số\n- Kinh doanh: chưa có');
     expect(r.counts).toEqual([{ topic: 'Mối quan hệ', count: 5 }]);
-    expect(r.rest).toBe('- Kinh doanh: chưa có');
+    expect(r.after).toBe('- Kinh doanh: chưa có');
+    expect(r.before).toBe('');
   });
 
   it('chấp nhận danh sách đánh số và chữ sau "số" (dạng nguyên văn brief)', () => {
@@ -37,7 +39,8 @@ describe('parseTopicCounts', () => {
   it('"số" phải đứng riêng: "4 sốt" hay "4 lá" không phải dòng đếm', () => {
     const r = parseTopicCounts('- Sức khoẻ: 4 sốt\n- Công việc: 4 lá');
     expect(r.counts).toEqual([]);
-    expect(r.rest).toBe('- Sức khoẻ: 4 sốt\n- Công việc: 4 lá');
+    expect(r.before).toBe('- Sức khoẻ: 4 sốt\n- Công việc: 4 lá');
+    expect(r.after).toBe('');
   });
 
   it('chấp nhận dấu câu ngay sau "số": "5 số." và "5 số,"', () => {
@@ -53,13 +56,14 @@ describe('parseTopicCounts', () => {
     expect(parseTopicCounts('Công việc: 4 số').counts).toEqual([]);
   });
 
-  it('bỏ dòng trống thừa ở chỗ danh sách đã tách, giữ đoạn văn', () => {
+  it('chữ trước danh sách vào before, chữ sau danh sách vào after (giữ thứ tự của admin)', () => {
     const r = parseTopicCounts('Mở đầu.\n\n1. A: 4 số\n2. B: 5 số\n\nLưu ý.');
-    expect(r.rest).toBe('Mở đầu.\n\nLưu ý.');
+    expect(r.before).toBe('Mở đầu.');
+    expect(r.after).toBe('Lưu ý.');
   });
 
-  it('chuỗi rỗng: không có dòng đếm, rest rỗng', () => {
-    expect(parseTopicCounts('')).toEqual({ counts: [], rest: '' });
+  it('chuỗi rỗng: không có dòng đếm, before và after rỗng', () => {
+    expect(parseTopicCounts('')).toEqual({ counts: [], before: '', after: '' });
   });
 });
 

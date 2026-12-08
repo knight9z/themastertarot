@@ -27,11 +27,23 @@ const ART: Record<GuideMethod, string> = {
   astrology: 'art-greek',
   i_ching: 'art-chinese',
 };
-const hasSelfDraw = guide.optionSelfDrawHtml !== null || guide.topicCounts.length > 0;
+const hasSelfDraw =
+  guide.optionSelfDrawHtml !== null ||
+  guide.optionSelfDrawAfterHtml !== null ||
+  guide.topicCounts.length > 0;
 // Chữ Cách 2 đã nói quy tắc không trùng số thì TopicCountList không thêm RuleNote (CMP-44).
-const repeatRuleInText = hasRepeatRule(guide.optionSelfDrawHtml ?? '');
+const repeatRuleInText = hasRepeatRule(
+  `${guide.optionSelfDrawHtml ?? ''}\n${guide.optionSelfDrawAfterHtml ?? ''}`,
+);
+// Cách 2 của Tarot: chữ trước danh sách số lá, danh sách, rồi chữ sau (giữ thứ tự admin viết).
 const options = [
-  { n: 1, title: t('guide.readerDraws'), html: guide.optionReaderDrawsHtml, counts: [] },
+  {
+    n: 1,
+    title: t('guide.readerDraws'),
+    html: guide.optionReaderDrawsHtml,
+    counts: [],
+    afterHtml: null,
+  },
   ...(hasSelfDraw
     ? [
         {
@@ -39,6 +51,7 @@ const options = [
           title: t('guide.selfDraw'),
           html: guide.optionSelfDrawHtml,
           counts: guide.topicCounts,
+          afterHtml: guide.optionSelfDrawAfterHtml,
         },
       ]
     : []),
@@ -64,6 +77,7 @@ const options = [
           </h4>
           <Prose html={option.html} />
           <TopicCountList counts={option.counts} rule={!repeatRuleInText} compact />
+          <Prose html={option.afterHtml} />
         </div>
       ))}
     </div>
@@ -105,6 +119,7 @@ const options = [
               </h3>
               <Prose html={option.html} />
               <TopicCountList counts={option.counts} rule={!repeatRuleInText} />
+              <Prose html={option.afterHtml} />
             </div>
           </div>
         </>

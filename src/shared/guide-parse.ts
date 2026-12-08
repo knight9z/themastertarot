@@ -20,18 +20,24 @@ const joinRest = (rest: string[]): string =>
     .trim();
 
 /**
- * Mỗi dòng mục danh sách (`-`, `*`, `N.`) dạng `{chủ đề}: N số` (cho phép chữ sau `số`) thành
- * một dòng đếm; các dòng khác giữ nguyên trong `rest` để hiện thành chữ thường.
+ * Mỗi dòng mục danh sách (`-`, `*`, `N.`) dạng `{chủ đề}: N số` (cho phép chữ hoặc dấu câu sau `số`)
+ * thành một dòng đếm; các dòng khác giữ nguyên để hiện thành chữ thường, theo đúng chỗ admin viết:
+ * trước dòng đếm đầu tiên vào `before`, sau đó vào `after` (vd. câu "Lưu ý" dưới danh sách).
  */
-export function parseTopicCounts(markdown: string): { counts: TopicCount[]; rest: string } {
+export function parseTopicCounts(markdown: string): {
+  counts: TopicCount[];
+  before: string;
+  after: string;
+} {
   const counts: TopicCount[] = [];
-  const rest: string[] = [];
+  const before: string[] = [];
+  const after: string[] = [];
   for (const line of lines(markdown)) {
     const match = TOPIC_COUNT_LINE.exec(line);
     if (match) counts.push({ topic: match[1].trim(), count: Number(match[2]) });
-    else rest.push(line);
+    else (counts.length === 0 ? before : after).push(line);
   }
-  return { counts, rest: joinRest(rest) };
+  return { counts, before: joinRest(before), after: joinRest(after) };
 }
 
 // Trong một câu: "không", tối đa một từ ("được", "nên"), "chọn", rồi "trùng" (không phải "trùng

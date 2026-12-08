@@ -147,8 +147,13 @@ export type GuideView = {
   /** Người viết hướng dẫn (Q-M05); `null` khi chưa ghi. */
   author: string | null;
   optionReaderDrawsHtml: string;
-  /** Cách 2; với Tarot là phần còn lại sau khi tách `topicCounts`. `null` khi không còn chữ. */
+  /**
+   * Cách 2; với Tarot là chữ trước dòng số lá đầu tiên (hiện trên TopicCountList). `null` khi không
+   * còn chữ.
+   */
   optionSelfDrawHtml: string | null;
+  /** Tarot: chữ sau dòng số lá đầu tiên (vd. câu "Lưu ý"), hiện dưới TopicCountList; khác thì `null`. */
+  optionSelfDrawAfterHtml: string | null;
   /** Số con số theo chủ đề khi tự bốc (TopicCountList, CMP-44); chỉ Tarot, phương pháp khác rỗng. */
   topicCounts: TopicCount[];
   bodyHtml: string | null;

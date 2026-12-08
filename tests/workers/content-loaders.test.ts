@@ -326,10 +326,16 @@ describe('loadGuidesPage', () => {
       { topic: 'Mối quan hệ', count: 5 },
       { topic: 'Phát triển bản thân', count: 7 },
     ]);
+    // Chữ trước danh sách số lá hiện trên TopicCountList, câu "Lưu ý" sau danh sách hiện dưới.
     expect(tarot.optionSelfDrawHtml).toContain('0–77');
-    expect(tarot.optionSelfDrawHtml).toContain('không chọn hai con số trùng nhau');
-    expect(tarot.optionSelfDrawHtml).not.toContain('tương ứng với 4 lá');
-    expect(tarot.optionSelfDrawHtml).not.toContain('<ol');
+    expect(tarot.optionSelfDrawHtml).not.toContain('không chọn hai con số trùng nhau');
+    expect(tarot.optionSelfDrawAfterHtml).toBe(
+      '<p>Lưu ý: không chọn hai con số trùng nhau cho cùng một chủ đề xem.</p>\n',
+    );
+    for (const html of [tarot.optionSelfDrawHtml, tarot.optionSelfDrawAfterHtml]) {
+      expect(html).not.toContain('tương ứng với 4 lá');
+      expect(html).not.toContain('<ol');
+    }
   });
 
   it('có nội dung thì hiện theo thứ tự tarot, astrology, i_ching, anchor và người viết', async () => {
@@ -364,6 +370,7 @@ describe('loadGuidesPage', () => {
     const [tarot] = (await loadGuidesPage(db(), testCfg, 'vi')).guides;
     expect(tarot.topicCounts).toEqual([]);
     expect(tarot.optionSelfDrawHtml).toBe('<p>Chọn số bất kỳ từ 0–77.</p>\n');
+    expect(tarot.optionSelfDrawAfterHtml).toBeNull();
   });
 
   it('Tarot chỉ có dòng số lá: Cách 2 HTML null', async () => {
@@ -371,6 +378,7 @@ describe('loadGuidesPage', () => {
     const [tarot] = (await loadGuidesPage(db(), testCfg, 'vi')).guides;
     expect(tarot.topicCounts).toEqual([{ topic: 'Công việc', count: 4 }]);
     expect(tarot.optionSelfDrawHtml).toBeNull();
+    expect(tarot.optionSelfDrawAfterHtml).toBeNull();
   });
 
   it('hướng dẫn có Cách 2 nhưng Cách 1 NULL vẫn bị ẩn', async () => {

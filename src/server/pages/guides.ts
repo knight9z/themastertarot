@@ -73,17 +73,18 @@ export function toGuideViews(
     .sort((a, b) => GUIDE_METHODS.indexOf(a.method) - GUIDE_METHODS.indexOf(b.method))
     .map((row) => {
       const selfDraw = localize(row.optionSelfDraw, locale);
-      const { counts, rest } =
+      const { counts, before, after } =
         row.method === 'tarot' && selfDraw !== null
           ? parseTopicCounts(selfDraw)
-          : { counts: [], rest: selfDraw };
+          : { counts: [], before: selfDraw, after: null };
       return {
         method: row.method,
         anchor: GUIDE_ANCHORS[row.method],
         title: localize(row.title, locale) ?? '',
         author: row.author,
         optionReaderDrawsHtml: renderMarkdown(localize(row.optionReaderDraws, locale)) ?? '',
-        optionSelfDrawHtml: renderMarkdown(rest),
+        optionSelfDrawHtml: renderMarkdown(before),
+        optionSelfDrawAfterHtml: renderMarkdown(after),
         topicCounts: counts,
         bodyHtml: renderMarkdown(localize(row.body, locale)),
         infographics: imagesByMethod.get(row.method) ?? [],

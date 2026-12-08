@@ -87,6 +87,7 @@ const tarot = (patch: Partial<GuideView> = {}): GuideView => ({
   author: null,
   optionReaderDrawsHtml: '<p>Reader rút bài cho bạn.</p>\n',
   optionSelfDrawHtml: '<p>Bộ bài có 78 lá tương ứng với các con số từ 0–77.</p>\n',
+  optionSelfDrawAfterHtml: null,
   topicCounts: [
     { topic: 'Công việc – tài chính', count: 4 },
     { topic: 'Mối quan hệ', count: 5 },
@@ -104,6 +105,7 @@ const astrology = (patch: Partial<GuideView> = {}): GuideView => ({
   author: 'UP',
   optionReaderDrawsHtml: '<p>Gửi ngày giờ sinh.</p>\n',
   optionSelfDrawHtml: null,
+  optionSelfDrawAfterHtml: null,
   topicCounts: [],
   bodyHtml: '<p>Phần mở đầu.</p>\n',
   infographics: [],
@@ -117,6 +119,7 @@ const iChing = (patch: Partial<GuideView> = {}): GuideView => ({
   author: 'Mèo',
   optionReaderDrawsHtml: '<p>Mèo gieo quẻ cho bạn.</p>\n',
   optionSelfDrawHtml: '<p>Tự gieo quẻ.</p>\n',
+  optionSelfDrawAfterHtml: null,
   topicCounts: [],
   bodyHtml: null,
   infographics: [{ url: 'https://media.example.test/images/kd-1.webp', width: 800, height: 1000 }],
@@ -510,11 +513,9 @@ describe('GuideSection (CMP-43) và TopicCountList (CMP-44)', () => {
     expect(text(root).split(REPEAT_RULE)).toHaveLength(2);
   });
 
-  it('Cách 2 đã viết quy tắc không trùng số: giữ nguyên chữ của admin, không thêm RuleNote', async () => {
+  it('Cách 2 đã viết quy tắc không trùng số (sau danh sách): giữ chữ của admin ở dưới danh sách, không thêm RuleNote', async () => {
     const seedRule = 'Lưu ý: không chọn hai con số trùng nhau cho cùng một chủ đề xem.';
-    const guide = tarot({
-      optionSelfDrawHtml: `<p>Bộ bài có 78 lá tương ứng với các con số từ 0–77.</p>\n<p>${seedRule}</p>\n`,
-    });
+    const guide = tarot({ optionSelfDrawAfterHtml: `<p>${seedRule}</p>\n` });
     for (const root of [
       await renderComponent(GuideSection, { guide }),
       await renderComponent(GuideSection, { guide, compact: true }),
@@ -524,6 +525,10 @@ describe('GuideSection (CMP-43) và TopicCountList (CMP-44)', () => {
       expect(root.querySelector('.rule-note')).toBeNull();
       expect(root.querySelectorAll('.count-list > li')).toHaveLength(3);
       expect(text(root).match(/trùng/g)).toHaveLength(1);
+      // Thứ tự như admin viết: câu mở đầu, danh sách số lá, rồi câu lưu ý.
+      const html = root.toString();
+      expect(html.indexOf('0–77')).toBeLessThan(html.indexOf('count-list'));
+      expect(html.indexOf('count-list')).toBeLessThan(html.indexOf(seedRule));
     }
   });
 
