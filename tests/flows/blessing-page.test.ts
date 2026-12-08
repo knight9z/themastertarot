@@ -112,10 +112,13 @@ describe('GET /thong-diep-vu-tru', () => {
       for (const m of text.matchAll(/(?:from|import)\s*"\.\/([^"]+\.js)"/g)) queue.push(m[1] ?? '');
     }
     expect([...files.values()].join('\n')).toContain('/api/blessing/today');
-    for (const name of files.keys()) {
-      expect(name).not.toMatch(/^(preact|hooks|jsxRuntime|signals|client)\./);
-    }
-    expect([...files.values()].join('\n')).not.toMatch(/options\.vnode|__H/);
+    // Danh sách cho phép thay cho dò dấu hiệu của Preact (mã đã nén không còn tên nhận ra được):
+    // chỉ file của khối và chunk ngày giờ dùng chung (src/shared/dates). Thêm chunk mới vào đồ thị
+    // này thì phải xem lại nó không kéo Preact hay code của island vào trang công khai.
+    expect([...files.keys()].map((name) => name.replace(/\.[\w-]+\.js$/, '')).sort()).toEqual([
+      'BlessingBlock.astro_astro_type_script_index_0_lang',
+      'dates',
+    ]);
   });
 
   it('chưa có thông điệp: trang riêng hiện lá trống (DS-133)', async () => {

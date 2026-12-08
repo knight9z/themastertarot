@@ -3,7 +3,7 @@
 // nhật" ở cả trang quản trị lẫn trang công khai), form sửa hydrate (astro-island GuideForm, props
 // không có email), slug lạ (method thô của API, khoá của Object.prototype) → 404 trong khung.
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { adminUsers } from '../../src/server/db/schema';
+import { adminUsers, auditLog } from '../../src/server/db/schema';
 import { addAdminUser, db, setGuide, snapshotDb } from '../workers/fixtures';
 import { fetchPage, mockAccess } from './helpers';
 
@@ -70,8 +70,18 @@ describe('/admin/guides', () => {
 
 describe('/admin/guides/[method]', () => {
   it('/tarot: form hydrate (astro-island GuideForm, props chỉ có bản ghi và ảnh), hộp mẹo số lá', async () => {
+    // Một dòng nhật ký có email: đầu trang hiện email (render ở server), props của island thì không.
+    const email = 'nguyen.thu.trang.1990@gmail.com';
+    await db().insert(auditLog).values({
+      occurredAt: '2026-12-05T09:30:00.000Z',
+      actorEmail: email,
+      action: 'update',
+      entityType: 'draw_guide',
+      entityId: 'tarot',
+    });
     const { status, html } = await page('/admin/guides/tarot');
     expect(status).toBe(200);
+    expect(html).toContain(`Lưu lần cuối 05/12/2026 16:30 bởi ${email}`);
     expect(html).toContain('<title>Hướng dẫn Tarot | Quản trị The Masters Tarot</title>');
     const island = [...html.matchAll(/<astro-island([^>]*)>/g)]
       .map((m) => decode(m[1] ?? ''))
@@ -81,6 +91,8 @@ describe('/admin/guides/[method]', () => {
     expect(island).toContain('"method"');
     expect(island).toContain('"option_reader_draws"');
     expect(island).not.toContain('last_saved');
+    expect(island).not.toContain('@');
+    expect(island).not.toContain(email);
     expect(html).toContain('class="format-tip"');
     expect(html).toContain('- {chủ đề}: N số');
     expect(html).toContain('href="/huong-dan-trai-bai#tarot"');

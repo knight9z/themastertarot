@@ -1,4 +1,6 @@
+import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { siteSettings } from '../../src/server/db/schema';
 import {
   getSiteSettings,
   siteSettingsQuery,
@@ -29,6 +31,25 @@ describe('đọc cài đặt chung', () => {
     const s = await getSiteSettings(db());
     expect(s.bookingFormUrl).toBe('https://forms.gle/test');
     expect(s.contactEmail).toBe('a@b.vn');
+  });
+
+  it('đọc được fanpage và Messenger khác NULL', async () => {
+    const links = {
+      fanpageUrl: 'https://www.facebook.com/masterstarot',
+      messengerUrl: 'https://m.me/masterstarot',
+    };
+    await setSettings(links);
+    expect(await getSiteSettings(db())).toMatchObject({ ...SEED, ...links });
+  });
+
+  it('setSettings đổi updated_at (kể cả patch rỗng) như một lần sửa thật', async () => {
+    const OLD = '2000-01-01T00:00:00.000Z';
+    await db().update(siteSettings).set({ updatedAt: OLD }).where(eq(siteSettings.id, 1));
+    await setSettings({});
+    const s = await getSiteSettings(db());
+    expect(s.updatedAt).not.toBe(OLD);
+    expect(s.updatedAt).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+    expect(s).toMatchObject(SEED);
   });
 
   it('siteSettingsQuery gộp được vào batch', async () => {

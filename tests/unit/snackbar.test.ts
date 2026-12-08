@@ -116,6 +116,31 @@ describe('Snackbar render trên DOM (Preact)', () => {
 
     await act(() => render(null, root as unknown as Element));
   });
+
+  it('hiện đúng 4,2 giây rồi ẩn (bỏ is-on), giữ chữ để mờ dần', async () => {
+    vi.useFakeTimers();
+    try {
+      const doc = new FakeDocument();
+      vi.stubGlobal('document', doc);
+      const root = doc.createElement('div');
+      await act(() => render(h(Snackbar, {}), root as unknown as Element));
+      const toast = root.find('div');
+      if (!toast) throw new Error('không thấy .toast');
+
+      await act(() => showSnackbar('Đã lưu'));
+      expect(toast.getAttribute('class')).toBe('toast is-on');
+      await act(() => void vi.advanceTimersByTime(SNACKBAR_MS - 1));
+      expect(toast.getAttribute('class')).toBe('toast is-on');
+      await act(() => void vi.advanceTimersByTime(1));
+      expect(toast.getAttribute('class')).toBe('toast');
+      expect(toast.find('span')?.textContent).toBe('Đã lưu');
+      expectExposed(toast);
+
+      await act(() => render(null, root as unknown as Element));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
 
 describe('CSS snackbar (admin.css)', () => {
@@ -124,11 +149,12 @@ describe('CSS snackbar (admin.css)', () => {
     /\/\*[\s\S]*?\*\//g,
     '',
   );
+  /** Khai báo của mọi khối có đúng selector này (gộp lại), để khối viết sau không lọt kiểm tra. */
   function block(selector: string): string {
     const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const match = new RegExp(`(?:^|\\n)${escaped}\\s*\\{([^}]*)\\}`).exec(css);
-    if (!match) throw new Error(`không thấy khối ${selector}`);
-    return match[1] ?? '';
+    const matches = [...css.matchAll(new RegExp(`(?:^|\\n)${escaped}\\s*\\{([^}]*)\\}`, 'g'))];
+    if (matches.length === 0) throw new Error(`không thấy khối ${selector}`);
+    return matches.map((m) => m[1] ?? '').join('\n');
   }
 
   it('vùng .toast luôn trong cây trợ năng: không đặt visibility trên chính vùng status', () => {

@@ -1,7 +1,9 @@
 // Form hồ sơ Reader (T5.10; PG-12, CMP-56, CMP-66, Q-A14, VAL-13, D-20): payload thuần, trạng thái
 // ban đầu, kiểm tra phía trình duyệt bằng schema dùng chung, danh sách kiểm tra đủ nội dung, và cấu
 // trúc form render phía server (mỗi path lỗi thiếu trường gắn đúng một ô).
-import { describe, expect, it } from 'vitest';
+import { h, render } from 'preact';
+import { act } from 'preact/test-utils';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import ReaderForm from '../../src/components/admin/ReaderForm';
 import { fieldId } from '../../src/components/admin/lib/form-state';
 import {
@@ -17,6 +19,7 @@ import { te } from '../../src/i18n/t';
 import { fieldErrorsFromZod } from '../../src/shared/field-errors';
 import type { LineageRecord, MediaRef, ReaderRecord, ToolRecord } from '../../src/shared/api-types';
 import { READER_MISSING_FIELD_ERRORS, readerMissingFields } from '../../src/shared/readiness';
+import { FakeDocument, FakeElement, resetFocus } from './helpers/fake-dom';
 import { renderComponent } from './helpers/render';
 
 const media = (id: string, kind: 'image' | 'audio'): MediaRef => ({
@@ -376,4 +379,62 @@ describe('ReaderForm render phía server', () => {
       'Website hiện: Trung Hoa, Trương Quả Lão.',
     );
   });
+});
+
+// ---------- DOM giả: lỗi audio kết nối khi bấm Lưu ----------
+
+describe('ReaderForm trên DOM: lỗi audio kết nối ở nhóm lựa chọn', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  async function mount(initial: ReaderRecord) {
+    const doc = new FakeDocument();
+    vi.stubGlobal('document', doc);
+    vi.stubGlobal('window', new EventTarget());
+    vi.stubGlobal('location', { hash: '', reload: vi.fn() });
+    resetFocus();
+    const root = doc.documentElement.appendChild(doc.createElement('div'));
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    await act(() =>
+      render(
+        h(ReaderForm, { initial, lineages: LINEAGES, tools: TOOLS, mode: 'edit' }),
+        root as unknown as Element,
+      ),
+    );
+    return { doc, root, fetchMock };
+  }
+
+  it.each([
+    [
+      'same',
+      0,
+      'Chưa có audio giới thiệu để dùng chung. Tải audio giới thiệu lên, hoặc chọn Chưa có.',
+    ],
+    ['own', 1, 'Chưa có file riêng. Tải file lên, hoặc chọn Chưa có.'],
+  ] as const)(
+    'chọn "%s" khi chưa có file rồi bấm Lưu → không gửi; lỗi dưới nhóm lựa chọn, nhóm aria-invalid',
+    async (_, index, message) => {
+      const { doc, root, fetchMock } = await mount(
+        record({ intro_audio: null, connection_audio: null, is_active: false }),
+      );
+      const radio = doc.getElementById(`${fieldId('connection')}-${index}`) as FakeElement;
+      await act(() => {
+        Object.assign(radio, { checked: true });
+        radio.dispatchEvent(new Event('change'));
+      });
+      await act(async () => {
+        root.find('form')?.dispatchEvent(new Event('submit', { cancelable: true }));
+        await new Promise((r) => setTimeout(r, 0));
+      });
+
+      expect(fetchMock).not.toHaveBeenCalled();
+      const group = doc.getElementById(fieldId('connection'));
+      expect(group?.getAttribute('aria-invalid')).toBe('true');
+      const errorId = `${fieldId('connection')}-err`;
+      expect(group?.getAttribute('aria-describedby')?.split(' ')).toContain(errorId);
+      expect(doc.getElementById(errorId)?.textContent).toContain(message);
+    },
+  );
 });

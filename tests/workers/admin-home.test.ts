@@ -44,13 +44,16 @@ async function saveReaderAs(user: AdminUser, id: string, patch: Record<string, u
 
 describe('loadAdminHome', () => {
   it('owner không gắn hồ sơ: không có thẻ, không có thông báo, lời chào chung', async () => {
-    expect(await loadAdminHome(db(), testCfg, OWNER)).toEqual({
+    const view = await loadAdminHome(db(), testCfg, OWNER);
+    expect(view).toEqual({
       greetingName: null,
       myProfile: null,
       unlinked: false,
       agreementNote: false,
       sections: visibleSectionGroups(OWNER),
     });
+    // So thẳng, không qua hàm đang kiểm: owner thấy mục cài đặt chung (F-AD10).
+    expect(view.sections.flatMap((g) => g.items.map((i) => i.key))).toContain('settings');
   });
 
   it('Reader gắn meo đã lưu hồ sơ một lần → thẻ có ảnh, tên, trạng thái, lần lưu cuối bởi tên hiển thị', async () => {

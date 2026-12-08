@@ -100,7 +100,8 @@ export function interleavedDb(between: () => Promise<unknown>): Database {
 export async function snapshotDb(): Promise<() => Promise<void>> {
   const { results: tables } = await env.DB.prepare(
     `SELECT name FROM sqlite_master WHERE type = 'table'
-       AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name <> 'd1_migrations'`,
+       AND name NOT LIKE 'sqlite\\_%' ESCAPE '\\'
+       AND name NOT LIKE '\\_cf\\_%' ESCAPE '\\' AND name <> 'd1_migrations'`,
   ).all<{ name: string }>();
   const snapshot = await Promise.all(
     tables.map(async ({ name }) => ({
@@ -127,9 +128,15 @@ export async function snapshotDb(): Promise<() => Promise<void>> {
   };
 }
 
-/** Ghi đè các trường cài đặt chung của dòng duy nhất (id = 1). */
+/**
+ * Ghi đè các trường cài đặt chung của dòng duy nhất (id = 1) và đặt `updated_at` là lúc gọi, như
+ * một lần sửa thật (test đụng độ không phải tự đổi `updated_at`; patch rỗng vẫn chạy được).
+ */
 export async function setSettings(patch: Partial<SiteLinks>): Promise<void> {
-  await db().update(siteSettings).set(patch).where(eq(siteSettings.id, 1));
+  await db()
+    .update(siteSettings)
+    .set({ ...patch, updatedAt: new Date().toISOString() })
+    .where(eq(siteSettings.id, 1));
 }
 
 export function setBookingFormUrl(url: string): Promise<void> {

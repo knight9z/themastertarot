@@ -64,6 +64,8 @@ function mapIssue(issue: ZodError['issues'][number]): Mapped {
         // Refine có thể đưa cận qua `params: { min, max }`.
         return outOfRange(numberParam(issue.params, 'min'), numberParam(issue.params, 'max'));
       }
+      // `params.text` chỉ do schema của form quản trị (src/components/admin/lib) đặt; schema của máy
+      // chủ không bao giờ đặt (tests/unit/errors.test.ts kiểm), nên câu trả về từ API luôn theo mã.
       const text = (issue.params as { text?: unknown } | undefined)?.text;
       return typeof text === 'string' ? { code: issue.message, text } : { code: issue.message };
     }

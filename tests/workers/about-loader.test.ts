@@ -59,28 +59,40 @@ describe('loadAboutPage', () => {
     expect(v.readers.map((r) => r.id)).toEqual(['r-1', 'r-2', 'r-3', 'r-4']);
   });
 
-  it('ảnh bộ bài gồm ảnh công cụ trước (theo thứ tự công cụ), ảnh riêng sau', async () => {
+  it('ảnh bộ bài gồm ảnh công cụ trước (theo thứ tự công cụ của Reader), ảnh riêng sau', async () => {
     const isis = await addToolPhoto('isis-oracle');
-    const rider1 = await addToolPhoto('tarot-rider');
-    const rider2 = await addToolPhoto('tarot-rider');
+    const riderPhotos = [await addToolPhoto('tarot-rider'), await addToolPhoto('tarot-rider')];
     await addToolPhoto('buddha'); // công cụ Reader không dùng
+    // Thứ tự công cụ của Reader (reader_tools) ngược với tools.sort_order (Rider 5, Isis 6).
     await addActiveReader({
       id: 'r-a',
-      toolIds: ['tarot-rider', 'isis-oracle'],
+      toolIds: ['isis-oracle', 'tarot-rider'],
       deckPhotoCount: 2,
     });
+    // sort_order ngược thứ tự id media, để test phân biệt được xếp theo sort_order hay theo id.
+    const [riderLow, riderHigh] = [...riderPhotos].sort();
+    await db().update(toolPhotos).set({ sortOrder: 1 }).where(eq(toolPhotos.mediaId, riderHigh!));
+    await db().update(toolPhotos).set({ sortOrder: 2 }).where(eq(toolPhotos.mediaId, riderLow!));
+    const own = (
+      await db().select().from(readerDeckPhotos).where(eq(readerDeckPhotos.readerId, 'r-a'))
+    )
+      .map((row) => row.mediaId)
+      .sort();
+    const [ownLow, ownHigh] = own;
+    await db()
+      .update(readerDeckPhotos)
+      .set({ sortOrder: 1 })
+      .where(eq(readerDeckPhotos.mediaId, ownHigh!));
+    await db()
+      .update(readerDeckPhotos)
+      .set({ sortOrder: 2 })
+      .where(eq(readerDeckPhotos.mediaId, ownLow!));
+
     const [r] = (await loadAboutPage(db(), testCfg, 'vi')).readers;
-    expect(r.deckPhotos).toHaveLength(5);
-    expect(r.deckPhotos.slice(0, 3).map((p) => p.url)).toEqual([
-      imageUrl(rider1),
-      imageUrl(rider2),
-      imageUrl(isis),
-    ]);
-    expect(r.deckPhotos[3]).toEqual({
-      url: expect.stringMatching(/^https:\/\/media\.example\.test\/images\//),
-      width: 800,
-      height: 1200,
-    });
+    expect(r.deckPhotos.map((p) => p.url)).toEqual(
+      [isis, riderHigh, riderLow, ownHigh, ownLow].map((id) => imageUrl(id!)),
+    );
+    expect(r.deckPhotos[3]).toEqual({ url: imageUrl(ownHigh!), width: 800, height: 1200 });
   });
 
   it('một ảnh vừa là ảnh công cụ vừa là ảnh riêng, hoặc thuộc hai công cụ, chỉ hiện một lần', async () => {

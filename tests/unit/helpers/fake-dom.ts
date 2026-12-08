@@ -3,6 +3,16 @@
 // Không mô phỏng CSS hay layout; test kiểm cấu trúc, thuộc tính và danh tính node.
 
 const XHTML = 'http://www.w3.org/1999/xhtml';
+/** Phần tử mà `disabled` có tác dụng (HTML: "disabled form controls"). */
+const DISABLEABLE = new Set([
+  'button',
+  'input',
+  'select',
+  'textarea',
+  'fieldset',
+  'optgroup',
+  'option',
+]);
 
 class FakeNode extends EventTarget {
   parentNode: FakeElement | null = null;
@@ -63,7 +73,12 @@ export class FakeElement extends FakeNode {
   setAttribute(name: string, value: unknown): void {
     this.attrs.set(name.toLowerCase(), String(value));
     // Như trình duyệt: ô đang focus mà bị tắt (kể cả qua `fieldset` cha) thì mất focus về `<body>`.
-    if (name.toLowerCase() === 'disabled' && focus.current && this.contains(focus.current)) {
+    if (
+      name.toLowerCase() === 'disabled' &&
+      focus.current &&
+      this.contains(focus.current) &&
+      focus.current.inDisabled
+    ) {
       focus.current = null;
     }
   }
@@ -145,8 +160,13 @@ export class FakeElement extends FakeNode {
     focus.current = this.localName === 'body' ? null : this;
   }
 
-  /** Chính nó mang `disabled`, hoặc nằm trong một `fieldset` mang `disabled`. */
+  /**
+   * Ô điều khiển form (button, input, select, textarea…) mang `disabled`, hoặc nằm trong một
+   * `fieldset` mang `disabled`. Như trình duyệt, phần tử khác (tiêu đề, vùng có tabindex) trong
+   * fieldset tắt vẫn nhận focus.
+   */
   get inDisabled(): boolean {
+    if (!DISABLEABLE.has(this.localName)) return false;
     if (this.hasAttribute('disabled')) return true;
     for (let p = this.parentNode; p; p = p.parentNode) {
       if (p.localName === 'fieldset' && p.hasAttribute('disabled')) return true;

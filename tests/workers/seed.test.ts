@@ -51,13 +51,20 @@ describe('chủ đề (BR-01, Q-A16)', () => {
 
 describe('Reader và gói (CON-14, Q-M03)', () => {
   it('có ba Reader mèo, lan-uyen, jane với dòng chảy và công cụ theo brief', async () => {
-    const rows = await all<{ id: string; display_name: string; lineage_id: string; tools: string }>(
-      `select r.id, r.display_name, r.lineage_id,
-              (select group_concat(tool_id, ',') from
-                (select tool_id from reader_tools t where t.reader_id = r.id order by t.sort_order)
-              ) as tools
-       from readers r order by r.sort_order`,
+    const readers = await all<{ id: string; display_name: string; lineage_id: string }>(
+      'select id, display_name, lineage_id from readers order by sort_order',
     );
+    // Gom công cụ ở đây theo sort_order: SQLite không bảo đảm thứ tự của group_concat.
+    const readerTools = await all<{ reader_id: string; tool_id: string }>(
+      'select reader_id, tool_id from reader_tools order by reader_id, sort_order',
+    );
+    const rows = readers.map((r) => ({
+      ...r,
+      tools: readerTools
+        .filter((t) => t.reader_id === r.id)
+        .map((t) => t.tool_id)
+        .join(','),
+    }));
     expect(rows).toEqual([
       { id: 'meo', display_name: 'Mèo', lineage_id: 'chinese', tools: 'tarot-kinh-dich,buddha' },
       { id: 'lan-uyen', display_name: 'Lan Uyên', lineage_id: 'greek', tools: 'tarot,chiem-tinh' },
@@ -70,6 +77,60 @@ describe('Reader và gói (CON-14, Q-M03)', () => {
     ]);
   });
 
+  it('dòng chảy và hình tượng theo brief: Hy Lạp Athena, Ai Cập Isis, Trung Hoa Trương Quả Lão', async () => {
+    const rows = await all<{ id: string; name: string; figure: string }>(
+      'select id, name, figure from lineages order by sort_order',
+    );
+    expect(rows.map((r) => [r.id, vi(r.name), vi(r.figure)])).toEqual([
+      ['greek', 'Hy Lạp', 'Athena'],
+      ['egyptian', 'Ai Cập', 'Isis'],
+      ['chinese', 'Trung Hoa', 'Trương Quả Lão'],
+    ]);
+  });
+
+  it('công cụ: tên và loại', async () => {
+    const rows = await all<{ id: string; name: string; type: string }>(
+      'select id, name, type from tools order by sort_order',
+    );
+    expect(rows.map((r) => [r.id, vi(r.name), r.type])).toEqual([
+      ['tarot-kinh-dich', 'Tarot Kinh Dịch', 'tarot_deck'],
+      ['buddha', 'Bộ bài Buddha', 'tarot_deck'],
+      ['tarot', 'Tarot', 'tarot_deck'],
+      ['chiem-tinh', 'Chiêm tinh, bản đồ sao', 'astrology'],
+      ['tarot-rider', 'Tarot Rider', 'tarot_deck'],
+      ['isis-oracle', 'Isis Oracle', 'oracle_deck'],
+    ]);
+  });
+
+  it('ba nhóm dịch vụ (nhóm Chữa lành đã bỏ); năm gói với tên, nhóm, method', async () => {
+    const categories = await all<{ id: string; name: string }>(
+      'select id, name from categories order by sort_order',
+    );
+    expect(categories.map((c) => [c.id, vi(c.name)])).toEqual([
+      [
+        'cau-hoi-hien-tai-tuong-lai',
+        'Câu hỏi cho các vấn đề hiện tại hoặc dự báo tình hình trong tương lai',
+      ],
+      ['vong-lap-tam-thuc', 'Gọi tên vòng lặp tâm thức & hỗ trợ tháo gỡ bẻ khoá vòng lặp'],
+      ['su-menh-linh-hon', 'Giải mã sứ mệnh và bài học linh hồn'],
+    ]);
+    const packages = await all<{ id: string; category_id: string; name: string; method: string }>(
+      'select id, category_id, name, method from packages order by category_id, sort_order',
+    );
+    expect(packages.map((p) => [p.id, p.category_id, vi(p.name), p.method])).toEqual([
+      ['tarot-basic', 'cau-hoi-hien-tai-tuong-lai', 'Tarot basic', 'tarot'],
+      ['ban-do-sao-co-ban', 'cau-hoi-hien-tai-tuong-lai', 'Bản đồ sao cơ bản', 'astrology'],
+      ['tarot-chuyen-sau', 'cau-hoi-hien-tai-tuong-lai', 'Tarot chuyên sâu', 'tarot'],
+      [
+        'giai-ma-su-menh-linh-hon',
+        'su-menh-linh-hon',
+        'Giải mã sứ mệnh và bài học linh hồn',
+        'other',
+      ],
+      ['goi-ten-vong-lap-tam-thuc', 'vong-lap-tam-thuc', 'Gọi tên vòng lặp tâm thức', 'other'],
+    ]);
+  });
+
   it('Reader và gói trong dữ liệu khởi tạo đều đang tắt', async () => {
     expect(await count('select count(*) as n from readers')).toBe(3);
     expect(await count('select count(*) as n from packages')).toBe(5);
@@ -78,13 +139,12 @@ describe('Reader và gói (CON-14, Q-M03)', () => {
   });
 
   it('offering đúng Q-M03', async () => {
-    const rows = await all<{ package_id: string; readers: string }>(
-      `select package_id, group_concat(reader_id, ',') as readers
-       from (select package_id, reader_id from offerings where is_active = 1
-             order by package_id, reader_id)
-       group by package_id`,
+    const rows = await all<{ package_id: string; reader_id: string }>(
+      `select package_id, reader_id from offerings where is_active = 1
+       order by package_id, reader_id`,
     );
-    const byPackage = Object.fromEntries(rows.map((r) => [r.package_id, r.readers.split(',')]));
+    const byPackage: Record<string, string[]> = {};
+    for (const r of rows) (byPackage[r.package_id] ??= []).push(r.reader_id);
     expect(byPackage).toEqual({
       'tarot-basic': ['jane', 'lan-uyen', 'meo'],
       'ban-do-sao-co-ban': ['lan-uyen'],
@@ -204,15 +264,15 @@ describe('hướng dẫn trải bài (F-D03, Q-M05)', () => {
 
     const tarot = byMethod.tarot;
     expect(vi(tarot.title)).toBe('Tarot');
+    expect(tarot).toMatchObject({ author: null, body: null });
     expect(vi(tarot.option_reader_draws)).toBe('Reader rút bài cho bạn.');
-    const selfDraw = vi(tarot.option_self_draw) ?? '';
-    expect(selfDraw.split('\n')).toEqual(
-      expect.arrayContaining([
-        '1. Công việc – tài chính: 4 số tương ứng với 4 lá',
-        '2. Mối quan hệ: 5 số tương ứng với 5 lá',
-        '3. Phát triển bản thân: 7 số tương ứng với 7 lá',
+    expect(vi(tarot.option_self_draw)).toBe(
+      'Bộ bài có 78 lá tương ứng với các con số từ 0–77. Bạn chọn con số bất kỳ nào xuất hiện ' +
+        'trong đầu, lá bài bạn chọn sẽ tương ứng với con số đó.\n\n' +
+        '1. Công việc – tài chính: 4 số tương ứng với 4 lá\n' +
+        '2. Mối quan hệ: 5 số tương ứng với 5 lá\n' +
+        '3. Phát triển bản thân: 7 số tương ứng với 7 lá\n\n' +
         'Lưu ý: không chọn hai con số trùng nhau cho cùng một chủ đề xem.',
-      ]),
     );
 
     expect(byMethod.astrology).toMatchObject({
@@ -236,7 +296,8 @@ describe('tên không được lên website (Q-C01, Q-C02)', () => {
   it('không có chuỗi "Hiền Minh", "Minh Thư" trong mọi bảng', async () => {
     const tables = await all<{ name: string }>(
       `select name from sqlite_master
-       where type = 'table' and name not like 'sqlite_%' and name not like '_cf_%'`,
+       where type = 'table' and name not like 'sqlite\\_%' escape '\\'
+         and name not like '\\_cf\\_%' escape '\\'`,
     );
     expect(tables.length).toBeGreaterThanOrEqual(18);
     const forbidden = ['hiền minh', 'minh thư'];

@@ -212,7 +212,9 @@ describe('commitWrite', () => {
     it('lệnh được canh đổi dòng: audit đặt ngay sau nó, kết quả trả về theo thứ tự statements', async () => {
       const h = harness();
       const d = h.ctx.db;
-      const entries = Array.from({ length: 20 }, (_, i) => topicEntry(`t-${i}`, {}, {}));
+      const entries = Array.from({ length: 20 }, (_, i) =>
+        topicEntry(`t-${i}`, { i, name: 'cũ' }, { i, name: 'mới' }),
+      );
 
       const results = await commitWrite(
         h.ctx,
@@ -228,7 +230,19 @@ describe('commitWrite', () => {
 
       expect(results.map((r) => r.meta.changes)).toEqual([1, 0]);
       expect(await topicName('cong-viec')).toEqual({ vi: 'Đã sửa' });
-      expect((await auditRows()).map((r) => r.entityId)).toEqual(entries.map((e) => e.entityId));
+      // Đủ mọi cột của từng dòng (trừ id tự tăng), không chỉ entity_id.
+      expect(await auditRows()).toEqual(
+        entries.map((e) => ({
+          id: expect.any(Number),
+          occurredAt: '2026-12-02T01:00:00.000Z',
+          actorEmail: 'meo@example.vn',
+          action: 'update',
+          entityType: 'topic',
+          entityId: e.entityId,
+          beforeJson: JSON.stringify(e.before),
+          afterJson: JSON.stringify(e.after),
+        })),
+      );
       expect(h.purge).toHaveBeenCalledWith(['site-html']);
     });
 

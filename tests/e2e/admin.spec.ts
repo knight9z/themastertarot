@@ -38,16 +38,20 @@ test.describe('Hồ sơ Reader (PG-12)', () => {
     await expect(saveButton(page)).toBeFocused();
     expect(await page.evaluate(() => document.activeElement === document.body)).toBe(false);
 
-    const puts: string[] = [];
-    page.on('request', (r) => {
-      if (r.method() === 'PUT') puts.push(r.url());
-    });
+    // Điểm chờ của khẳng định "không có PUT": chờ tối đa 1 giây một request PUT; hết giờ mà không
+    // có thì đạt (không khẳng định ngay sau cú bấm, lúc request có thể chưa kịp đi).
+    const sentPut = page
+      .waitForRequest((r) => r.method() === 'PUT', { timeout: 1_000 })
+      .then(
+        () => true,
+        () => false,
+      );
     await saveButton(page).press('Enter');
     // Playwright coi aria-disabled là "không bật" nên chờ mãi; force để bấm thật vào nút đang khoá.
     await saveButton(page).click({ force: true });
     await expect(saveButton(page)).toBeFocused();
     await expect(page.locator('.save-status')).toHaveText(/^Đã lưu lúc /);
-    expect(puts).toEqual([]);
+    expect(await sentPut).toBe(false);
   });
 
   test('Enter trong ô nhập: lưu xong focus trở lại đúng ô đó (fieldset tắt lúc lưu)', async ({

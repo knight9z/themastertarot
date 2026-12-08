@@ -341,17 +341,24 @@ describe('sửa một mục trong lúc người khác sắp lại', () => {
 });
 
 describe('PUT /api/admin/sort-order/{collection}', () => {
-  it.each(['media', 'blessings', 'readers_tools', 'site_settings'])(
-    'collection %s → 404 NOT_FOUND; không ghi',
-    async (collection) => {
-      const { ctx, purge } = harness();
-      const res = await reorder(collection, { ids: ['meo'] }, ctx);
-      expect(res.status).toBe(404);
-      expect((await errorOf(res)).code).toBe('NOT_FOUND');
-      expect(await auditCount()).toBe(0);
-      expect(purge).not.toHaveBeenCalled();
-    },
-  );
+  // Tên khoá của Object.prototype: tra bảng collection bằng object thường sẽ nhận nhầm.
+  it.each([
+    'media',
+    'blessings',
+    'readers_tools',
+    'site_settings',
+    '__proto__',
+    'constructor',
+    'toString',
+    'hasOwnProperty',
+  ])('collection %s → 404 NOT_FOUND; không ghi', async (collection) => {
+    const { ctx, purge } = harness();
+    const res = await reorder(collection, { ids: ['meo'] }, ctx);
+    expect(res.status).toBe(404);
+    expect((await errorOf(res)).code).toBe('NOT_FOUND');
+    expect(await auditCount()).toBe(0);
+    expect(purge).not.toHaveBeenCalled();
+  });
 
   it('40 chủ đề trong một request → 200; một batch dưới 50 câu lệnh; audit cho 39 id đổi chỗ', async () => {
     const extra = Array.from({ length: 34 }, (_, i) => `chu-de-${String(i).padStart(2, '0')}`);

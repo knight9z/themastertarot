@@ -11,18 +11,19 @@ export const SITE = 'https://example.com';
 export const ACCESS_TEAM_DOMAIN = 'https://test.cloudflareaccess.com';
 export const ACCESS_AUD = 'test-aud-0000000000000000000000000000000000000000000000000000000';
 
-type AccessMock = {
-  sign: (email: string) => Promise<string>;
-  forge: (email: string) => Promise<string>;
-};
+/** `audience` khác ACCESS_AUD để thử JWT ký đúng khoá nhưng cấp cho ứng dụng Access khác. */
+type SignOptions = { audience?: string };
+type Sign = (email: string, options?: SignOptions) => Promise<string>;
 
-async function signer(): Promise<{ jwks: string; sign: (email: string) => Promise<string> }> {
+type AccessMock = { sign: Sign; forge: Sign };
+
+async function signer(): Promise<{ jwks: string; sign: Sign }> {
   const pair = await generateKeyPair('RS256');
   const jwk = { ...(await exportJWK(pair.publicKey)), kid: 'flows', alg: 'RS256', use: 'sig' };
-  const sign = (email: string) =>
+  const sign: Sign = (email, { audience = ACCESS_AUD } = {}) =>
     new SignJWT({ email })
       .setProtectedHeader({ alg: 'RS256', kid: 'flows' })
-      .setAudience(ACCESS_AUD)
+      .setAudience(audience)
       .setIssuer(ACCESS_TEAM_DOMAIN)
       .setIssuedAt()
       .setExpirationTime('1h')

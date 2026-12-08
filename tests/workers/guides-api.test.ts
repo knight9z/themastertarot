@@ -341,9 +341,11 @@ describe('PUT /api/admin/draw-guides/{method}', () => {
   });
 
   it('ảnh bị xoá giữa lúc kiểm tra và lúc ghi → 400 not_found, không ghi gì', async () => {
+    // Tự dựng trạng thái ban đầu, không dựa vào ảnh test trước để lại.
+    const [kept, gone] = await imageIds(2);
+    await seedInfographics('i_ching', [kept]);
     const before = (await viewOf('i_ching')).record;
     const rowBefore = await findGuide('i_ching');
-    const [gone] = await imageIds(1);
     const real = env.DB;
     const racing = createDb({
       prepare: (query: string) => real.prepare(query),
@@ -360,7 +362,7 @@ describe('PUT /api/admin/draw-guides/{method}', () => {
     expect(res.status).toBe(400);
     expect(pairs(await errorOf(res))).toEqual([{ path: 'infographic_ids.0', code: 'not_found' }]);
     expect(await findGuide('i_ching')).toEqual(rowBefore);
-    expect(await infographicIdsOf('i_ching')).toEqual(before.infographic_ids);
+    expect(await infographicIdsOf('i_ching')).toEqual([kept]);
     expect(await auditCount()).toBe(auditBefore);
     expect(purge).not.toHaveBeenCalled();
   });

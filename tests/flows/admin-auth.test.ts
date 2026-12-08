@@ -1,5 +1,6 @@
 // Middleware nối cổng xác thực quản trị trên Worker đã build (T3.2, api-specification.md 2.1).
-// JWKS của Access được giả lập bằng mockAccess (helpers.ts).
+// JWKS của Access được giả lập bằng mockAccess (helpers.ts); spy `fetch` của nó giữ suốt file (cài
+// lại nếu bị gỡ), spy console.log của từng test gỡ ở afterEach.
 import { exports } from 'cloudflare:workers';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { adminUsers } from '../../src/server/db/schema';
@@ -7,10 +8,11 @@ import type { ApiErrorBody } from '../../src/shared/api-types';
 import { addAdminUser, db } from '../workers/fixtures';
 import { mockAccess } from './helpers';
 
-let sign: (email: string) => Promise<string>;
+let sign: Awaited<ReturnType<typeof mockAccess>>['sign'];
+let forge: Awaited<ReturnType<typeof mockAccess>>['forge'];
 
 beforeAll(async () => {
-  ({ sign } = await mockAccess());
+  ({ sign, forge } = await mockAccess());
   await db().delete(adminUsers);
   await addAdminUser({ email: 'owner@example.vn', role: 'owner' });
 });
@@ -35,11 +37,24 @@ function captureRequestLogs() {
 }
 
 describe('cổng xác thực quản trị trên Worker đã build', () => {
-  it('/api/admin/me không có JWT → 401 JSON UNAUTHENTICATED, no-store, có X-Request-Id', async () => {
-    const res = await fetchPath('/api/admin/me', { 'cf-ray': 'ray-auth' });
+  it.each(['/api/admin/me', '/api/admin/topics'])(
+    '%s không có JWT → 401 JSON UNAUTHENTICATED, no-store, có X-Request-Id',
+    async (path) => {
+      const res = await fetchPath(path, { 'cf-ray': 'ray-auth' });
+      expect(res.status).toBe(401);
+      expect(res.headers.get('X-Request-Id')).toBe('ray-auth');
+      expect(res.headers.get('Cache-Control')).toBe('no-store');
+      expect(((await res.json()) as ApiErrorBody).error.code).toBe('UNAUTHENTICATED');
+    },
+  );
+
+  // Cổng phải kiểm chữ ký và aud, không chỉ giải mã JWT: email trong hai token dưới đây có quyền.
+  it.each([
+    ['ký bằng khoá không có trong JWKS (cùng kid)', () => forge('owner@example.vn')],
+    ['aud của ứng dụng Access khác', () => sign('owner@example.vn', { audience: 'other' })],
+  ])('JWT %s → 401 JSON UNAUTHENTICATED', async (_, token) => {
+    const res = await fetchPath('/api/admin/me', { 'Cf-Access-Jwt-Assertion': await token() });
     expect(res.status).toBe(401);
-    expect(res.headers.get('X-Request-Id')).toBe('ray-auth');
-    expect(res.headers.get('Cache-Control')).toBe('no-store');
     expect(((await res.json()) as ApiErrorBody).error.code).toBe('UNAUTHENTICATED');
   });
 
@@ -82,6 +97,9 @@ describe('cổng xác thực quản trị trên Worker đã build', () => {
     const res = await fetchPath('/');
     expect(res.status).toBe(200);
     await res.body?.cancel();
-    expect(JSON.parse(logs()[0] ?? '{}')).not.toHaveProperty('actor');
+    const lines = logs();
+    expect(lines).toHaveLength(1);
+    expect(JSON.parse(lines[0] ?? '{}')).toMatchObject({ path: '/', status: 200 });
+    expect(JSON.parse(lines[0] ?? '{}')).not.toHaveProperty('actor');
   });
 });

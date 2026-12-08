@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { te } from '../../src/i18n/t';
@@ -307,5 +309,20 @@ describe('errorText', () => {
   it('Error → message; giá trị khác → chuỗi', () => {
     expect(errorText(new Error('hỏng'))).toBe('hỏng');
     expect(errorText('chuỗi')).toBe('chuỗi');
+  });
+});
+
+describe('fromZodError: params.text chỉ dành cho form quản trị', () => {
+  it('schema của máy chủ (src/server, src/shared/schemas) không đặt params.text', () => {
+    const files = ['src/server', 'src/shared/schemas'].flatMap((dir) =>
+      readdirSync(dir, { recursive: true, encoding: 'utf8' })
+        .filter((name) => name.endsWith('.ts'))
+        .map((name) => join(dir, name)),
+    );
+    expect(files.length).toBeGreaterThan(10);
+    const offenders = files.filter((file) =>
+      /params:\s*\{[^}]*\btext\b/.test(readFileSync(file, 'utf8')),
+    );
+    expect(offenders).toEqual([]);
   });
 });

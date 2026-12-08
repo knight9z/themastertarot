@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { ApiError } from '../../src/server/lib/errors';
 import { json, noContent, parsePaging, readJson } from '../../src/server/lib/http';
+import { LIMITS } from '../../src/shared/limits';
 
 const schema = z.object({ display_name: z.string().min(1) });
 
@@ -69,7 +70,8 @@ describe('readJson: kiểu sai và thiếu', () => {
 
 describe('readJson: giới hạn khi đọc luồng', () => {
   it('không có Content-Length thì dừng đọc và huỷ luồng khi vượt giới hạn', async () => {
-    const chunk = new Uint8Array(64 * 1024).fill(120);
+    const CHUNK = 64 * 1024;
+    const chunk = new Uint8Array(CHUNK).fill(120);
     let pulled = 0;
     let cancelled = false;
     const stream = new ReadableStream<Uint8Array>({
@@ -91,7 +93,11 @@ describe('readJson: giới hạn khi đọc luồng', () => {
     const e = await fail(readJson(request, schema));
     expect([e.status, e.code]).toEqual([413, 'PAYLOAD_TOO_LARGE']);
     expect(cancelled).toBe(true);
-    expect(pulled).toBeLessThan(20);
+    // Đọc tới chunk đầu tiên làm tổng vượt giới hạn (5 chunk với 256 KiB), không đọc hết 100 chunk;
+    // cho thêm tối đa 2 chunk mà runtime có thể kéo trước (highWaterMark), tuỳ bản Node/undici.
+    const needed = Math.floor(LIMITS.jsonBodyBytes / CHUNK) + 1;
+    expect(pulled).toBeGreaterThanOrEqual(needed);
+    expect(pulled).toBeLessThanOrEqual(needed + 2);
   });
 });
 
