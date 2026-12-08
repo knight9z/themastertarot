@@ -375,7 +375,7 @@ Bảng này mới, không có trong data-model.md: phục vụ F-AD01 và nhật
 
 "Bản đầy đủ" là cả cụm dữ liệu của bản ghi. Với Reader gồm hồ sơ, danh sách `tool_ids` và `deck_photo_ids` (dòng `delete` có thêm `package_offerings`: các offering bị xoá theo); với gói gồm danh sách Reader nhận gói.
 
-Ngoại lệ: dòng `update` do sắp lại thứ tự (api-specification.md mục 6.7) chỉ ghi `{"sort_order": …}` ở cả `before_json` và `after_json`, và chỉ cho bản ghi đổi `sort_order`. Bản đầy đủ luôn có `updated_at`, ảnh chụp sắp lại thì không: khi cần bản đầy đủ mới nhất của một bản ghi (vd. runbook mục 3.7), lọc `json_extract(after_json, '$.updated_at') IS NOT NULL`.
+Ngoại lệ: dòng `update` do sắp lại thứ tự (api-specification.md mục 6.7) chỉ ghi `{"sort_order": …}` ở cả `before_json` và `after_json`, và chỉ cho bản ghi đổi `sort_order`. Bản đầy đủ luôn có `updated_at`, ảnh chụp sắp lại thì không: khi cần bản đầy đủ mới nhất của một bản ghi (vd. runbook mục 3.7), lọc `json_extract(after_json, '$.updated_at') IS NOT NULL`. `sort_order` trong bản đầy đủ của lệnh sửa có thể cũ: bản đầy đủ dựng từ lần đọc trước khi ghi, nên nếu có người sắp lại thứ tự giữa lần đọc đó và lúc ghi thì `after_json` mang `sort_order` trước khi sắp, dù D1 giữ thứ tự mới (giới hạn đã chấp nhận, WB5; api-specification.md mục 6.7). Thứ tự đúng của bản ghi là cột `sort_order` trong D1 hoặc dòng sắp lại gần nhất.
 
 Index:
 - `idx_audit_entity` trên `(entity_type, entity_id, occurred_at DESC)`: lịch sử một bản ghi.

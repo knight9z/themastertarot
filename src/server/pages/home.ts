@@ -21,7 +21,7 @@ const HOME_CONTENT_KEYS = [
 ] as const;
 
 /**
- * Câu mở đầu nhập ở ô chữ thường (PG-15): không render Markdown để `h1` không chứa khối (`<p>`,
+ * Câu mở đầu nhập ở ô chữ thường (PG-19): không render Markdown để `h1` không chứa khối (`<p>`,
  * tiêu đề, danh sách). Mỗi dòng có chữ thành một dòng hiển thị (DS-123); không còn dòng nào thì `null`.
  */
 function taglineLines(text: string | null): string[] | null {

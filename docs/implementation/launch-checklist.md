@@ -60,9 +60,10 @@ Các bước kiểm tay của từng task M7 (implementation-plan.md mục 6), g
   - Ảnh và audio tải từ `media.<tên-miền>` với `Cache-Control: immutable`; audio tua được (Range).
   - Dữ liệu nhập trước đó còn nguyên.
   - Đã đổi variable `PRODUCTION_URL`. Runbook mục 7 đã viết.
+  - `curl -I https://<tên-miền>/favicon.ico`: ghi status và việc request có chạy Worker không (dòng log request). Trình duyệt không hỗ trợ favicon SVG (DS-140, GĐ) vẫn gọi `/favicon.ico`; nếu mỗi lần gọi dựng trang 404 đọc D1 thì báo lại để quyết có thêm file `.ico` tĩnh không.
 - [ ] Các mục GĐ của runbook đã kiểm trên tài khoản thật và sửa lại:
   - mục 2.2: quyền của token deploy;
-  - mục 3.5: deploy một phiên bản Worker mới có làm HTML công khai trong cache hết hiệu lực không (tài liệu Workers Cache ghi khoá cache mặc định gồm phiên bản Worker; kiểm sau T7.4 khi Workers Cache bật), rồi đổi câu GĐ theo kết quả;
+  - mục 3.5: deploy một phiên bản Worker mới có làm HTML công khai trong cache hết hiệu lực không (tài liệu Workers Cache ghi khoá cache mặc định gồm phiên bản Worker; kiểm sau T7.4 khi Workers Cache bật), rồi đổi câu GĐ theo kết quả; cùng kết quả đó, giữ hoặc bỏ bước xoá cache HTML ở mục 3.6 bước 6 (deploy lên database mới);
   - mục 2.4: sau `wrangler rollback`, HTML của phiên bản cũ còn trong cache không, và xoá cache theo tag lúc phiên bản mới chạy có xoá cả mục của phiên bản cũ không. Theo kết quả, giữ hoặc bỏ bước xoá cache sau quay lui ở mục 2.4;
   - mục 4: tên menu dashboard, revoke session;
   - mục 6: tên menu dashboard, hành vi khi vượt hạn mức.
