@@ -1,0 +1,41 @@
+name: Sao lưu D1
+
+# Sao lưu hằng tuần (T7.3, TD-23; system-architecture.md mục 9.5): `scripts/backup.sh --remote` xuất D1
+# production và ghi vào R2 `tmt-backups/d1/backup-YYYY-MM-DD.sql`, rồi đọc lại để kiểm. Lifecycle rule
+# của bucket (xoá sau 26 tuần) đặt một lần ở T7.1a, workflow này không đặt. Quy trình khôi phục:
+# docs/operations/runbook.md mục "Sao lưu và khôi phục".
+on:
+  schedule:
+    # 20:00 UTC thứ Bảy = 03:00 sáng Chủ nhật giờ Việt Nam (UTC+7), giờ ít người truy cập; bản xuất
+    # chặn các truy vấn khác tới D1 trong lúc chạy. GitHub có thể chạy trễ vài phút tới vài chục phút.
+    - cron: '0 20 * * 6'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Không bao giờ huỷ giữa chừng một lần sao lưu; lần sau chờ lần trước xong.
+concurrency:
+  group: backup-d1
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Xuất D1 vào tmt-backups
+    # Bật sau T7.1a bằng repository variable BACKUP_ENABLED = 'true'; trước đó job bị bỏ qua, không đỏ.
+    if: vars.BACKUP_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # Token riêng của sao lưu (quyền tối thiểu, runbook mục 3.2), chỉ đặt ở bước này.
+      - name: Xuất D1 và ghi vào R2 (remote)
+        run: scripts/backup.sh --remote
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_BACKUP_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

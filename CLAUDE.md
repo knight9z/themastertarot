@@ -66,18 +66,20 @@ Chi tiết và lý do: [docs/architecture/](docs/architecture/).
   | `npm run test:unit` | Project `unit` (Node): hàm thuần, component Astro, island Preact, `tests/unit/` |
   | `npm run test:workers` | Project `workers` (workerd, D1/R2 local, `wrangler.test.jsonc`): `tests/workers/` |
   | `npm run test:flows` | Build rồi chạy project `flows` trên Worker đã build (`wrangler.flows.jsonc`): `tests/flows/` |
+  | `npm run test:backup` | Project `backup` (Node, `vitest.backup.config.ts`): `scripts/backup.sh --local` rồi khôi phục vào D1 mới bằng wrangler trên D1/R2 local trong thư mục tạm (không đụng `.wrangler/state`, không `--remote`): `tests/backup/`. Khoảng 30 giây |
   | `npm run test:e2e` | Playwright trên khung hình điện thoại (`mobile-chromium`, `mobile-webkit`): `tests/e2e/`. **Xoá D1 local** (`.wrangler/state/v3/d1`) rồi dựng lại từ migration và `tests/e2e/fixtures/seed-e2e.sql`, chạy `astro dev` (đọc `.dev.vars.e2e`, không đụng `.dev.vars`) và bản build qua `wrangler dev`; tự chạy `npm run build` (ghi đè `dist/`) và cần `openssl` trong PATH. Lần đầu: `npx playwright install chromium webkit` |
   | `npm run check:budgets` | Ngân sách JS ≤ 20 KB, CSS ≤ 30 KB sau nén cho 7 trang công khai (design-system.md mục 16.2): chạy bản build qua `wrangler dev` như `test:e2e` (build lại `dist/`, cần `openssl`, cùng cổng nên không chạy song song với `test:e2e`), tải 7 trang, đo; trang khác 200 hoặc vượt ngân sách thì lỗi |
   | `npm run db:generate` | Sinh migration từ schema Drizzle vào `migrations/` |
   | `npm run db:migrate:local` | Áp migration vào D1 local |
   | `npm run cf-typegen` | Sinh `worker-configuration.d.ts` (kiểu binding, không commit); chạy lại sau khi sửa `wrangler.jsonc` |
 
-  Kiểm tra đầy đủ như CI: `npm run cf-typegen && npm test && npm run check && npm run lint && npm run format:check && npm run build && npm run test:flows && npm run test:e2e && npm run check:budgets`.
+  Kiểm tra đầy đủ như CI: `npm run cf-typegen && npm test && npm run test:backup && npm run check && npm run lint && npm run format:check && npm run build && npm run test:flows && npm run test:e2e && npm run check:budgets`.
 
   Chạy một test đơn lẻ (bỏ `-t` để chạy cả file):
   - unit: `npx vitest run --project unit tests/unit/smoke.test.ts -t "tên test"`
   - workers: `npx vitest run --project workers tests/workers/smoke.test.ts -t "tên test"`
   - flows: `npm run build && npx vitest run --config vitest.flows.config.ts tests/flows/smoke.test.ts -t "tên test"` (project này chạy bản build, nên build lại sau mỗi lần sửa `src/`)
+  - backup: `npx vitest run --config vitest.backup.config.ts tests/backup/backup-restore.test.ts`
   - e2e: `npx playwright test --project=mobile-chromium tests/e2e/public.spec.ts -g "tên test"`
 
 ## Quy tắc làm việc

@@ -27,12 +27,15 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run cf-typegen
-      # scripts/smoke.sh chạy trong job `deploy`; ShellCheck có sẵn trên ubuntu-latest.
-      - run: shellcheck scripts/smoke.sh
+      # scripts/smoke.sh chạy trong job `deploy`, scripts/backup.sh trong backup.yml; ShellCheck có sẵn
+      # trên ubuntu-latest.
+      - run: shellcheck scripts/smoke.sh scripts/backup.sh
       - run: npm run check
       - run: npm run lint
       - run: npm run format:check
       - run: npm test
+      # Sao lưu rồi khôi phục D1 bằng wrangler trên D1/R2 local, thư mục tạm (T7.3); không `--remote`.
+      - run: npm run test:backup
       - run: npm run build
       - run: npm run test:flows
 

@@ -514,12 +514,12 @@ Mục tiêu theo NFR-02 (ĐX): LCP Trang chủ ≤ 2,5 giây trên điện tho�
 | Dữ liệu | Cách sao lưu | Khôi phục | Mục tiêu |
 |---|---|---|---|
 | D1 | **Time Travel**: luôn bật, khôi phục về bất kỳ phút nào trong 7 ngày gần nhất (gói Free), không tốn phí | `wrangler d1 time-travel restore` | Mất tối đa 1 phút dữ liệu (RPO) nếu phát hiện trong 7 ngày |
-| D1 | **Bản xuất hằng tuần**: GitHub Actions chạy `wrangler d1 export --remote`, đẩy file SQL vào `tmt-backups`, giữ 26 tuần bằng lifecycle rule của R2 | Tạo database mới từ file SQL, đổi binding, deploy | RPO 7 ngày nếu sự cố phát hiện sau 7 ngày |
+| D1 | **Bản xuất hằng tuần**: GitHub Actions chạy `wrangler d1 export --remote`, đẩy file SQL vào `tmt-backups`, giữ 26 tuần bằng lifecycle rule của R2 | Tạo database mới từ file SQL (sắp lại bằng `scripts/prepare-restore.mjs`: bản xuất xếp bảng theo tên, bảng con có thể đứng trước bảng cha), đổi binding, deploy | RPO 7 ngày nếu sự cố phát hiện sau 7 ngày |
 | R2 media | Key không bao giờ ghi đè. Trang quản trị chỉ xoá được file không còn dùng. R2 tự lưu nhiều bản | Upload lại từ máy người sửa nếu lỡ xoá | — |
 | Mã nguồn, cấu hình | Git trên GitHub | Deploy lại commit cũ | — |
 | Một bản ghi bị sửa nhầm | `audit_log` có bản trước | Người bảo trì dựng lại từ bản trước | — |
 
-Mục tiêu khôi phục (RTO) đề xuất: ≤ 1 giờ trong giờ làm việc của người bảo trì. Quy trình khôi phục viết thành tài liệu vận hành ngắn khi triển khai.
+Mục tiêu khôi phục (RTO) đề xuất: ≤ 1 giờ trong giờ làm việc của người bảo trì. Quy trình sao lưu và khôi phục: [docs/operations/runbook.md](../operations/runbook.md) mục 3 (T7.3).
 
 ### 9.6. Các yêu cầu phi chức năng khác
 

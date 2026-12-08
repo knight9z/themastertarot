@@ -1,8 +1,8 @@
 # Sổ tay vận hành (runbook)
 
-Phiên bản 0.2, ngày 08/12/2026 (0.2: thứ tự quay lui dữ liệu, đọc status smoke test). Tài liệu cho người bảo trì kỹ thuật (Việt Anh, Q-M19): dựng môi trường, deploy, quay lui, sao lưu. Mỗi task của milestone M7 bổ sung một mục (implementation-plan.md mục 6, M7). Bản này mới có mục "Deploy và quay lui" (T7.2); tài khoản Cloudflare chưa có (chờ Q-M23) nên các lệnh trong mục đó chưa chạy thử trên tài khoản thật.
+Phiên bản 0.3, ngày 08/12/2026 (0.2: thứ tự quay lui dữ liệu, đọc status smoke test; 0.3: mục 3 "Sao lưu và khôi phục", T7.3). Tài liệu cho người bảo trì kỹ thuật (Việt Anh, Q-M19): dựng môi trường, deploy, quay lui, sao lưu. Mỗi task của milestone M7 bổ sung một mục (implementation-plan.md mục 6, M7). Bản này có mục "Deploy và quay lui" (T7.2) và "Sao lưu và khôi phục" (T7.3); tài khoản Cloudflare chưa có (chờ Q-M23) nên các lệnh `--remote` trong hai mục đó chưa chạy thử trên tài khoản thật.
 
-Yêu cầu liên quan: TD-22, TD-23, system-architecture.md mục 8 và 9.5, NFR-11.
+Yêu cầu liên quan: TD-22, TD-23, system-architecture.md mục 8 và 9.5, NFR-11, AR-07.
 
 ## 1. Dựng môi trường (chưa làm, chờ Q-M23)
 
@@ -57,6 +57,8 @@ Mã thoát 0: đạt; 1: có route không trả 200; 2: sai cách dùng (thiếu
 | `CF_ACCESS_CLIENT_SECRET` | Secret | Client Secret của service token đó |
 | `PRODUCTION_URL` | Variable | URL gốc của production, không có `/` cuối. Trước khi có tên miền: `https://tmt-web.<tên-tài-khoản>.workers.dev`; sau T7.4: tên miền riêng |
 | `DEPLOY_ENABLED` | Variable | `true` để bật deploy tự động (mục 2.3) |
+| `CLOUDFLARE_BACKUP_API_TOKEN` | Secret | API token riêng của job sao lưu, quyền tối thiểu ở mục 3.2 |
+| `BACKUP_ENABLED` | Variable | `true` để bật sao lưu hằng tuần (mục 3.1) |
 
 **Quyền của API token** (tạo bằng Custom token trên dashboard Cloudflare, giới hạn đúng một tài khoản; tên quyền theo trang [API token permissions](https://developers.cloudflare.com/fundamentals/api/reference/permissions/)):
 
@@ -64,7 +66,7 @@ Mã thoát 0: đạt; 1: có route không trả 200; 2: sai cách dùng (thiếu
 |---|---|---|
 | Workers Scripts Edit | `wrangler deploy`, `wrangler rollback`, `wrangler deployments list` | Bắt buộc |
 | D1 Edit | `wrangler d1 migrations apply --remote`, `wrangler d1 time-travel` | Bắt buộc |
-| Workers R2 Storage Edit | Job sao lưu hằng tuần ghi vào `tmt-backups` (T7.3) | GĐ: `wrangler deploy` có cần quyền R2 để gắn binding `MEDIA` hay không chưa kiểm được; kiểm khi chạy lần đầu ở T7.1a |
+| Workers R2 Storage Edit | `wrangler deploy` gắn binding `MEDIA` | GĐ: chưa kiểm được `wrangler deploy` có cần quyền R2 hay không; kiểm khi chạy lần đầu ở T7.1a, không cần thì bỏ. Job sao lưu dùng token riêng (mục 3.2) |
 | Account Settings Read | wrangler đọc thông tin tài khoản | GĐ: chỉ thêm nếu wrangler báo thiếu quyền; khi đã đặt `CLOUDFLARE_ACCOUNT_ID` thường không cần |
 
 Workers Routes Edit (quyền mức zone) chỉ cần khi gắn tên miền riêng (T7.4).
@@ -125,8 +127,214 @@ Chỉ có một chiều được bảo đảm: code **cũ** chạy được trê
 
    Sau đó đặt lại `DEPLOY_ENABLED` = `true` và theo dõi job `deploy` xanh.
 
-Sửa nhầm một bản ghi thì không cần Time Travel: dựng lại từ bản trước trong `audit_log` (system-architecture.md mục 9.5; quy trình chi tiết ở mục 3, T7.3).
+Sửa nhầm một bản ghi thì không cần Time Travel: dựng lại từ bản trước trong `audit_log` (system-architecture.md mục 9.5; quy trình chi tiết ở mục 3.7).
 
-## 3. Sao lưu và khôi phục (chưa làm, chờ Q-M23)
+## 3. Sao lưu và khôi phục
 
-Viết ở T7.3: workflow xuất D1 hằng tuần vào `tmt-backups`, khôi phục từ file SQL, khôi phục một bản ghi từ `audit_log`.
+D1 có hai lớp sao lưu (system-architecture.md mục 9.5, TD-23): **Time Travel** (mọi phút trong 7 ngày gần nhất, không cần cài đặt) và **bản xuất hằng tuần** vào bucket riêng tư `tmt-backups`, giữ 26 tuần nhờ lifecycle rule đặt một lần ở T7.1a. Một bản ghi sửa nhầm thì lấy lại từ `audit_log`. Media R2 không sao lưu riêng (key không ghi đè; chỉ xoá được file không còn dùng).
+
+**Còn mở tới sau T7.1a** (chưa có tài khoản Cloudflare, Q-M23): chưa chạy workflow trên tài khoản thật, chưa nhập một bản xuất thật vào D1 thật, chưa thử Time Travel trên D1 thật, chưa đo RTO thật (mục 3.8). Các bước đó ở mục 3.9. Phần đã kiểm tự động trên D1/R2 local: `npm run test:backup` (mục 3.3).
+
+### 3.1. Sao lưu tự động hằng tuần
+
+Workflow `.github/workflows/backup.yml` chạy `scripts/backup.sh --remote`:
+
+1. `wrangler d1 export DB --remote`: xuất D1 production (chọn theo binding `DB` trong `wrangler.jsonc`, nên đổi database ở mục 3.6 thì không phải sửa script) ra `backup-YYYY-MM-DD.sql`, ngày theo UTC.
+2. Kiểm file có `CREATE TABLE` (rỗng hoặc sai database thì dừng).
+3. `wrangler r2 object put tmt-backups/d1/backup-YYYY-MM-DD.sql --remote`.
+4. `wrangler r2 object get … --remote` đọc lại object vừa ghi, so kích thước và nội dung với file đã xuất. Khác thì đỏ.
+
+Bước nào hỏng thì job đỏ (mã thoát 1). Log của wrangler đi qua bộ lọc ẩn mọi URL: export từ xa in một signed URL tải được toàn bộ bản xuất trong một giờ, không để lộ trong log của GitHub Actions. Workflow không đặt lifecycle rule.
+
+- **Lịch:** `cron: '0 20 * * 6'`, tức 20:00 UTC thứ Bảy = **03:00 sáng Chủ nhật giờ Việt Nam**. Chọn giờ ít truy cập vì bản xuất chặn các truy vấn khác tới D1 trong lúc chạy (mục 3.4). GitHub có thể chạy trễ vài phút tới vài chục phút. Lịch chỉ chạy trên nhánh mặc định (`main`). Với repository công khai, GitHub tự tắt lịch khi repository không có hoạt động nào trong 60 ngày; bật lại ở tab Actions.
+- **Báo lỗi:** GitHub gửi email khi lần chạy theo lịch đỏ, tới người sửa dòng `cron` gần nhất. Người đó nên là người bảo trì.
+- **Đồng thời:** `concurrency` `backup-d1`, không huỷ lần đang chạy.
+- **Ghi đè:** chạy lại trong cùng một ngày UTC thì ghi đè bản của ngày đó.
+
+**Bật sao lưu (sau T7.1a):**
+
+1. T7.1a xong: có D1 `tmt-content`, bucket `tmt-backups` và lifecycle rule; `wrangler.jsonc` có `database_id` thật, đã merge vào `main`.
+2. Tạo API token sao lưu (mục 3.2), đặt secret `CLOUDFLARE_BACKUP_API_TOKEN`. `CLOUDFLARE_ACCOUNT_ID` dùng chung với deploy (mục 2.2).
+3. Đặt variable `BACKUP_ENABLED` = `true`. Chưa bật thì job bị bỏ qua, không đỏ.
+4. Chạy tay một lần (mục 3.3) rồi kiểm object trong bucket.
+
+Tắt tạm: đổi `BACKUP_ENABLED` sang giá trị khác `true`.
+
+### 3.2. API token của sao lưu
+
+Token riêng cho job sao lưu, để token chạy theo lịch không deploy được Worker. Tạo bằng Custom token, giới hạn đúng một tài khoản (tên quyền theo trang [API token permissions](https://developers.cloudflare.com/fundamentals/api/reference/permissions/)):
+
+| Quyền (Account) | Dùng cho | Ghi chú |
+|---|---|---|
+| D1 Read hoặc D1 Edit | `wrangler d1 export --remote` | GĐ: tài liệu API [export](https://developers.cloudflare.com/api/resources/d1/subresources/database/methods/export/) không ghi quyền cần có. Thử D1 Read trước; wrangler báo lỗi xác thực hay thiếu quyền thì đổi sang D1 Edit |
+| Workers R2 Storage Edit | `wrangler r2 object put` và `get` vào `tmt-backups` | Bắt buộc. GĐ: trang quyền chỉ có quyền mức tài khoản, không giới hạn được vào một bucket, nên token này cũng ghi được `tmt-media` |
+| Account Settings Read | wrangler đọc thông tin tài khoản | GĐ: như mục 2.2, chỉ thêm nếu wrangler báo thiếu quyền |
+
+### 3.3. Chạy tay
+
+**Trên GitHub:** Actions → "Sao lưu D1" → Run workflow (`workflow_dispatch`). Job vẫn cần `BACKUP_ENABLED` = `true`.
+
+**Từ máy người bảo trì** (bash, ở thư mục gốc repo, sau `npm ci`):
+
+```bash
+# Production (token sao lưu, mục 3.2): nhập bằng read -rs để token không nằm trên dòng lệnh và lịch sử shell
+read -rs -p 'CLOUDFLARE_API_TOKEN: ' CLOUDFLARE_API_TOKEN; echo; export CLOUDFLARE_API_TOKEN
+export CLOUDFLARE_ACCOUNT_ID=<account id>
+scripts/backup.sh --remote
+unset CLOUDFLARE_API_TOKEN
+
+# D1 và R2 local của `npm run dev` (.wrangler/state cạnh wrangler.jsonc)
+scripts/backup.sh --local
+```
+
+`--config <file>` đổi file cấu hình wrangler (mặc định `wrangler.jsonc`). Chế độ `--local` đọc và ghi `.wrangler/state` cạnh file cấu hình đó (`wrangler d1 export` không có `--persist-to`). Mã thoát 0: đã ghi và đọc lại khớp; 1: có bước hỏng; 2: sai cách dùng.
+
+**Kiểm tự động trên local:** `npm run test:backup` (chạy trong job `check` của CI) dựng một D1 local trong thư mục tạm: áp migration, nạp `tests/e2e/fixtures/seed-e2e.sql` và vài dòng thêm, chạy `scripts/backup.sh --local`, lấy object từ R2 local, nhập vào một D1 local mới theo mục 3.6, rồi so toàn bộ dữ liệu mọi bảng, `sqlite_sequence`, khoá ngoại và lịch sử migration. Không đụng `.wrangler/state` của người phát triển, không có lệnh `--remote`.
+
+### 3.4. Nội dung bản xuất và giới hạn
+
+Kiểm trên bản xuất của D1 local (wrangler 4.171), bằng test ở mục 3.3:
+
+- Bản xuất có bảng `d1_migrations` (`CREATE TABLE IF NOT EXISTS` cùng các dòng): database khôi phục biết migration nào đã áp, `wrangler d1 migrations apply` sau đó chỉ áp migration mới hơn bản xuất.
+- Có `sqlite_sequence` (`DELETE FROM sqlite_sequence` rồi `INSERT`): id tự tăng không cấp lại id đã dùng (vd. blessing đã xoá).
+- Không có bảng nội bộ `_cf_*`. Các câu `CREATE TABLE` của bảng ứng dụng **không** có `IF NOT EXISTS`, nên chỉ nhập được vào database **rỗng, chưa áp migration**.
+- Bảng xếp theo tên, mỗi bảng `CREATE TABLE` rồi các `INSERT` của nó. Nhập thẳng vào D1 rỗng thì lỗi `no such table: main.readers`: `admin_users` (có khoá ngoại tới `readers`) được ghi trước khi `readers` được tạo, và D1 luôn kiểm khoá ngoại (không tắt được bằng `PRAGMA foreign_keys`; `PRAGMA defer_foreign_keys` chỉ hoãn kiểm dữ liệu, không cứu được bảng chưa có). Vì vậy trước khi nhập phải chạy `node scripts/prepare-restore.mjs <backup.sql> <restore.sql>`: đưa mọi `CREATE TABLE` lên đầu (sau `PRAGMA defer_foreign_keys=TRUE`), giữ nguyên thứ tự và nội dung các câu còn lại, bỏ bảng `_cf_*` nếu có.
+- GĐ: bản xuất từ D1 thật (`--remote`) cùng định dạng với bản local. Kiểm ở lần khôi phục thử thật (mục 3.9).
+
+Theo tài liệu Cloudflare ([Import and export data](https://developers.cloudflare.com/d1/best-practices/import-export-data/), [API export](https://developers.cloudflare.com/api/resources/d1/subresources/database/methods/export/)), kiểm ngày 08/12/2026:
+
+- **Bản xuất chặn database:** "A running export will block other database requests". Trong lúc xuất, website không đọc được D1. Database dự kiến dưới 20 MB (database-design.md) nên thời gian chặn ngắn; GĐ: chưa đo trên D1 thật. Đây là lý do chạy lúc 03:00.
+- **Giới hạn của bản xuất:** tài liệu không ghi giới hạn kích thước hay thời gian (GĐ). Không xuất được database có virtual table; schema của dự án không có.
+- **Giới hạn khi nhập:** file tối đa 5 GiB; mỗi câu lệnh tối đa 100.000 byte (dòng `audit_log` dưới 20 KB nên không vượt). Trong lúc `wrangler d1 execute --remote --file` chạy, database đích không phục vụ truy vấn; nhập lỗi giữa chừng thì database về trạng thái cũ.
+- Signed URL trong log của export từ xa có hiệu lực một giờ; script đã ẩn (mục 3.1).
+
+### 3.5. Chọn cách khôi phục
+
+| Tình huống | Cách | Mục |
+|---|---|---|
+| Một hay vài bản ghi bị sửa nhầm hoặc xoá nhầm | Lấy lại từ `audit_log`, ghi qua trang quản trị | 3.7 |
+| Migration hoặc thao tác ghi làm hỏng nhiều dữ liệu, phát hiện trong 7 ngày | Time Travel | 2.5 |
+| Hỏng phát hiện sau 7 ngày, hoặc mất cả database | Bản xuất hằng tuần vào database mới | 3.6 |
+| Cần lại vài bản ghi đã mất quá 7 ngày | Nhập bản xuất vào database mới (mục 3.6 bước 1–4), đọc bản ghi ở đó rồi ghi lại vào production như mục 3.7 | 3.6, 3.7 |
+
+**Time Travel:** làm đúng thứ tự ở mục 2.5 (tắt deploy tự động, quay lui code trước, rồi `wrangler d1 time-travel restore`). Thử Time Travel trên một D1 thử: bước 3 của mục 2.5 với tên database thử thay cho `tmt-content`.
+
+**Cache sau khôi phục:** chỉ thao tác lưu trên trang quản trị mới xoá cache HTML công khai (TD-15). Khôi phục bằng Time Travel, bằng database mới hay bằng SQL thì website có thể hiện bản cũ tới 24 giờ (`s-maxage=86400`). Muốn hiện ngay: mở một mục bất kỳ trên trang quản trị và bấm Lưu một lần (nhật ký có thêm một dòng không đổi gì).
+
+### 3.6. Khôi phục từ bản xuất vào database mới
+
+Không nhập đè lên `tmt-content`: bản xuất chỉ nhập được vào database rỗng (mục 3.4). Tạo database mới, nhập vào đó, kiểm, rồi trỏ binding `DB` sang database mới. Chạy ở thư mục gốc repo với `CLOUDFLARE_API_TOKEN` và `CLOUDFLARE_ACCOUNT_ID` trong biến môi trường (nhập token như mục 3.3): bước 2 cần quyền R2 (token sao lưu, mục 3.2), các bước sau cần D1 Edit và Workers Scripts Edit (token deploy, mục 2.2). Ghi giờ bắt đầu và giờ xong vào mục 3.8.
+
+1. **Tắt deploy tự động:** `DEPLOY_ENABLED` khác `true` (mục 2.3). Báo người sửa nội dung ngừng sửa: mọi thay đổi sau thời điểm của bản xuất sẽ mất.
+2. **Lấy bản xuất:** xem các object trong dashboard Cloudflare (R2 → `tmt-backups` → thư mục `d1/`; wrangler không có lệnh liệt kê object), chọn ngày cần, rồi:
+
+   ```bash
+   npx wrangler r2 object get tmt-backups/d1/backup-2026-12-06.sql --file backup.sql --remote
+   node scripts/prepare-restore.mjs backup.sql restore.sql
+   ```
+
+3. **Tạo database mới và nhập:**
+
+   ```bash
+   npx wrangler d1 create tmt-content-20261208 --location apac
+   npx wrangler d1 execute tmt-content-20261208 --remote --file restore.sql -y
+   ```
+
+   `d1 create` in ra `database_id` của database mới; ghi lại.
+4. **Kiểm số dòng:** so số câu `INSERT` mỗi bảng trong `restore.sql` với số dòng trong database mới.
+
+   ```bash
+   grep -o '^INSERT INTO "[a-z0-9_]*"' restore.sql | sort | uniq -c
+   npx wrangler d1 execute tmt-content-20261208 --remote --command "
+     SELECT 'readers' AS t, count(*) AS n FROM readers UNION ALL SELECT 'packages', count(*) FROM packages
+     UNION ALL SELECT 'offerings', count(*) FROM offerings UNION ALL SELECT 'media', count(*) FROM media
+     UNION ALL SELECT 'blessings', count(*) FROM blessings UNION ALL SELECT 'site_content', count(*) FROM site_content
+     UNION ALL SELECT 'admin_users', count(*) FROM admin_users UNION ALL SELECT 'audit_log', count(*) FROM audit_log
+     UNION ALL SELECT 'd1_migrations', count(*) FROM d1_migrations"
+   ```
+
+   Hai bên phải khớp từng bảng (`npm run test:backup` so đủ mọi bảng trên local). Muốn xem thêm bảng thì thêm `UNION ALL SELECT '<bảng>', count(*) FROM <bảng>`.
+5. **Trỏ binding sang database mới:** trong `wrangler.jsonc`, ở `d1_databases` giữ `"binding": "DB"`, đổi `database_name` thành `tmt-content-20261208` và `database_id` thành id ở bước 3. Rồi:
+
+   ```bash
+   npx wrangler d1 migrations apply DB --remote -c wrangler.jsonc   # áp migration mới hơn bản xuất, nếu có
+   npm run build
+   npx wrangler deploy
+   scripts/smoke.sh "$PRODUCTION_URL"                               # mục 2.1
+   ```
+
+6. **Đưa lên `main`:** commit thay đổi `wrangler.jsonc`, push vào `main`, rồi đặt lại `DEPLOY_ENABLED` = `true` (lần deploy sau dùng database mới). Xoá cache HTML như mục 3.5.
+7. **Sau đó:** `scripts/backup.sh` chọn database theo binding nên tự xuất database mới. Các lệnh Time Travel ở mục 2.5 dùng tên database: thay `tmt-content` bằng tên mới. Lịch sử Time Travel của database mới bắt đầu từ lúc tạo. Giữ database cũ ít nhất 7 ngày (còn Time Travel của nó) rồi mới `npx wrangler d1 delete tmt-content`.
+
+Chỉ cần lại vài bản ghi (không thay cả database): làm bước 2–4, đọc bản ghi trong database mới bằng `wrangler d1 execute tmt-content-20261208 --remote --command "SELECT …"`, ghi lại vào production như mục 3.7, rồi xoá database mới.
+
+### 3.7. Khôi phục một bản ghi từ `audit_log`
+
+Mỗi thao tác ghi trên trang quản trị thêm một dòng `audit_log` (database-design.md mục 5.17) trong cùng batch với lệnh ghi: `occurred_at` (UTC, dạng `2026-12-08T03:00:00.000Z`), `actor_email`, `action` (`create`, `update`, `delete`), `entity_type` (`reader`, `package`, `lineage`, `tool`, `category`, `topic`, `draw_guide`, `blessing`, `site_content`, `site_settings`, `media`), `entity_id` (id hoặc slug; `method` với hướng dẫn bốc bài; `key` với nội dung chung), `before_json` (bản đầy đủ trước khi đổi, NULL khi `create`), `after_json` (bản đầy đủ sau khi đổi, NULL khi `delete`). Bản đầy đủ của Reader gồm cả `tool_ids`, `deck_photo_ids`; của gói gồm danh sách Reader nhận gói; media ghi theo id.
+
+**Cách 1, nên dùng: qua trang quản trị.** Lưu qua trang quản trị có sẵn kiểm đụng độ `expected_updated_at`, ghi `audit_log` và xoá cache.
+
+1. Mở `/admin/history`, lọc theo Nội dung, Người làm, Thao tác; tìm lần sửa nhầm, bấm "Xem thay đổi" để thấy cột Trước và Sau.
+2. Mở mục đó trên trang quản trị, chép giá trị cột Trước vào các trường, bấm Lưu.
+3. Mục đã bị xoá (`delete`): tạo lại bằng nút Thêm với giá trị cột Trước, chọn lại Reader, công cụ, ảnh. File media đã xoá thì R2 cũng đã xoá object: upload lại từ máy người sửa (system-architecture.md mục 9.5).
+
+**Cách 2: bằng SQL**, khi trường quá dài để chép tay hoặc trang quản trị không sửa được. Chạy `--file` để cả file là một giao dịch. Ví dụ lấy lại `full_bio` của Reader `meo` theo bản trước của dòng nhật ký `123`:
+
+```bash
+# Tìm dòng nhật ký
+npx wrangler d1 execute tmt-content --remote --command "SELECT id, occurred_at, actor_email, action FROM audit_log WHERE entity_type = 'reader' AND entity_id = 'meo' ORDER BY occurred_at DESC, id DESC LIMIT 10"
+# Xem bản trước và updated_at hiện tại
+npx wrangler d1 execute tmt-content --remote --command "SELECT before_json FROM audit_log WHERE id = 123"
+npx wrangler d1 execute tmt-content --remote --command "SELECT updated_at FROM readers WHERE id = 'meo'"
+```
+
+Tạo file `khoi-phuc.sql`, thay `123`, `meo`, `full_bio`, email và `updated_at` vừa đọc:
+
+```sql
+-- Chỉ ghi khi bản ghi chưa đổi kể từ lúc đọc updated_at (như expected_updated_at của trang quản trị).
+UPDATE readers
+SET full_bio = (SELECT before_json ->> '$.full_bio' FROM audit_log WHERE id = 123),
+    updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+WHERE id = 'meo' AND updated_at = '2026-12-08T03:00:00.000Z';
+-- Ghi nhật ký cho lần khôi phục; không chèn nếu UPDATE trên không đổi dòng nào.
+INSERT INTO audit_log (occurred_at, actor_email, action, entity_type, entity_id, before_json, after_json)
+SELECT strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), '<email người bảo trì>', 'update', 'reader', 'meo',
+       cur.after_json,
+       json_set(cur.after_json,
+                '$.full_bio', json(old.before_json -> '$.full_bio'),
+                '$.updated_at', (SELECT updated_at FROM readers WHERE id = 'meo'))
+FROM (SELECT after_json FROM audit_log WHERE entity_type = 'reader' AND entity_id = 'meo'
+      ORDER BY occurred_at DESC, id DESC LIMIT 1) AS cur,
+     (SELECT before_json FROM audit_log WHERE id = 123) AS old
+WHERE changes() > 0;
+```
+
+```bash
+npx wrangler d1 execute tmt-content --remote --file khoi-phuc.sql -y
+npx wrangler d1 execute tmt-content --remote --command "SELECT full_bio, updated_at FROM readers WHERE id = 'meo'"
+```
+
+`updated_at` vẫn là giá trị cũ thì có người vừa sửa: đọc lại rồi làm lại. Dòng nhật ký mới lấy bản sau cùng của bản ghi (`after_json` mới nhất) làm bản trước. Trường nằm ở bảng nối (`tool_ids`, `deck_photo_ids`, Reader nhận gói) thì dùng cách 1. Xong thì xoá cache như mục 3.5. Đã chạy thử mẫu SQL này trên D1 local (08/12/2026): ghi đúng trường, có dòng nhật ký; chạy lại với `updated_at` cũ thì không đổi gì và không thêm dòng nhật ký.
+
+### 3.8. Mục tiêu khôi phục và nhật ký khôi phục thử
+
+Mục tiêu RTO (system-architecture.md mục 9.5): **≤ 1 giờ** trong giờ làm việc của người bảo trì, tính từ lúc bắt đầu khôi phục tới khi smoke test xanh. RPO: 1 phút với Time Travel (trong 7 ngày), 7 ngày với bản xuất hằng tuần.
+
+Mỗi lần khôi phục (thử hay thật) ghi một dòng:
+
+| Ngày | Người làm | Cách (mục) | Môi trường | Bắt đầu | Xong | Thời gian | Kết quả, ghi chú |
+|---|---|---|---|---|---|---|---|
+| 08/12/2026 | T7.3 (tự động) | Bản xuất vào database mới (3.6), `npm run test:backup` | D1/R2 local | — | — | khoảng 30 giây cả bộ test | Khớp dữ liệu mọi bảng. Chưa phải lần thử trên tài khoản thật |
+| | | Bản xuất vào database mới (3.6) | D1 thật | | | | Chờ T7.1a |
+| | | Time Travel về 5 phút trước (2.5) | D1 thử | | | | Chờ T7.1a |
+
+### 3.9. Kiểm tay sau T7.1a
+
+Làm một lần khi đã có tài khoản Cloudflare, ghi kết quả vào mục 3.8 và sửa các mục GĐ ở trên theo kết quả:
+
+1. Bật sao lưu (mục 3.1), chạy workflow bằng `workflow_dispatch`; job xanh. Object `d1/backup-<ngày>.sql` có trong `tmt-backups` (dashboard hoặc `wrangler r2 object get … --remote`). Log của job không có URL nào chưa ẩn.
+2. Token sao lưu với D1 Read có xuất được không (mục 3.2).
+3. Nhập object đó vào một database thử theo mục 3.6 bước 2–4: số dòng mọi bảng khớp. Kiểm bản xuất thật có cùng định dạng với bản local (mục 3.4). Ghi thời gian.
+4. Time Travel về 5 phút trước trên database thử đó (mục 2.5 bước 3, với tên database thử): chạy được. Ghi thời gian.
+5. `wrangler r2 bucket lifecycle list tmt-backups` còn rule xoá `d1/` sau 26 tuần (T7.1a).
+6. Xoá database thử: `npx wrangler d1 delete <tên database thử>`.

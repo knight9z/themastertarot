@@ -151,7 +151,10 @@ seed/admin-user.mjs                  # CLI cấp/thu quyền quản trị (T3.4)
 seed/admin-user-sql.mjs              # hàm thuần sinh SQL, có unit test
 scripts/check-budgets.mjs            # đo JS/CSS sau gzip từ HTML lấy qua wrangler dev + dist/client (T6.3)
 scripts/smoke.sh                     # smoke test sau deploy: GET / và /api/health (T7.2)
-.github/workflows/ci.yml             # T1.1; T6.1, T6.2, T6.3 thêm bước; T7.2 thêm job deploy
+scripts/backup.sh                    # xuất D1, ghi vào R2 tmt-backups, đọc lại để kiểm (T7.3)
+scripts/prepare-restore.mjs          # sắp lại bản xuất D1 để nhập vào database rỗng (T7.3)
+vitest.backup.config.ts              # project test "backup": sao lưu rồi khôi phục trên D1/R2 local (T7.3)
+.github/workflows/ci.yml             # T1.1; T6.1, T6.2, T6.3 thêm bước; T7.2 thêm job deploy; T7.3 thêm test:backup
 .github/workflows/backup.yml         # T7.3
 docs/operations/runbook.md           # T7.1a tạo; T7.1b–T7.5 bổ sung: cấp quyền, khôi phục, đổi link form, chuyển tên miền
 docs/operations/admin-guide.md       # T7.5: hướng dẫn Reader dùng trang quản trị
