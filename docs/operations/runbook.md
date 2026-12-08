@@ -219,7 +219,16 @@ Theo tài liệu Cloudflare ([Import and export data](https://developers.cloudfl
 
 **Time Travel:** làm đúng thứ tự ở mục 2.5 (tắt deploy tự động, quay lui code trước, rồi `wrangler d1 time-travel restore`). Thử Time Travel trên một D1 thử: bước 3 của mục 2.5 với tên database thử thay cho `tmt-content`.
 
-**Cache sau khôi phục:** chỉ thao tác lưu trên trang quản trị mới xoá cache HTML công khai (TD-15). Khôi phục bằng Time Travel, bằng database mới hay bằng SQL thì website có thể hiện bản cũ tới 24 giờ (`s-maxage=86400`). Muốn hiện ngay: mở một mục bất kỳ trên trang quản trị và bấm Lưu một lần (nhật ký có thêm một dòng không đổi gì).
+**Cache sau khôi phục:** cache HTML công khai (Workers Cache, tag `site-html`, TD-15) chỉ được xoá khi một thao tác lưu trên trang quản trị thành công. Khôi phục bằng Time Travel, bằng database mới hay bằng SQL không đi qua đó, nên **nếu không làm bước dưới đây, website có thể hiện bản trước khi khôi phục tới 24 giờ** (`s-maxage=86400`).
+
+Trang quản trị không cho Lưu khi chưa đổi gì, nên phải đổi thật rồi đổi lại:
+
+1. Mở một mục ít người xem, tốt nhất là mục không hiện trên website (vd. một thông điệp vũ trụ đang tắt); không có thì dùng một khối nội dung chung.
+2. Thêm một ký tự vào cuối một trường, bấm Lưu.
+3. Xoá ký tự đó, bấm Lưu. Mỗi lần lưu xoá cache; trong vài giây giữa hai lần lưu website có thể hiện ký tự thừa nếu mục đó hiện công khai.
+4. Nhật ký thay đổi có thêm hai dòng cho mục đó.
+
+Cloudflare không có cách xoá cache này từ bên ngoài Worker: theo [Purge and invalidate](https://developers.cloudflare.com/workers/cache/purge/) (kiểm 08/12/2026), chỉ Worker tự gọi `cache.purge()` được, và "no zone-level purge (via the dashboard, API, or Terraform) affects Workers Caching content"; tài liệu không nói tới lệnh wrangler nào. GĐ: deploy một phiên bản Worker mới có xoá cache hay không, tài liệu không nói; không dựa vào điều đó.
 
 ### 3.6. Khôi phục từ bản xuất vào database mới
 
@@ -229,7 +238,7 @@ Không nhập đè lên `tmt-content`: bản xuất chỉ nhập được vào d
 2. **Lấy bản xuất:** xem các object trong dashboard Cloudflare (R2 → `tmt-backups` → thư mục `d1/`; wrangler không có lệnh liệt kê object), chọn ngày cần, rồi:
 
    ```bash
-   npx wrangler r2 object get tmt-backups/d1/backup-2026-12-06.sql --file backup.sql --remote
+   npx wrangler r2 object get tmt-backups/d1/backup-2026-12-05.sql --file backup.sql --remote
    node scripts/prepare-restore.mjs backup.sql restore.sql
    ```
 
@@ -240,7 +249,7 @@ Không nhập đè lên `tmt-content`: bản xuất chỉ nhập được vào d
    npx wrangler d1 execute tmt-content-20261208 --remote --file restore.sql -y
    ```
 
-   `d1 create` in ra `database_id` của database mới; ghi lại.
+   `d1 create` in ra `database_id` của database mới; ghi lại. Nếu wrangler hỏi có thêm database vào file cấu hình không, chọn **không**: bước 5 sửa mục `DB` đã có, không thêm binding mới.
 4. **Kiểm số dòng:** so số câu `INSERT` mỗi bảng trong `restore.sql` với số dòng trong database mới.
 
    ```bash
@@ -264,7 +273,7 @@ Không nhập đè lên `tmt-content`: bản xuất chỉ nhập được vào d
    ```
 
 6. **Đưa lên `main`:** commit thay đổi `wrangler.jsonc`, push vào `main`, rồi đặt lại `DEPLOY_ENABLED` = `true` (lần deploy sau dùng database mới). Xoá cache HTML như mục 3.5.
-7. **Sau đó:** `scripts/backup.sh` chọn database theo binding nên tự xuất database mới. Các lệnh Time Travel ở mục 2.5 dùng tên database: thay `tmt-content` bằng tên mới. Lịch sử Time Travel của database mới bắt đầu từ lúc tạo. Giữ database cũ ít nhất 7 ngày (còn Time Travel của nó) rồi mới `npx wrangler d1 delete tmt-content`.
+7. **Sau đó:** `scripts/backup.sh` chọn database theo binding nên tự xuất database mới. Các lệnh ở mục 2.5 (Time Travel) dùng tên database: thay `tmt-content` bằng tên mới. Các lệnh ở mục 3.7 dùng binding `DB -c wrangler.jsonc` nên tự theo database mới. Lịch sử Time Travel của database mới bắt đầu từ lúc tạo. Giữ database cũ ít nhất 7 ngày (còn Time Travel của nó) rồi mới `npx wrangler d1 delete tmt-content`.
 
 Chỉ cần lại vài bản ghi (không thay cả database): làm bước 2–4, đọc bản ghi trong database mới bằng `wrangler d1 execute tmt-content-20261208 --remote --command "SELECT …"`, ghi lại vào production như mục 3.7, rồi xoá database mới.
 
@@ -282,10 +291,10 @@ Mỗi thao tác ghi trên trang quản trị thêm một dòng `audit_log` (data
 
 ```bash
 # Tìm dòng nhật ký
-npx wrangler d1 execute tmt-content --remote --command "SELECT id, occurred_at, actor_email, action FROM audit_log WHERE entity_type = 'reader' AND entity_id = 'meo' ORDER BY occurred_at DESC, id DESC LIMIT 10"
+npx wrangler d1 execute DB -c wrangler.jsonc --remote --command "SELECT id, occurred_at, actor_email, action FROM audit_log WHERE entity_type = 'reader' AND entity_id = 'meo' ORDER BY occurred_at DESC, id DESC LIMIT 10"
 # Xem bản trước và updated_at hiện tại
-npx wrangler d1 execute tmt-content --remote --command "SELECT before_json FROM audit_log WHERE id = 123"
-npx wrangler d1 execute tmt-content --remote --command "SELECT updated_at FROM readers WHERE id = 'meo'"
+npx wrangler d1 execute DB -c wrangler.jsonc --remote --command "SELECT before_json FROM audit_log WHERE id = 123"
+npx wrangler d1 execute DB -c wrangler.jsonc --remote --command "SELECT updated_at FROM readers WHERE id = 'meo'"
 ```
 
 Tạo file `khoi-phuc.sql`, thay `123`, `meo`, `full_bio`, email và `updated_at` vừa đọc:
@@ -310,11 +319,11 @@ WHERE changes() > 0;
 ```
 
 ```bash
-npx wrangler d1 execute tmt-content --remote --file khoi-phuc.sql -y
-npx wrangler d1 execute tmt-content --remote --command "SELECT full_bio, updated_at FROM readers WHERE id = 'meo'"
+npx wrangler d1 execute DB -c wrangler.jsonc --remote --file khoi-phuc.sql -y
+npx wrangler d1 execute DB -c wrangler.jsonc --remote --command "SELECT full_bio, updated_at FROM readers WHERE id = 'meo'"
 ```
 
-`updated_at` vẫn là giá trị cũ thì có người vừa sửa: đọc lại rồi làm lại. Dòng nhật ký mới lấy bản sau cùng của bản ghi (`after_json` mới nhất) làm bản trước. Trường nằm ở bảng nối (`tool_ids`, `deck_photo_ids`, Reader nhận gói) thì dùng cách 1. Xong thì xoá cache như mục 3.5. Đã chạy thử mẫu SQL này trên D1 local (08/12/2026): ghi đúng trường, có dòng nhật ký; chạy lại với `updated_at` cũ thì không đổi gì và không thêm dòng nhật ký.
+`full_bio` chưa đổi, hoặc `updated_at` không phải thời điểm vừa chạy lệnh, thì có người khác vừa sửa (`updated_at` mang thời điểm lần sửa của họ) và lệnh không đổi gì: đọc lại rồi làm lại. Dòng nhật ký mới lấy bản sau cùng của bản ghi (`after_json` mới nhất) làm bản trước. Trường nằm ở bảng nối (`tool_ids`, `deck_photo_ids`, Reader nhận gói) thì dùng cách 1. Xong thì xoá cache như mục 3.5. Đã chạy thử mẫu SQL này trên D1 local (08/12/2026): ghi đúng trường, có dòng nhật ký; chạy lại với `updated_at` cũ thì không đổi gì và không thêm dòng nhật ký.
 
 ### 3.8. Mục tiêu khôi phục và nhật ký khôi phục thử
 

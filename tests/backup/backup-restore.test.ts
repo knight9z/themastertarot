@@ -148,6 +148,9 @@ describe('sao lưu D1 vào R2 rồi khôi phục vào D1 mới (local)', () => {
     expect(sql).not.toMatch(/_cf_/i);
   });
 
+  // Mốc canh: test này đỏ nếu wrangler/Miniflare bắt đầu xếp bản xuất theo khoá ngoại. Khi đó bản xuất
+  // nhập thẳng được; sửa test này và runbook mục 3.4 theo hành vi mới, không nới lỏng đường khôi phục
+  // (prepare-restore.mjs vẫn đúng với bản xuất đã xếp sẵn).
   it('nhập thẳng bản xuất vào D1 rỗng → lỗi "no such table" (lý do cần prepare-restore.mjs)', async () => {
     const result = await run('npx', [
       'wrangler',

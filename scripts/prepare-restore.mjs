@@ -13,6 +13,10 @@
 // đã có, INSERT theo thứ tự tên bảng vẫn có thể ghi bảng con trước bảng cha; D1 chạy cả file
 // `wrangler d1 execute --file` trong một giao dịch nên khoá ngoại được kiểm một lần ở cuối. Bỏ bảng nội
 // bộ `_cf_*` của D1 nếu bản xuất có (không tạo hay ghi được). Nội dung từng câu giữ nguyên từng byte.
+//
+// Giới hạn: bộ tách câu không hiểu thân `CREATE TRIGGER … BEGIN …; END` (cắt ở dấu `;` bên trong
+// thân). Schema hiện không có trigger; migration nào thêm trigger thì phải mở rộng `splitStatements`
+// và tests/unit/prepare-restore.test.ts cùng lúc.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
