@@ -126,8 +126,12 @@ export const onRequest = defineMiddleware(async (context, next) => {
     return next();
   };
 
+  // Đọc cấu hình trong try: lỗi cấu hình cũng có dòng log `unhandled_error` và response vẫn đủ
+  // header bảo mật (CSP khi đó không cho origin media nào, chặt hơn chứ không lỏng hơn).
+  let mediaOrigin = '';
   let response: Response;
   try {
+    mediaOrigin = new URL(getConfig().mediaBaseUrl).origin;
     if (isAdminPath(pathname) && !isAdminApiPath(pathname)) {
       // Trang quản trị: lỗi xác thực (D1 lỗi) hay lỗi render → trang chặn 500 có mã request, không
       // đọc D1 (PG-24). `next(ADMIN_GATE_PATH)` không chạy lại middleware nên không xác thực lại.
@@ -152,12 +156,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
     response = errorResponse(err, requestId);
   }
 
-  const args = {
-    pathname,
-    status: response.status,
-    requestId,
-    mediaOrigin: new URL(getConfig().mediaBaseUrl).origin,
-  };
+  const args = { pathname, status: response.status, requestId, mediaOrigin };
   try {
     applyHeaders(response.headers, args);
   } catch (err) {
