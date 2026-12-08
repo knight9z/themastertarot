@@ -41,6 +41,16 @@ describe('urlFieldState', () => {
     expect(urlFieldState('https://forms gle/x', { required: true }).error).toBe('invalid');
   });
 
+  it.each([
+    ['ký tự rộng 0', 'https://forms.gle/\u200bx'],
+    ['ký tự điều khiển', 'https://forms.gle/x\u0007'],
+    ['tên đăng nhập', 'https://user@forms.gle/x'],
+    ['tên đăng nhập và mật khẩu', 'https://user:pass@forms.gle/x'],
+    ['chỉ mật khẩu', 'https://:pass@forms.gle/x'],
+  ])('https:// có %s → invalid, như schema của server', (_label, value) => {
+    expect(urlFieldState(value, { required: true }).error).toBe('invalid');
+  });
+
   it('https:// hợp lệ → mở thử được, không lỗi; khoảng trắng hai đầu được bỏ', () => {
     expect(urlFieldState('https://forms.gle/x', { required: true })).toEqual({
       canTry: true,

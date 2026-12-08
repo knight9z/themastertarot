@@ -1,7 +1,6 @@
 // Trạng thái ô link (CMP-61, VAL-23): lỗi hiện dưới ô và nút "Mở thử". Cùng quy tắc với schema ghi
-// của cài đặt chung (src/shared/schemas/site-settings.ts): `https://` (chữ thường, như server), không
-// khoảng trắng, parse được.
-import { canParseUrl } from '../../../shared/url';
+// của cài đặt chung (src/shared/schemas/site-settings.ts) qua `isSettingsUrl`.
+import { isSettingsUrl } from '../../../shared/url';
 
 export type UrlFieldError = 'required' | 'http' | 'not_https' | 'invalid';
 
@@ -14,6 +13,6 @@ export function urlFieldState(
   if (url === '') error = opts.required ? 'required' : null;
   else if (/^http:\/\//i.test(url)) error = 'http';
   else if (!url.startsWith('https://')) error = 'not_https';
-  else if (!/^https:\/\/\S+$/.test(url) || !canParseUrl(url)) error = 'invalid';
+  else if (!isSettingsUrl(url)) error = 'invalid';
   return { canTry: url !== '' && error === null && !opts.saving, error };
 }

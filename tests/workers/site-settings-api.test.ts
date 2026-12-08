@@ -138,6 +138,7 @@ describe('PUT /api/admin/site-settings', () => {
       messengerUrl: 'https://m.me/themasterstarot',
     });
     await settle();
+    expect(purge).toHaveBeenCalledTimes(1);
     expect(purge).toHaveBeenCalledWith(['site-html']);
 
     const audit = await auditRows();
@@ -179,6 +180,20 @@ describe('PUT /api/admin/site-settings', () => {
     expect((await errorOf(res)).code).toBe('FORBIDDEN');
   });
 
+  it('người dùng reader gửi body sai → vẫn 403 (kiểm quyền trước khi kiểm dữ liệu), không ghi', async () => {
+    const reader = await addAdminUser({
+      email: 'jane-settings-bad@example.vn',
+      role: 'reader',
+      readerId: null,
+    });
+    const res = await expectNoWrite(
+      (ctx) => update({ booking_form_url: 'http://x', contact_email: 'abc' }, ctx),
+      reader,
+    );
+    expect(res.status).toBe(403);
+    expect((await errorOf(res)).code).toBe('FORBIDDEN');
+  });
+
   it.each([
     ['rỗng', '', 'required'],
     ['null', null, 'invalid_format'],
@@ -186,11 +201,31 @@ describe('PUT /api/admin/site-settings', () => {
     ['thiếu scheme', 'forms.gle/x', 'invalid_format'],
     ['https:// trống', 'https://', 'invalid_format'],
     ['có khoảng trắng', 'https://forms gle/x', 'invalid_format'],
+    ['có ký tự rộng 0', 'https://forms.gle/\u200bx', 'invalid_format'],
+    ['có ký tự điều khiển', 'https://forms.gle/x\u0007', 'invalid_format'],
+    ['có tên đăng nhập', 'https://user@forms.gle/x', 'invalid_format'],
+    ['có tên đăng nhập và mật khẩu', 'https://user:pass@forms.gle/x', 'invalid_format'],
+    ['dài hơn 2048 ký tự', `https://forms.gle/${'x'.repeat(2048)}`, 'too_long'],
   ])('booking_form_url %s → 400, không ghi', async (_label, value, code) => {
     const body = await validBody({ booking_form_url: value });
     const res = await expectNoWrite((ctx) => update(body, ctx));
     expect(res.status).toBe(400);
     expect(pairs(await errorOf(res))).toEqual([{ path: 'booking_form_url', code }]);
+  });
+
+  it('thiếu fanpage_url, messenger_url và contact_email (không gửi, khác null) → 400 required trên cả ba trường', async () => {
+    const body = await validBody({
+      fanpage_url: undefined,
+      messenger_url: undefined,
+      contact_email: undefined,
+    });
+    const res = await expectNoWrite((ctx) => update(body, ctx));
+    expect(res.status).toBe(400);
+    expect(pairs(await errorOf(res))).toEqual([
+      { path: 'fanpage_url', code: 'required' },
+      { path: 'messenger_url', code: 'required' },
+      { path: 'contact_email', code: 'required' },
+    ]);
   });
 
   it('thiếu booking_form_url hoặc expected_updated_at → 400 required', async () => {
@@ -214,6 +249,9 @@ describe('PUT /api/admin/site-settings', () => {
     ['messenger_url', 'm.me/x'],
     ['contact_email', 'abc'],
     ['contact_email', 'a@b'],
+    ['contact_email', `${'a'.repeat(250)}@b.vn`],
+    ['fanpage_url', 'https://facebook.com/x\u200b'],
+    ['messenger_url', 'https://u:p@m.me/x'],
     ['contact_email', ''],
   ])('%s = %o → 400 trên đúng trường, không ghi', async (field, value) => {
     const body = await validBody({ [field]: value });

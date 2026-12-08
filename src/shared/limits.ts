@@ -24,6 +24,10 @@ export const LIMITS = {
    */
   historyMaxPages: 10,
   photos: 20,
+  /** Link của cài đặt chung (VAL-23). */
+  url: 2048,
+  /** Email liên hệ của cài đặt chung (RFC 5321). */
+  email: 254,
   jsonBodyBytes: 262144,
   uploadBytes: 20971520,
 } as const;

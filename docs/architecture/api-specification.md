@@ -148,6 +148,8 @@ Giới hạn kỹ thuật đề xuất (GĐ), nhằm tránh nội dung quá dài
 | Trường Markdown | 20.000 ký tự |
 | Thông điệp vũ trụ | 1.000 ký tự |
 | Số phần tử của `deck_photo_ids`, `photo_ids`, `infographic_ids` | 20 |
+| Link của cài đặt chung (`booking_form_url`, `fanpage_url`, `messenger_url`) | 2.048 ký tự |
+| `contact_email` | 254 ký tự |
 
 ## 4. Trang HTML công khai
 
@@ -361,6 +363,8 @@ Sửa `photo_ids` của một công cụ mà làm một Reader đang bật khôn
 | `messenger_url` | URL `https://` hoặc `null` (ẩn nút) | VAL-23, Q-A03 |
 | `contact_email` | Email hợp lệ hoặc `null` | |
 | `expected_updated_at` | Bắt buộc | |
+
+Cả bốn trường link và email đều phải gửi (gửi `null` để ẩn); thiếu trường thì 400 `required`, không lặng lẽ xoá link. "URL `https://` hợp lệ" nghĩa là: bắt đầu bằng `https://` chữ thường, không khoảng trắng, không ký tự điều khiển hay ký tự ẩn (vd. ký tự rộng 0), parse được và không có tên đăng nhập, mật khẩu (`https://user:pass@...`); sai thì 400 `invalid_format`. Độ dài tối đa ở mục 3.8. Người dùng `reader` nhận 403 trước khi body được kiểm tra.
 
 Lưu thành công thì xoá cache HTML như mọi thao tác ghi, nên mọi nút "Đặt lịch" dùng link mới ngay (EX-20). Gợi ý cho giao diện: cạnh ô link form có link "Mở thử" để chủ dự án kiểm tra ngay sau khi lưu.
 
