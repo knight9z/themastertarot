@@ -136,7 +136,15 @@ describe('404', () => {
 
 describe('500 khi loader lỗi', () => {
   it('GET /: 500, không lộ chi tiết, không có link liên hệ, mã sự cố = X-Request-Id, header bảo mật, không cache, log error có stack', async () => {
-    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    // Đồng hồ giả: trên workerd `Date.now()` chỉ chạy khi Worker chờ I/O, nên lần render lỗi (một lệnh
+    // D1 local) có thể đo ra 0 ms. Đồng hồ đứng yên, chỉ nhảy 1 giây ngay sau khi ghi dòng
+    // `unhandled_error`: dòng `request` của lần render trang 500 phân biệt được tính từ lúc nhận
+    // request (1 giây) với tính từ lúc render lại (0 ms).
+    let clock = Date.now();
+    vi.spyOn(Date, 'now').mockImplementation(() => clock);
+    const errors = vi.spyOn(console, 'error').mockImplementation((line: unknown) => {
+      if (String(line).includes('"msg":"unhandled_error"')) clock += 1000;
+    });
     const infos = vi.spyOn(console, 'log').mockImplementation(() => {});
 
     // Xoá `site_content`: loader Trang chủ lỗi.
@@ -183,13 +191,11 @@ describe('500 khi loader lỗi', () => {
       expect(String(errorLines[0]!.stack)).toContain('site_content');
 
       // Dòng `request` của lần render trang 500 tính thời gian từ lúc nhận request, gồm cả lần
-      // render đã lỗi, nên không ngắn hơn dòng error.
+      // render đã lỗi và bước nhảy 1 giây của đồng hồ giả sau dòng error.
       const requests = logLines(infos, 'request');
       expect(requests).toHaveLength(1);
       expect(requests[0]).toMatchObject({ request_id: requestId, path: '/', status: 500 });
-      expect(Number(requests[0]!.duration_ms)).toBeGreaterThanOrEqual(
-        Number(errorLines[0]!.duration_ms),
-      );
+      expect(Number(requests[0]!.duration_ms)).toBe(Number(errorLines[0]!.duration_ms) + 1000);
     });
   });
 });
