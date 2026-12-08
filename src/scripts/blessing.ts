@@ -206,22 +206,26 @@ export async function fetchJson(url: string, timeoutMs = FETCH_TIMEOUT_MS): Prom
   return res.json();
 }
 
+/** `data-blessing="hide-empty"`: Trang chủ ẩn cả khối khi danh sách trống (CMP-46, EX-13). */
+export function emptyBehaviorOf(section: Element): 'hide' | 'show' {
+  return section.getAttribute('data-blessing') === 'hide-empty' ? 'hide' : 'show';
+}
+
 export async function initBlessingBlock(section: HTMLElement): Promise<void> {
   if (section.getAttribute('data-ready')) return;
   section.setAttribute('data-ready', '1');
-  // `data-blessing="hide-empty"`: Trang chủ ẩn cả khối khi danh sách trống (CMP-46, EX-13).
-  const emptyBehavior = section.getAttribute('data-blessing') === 'hide-empty' ? 'hide' : 'show';
+  const emptyBehavior = emptyBehaviorOf(section);
 
   const load = async () => {
     applyBlessingState(section, 'loading');
-    const now = new Date();
     const result = await loadTodayBlessing({
       storage: browserStorage(),
-      now,
+      now: new Date(),
       fetchJson: (url) => fetchJson(url),
       newSeed: () => crypto.randomUUID(),
     });
-    fillBlessingDate(section, result.status === 'error' ? vnDateString(now) : result.date);
+    // Lỗi: không có ngày của API, không lấy ngày máy (có thể sai múi giờ); chân lá và số La Mã ẩn.
+    if (result.status !== 'error') fillBlessingDate(section, result.date);
     const state = blessingState(result, emptyBehavior);
     applyBlessingState(section, state, result.status === 'ready' ? result.text : '');
     return state;

@@ -4,7 +4,12 @@
 // EX-13 (Trang chủ ẩn khi trống), DS-133 (trang riêng hiện lá trống).
 import { parse, type HTMLElement } from 'node-html-parser';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { applyBlessingState, blessingState, loadTodayBlessing } from '../../src/scripts/blessing';
+import {
+  applyBlessingState,
+  blessingState,
+  emptyBehaviorOf,
+  loadTodayBlessing,
+} from '../../src/scripts/blessing';
 import { blessings } from '../../src/server/db/schema';
 import { addBlessings, db, snapshotDb } from '../workers/fixtures';
 import { directive, expectScriptsAllowed, fetchPage } from './helpers';
@@ -38,8 +43,8 @@ async function runScript(section: HTMLElement) {
     },
     newSeed: () => crypto.randomUUID(),
   });
-  const emptyBehavior = section.getAttribute('data-blessing') === 'hide-empty' ? 'hide' : 'show';
-  const state = blessingState(result, emptyBehavior);
+  // Cùng hàm với initBlessingBlock: không chép lại cách đọc `data-blessing`.
+  const state = blessingState(result, emptyBehaviorOf(section as unknown as Element));
   applyBlessingState(
     section as unknown as Element,
     state,
@@ -141,6 +146,7 @@ describe('GET /: khối Thông điệp vũ trụ', () => {
     expect(section.querySelector('.bcard-skel')).not.toBeNull();
     expect(section.querySelector('noscript')).not.toBeNull();
     await expectScriptsAllowed(html, scriptSrc);
+    expect(html).not.toMatch(/\son(click|load)=/);
   });
 
   it('chưa có thông điệp: script ẩn cả khối, kể cả h2 (EX-13)', async () => {

@@ -138,8 +138,11 @@ const titleId = page ? 'page-title' : 'blessing-title';
     border-top: 1px solid var(--gold-300);
   }
 
-  /* Ngày do script điền khi có kết quả: không để "Thông điệp ngày" trống lúc tải hay không có JS. */
-  .bcard[data-state='loading'] .bcard-foot {
+  /* Ngày do script điền khi có kết quả: không để "Thông điệp ngày" trống lúc tải, khi lỗi (không có
+     ngày của API) hay không có JS. */
+  .bcard[data-state='loading'] .bcard-foot,
+  .bcard[data-state='error'] .bcard-foot,
+  .bcard[data-state='error'] .bcard-no {
     display: none;
   }
 

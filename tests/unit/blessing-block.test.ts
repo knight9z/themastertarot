@@ -8,6 +8,7 @@ import {
   fillBlessingDate,
   initBlessingBlock,
 } from '../../src/scripts/blessing';
+import { vnDateString } from '../../src/shared/dates';
 import { renderComponent } from './helpers/render';
 
 const EMPTY_TITLE = 'Hôm nay chưa có thông điệp mới.';
@@ -205,6 +206,54 @@ describe('initBlessingBlock: nối script với khối (globals giả, không c�
     await init();
     expect(fetch).toHaveBeenCalledTimes(2);
     expect(clicks).toHaveLength(1);
+  });
+
+  it('lỗi: không điền ngày ở chân lá và số La Mã theo đồng hồ máy (ngày đúng chỉ có từ API)', async () => {
+    blockStorage();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => json({}, 500)),
+    );
+    const { section, card, init } = await setup('page');
+    await init();
+    expect(card.getAttribute('data-state')).toBe('error');
+    expect(section.querySelector('.bcard-date')!.text).toBe('');
+    expect(section.querySelector('.bcard-no')!.text).toBe('');
+  });
+
+  it('localStorage dùng được: lần đầu gọi API kèm seed rồi lưu; mở lại trong ngày đọc từ storage, không gọi API', async () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal('window', {
+      localStorage: {
+        getItem: (k: string) => store.get(k) ?? null,
+        setItem: (k: string, v: string) => void store.set(k, v),
+      },
+    });
+    const today = vnDateString(new Date());
+    const fetch = vi.fn(async () =>
+      json({ date: today, blessing: { id: 7, text: 'Tin vào mình.' } }),
+    );
+    vi.stubGlobal('fetch', fetch);
+
+    const first = await setup('page');
+    await first.init();
+    expect(fetch).toHaveBeenCalledOnce();
+    const seed = store.get('tmt.seed');
+    expect(seed).toBeTruthy();
+    expect(fetch.mock.calls[0]?.[0]).toBe(`/api/blessing/today?seed=${encodeURIComponent(seed!)}`);
+    expect(JSON.parse(store.get('tmt.blessing')!)).toEqual({
+      date: today,
+      id: 7,
+      text: 'Tin vào mình.',
+    });
+    expect(first.card.querySelector('.bcard-text')!.text).toBe('Tin vào mình.');
+
+    const again = await setup('page');
+    await again.init();
+    expect(fetch).toHaveBeenCalledOnce();
+    expect(again.card.getAttribute('data-state')).toBe('ready');
+    expect(again.card.querySelector('.bcard-text')!.text).toBe('Tin vào mình.');
+    expect(store.get('tmt.seed')).toBe(seed);
   });
 
   it('Thử lại vẫn lỗi thì focus về nút Thử lại', async () => {

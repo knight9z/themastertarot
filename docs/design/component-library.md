@@ -914,7 +914,7 @@ Cột "Dùng ở" ghi đường dẫn thật của trang. Mã trang và bản m�
 - **Trạng thái.**
   - Đang tải: `data-state="loading"`, khung xương 3 vạch nhấp nháy và dòng trạng thái; `aria-busy`.
   - Trống (EX-13): Trang chủ ẩn cả khối (`data-blessing="hide-empty"`); trang riêng giữ lá bài, số La Mã chuyển `--ink-soft`, chữ "Hôm nay chưa có thông điệp mới." + "Các Reader đang chuẩn bị những thông điệp tiếp theo. Bạn quay lại sau nhé."
-  - Lỗi: `data-state="error"`, "Chưa tải được thông điệp hôm nay. Kiểm tra kết nối mạng rồi thử lại." + nút Thử lại (gọi lại API).
+  - Lỗi: `data-state="error"`, "Chưa tải được thông điệp hôm nay. Kiểm tra kết nối mạng rồi thử lại." + nút Thử lại (gọi lại API). Không có ngày của API nên ẩn chân lá (ngày) và số La Mã, không lấy ngày theo đồng hồ máy.
   - Thành công: `data-state="ready"`, chữ Fraunces nghiêng hiện dần 0,6 s (tắt khi `prefers-reduced-motion`).
   - Tắt: không áp dụng.
   - Riêng: không có JavaScript thì dừng ở trạng thái tải, kèm dòng `noscript` nhắc bật JavaScript. Cỡ chữ theo độ dài (`data-length`, đặt khi điền chữ): `short` ≤ 160 ký tự cỡ lớn; `medium` ≤ 420 cỡ 21 px; `long` (tới 1.000 ký tự) lá nới tới 34rem, bỏ tỉ lệ 7:12, chữ 18 px đứng, canh trái.
