@@ -73,4 +73,37 @@ describe('verifyAccessJwt', () => {
     await expect401(verify(token));
   });
   it('thiếu claim email', async () => expect401(verify(await sign({ claims: {} }))));
+  it('email rỗng', async () => expect401(verify(await sign({ claims: { email: '' } }))));
+  it('email không phải chuỗi', async () =>
+    expect401(verify(await sign({ claims: { email: 42 } }))));
+  it('exp đúng bằng lúc kiểm → hết hạn; exp sau 1 giây → hợp lệ', async () => {
+    await expect401(verify(await sign({ exp: nowSec })));
+    expect(await verify(await sign({ exp: nowSec + 1 }))).toEqual({ email: 'meo@example.com' });
+  });
+  it('HS256 ký bằng khoá công khai (nhầm thuật toán) → 401', async () => {
+    const publicJwk = await exportJWK((await generateKeyPair('RS256')).publicKey);
+    const secret = new TextEncoder().encode(JSON.stringify(publicJwk));
+    const token = await new SignJWT({ email: 'meo@example.com' })
+      .setProtectedHeader({ alg: 'HS256', kid: 'k1' })
+      .setAudience(aud)
+      .setIssuer(teamDomain)
+      .setExpirationTime(nowSec + 3600)
+      .sign(secret);
+    await expect401(verify(token));
+  });
+  it('không tải được JWKS (lỗi mạng) → 401, detail đánh dấu jwks_unavailable', async () => {
+    const unreachable: JWTVerifyGetKey = () => Promise.reject(new TypeError('fetch failed'));
+    const err = await verifyAccessJwt(await sign(), {
+      teamDomain,
+      aud,
+      jwks: unreachable,
+      now,
+    }).catch((e: unknown) => e);
+    expect(err).toMatchObject({ status: 401, code: 'UNAUTHENTICATED' });
+    expect((err as ApiError).detail).toMatch(/^jwks_unavailable:/);
+  });
+  it('token bị từ chối (chữ ký sai) → detail là tên lỗi của jose, không có jwks_unavailable', async () => {
+    const err = await verify(await sign({ key: otherKey })).catch((e: unknown) => e);
+    expect((err as ApiError).detail).not.toMatch(/jwks_unavailable/);
+  });
 });

@@ -1,7 +1,7 @@
 // Cổng xác thực quản trị (T3.2, api-specification.md mục 2.1): hàm thuần gọi trực tiếp với
 // Request và JWKS cục bộ, không qua Worker đã build (F7).
 import { SignJWT, createLocalJWKSet, exportJWK, generateKeyPair, type JWTVerifyGetKey } from 'jose';
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AppConfig } from '../../src/config/config';
 import type { Database } from '../../src/server/db/client';
 import { adminUsers } from '../../src/server/db/schema';
@@ -25,9 +25,26 @@ beforeAll(async () => {
   jwks = createLocalJWKSet({ keys: [jwk] });
 });
 
+type ConsoleSpy = { mock: { calls: unknown[][] } };
+let warnSpy: ConsoleSpy;
+let errorSpy: ConsoleSpy;
+
 beforeEach(async () => {
   await db().delete(adminUsers);
+  // adminGate ghi một dòng auth_denied cho mỗi lần chặn.
+  warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 });
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+/** Các dòng log JSON có `msg` cho trước, trên một spy console. */
+const logLines = (spy: ConsoleSpy, msg: string): Record<string, unknown>[] =>
+  spy.mock.calls
+    .map((args) => JSON.parse(String(args[0])) as Record<string, unknown>)
+    .filter((l) => l.msg === msg);
 
 function sign(email: string) {
   return new SignJWT({ email })
@@ -189,6 +206,41 @@ describe('adminGate', () => {
     const text = await result.response.text();
     expect(text).not.toContain('stranger@example.vn');
     expect((JSON.parse(text) as ApiErrorBody).error.code).toBe('FORBIDDEN');
+  });
+
+  it('mỗi lần chặn ghi auth_denied kèm lý do (không có token); 403 có email; thiếu cấu hình Access là error', async () => {
+    const [warn, error] = [warnSpy, errorSpy];
+    await adminGate(await req('/admin', 'stranger@example.vn'), '/admin', deps());
+    await adminGate(await req('/api/admin/me'), '/api/admin/me', deps());
+    await adminGate(
+      await req('/admin'),
+      '/admin',
+      deps({ cfg: { ...cfg, accessTeamDomain: null } as AppConfig }),
+    );
+    expect(logLines(warn, 'auth_denied')).toEqual([
+      {
+        level: 'warn',
+        msg: 'auth_denied',
+        request_id: 'req-auth',
+        path: '/admin',
+        status: 403,
+        reason: null,
+        email: 'stranger@example.vn',
+      },
+      {
+        level: 'warn',
+        msg: 'auth_denied',
+        request_id: 'req-auth',
+        path: '/api/admin/me',
+        status: 401,
+        reason: null,
+      },
+    ]);
+    expect(logLines(error, 'auth_denied')).toEqual([
+      expect.objectContaining({ status: 401, reason: 'thiếu cấu hình Access' }),
+    ]);
+    const all = [...warn.mock.calls, ...error.mock.calls].map((args) => String(args[0])).join('\n');
+    expect(all).not.toMatch(/eyJ/);
   });
 
   it('/admin/readers không có header → { gate: { kind: 401 } }', async () => {

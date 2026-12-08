@@ -366,7 +366,7 @@ Bảng này mới, không có trong data-model.md: phục vụ F-AD01 và nhật
 |---|---|---|---|---|---|
 | id | INTEGER | không | tự tăng | PK AUTOINCREMENT | |
 | occurred_at | TEXT | không | now | | |
-| actor_email | TEXT | không | | | Không là khoá ngoại, để nhật ký còn khi người dùng bị xoá |
+| actor_email | TEXT | không | | | Không là khoá ngoại, để nhật ký còn khi người dùng bị xoá. Ghi chữ thường, vì `admin_user.email` so khớp không phân biệt hoa thường; bộ lọc "người sửa" gộp theo `lower(actor_email)` để các dòng cũ viết hoa không tách đôi |
 | action | TEXT | không | | `IN ('create', 'update', 'delete')` | |
 | entity_type | TEXT | không | | `IN ('reader', 'package', 'lineage', 'tool', 'category', 'topic', 'draw_guide', 'blessing', 'site_content', 'site_settings', 'media')` | |
 | entity_id | TEXT | không | | | id hoặc slug; `method` với hướng dẫn; `key` với nội dung chung |

@@ -505,6 +505,7 @@ Mục tiêu theo NFR-02 (ĐX): LCP Trang chủ ≤ 2,5 giây trên điện tho�
 ### 9.4. Logging và giám sát
 
 - **Log ứng dụng:** dùng `console.log` dạng JSON một dòng, gồm `level`, `msg`, `request_id` (lấy từ `cf-ray`), `method`, `path`, `status`, `duration_ms`. Request admin ghi thêm `actor` (email). Không ghi body, cookie hay JWT. Thu bằng Workers Observability; theo bảng giá mới từ 01/12/2026, gói Free nhận 0,5 GB log/ngày và giữ 7 ngày.
+- **Bị chặn ở trang quản trị:** mỗi lần trả 401/403 ghi một dòng `auth_denied` gồm `request_id`, `path`, `status`, `reason` (vd. tên lỗi của jose khi token hết hạn hoặc sai `aud`), thêm `email` khi là 403; không ghi token. Không tải được JWKS hoặc thiếu cấu hình Access là sự cố hạ tầng nên ghi mức `error`, các trường hợp khác mức `warn`.
 - **Lỗi:** mọi lỗi không lường trước được ghi ở mức `error` kèm stack, rồi trả trang 500 hoặc JSON `INTERNAL_ERROR` cho người dùng; người dùng không thấy chi tiết lỗi.
 - **Nhật ký nghiệp vụ:** `audit_log` trong D1 (ai, lúc nào, thao tác gì, bản trước và sau). Lưu lâu dài, khác với log ứng dụng chỉ giữ 7 ngày.
 - **Theo dõi:** người bảo trì xem dashboard Workers (request, lỗi, CPU) và D1 (dòng đọc, dòng ghi). Một dịch vụ giám sát uptime bên ngoài gọi `/api/health` là tuỳ chọn. Analytics cho lượt truy cập (INT-13) là ĐX, chưa bật.

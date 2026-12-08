@@ -63,10 +63,11 @@ function guardedInsert(db: Database, rows: NewAuditRow[]): BatchItem<'sqlite'> {
     ),
     sql`, `,
   );
-  // Cùng danh sách cột Drizzle ghi cho INSERT: bỏ cột generated (shouldDisableInsert).
+  // Cùng danh sách cột Drizzle ghi cho INSERT: bỏ cột generated (như shouldDisableInsert của
+  // Drizzle; cột `byDefault` vẫn ghi được).
   const projection = sql.join(
     Object.values(getTableColumns(auditLog))
-      .filter((column) => !column.shouldDisableInsert())
+      .filter((column) => column.generated === undefined || column.generated.type === 'byDefault')
       .map((column) => {
         const i = COLUMNS.indexOf(column);
         return i < 0 ? sql`null` : sql.identifier(`column${i + 1}`);
@@ -271,10 +272,10 @@ export async function lastSaved(
 export async function listAuditActors(
   db: Database,
 ): Promise<{ email: string; displayName: string | null }[]> {
-  // Gộp theo email không phân biệt hoa thường; giữ một kiểu viết đại diện.
+  // Gộp theo email không phân biệt hoa thường; đại diện là bản viết thường (như commitWrite ghi).
   return db
     .select({
-      email: sql<string>`min(${auditLog.actorEmail})`.as('email'),
+      email: sql<string>`lower(${auditLog.actorEmail})`.as('email'),
       displayName: sql<string | null>`max(${adminUsers.displayName})`.as('display_name'),
     })
     .from(auditLog)

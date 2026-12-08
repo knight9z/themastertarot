@@ -7,7 +7,7 @@ import { errorText, log } from '../../src/server/lib/logger';
 
 describe('errorResponse', () => {
   it('AuthError 403 giữ email trên đối tượng lỗi nhưng không đưa vào JSON', async () => {
-    const err = new AuthError(403, 'FORBIDDEN', 'stranger@example.vn');
+    const err = AuthError.forbidden('stranger@example.vn');
     expect(err).toBeInstanceOf(ApiError);
     expect(err.email).toBe('stranger@example.vn');
     const res = errorResponse(err, 'req-auth');
@@ -18,6 +18,24 @@ describe('errorResponse', () => {
       code: 'FORBIDDEN',
       message: te('FORBIDDEN'),
     });
+  });
+
+  it('AuthError chỉ tạo qua factory: 401 luôn UNAUTHENTICATED, 403 luôn FORBIDDEN', () => {
+    expect(AuthError.unauthenticated('hết hạn')).toMatchObject({
+      status: 401,
+      code: 'UNAUTHENTICATED',
+      detail: 'hết hạn',
+      email: undefined,
+    });
+    expect(AuthError.forbidden('a@x.vn')).toMatchObject({
+      status: 403,
+      code: 'FORBIDDEN',
+      email: 'a@x.vn',
+    });
+    // Cặp sai không còn dựng được (kiểm bằng `npm run check`).
+    // @ts-expect-error constructor là private
+    const mismatched = () => new AuthError(401, 'FORBIDDEN');
+    expect(mismatched).toBeTypeOf('function');
   });
 
   it('lỗi lạ thành 500 INTERNAL_ERROR, không lộ message', async () => {

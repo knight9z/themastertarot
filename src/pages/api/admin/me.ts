@@ -6,4 +6,4 @@ import { handleMe } from '../../../server/modules/auth/authenticate';
 export const GET: APIRoute = ({ locals }) =>
   locals.user
     ? handleMe(locals.user)
-    : errorResponse(new AuthError(401, 'UNAUTHENTICATED'), locals.requestId);
+    : errorResponse(AuthError.unauthenticated(), locals.requestId);

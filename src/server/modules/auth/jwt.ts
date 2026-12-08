@@ -30,8 +30,23 @@ export async function verifyAccessJwt(
   } catch (err) {
     if (err instanceof ApiError) throw err;
     const reason = err instanceof Error ? err.name : 'unknown';
-    throw new ApiError(401, 'UNAUTHENTICATED', undefined, undefined, reason);
+    // Không tải được khoá (mạng, timeout, JWKS hỏng) là sự cố hạ tầng, không phải token sai: vẫn
+    // 401 cho người dùng, nhưng detail đánh dấu để log mức error (adminGate).
+    const detail = isJwksUnavailable(err) ? `${JWKS_UNAVAILABLE}:${reason}` : reason;
+    throw new ApiError(401, 'UNAUTHENTICATED', undefined, undefined, detail);
   }
+}
+
+/** Tiền tố `detail` khi lỗi đến từ việc tải JWKS. */
+export const JWKS_UNAVAILABLE = 'jwks_unavailable';
+
+// Mã lỗi jose của việc tải JWKS: hết thời gian, JWKS sai dạng, HTTP khác 200 (JOSEError chung).
+const JWKS_FETCH_CODES = new Set(['ERR_JWKS_TIMEOUT', 'ERR_JWKS_INVALID', 'ERR_JOSE_GENERIC']);
+
+/** Lỗi không mang mã jose (vd. TypeError của fetch) hoặc mã tải JWKS → sự cố hạ tầng. */
+function isJwksUnavailable(err: unknown): boolean {
+  const code = typeof err === 'object' && err !== null ? (err as { code?: unknown }).code : null;
+  return typeof code !== 'string' || !code.startsWith('ERR_J') || JWKS_FETCH_CODES.has(code);
 }
 
 // Nhớ trong bộ nhớ isolate: jose tự cache khoá và làm mới khi gặp kid lạ.

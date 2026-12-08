@@ -7,11 +7,14 @@ import type { Database } from '../../db/client';
 import { ApiError, AuthError, errorResponse } from '../../lib/errors';
 import { json } from '../../lib/http';
 import { isAdminApiPath, isAdminPath } from '../../lib/http-headers';
+import { log } from '../../lib/logger';
 import { assertSameOrigin } from '../../lib/origin';
-import { verifyAccessJwt } from './jwt';
+import { JWKS_UNAVAILABLE, verifyAccessJwt } from './jwt';
 import { findActiveAdminByEmail } from './repository';
 
 export const ACCESS_JWT_HEADER = 'Cf-Access-Jwt-Assertion';
+
+const MISSING_ACCESS_CONFIG = 'thiếu cấu hình Access';
 
 export type AuthDeps = { db: Database; cfg: AppConfig; jwks: JWTVerifyGetKey | null };
 
@@ -21,7 +24,7 @@ export type AdminGateResult =
 async function accessEmail(request: Request, deps: AuthDeps): Promise<string> {
   const { accessTeamDomain, accessAud } = deps.cfg;
   if (!accessTeamDomain || !accessAud || !deps.jwks) {
-    throw new AuthError(401, 'UNAUTHENTICATED', undefined, 'thiếu cấu hình Access');
+    throw AuthError.unauthenticated(MISSING_ACCESS_CONFIG);
   }
   try {
     const { email } = await verifyAccessJwt(request.headers.get(ACCESS_JWT_HEADER), {
@@ -32,7 +35,7 @@ async function accessEmail(request: Request, deps: AuthDeps): Promise<string> {
     return email;
   } catch (err) {
     if (err instanceof ApiError) {
-      throw new AuthError(401, 'UNAUTHENTICATED', undefined, err.detail);
+      throw AuthError.unauthenticated(err.detail);
     }
     throw err;
   }
@@ -45,7 +48,7 @@ async function accessEmail(request: Request, deps: AuthDeps): Promise<string> {
 export async function authenticateAdmin(request: Request, deps: AuthDeps): Promise<AdminUser> {
   const email = deps.cfg.devAdminEmail ?? (await accessEmail(request, deps));
   const user = await findActiveAdminByEmail(deps.db, email);
-  if (!user) throw new AuthError(403, 'FORBIDDEN', email);
+  if (!user) throw AuthError.forbidden(email);
   return user;
 }
 
@@ -67,11 +70,29 @@ export async function adminGate(
     return { user };
   } catch (err) {
     if (!(err instanceof ApiError)) throw err;
+    if (err instanceof AuthError) logDenied(err, pathname, deps.requestId);
     if (isApi) return { response: errorResponse(err, deps.requestId) };
     if (!(err instanceof AuthError)) throw err;
     const kind = err.status === 403 ? 403 : 401;
     return { gate: err.email === undefined ? { kind } : { kind, email: err.email } };
   }
+}
+
+/**
+ * Một dòng log cho mỗi lần chặn, để phân biệt token hết hạn, sai aud, email chưa cấp quyền… (không
+ * ghi token). Không tải được JWKS hoặc thiếu cấu hình Access là sự cố hạ tầng: mức error.
+ */
+function logDenied(err: AuthError, pathname: string, requestId: string): void {
+  const reason = err.detail ?? null;
+  const infra =
+    reason === MISSING_ACCESS_CONFIG || (reason?.startsWith(`${JWKS_UNAVAILABLE}:`) ?? false);
+  log(infra ? 'error' : 'warn', 'auth_denied', {
+    request_id: requestId,
+    path: pathname,
+    status: err.status,
+    reason,
+    ...(err.status === 403 ? { email: err.email } : {}),
+  });
 }
 
 export function handleMe(user: AdminUser): Response {

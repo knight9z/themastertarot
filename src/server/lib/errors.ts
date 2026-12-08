@@ -27,9 +27,10 @@ export class ApiError extends Error {
 /**
  * Lỗi xác thực quản trị (api-specification.md mục 2.1). 403 mang email đăng nhập (JWT hoặc
  * DEV_ADMIN_EMAIL) để trang chặn hiện cho người dùng; `errorResponse` không đưa email vào JSON.
+ * Chỉ tạo qua `unauthenticated()` / `forbidden()`, nên mã và status luôn đi đúng cặp.
  */
 export class AuthError extends ApiError {
-  constructor(
+  private constructor(
     status: 401 | 403,
     code: Extract<ErrorCode, 'UNAUTHENTICATED' | 'FORBIDDEN'>,
     public email?: string,
@@ -37,6 +38,16 @@ export class AuthError extends ApiError {
   ) {
     super(status, code, undefined, undefined, detail);
     this.name = 'AuthError';
+  }
+
+  /** 401 UNAUTHENTICATED: thiếu hoặc sai JWT, thiếu cấu hình Access. `detail` chỉ để log. */
+  static unauthenticated(detail?: string): AuthError {
+    return new AuthError(401, 'UNAUTHENTICATED', undefined, detail);
+  }
+
+  /** 403 FORBIDDEN: email không có trong admin_users hoặc đã tắt. */
+  static forbidden(email: string): AuthError {
+    return new AuthError(403, 'FORBIDDEN', email);
   }
 }
 

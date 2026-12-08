@@ -232,6 +232,16 @@ describe('commitWrite', () => {
       expect(h.purge).toHaveBeenCalledWith(['site-html']);
     });
 
+    it('actor_email ghi viết thường dù email đăng nhập có chữ hoa', async () => {
+      const h = harness();
+      await commitWrite(
+        { ...h.ctx, user: { email: 'Owner@Example.VN' } },
+        [conditionalUpdate(h.ctx.db, SEEDED_AT)],
+        topicEntry('cong-viec', {}, {}),
+      );
+      expect((await auditRows()).map((r) => r.actorEmail)).toEqual(['owner@example.vn']);
+    });
+
     it('mảng audit rỗng thì ném RangeError trước khi ghi (mọi thao tác ghi đều có nhật ký)', async () => {
       const h = harness();
       const write = commitWrite(h.ctx, [conditionalUpdate(h.ctx.db, SEEDED_AT)], []);

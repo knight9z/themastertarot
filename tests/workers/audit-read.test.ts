@@ -162,6 +162,23 @@ describe('bộ lọc người làm không phân biệt hoa thường', () => {
     const actors = await listAuditActors(db());
     expect(actors.filter((a) => a.email.toLowerCase() === 'dup-t45@example.vn')).toHaveLength(1);
   });
+
+  it('listAuditActors: email đại diện viết thường; tên lấy từ admin_users, người đã xoá thì null', async () => {
+    await addAdminUser({ email: 'Named-T45@example.vn', displayName: 'Có tên', role: 'owner' });
+    await seed([
+      { at: '2026-12-01T00:00:01.000Z', actor: 'NAMED-T45@example.vn' },
+      { at: '2026-12-01T00:00:02.000Z', actor: 'Gone-T45@example.vn' },
+    ]);
+    const actors = await listAuditActors(db());
+    expect(actors.find((a) => a.email === 'named-t45@example.vn')).toEqual({
+      email: 'named-t45@example.vn',
+      displayName: 'Có tên',
+    });
+    expect(actors.find((a) => a.email === 'gone-t45@example.vn')).toEqual({
+      email: 'gone-t45@example.vn',
+      displayName: null,
+    });
+  });
 });
 
 describe('lastSaved', () => {

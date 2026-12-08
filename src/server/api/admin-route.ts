@@ -22,7 +22,7 @@ export function withAdmin(
 ): Promise<Response> {
   const { user, requestId } = locals;
   if (!user) {
-    return Promise.resolve(errorResponse(new AuthError(401, 'UNAUTHENTICATED'), requestId));
+    return Promise.resolve(errorResponse(AuthError.unauthenticated(), requestId));
   }
   const ctx = createAdminContext({ ...deps, user, exec: locals.cfContext });
   return handler({ ...ctx, user });

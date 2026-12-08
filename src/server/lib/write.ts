@@ -85,7 +85,8 @@ export async function commitWrite(
   const occurredAt = nowIso(ctx.now());
   const rows: NewAuditRow[] = entries.map((entry) => ({
     occurredAt,
-    actorEmail: ctx.user.email,
+    // Viết thường: cùng một người luôn cùng một chuỗi trong nhật ký (lọc, gộp "Người làm").
+    actorEmail: ctx.user.email.toLowerCase(),
     action: entry.action,
     entityType: entry.entityType,
     entityId: entry.entityId,
