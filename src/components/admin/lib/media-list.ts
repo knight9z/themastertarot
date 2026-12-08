@@ -26,7 +26,8 @@ export type MediaListState = {
 
 export type MediaListAction =
   | { type: 'removeItem'; id: string }
-  | { type: 'appendPage'; page: Paged<MediaListItem> }
+  /** `removed`: file đã xoá trên trang này; trang đọc từ trước lúc xoá có thể còn chúng. */
+  | { type: 'appendPage'; page: Paged<MediaListItem>; removed?: ReadonlySet<string> }
   | { type: 'setFilter'; kind: MediaKind | null }
   | { type: 'addUploaded'; media: MediaRecord }
   | { type: 'markInUse'; id: string; usages: Usage[] };
@@ -60,11 +61,13 @@ export const MORE_EXTRA_REQUESTS = 3;
  * (`pageSize` file mới). Cần khi danh sách trên server đã dịch (người khác tải lên: trang kế toàn
  * file đã hiện; chính mình xoá: trang kế chỉ còn vài file mới). Dừng khi đủ một đợt, khi đã hiện
  * hết `total`, khi gặp trang rỗng, khi lỗi, hoặc sau `MORE_EXTRA_REQUESTS` request thêm. Trả các
- * trang đã đọc (để `appendPage` lần lượt) và lỗi nếu có.
+ * trang đã đọc (để `appendPage` lần lượt) và lỗi nếu có. `isCurrent() === false` (đã đổi bộ lọc hay
+ * bắt đầu lần đọc khác): dừng ngay sau request đang chờ, người gọi bỏ kết quả.
  */
 export async function fetchMoreMedia(
   state: MediaListState,
   get: (page: number) => Promise<ApiResult<Paged<MediaListItem>>>,
+  isCurrent: () => boolean = () => true,
 ): Promise<{ pages: Paged<MediaListItem>[]; failure: ApiFailure | null }> {
   const seen = new Set(state.items.map((m) => m.id));
   const pages: Paged<MediaListItem>[] = [];
@@ -72,6 +75,7 @@ export async function fetchMoreMedia(
   let page = nextMediaPage(state);
   for (let request = 0; request <= MORE_EXTRA_REQUESTS; request++, page++) {
     const result = await get(page);
+    if (!isCurrent()) break;
     if (!result.ok) return { pages, failure: result };
     pages.push(result.data);
     for (const m of result.data.items) {
@@ -101,9 +105,10 @@ export function mediaListReducer(state: MediaListState, action: MediaListAction)
     }
     case 'appendPage': {
       const seen = new Set(state.items.map((m) => m.id));
+      const skip = (m: MediaListItem) => seen.has(m.id) || (action.removed?.has(m.id) ?? false);
       return {
         ...state,
-        items: [...state.items, ...action.page.items.filter((m) => !seen.has(m.id))],
+        items: [...state.items, ...action.page.items.filter((m) => !skip(m))],
         pageSize: action.page.page_size,
         total: action.page.total,
       };

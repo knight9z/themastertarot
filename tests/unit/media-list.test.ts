@@ -76,6 +76,16 @@ describe('mediaListReducer', () => {
     expect(s).toMatchObject({ total: 5, pageSize: 2 });
   });
 
+  it('appendPage bỏ file vừa xoá trên trang này (trang đọc trước lúc xoá còn file đó)', () => {
+    const s = state([item(1), item(3)], 4);
+    const next = mediaListReducer(s, {
+      type: 'appendPage',
+      page: paged([item(2), item(4)], 2, 4, 2),
+      removed: new Set(['m2']),
+    });
+    expect(ids(next)).toEqual(['m1', 'm3', 'm4']);
+  });
+
   it("setFilter('audio') reset các trang đã đọc (danh sách rỗng, tổng 0), đổi bộ lọc", () => {
     const before = mediaListReducer(state([item(2), item(1)], 40), {
       type: 'appendPage',
@@ -223,6 +233,18 @@ describe('fetchMoreMedia', () => {
     const result = await fetchMoreMedia(state(shown, 100), flaky);
     expect(result.pages.map((p) => p.items.length)).toEqual([10]);
     expect(result.failure).toBe(failure);
+  });
+
+  it('lần "Xem thêm" đã cũ (vừa đổi bộ lọc): dừng sau request đang chờ, không đọc thêm trang', async () => {
+    const shown = files(1, 30);
+    // Trang nào cũng toàn file đã hiện: bình thường sẽ đọc thêm tới MORE_EXTRA_REQUESTS lần.
+    let current = true;
+    const get = vi.fn(async (page: number) => {
+      current = false;
+      return { ok: true as const, data: paged(shown.slice(0, 5), page, 60) };
+    });
+    await fetchMoreMedia(state(shown, 60), get, () => current);
+    expect(get).toHaveBeenCalledTimes(1);
   });
 });
 

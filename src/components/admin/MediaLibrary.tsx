@@ -94,6 +94,8 @@ export default function MediaLibrary({ initial, kind }: MediaLibraryProps) {
   const latest = useRef(list);
   latest.current = list;
   const loadSeq = useRef(0);
+  // File đã xoá trên trang này: trang của một lần "Xem thêm" đọc trước lúc xoá không đưa chúng lại.
+  const removedIds = useRef(new Set<string>());
 
   // Đích focus sau lần render tới: phần tử đầu tiên còn trên trang trong danh sách id.
   const pendingFocus = useRef<readonly string[] | null>(null);
@@ -133,13 +135,19 @@ export default function MediaLibrary({ initial, kind }: MediaLibraryProps) {
     const seq = ++loadSeq.current;
     const state = latest.current;
     setLoad({ status: 'loading', mode: 'more' });
-    const { pages, failure } = await fetchMoreMedia(state, (page) => getPage(state.kind, page));
+    const { pages, failure } = await fetchMoreMedia(
+      state,
+      (page) => getPage(state.kind, page),
+      () => seq === loadSeq.current,
+    );
     if (seq !== loadSeq.current) return;
+    const removed = removedIds.current;
     const seen = new Set(latest.current.items.map((m) => m.id));
-    const firstNew = pages.flatMap((p) => p.items).find((m) => !seen.has(m.id));
+    const isNew = (m: MediaListItem) => !seen.has(m.id) && !removed.has(m.id);
+    const firstNew = pages.flatMap((p) => p.items).find(isNew);
     for (const page of pages) {
-      dispatch({ type: 'appendPage', page });
-      for (const m of page.items) seen.add(m.id);
+      dispatch({ type: 'appendPage', page, removed });
+      for (const m of page.items) if (!removed.has(m.id)) seen.add(m.id);
     }
     // Lỗi giữa chừng: giữ các trang đã đọc; thông báo lỗi tự nhận focus.
     if (failure) {
@@ -203,6 +211,7 @@ export default function MediaLibrary({ initial, kind }: MediaLibraryProps) {
     const before = latest.current.items;
     const index = before.findIndex((m) => m.id === media.id);
     const rest = before.filter((m) => m.id !== media.id);
+    removedIds.current.add(media.id);
     dispatch({ type: 'removeItem', id: media.id });
     if (playingId === media.id) setPlayingId(null);
     showSnackbar(ta(gone ? 'library.alreadyDeleted' : 'library.deleted', { name }));
