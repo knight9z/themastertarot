@@ -683,6 +683,32 @@ describe('PUT /api/admin/packages/{id}', () => {
     expect(page?.readers).toEqual([]);
   });
 
+  it('PUT chỉ sai thứ tự ngày (6 > 2) → 400, đúng một lỗi out_of_range ở turnaround_days_min', async () => {
+    await addPackage('put-nguoc-ngay');
+    const before = await recordOf('put-nguoc-ngay');
+    const res = await expectNoWrite((ctx) =>
+      update(
+        'put-nguoc-ngay',
+        putBody(before, { turnaround_days_min: 6, turnaround_days_max: 2 }),
+        ctx,
+      ),
+    );
+    expect(res.status).toBe(400);
+    expect(pairs(await errorOf(res))).toEqual([
+      { path: 'turnaround_days_min', code: 'out_of_range' },
+    ]);
+  });
+
+  it('một ô ngày đã sai thì không báo thêm lỗi thứ tự ngày', async () => {
+    const res = await expectNoWrite((ctx) =>
+      create(minimal('ngay-max-0', { turnaround_days_min: 5, turnaround_days_max: 0 }), ctx),
+    );
+    expect(res.status).toBe(400);
+    expect(pairs(await errorOf(res))).toEqual([
+      { path: 'turnaround_days_max', code: 'out_of_range' },
+    ]);
+  });
+
   it('PUT cũng kiểm tra giá, số ngày và lists bắt buộc như POST', async () => {
     await addPackage('put-sai');
     const before = await recordOf('put-sai');

@@ -44,17 +44,22 @@ const offerings = z
     ),
   );
 
-/** VAL-21: ngày đầu ≤ ngày cuối; lỗi đặt ở ô ngày đầu, nêu cận trên là ngày cuối. */
+/**
+ * VAL-21: ngày đầu ≤ ngày cuối; lỗi đặt ở ô ngày đầu, nêu cận trên là ngày cuối. Một ô ngày đã sai
+ * (vd. 0) thì bỏ qua: zod vẫn chạy refine của object với giá trị sai, so sánh sẽ báo thêm lỗi thừa.
+ */
 function checkTurnaround(
   value: { turnaround_days_min: number; turnaround_days_max: number },
   ctx: z.RefinementCtx,
 ): void {
-  if (value.turnaround_days_min > value.turnaround_days_max) {
+  const { turnaround_days_min: min, turnaround_days_max: max } = value;
+  if (!positiveInt.safeParse(min).success || !positiveInt.safeParse(max).success) return;
+  if (min > max) {
     ctx.addIssue({
       code: 'custom',
       message: 'out_of_range',
       path: ['turnaround_days_min'],
-      params: { max: value.turnaround_days_max },
+      params: { max },
     });
   }
 }
