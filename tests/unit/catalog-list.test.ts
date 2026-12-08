@@ -658,6 +658,12 @@ describe('TopicList trên DOM: lời nhắc chủ đề tình cảm', () => {
     vi.unstubAllGlobals();
   });
 
+  /** Danh sách giữ dòng trong state: dựng lại từ đầu với dữ liệu khác. */
+  async function remount(topics: TopicRecord[]) {
+    await act(() => render(null, dom.root as unknown as Element));
+    await act(() => render(h(TopicList, { topics }), dom.root as unknown as Element));
+  }
+
   it('gõ "hẹn hò": sau 250 ms hiện RuleMessage, ô viền vàng (aria-invalid, input--rule), Lưu bị chặn; sửa lại thì ẩn', async () => {
     await click(first(dom.root, byButton('Thêm chủ đề')));
     vi.useFakeTimers();
@@ -740,6 +746,32 @@ describe('TopicList trên DOM: lời nhắc chủ đề tình cảm', () => {
     await type(input, 'Bạn bè');
     expect(dom.root.findAll(hasClass('rule-msg'))).toHaveLength(0);
     expect(first(dom.root, byButton('Thêm')).getAttribute('aria-disabled')).toBeNull();
+  });
+
+  it('sửa dòng chủ đề tình cảm đã lọt vào D1: mở ra là có lời nhắc ngay, chưa cần gõ', async () => {
+    await remount([...TOPICS, { id: 'hen-ho', name: { vi: 'Hẹn hò' }, ...base }]);
+    await click(first(dom.root, byLabel('Sửa chủ đề Hẹn hò')));
+    expect(dom.root.find('form')?.findAll(hasClass('rule-msg'))).toHaveLength(1);
+    expect(byId(dom, 'f-name-vi').getAttribute('aria-invalid')).toBe('true');
+    expect(first(dom.root, byButton('Lưu')).getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('sửa tên tình cảm thành tên hợp lệ rồi bấm Lưu trước 250 ms: vẫn gửi PUT, lời nhắc ẩn', async () => {
+    const flagged = { id: 'hen-ho', name: { vi: 'Hẹn hò' }, ...base };
+    await remount([...TOPICS, flagged]);
+    await click(first(dom.root, byLabel('Sửa chủ đề Hẹn hò')));
+    // Lần kiểm khi gõ đã báo (cờ còn giữ), rồi sửa tên và bấm Lưu ngay, trước lần kiểm kế tiếp.
+    await type(byId(dom, 'f-name-vi'), 'Người yêu');
+    await act(() => new Promise((r) => setTimeout(r, RULE_DELAY_MS + 10)));
+    expect(dom.root.findAll(hasClass('rule-msg'))).toHaveLength(1);
+    await type(byId(dom, 'f-name-vi'), 'Bạn bè');
+    fetchMock.mockResolvedValue(
+      json(200, { ...flagged, name: { vi: 'Bạn bè' }, updated_at: '2026-12-02T00:00:00.000Z' }),
+    );
+    await submit(dom);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0]?.[1]?.method).toBe('PUT');
+    expect(dom.root.findAll(hasClass('rule-msg'))).toHaveLength(0);
   });
 
   it('xoá chủ đề: hộp xác nhận nhắc hướng dẫn Tarot không tự đổi (link), không có hộp "Chưa xoá được"', async () => {

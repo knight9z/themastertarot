@@ -674,8 +674,11 @@ function RowForm({ kind, item, takenIds, dirty, onSaved, onCancel }: RowFormProp
     [dirty],
   );
 
-  // Chủ đề tình cảm: kiểm khi gõ (trễ 250 ms) bằng isRomanceTopic dùng chung.
-  const [checked, setChecked] = useState<RuleFlags>(NO_RULE);
+  // Chủ đề tình cảm: kiểm khi gõ (trễ 250 ms) bằng isRomanceTopic dùng chung. Dòng đã lọt vào D1
+  // (CMP-74) mở ra là có lời nhắc ngay, chưa cần gõ.
+  const [checked, setChecked] = useState<RuleFlags>(() =>
+    kind === 'topics' && item ? romanceFlags(catalogFormState(item).name) : NO_RULE,
+  );
   const ruleCheck = useRef(createRuleCheck(setChecked));
   useEffect(() => () => ruleCheck.current.cancel(), []);
   const rule = kind === 'topics' ? ruleShown(checked, value.name, errors, sent.current) : NO_RULE;
@@ -712,14 +715,19 @@ function RowForm({ kind, item, takenIds, dirty, onSaved, onCancel }: RowFormProp
         aria-busy={saving ? 'true' : undefined}
         onSubmit={(e) => {
           e.preventDefault();
-          // Bấm Lưu trước khi lần kiểm khi gõ kịp chạy: kiểm ngay, hiện lời nhắc, không gửi.
-          const now = kind === 'topics' ? romanceFlags(value.name) : NO_RULE;
-          if (now.vi || now.en) {
-            ruleCheck.current.cancel();
-            setChecked(now);
+          if (kind !== 'topics') {
+            void form.submit();
             return;
           }
-          if (!ruleBlocks) void form.submit();
+          // Bấm Lưu trước khi lần kiểm khi gõ kịp chạy: kiểm ngay theo chữ hiện tại. Còn tình cảm
+          // thì hiện lời nhắc, không gửi; đã sửa thì bỏ cờ cũ của lần kiểm trước rồi gửi, trừ khi
+          // API vừa báo đúng tên này (`ruleShown` với lỗi server).
+          const now = romanceFlags(value.name);
+          ruleCheck.current.cancel();
+          setChecked(now);
+          if (now.vi || now.en) return;
+          const held = ruleShown(NO_RULE, value.name, errors, sent.current);
+          if (!held.vi && !held.en) void form.submit();
         }}
       >
         <h3 class="cl-edit-title" id={titleId}>

@@ -1454,7 +1454,7 @@ Cột "Dùng ở" ghi đường dẫn thật của trang. Mã trang và bản m�
 | Yêu cầu | VAL-15, BR-01, F-G11, `fields[].code = romance_topic` |
 
 - **Cấu tạo.** `.rule-msg > .rule-title` "Nhóm không nhận xem về tình cảm" + gợi ý dùng "Gia đình" hoặc "Các mối quan hệ". Ô gắn `aria-invalid`, viền `--gold-700` thay cho đỏ, nền `--gold-50`.
-- **Trạng thái.** Đang tải, Trống, Thành công, Tắt: không áp dụng. Lỗi: hiện khi tên (vi hoặc en) khớp `isRomanceTopic`, kiểm tra khi gõ (trễ 250 ms) và khi bấm Lưu (API 400); chặn lưu. Tự ẩn khi sửa lại chữ.
+- **Trạng thái.** Đang tải, Trống, Thành công, Tắt: không áp dụng. Lỗi: hiện khi tên (vi hoặc en) khớp `isRomanceTopic`, kiểm tra khi mở sửa một dòng đã lọt vào D1, khi gõ (trễ 250 ms), khi bấm Lưu (theo chữ lúc bấm, không theo lần kiểm khi gõ trước đó) và khi API trả 400; chặn lưu. Tự ẩn khi sửa lại chữ.
 - **Truy cập.** Ô có `aria-describedby` trỏ tới hộp nhắc.
 - **Lớp CSS.** `.rule-msg .rule-title`.
 - **Ghi chú.** Không nói gì về quan hệ vợ chồng (Q-A01). Vấn đề mở: `isRomanceTopic` so khớp chuỗi con nên "Self-love" bị từ chối, "updating" chứa "dating"; đề xuất so theo ranh giới từ và có test.
