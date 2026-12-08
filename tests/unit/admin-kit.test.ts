@@ -222,7 +222,12 @@ describe('EntityForm: trạng thái lưu (CMP-56, CMP-67, CMP-84)', () => {
     const root = await renderStatic(() => bioForm(staticForm()));
     const button = root.querySelector('.savebar button');
     expect(button?.getAttribute('type')).toBe('submit');
-    expect(button?.hasAttribute('disabled')).toBe(true);
+    // Khoá bằng aria-disabled, không disabled thật: nút giữ được focus; lý do là dòng trạng thái.
+    expect(button?.hasAttribute('disabled')).toBe(false);
+    expect(button?.getAttribute('aria-disabled')).toBe('true');
+    expect(button?.getAttribute('aria-describedby')).toBe(
+      root.querySelector('.save-status')?.getAttribute('id'),
+    );
     expect(button?.text).toBe('Lưu');
     expect(root.querySelector('.save-status')?.getAttribute('role')).toBe('status');
     expect(root.querySelector('.save-status')?.text).toBe('Chưa có thay đổi');
@@ -233,6 +238,7 @@ describe('EntityForm: trạng thái lưu (CMP-56, CMP-67, CMP-84)', () => {
   it('có thay đổi: Lưu bật, chấm vàng (data-tone="dirty")', async () => {
     const root = await renderStatic(() => bioForm(staticForm(EDIT)));
     expect(root.querySelector('.savebar button')?.hasAttribute('disabled')).toBe(false);
+    expect(root.querySelector('.savebar button')?.hasAttribute('aria-disabled')).toBe(false);
     expect(root.querySelector('.save-status')?.getAttribute('data-tone')).toBe('dirty');
   });
 
@@ -280,7 +286,8 @@ describe('EntityForm: trạng thái lưu (CMP-56, CMP-67, CMP-84)', () => {
     expect(notice?.querySelector('[role="status"]')?.text).toBe('');
     const actions = notice?.querySelectorAll('.notice-actions button').map((b) => b.text.trim());
     expect(actions).toEqual(['Tải lại bản mới nhất', 'Sao chép phần đã sửa']);
-    expect(root.querySelector('.savebar button')?.hasAttribute('disabled')).toBe(true);
+    expect(root.querySelector('.savebar button')?.hasAttribute('disabled')).toBe(false);
+    expect(root.querySelector('.savebar button')?.getAttribute('aria-disabled')).toBe('true');
     expect(root.querySelector('.save-status')?.text).toBe('Chưa lưu: có bản mới hơn');
   });
 
@@ -299,6 +306,7 @@ describe('EntityForm: trạng thái lưu (CMP-56, CMP-67, CMP-84)', () => {
     expect(notice?.querySelector('strong')?.text).toBe('req-7f3a9c2e');
     expect(notice?.querySelector('.notice-actions button')?.text).toBe('Lưu lại');
     expect(server.querySelector('.savebar button')?.hasAttribute('disabled')).toBe(false);
+    expect(server.querySelector('.savebar button')?.hasAttribute('aria-disabled')).toBe(false);
 
     const network = await renderStatic(() =>
       bioForm(
@@ -333,7 +341,8 @@ describe('EntityForm: trạng thái lưu (CMP-56, CMP-67, CMP-84)', () => {
     );
     expect(gone.querySelector('.notice-title')?.text).toBe('Không tìm thấy mục này');
     expect(gone.querySelector('.notice-actions a')?.getAttribute('href')).toBe('/admin/readers');
-    expect(gone.querySelector('.savebar button')?.hasAttribute('disabled')).toBe(true);
+    expect(gone.querySelector('.savebar button')?.hasAttribute('disabled')).toBe(false);
+    expect(gone.querySelector('.savebar button')?.getAttribute('aria-disabled')).toBe('true');
   });
 });
 
@@ -882,7 +891,8 @@ describe('useEntityForm + EntityForm trên DOM (luồng lưu)', () => {
     const notice = focusedElement();
     expect(notice?.getAttribute('class')).toContain('notice--warn');
     const button = root.findAll((el) => el.localName === 'button' && el.textContent === 'Lưu')[0];
-    expect(button?.hasAttribute('disabled')).toBe(true);
+    expect(button?.hasAttribute('disabled')).toBe(false);
+    expect(button?.getAttribute('aria-disabled')).toBe('true');
     expect(unloadBlocked(win)).toBe(true);
 
     await act(() => api(harness).reloadLatest());

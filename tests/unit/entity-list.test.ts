@@ -215,7 +215,12 @@ describe('ReorderMode: đổi thứ tự trên DOM', () => {
 
     expect(dom.root.textContent).toContain('Danh sách Reader vừa thay đổi ở nơi khác');
     expect(dom.root.findAll(byText('Tải lại danh sách'))).toHaveLength(1);
-    expect(first(dom, byText('Lưu thứ tự')).hasAttribute('disabled')).toBe(true);
+    const locked = first(dom, byText('Lưu thứ tự'));
+    expect(locked.hasAttribute('disabled')).toBe(false);
+    expect(locked.getAttribute('aria-disabled')).toBe('true');
+    // Khoá: bấm nữa không gửi thêm PUT.
+    await click(locked);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
 
     // Huỷ vẫn còn: thoát chế độ, trả thứ tự cũ.
     await click(first(dom, byText('Huỷ, giữ thứ tự cũ')));

@@ -18,7 +18,7 @@ import SaveBar from '../../src/components/admin/SaveBar';
 import TextField from '../../src/components/admin/TextField';
 import { jumpToField } from '../../src/components/admin/FieldParts';
 import { FormSkeleton } from '../../src/components/admin/Skeleton';
-import type { ApiResult } from '../../src/components/admin/lib/api';
+import { adminFetch, type ApiResult } from '../../src/components/admin/lib/api';
 import { useEntityForm, type EntityFormApi } from '../../src/components/admin/lib/use-entity-form';
 import { FakeDocument, FakeElement, focusedElement, resetFocus } from './helpers/fake-dom';
 
@@ -273,10 +273,46 @@ describe('Nút đang bận giữ được focus (aria-disabled thay cho disabled
     await unmount(dom);
   });
 
-  it('SaveBar chưa có thay đổi: vẫn disabled thật', async () => {
+  it('SaveBar chưa có thay đổi: không có disabled, aria-disabled="true", lý do là dòng trạng thái; bấm không gọi onSave', async () => {
+    const dom = setup();
+    const onSave = vi.fn();
+    await mount(
+      dom,
+      h(SaveBar, { tone: '', text: 'Chưa có thay đổi', label: 'Lưu', disabled: true, onSave }),
+    );
+    const button = first(dom, (el) => el.localName === 'button');
+    expect(button.hasAttribute('disabled')).toBe(false);
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+    const status = first(dom, hasClass('save-status'));
+    expect(button.getAttribute('aria-describedby')).toBe(status.getAttribute('id'));
+    expect(status.textContent).toBe('Chưa có thay đổi');
+    await click(button);
+    expect(onSave).not.toHaveBeenCalled();
+    await unmount(dom);
+  });
+
+  it('SaveBar nút submit đang khoá: bấm bị chặn (preventDefault) để form không submit', async () => {
     const dom = setup();
     await mount(dom, h(SaveBar, { tone: '', text: 'x', label: 'Lưu', disabled: true }));
-    expect(first(dom, (el) => el.localName === 'button').hasAttribute('disabled')).toBe(true);
+    const button = first(dom, (el) => el.localName === 'button');
+    expect(button.getAttribute('type')).toBe('submit');
+    const e = new Event('click', { cancelable: true });
+    await act(() => {
+      button.dispatchEvent(e);
+    });
+    expect(e.defaultPrevented).toBe(true);
+    await unmount(dom);
+  });
+
+  it('SaveBar có thay đổi: không aria-disabled, không aria-describedby; bấm gọi onSave', async () => {
+    const dom = setup();
+    const onSave = vi.fn();
+    await mount(dom, h(SaveBar, { tone: 'dirty', text: 'x', label: 'Lưu', onSave }));
+    const button = first(dom, (el) => el.localName === 'button');
+    expect(button.hasAttribute('aria-disabled')).toBe(false);
+    expect(button.hasAttribute('aria-describedby')).toBe(false);
+    await click(button);
+    expect(onSave).toHaveBeenCalledOnce();
     await unmount(dom);
   });
 
@@ -580,6 +616,49 @@ describe('Vòng sửa 2: focus sau khi lưu, đụng độ cùng lỗi xoá, ph�
     resetFocus();
     await act(() => harness.api?.submit());
     expect(focusedElement()?.getAttribute('id')).toBe('form-save');
+    await unmount(dom);
+  });
+
+  it('focus ở nút Lưu lúc bấm → lưu xong (form sạch lại): focus vẫn ở nút Lưu, không rơi về body', async () => {
+    const dom = setup();
+    let finish: (r: ApiResult<Bio>) => void = () => {};
+    const save = vi.fn(() => new Promise<ApiResult<Bio>>((resolve) => (finish = resolve)));
+    const { harness, App } = nameForm(save);
+    await mount(dom, h(App, {}));
+    await type(byId(dom, 'f-display_name'), 'Mèo 2');
+    const button = byId(dom, 'form-save');
+    button.focus();
+    let done: Promise<void> | undefined;
+    await act(() => {
+      done = harness.api?.submit();
+    });
+    expect(focusedElement()).toBe(button);
+    await act(async () => {
+      finish({ ok: true, data: { display_name: 'Mèo 2' } });
+      await done;
+    });
+    expect(harness.api?.state).toMatchObject({ status: 'saved', canSave: false });
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+    expect(focusedElement()).toBe(button);
+    await unmount(dom);
+  });
+
+  it('Enter trong ô khi form chưa có thay đổi (submit của form): không gửi request nào', async () => {
+    const dom = setup();
+    const fetchMock = vi.fn();
+    const { App } = nameForm((v) =>
+      adminFetch<Bio>('PUT', '/api/admin/readers/x', v, {
+        fetch: fetchMock as unknown as typeof fetch,
+      }),
+    );
+    await mount(dom, h(App, {}));
+    const form = first(dom, (el) => el.localName === 'form');
+    const e = new Event('submit', { cancelable: true });
+    await act(() => {
+      form.dispatchEvent(e);
+    });
+    expect(e.defaultPrevented).toBe(true);
+    expect(fetchMock).not.toHaveBeenCalled();
     await unmount(dom);
   });
 

@@ -137,11 +137,21 @@ export class FakeElement extends FakeNode {
 
   /**
    * Ghi lại phần tử vừa nhận focus (đọc bằng `focusedElement()`). `<body>` không nhận focus. Như
-   * trình duyệt: phần tử nằm trong `[hidden]` không nhận focus (focus giữ nguyên chỗ cũ).
+   * trình duyệt: phần tử nằm trong `[hidden]`, hay đang `disabled` (chính nó hoặc `fieldset` cha), không
+   * nhận focus (focus giữ nguyên chỗ cũ).
    */
   focus(): void {
-    if (this.inHidden) return;
+    if (this.inHidden || this.inDisabled) return;
     focus.current = this.localName === 'body' ? null : this;
+  }
+
+  /** Chính nó mang `disabled`, hoặc nằm trong một `fieldset` mang `disabled`. */
+  get inDisabled(): boolean {
+    if (this.hasAttribute('disabled')) return true;
+    for (let p = this.parentNode; p; p = p.parentNode) {
+      if (p.localName === 'fieldset' && p.hasAttribute('disabled')) return true;
+    }
+    return false;
   }
 
   /** Chính nó hoặc một tổ tiên mang thuộc tính `hidden`. */

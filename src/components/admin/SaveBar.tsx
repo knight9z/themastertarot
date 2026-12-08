@@ -1,7 +1,12 @@
 // Thanh lưu dính đáy (CMP-67): dòng trạng thái `role="status"`, link Xem trên website sau khi lưu,
 // nút Lưu vàng (vàng chỉ dành cho "lưu lên website", DS-111). Trong EntityForm là nút submit; ở chế
-// độ đổi thứ tự của danh sách truyền `onSave` ("Lưu thứ tự"). Chưa có thay đổi: `disabled` thật. Đang
-// lưu: `aria-disabled` và chặn bấm, để focus ở lại nút (nút `disabled` làm mất focus về `<body>`).
+// độ đổi thứ tự của danh sách truyền `onSave` ("Lưu thứ tự"). Chưa có thay đổi hay đang lưu: không bao
+// giờ `disabled` thật mà `aria-disabled` và chặn bấm, để focus ở lại nút. Nút `disabled` làm trình duyệt
+// đẩy focus về `<body>`, kể cả ngay sau khi lưu xong (form sạch lại; component-library.md: thông báo
+// thành công không lấy focus). Khi nút khoá, dòng trạng thái là lý do (nối bằng `aria-describedby`).
+// Form chứa nút vẫn nhận submit bằng Enter: nơi xử lý submit tự chặn khi chưa lưu được
+// (`use-entity-form`: `canSave`).
+import { useId } from 'preact/hooks';
 import { ta } from '../../i18n/t';
 import type { SaveTone } from './lib/form-state';
 
@@ -30,10 +35,12 @@ export default function SaveBar({
   viewHref,
   onSave,
 }: SaveBarProps) {
+  const statusId = useId();
+  const locked = busy || disabled;
   return (
     <div class="savebar">
       <div class="save-state">
-        <p class="save-status" data-tone={tone} role="status">
+        <p id={statusId} class="save-status" data-tone={tone} role="status">
           {text}
         </p>
         {viewHref && (
@@ -47,11 +54,11 @@ export default function SaveBar({
         id={id}
         type={onSave ? 'button' : 'submit'}
         class="btn btn-gold"
-        disabled={disabled && !busy}
-        aria-disabled={busy ? 'true' : undefined}
+        aria-disabled={locked ? 'true' : undefined}
+        aria-describedby={disabled && !busy ? statusId : undefined}
         aria-busy={busy ? 'true' : undefined}
         onClick={(e) => {
-          if (busy) {
+          if (locked) {
             e.preventDefault();
             return;
           }

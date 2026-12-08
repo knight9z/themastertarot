@@ -24,17 +24,30 @@ test.describe('Hồ sơ Reader (PG-12)', () => {
     await expect(page.locator('#reader-meo .rcard-bio')).toHaveText(bio);
   });
 
-  // Tìm thấy ở T6.2, chờ quyết định (NEEDS_CONTEXT): bấm Lưu thành công thì form sạch, nút Lưu thành
-  // `disabled` thật (SaveBar) nên trình duyệt bỏ focus về <body>; use-entity-form trả focus về chính nút
-  // đó nhưng nút đang tắt nên không nhận. Bật lại khi đã chốt focus đi đâu sau khi lưu.
-  test.fixme('Bấm Lưu: lưu xong focus không rơi về <body>', async ({ page }) => {
+  // Tìm thấy ở T6.2: nút Lưu từng là `disabled` thật nên lưu xong (form sạch) trình duyệt bỏ focus về
+  // <body>. Nay SaveBar khoá bằng aria-disabled: focus ở lại nút, Enter/bấm lại không gửi gì.
+  test('Bấm Lưu: lưu xong focus ở lại nút Lưu (aria-disabled, không disabled), bấm lại không gửi PUT', async ({
+    page,
+  }) => {
     await openAdmin(page, '/admin/readers/meo');
     await shortBio(page).fill(unique('Mèo trải bài chậm rãi.'));
     await saveButton(page).click();
     await expect(page.getByText('Đã lưu. Nội dung đã lên website.')).toBeVisible();
-    await expect
-      .poll(() => page.evaluate(() => document.activeElement === document.body))
-      .toBe(false);
+    await expect(saveButton(page)).toHaveAttribute('aria-disabled', 'true');
+    await expect(saveButton(page)).not.toHaveAttribute('disabled');
+    await expect(saveButton(page)).toBeFocused();
+    expect(await page.evaluate(() => document.activeElement === document.body)).toBe(false);
+
+    const puts: string[] = [];
+    page.on('request', (r) => {
+      if (r.method() === 'PUT') puts.push(r.url());
+    });
+    await saveButton(page).press('Enter');
+    // Playwright coi aria-disabled là "không bật" nên chờ mãi; force để bấm thật vào nút đang khoá.
+    await saveButton(page).click({ force: true });
+    await expect(saveButton(page)).toBeFocused();
+    await expect(page.locator('.save-status')).toHaveText(/^Đã lưu lúc /);
+    expect(puts).toEqual([]);
   });
 
   test('Enter trong ô nhập: lưu xong focus trở lại đúng ô đó (fieldset tắt lúc lưu)', async ({
@@ -72,10 +85,10 @@ test.describe('Hồ sơ Reader (PG-12)', () => {
     const kept = conflict.getByRole('textbox');
     await expect(kept).toHaveValue(draft);
     await expect(kept).toHaveAttribute('readonly', '');
-    await expect(saveButton(second)).toBeDisabled();
+    await expect(saveButton(second)).toHaveAttribute('aria-disabled', 'true');
     // Sửa tiếp vẫn không lưu được: chỉ có đường "Tải lại bản mới nhất" (D-19).
     await shortBio(second).fill(unique('Sửa thêm sau đụng độ.'));
-    await expect(saveButton(second)).toBeDisabled();
+    await expect(saveButton(second)).toHaveAttribute('aria-disabled', 'true');
 
     await conflict.getByRole('button', { name: 'Tải lại bản mới nhất' }).click();
     await expect(shortBio(second)).toHaveValue(savedFirst);
