@@ -45,10 +45,11 @@ export function parseTopicCounts(markdown: string): {
 // đậm, mục danh sách.
 const REPEAT_RULE = /\bkhong\s+(?:[^\s.!?]+\s+)?chon\b[^.!?]*?\btrung\b(?!\s+hop\b)/;
 
-// Ranh giới khối không có dấu câu: hết đoạn, hết mục danh sách, tiêu đề (HTML đã render), dòng
-// trống và dòng mở đầu mục danh sách (Markdown). Xuống dòng thường trong một đoạn vẫn là cùng câu.
-const BLOCK_BOUNDARY =
-  /<\/?(?:p|li|ul|ol|h[1-6]|blockquote|div)\b[^>]*>|\n\s*\n|\n(?=\s*(?:[-*+]|\d+\.)\s)/gi;
+// Ranh giới khối không có dấu câu: hết đoạn, hết mục danh sách, tiêu đề, `<br>` (HTML đã render)
+// và mọi lần xuống dòng (Markdown): markdown-it chạy `breaks: true`, nên một lần xuống dòng trong
+// đoạn hiện thành dòng riêng trên website. Câu quy tắc bị ngắt dòng giữa chừng thì nhận sót (quy
+// tắc hiện hai lần), là hướng an toàn.
+const BLOCK_BOUNDARY = /<\/?(?:p|li|ul|ol|h[1-6]|blockquote|div)\b[^>]*>|<br\s*\/?>|\n/gi;
 
 /** Bỏ thẻ HTML, bỏ dấu tiếng Việt, viết thường; ranh giới câu và khối thành dấu chấm. */
 function plain(text: string): string {

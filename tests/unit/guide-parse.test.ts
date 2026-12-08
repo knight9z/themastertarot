@@ -124,12 +124,23 @@ describe('hasRepeatRule', () => {
     expect(hasRepeatRule('KHONG CHON TRUNG SO')).toBe(true);
   });
 
-  it('quy tắc nằm giữa một đoạn dài, kể cả xuống dòng giữa câu', () => {
+  it('quy tắc nằm giữa một đoạn dài', () => {
     expect(
       hasRepeatRule(
-        'Bộ bài có 78 lá. Lưu ý: không chọn hai con số\ntrùng nhau cho cùng một chủ đề. Sau đó gửi số cho Reader.',
+        'Bộ bài có 78 lá. Lưu ý: không chọn hai con số trùng nhau cho cùng một chủ đề. Sau đó gửi số cho Reader.',
       ),
     ).toBe(true);
+  });
+
+  it('xuống dòng đơn và <br> là ranh giới (markdown-it chạy breaks: true, website hiện hai dòng)', () => {
+    expect(hasRepeatRule('<p>Không vội<br>\nChọn số trùng với cảm nhận.</p>')).toBe(false);
+    expect(hasRepeatRule('<p>Không vội<br/>Chọn số trùng với cảm nhận.</p>')).toBe(false);
+    expect(hasRepeatRule('Không vội\nChọn số trùng với cảm nhận.')).toBe(false);
+    // Câu quy tắc bị ngắt dòng giữa chừng thì nhận sót: RuleNote hiện thêm, quy tắc nói hai lần
+    // (hướng an toàn).
+    expect(hasRepeatRule('Lưu ý: không chọn hai con số\ntrùng nhau.')).toBe(false);
+    // Câu quy tắc trọn trên một dòng vẫn nhận ra dù đoạn có nhiều dòng.
+    expect(hasRepeatRule('<p>Bộ bài có 78 lá.<br>\nKhông chọn trùng số.</p>')).toBe(true);
   });
 
   it('chữ "trùng" không thuộc quy tắc chọn số thì không tính', () => {
