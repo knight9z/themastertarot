@@ -1,0 +1,7 @@
+# Header bảo mật cho file tĩnh do Workers Static Assets phục vụ thẳng, không qua Worker nên không qua
+# src/middleware.ts (system-architecture.md mục 9.1). Giữ cùng giá trị với securityHeaders()
+# (src/server/lib/http-headers.ts; test tests/unit/http-headers.test.ts). Không đặt CSP cho file tĩnh.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Strict-Transport-Security: max-age=31536000; includeSubDomains

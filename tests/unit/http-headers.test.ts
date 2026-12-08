@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   applyAstroScriptSrc,
@@ -89,6 +90,10 @@ describe('securityHeaders', () => {
     expect(csp.get('frame-ancestors')).toEqual(["'none'"]);
   });
 
+  it("object-src 'none' (không plugin, không <object>/<embed>)", () => {
+    expect(csp.get('object-src')).toEqual(["'none'"]);
+  });
+
   it('frame-src chỉ YouTube nocookie và Facebook', () => {
     expect(csp.get('frame-src')).toEqual([
       'https://www.youtube-nocookie.com',
@@ -154,5 +159,34 @@ describe('requestIdFrom', () => {
     expect(requestIdFrom(new Headers())).toMatch(
       /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
     );
+  });
+});
+
+describe('public/_headers: file tĩnh (không qua middleware) có header bảo mật chung', () => {
+  /** Header của rule `/*` trong file `_headers` của Workers Static Assets. */
+  function staticRule(text: string): Record<string, string> {
+    const out: Record<string, string> = {};
+    let inRule = false;
+    for (const line of text.split('\n')) {
+      if (line.trim() === '' || line.trim().startsWith('#')) continue;
+      if (!/^\s/.test(line)) {
+        inRule = line.trim() === '/*';
+        continue;
+      }
+      if (!inRule) continue;
+      const i = line.indexOf(':');
+      out[line.slice(0, i).trim()] = line.slice(i + 1).trim();
+    }
+    return out;
+  }
+
+  it('rule /* có nosniff, Referrer-Policy, HSTS cùng giá trị với middleware; không có CSP', () => {
+    const rule = staticRule(readFileSync('public/_headers', 'utf8'));
+    const h = securityHeaders({ mediaOrigin: MEDIA, isAdmin: false });
+    expect(rule).toEqual({
+      'X-Content-Type-Options': h['X-Content-Type-Options'],
+      'Referrer-Policy': h['Referrer-Policy'],
+      'Strict-Transport-Security': h['Strict-Transport-Security'],
+    });
   });
 });

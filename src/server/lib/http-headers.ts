@@ -56,6 +56,7 @@ export function securityHeaders(opts: {
 }): Record<string, string> {
   const csp = [
     "default-src 'self'",
+    "object-src 'none'",
     `img-src 'self' ${opts.mediaOrigin} https://i.ytimg.com`,
     `media-src 'self' ${opts.mediaOrigin}`,
     'frame-src https://www.youtube-nocookie.com https://www.facebook.com',

@@ -33,7 +33,10 @@ describe('404', () => {
     const res = await fetchPage('/khong-co-trang-nay');
     expect(res.status).toBe(404);
     expect(res.headers.get('Cache-Control')).toBe(NOT_FOUND_CACHE);
-    expect(res.headers.get('Content-Security-Policy')).toBeTruthy();
+    const policy = res.headers.get('Content-Security-Policy') ?? '';
+    expect(directive(policy, 'frame-ancestors')).toEqual(["'none'"]);
+    expect(directive(policy, 'object-src')).toEqual(["'none'"]);
+    expect(res.headers.get('X-Content-Type-Options')).toBe('nosniff');
     expect(res.headers.get('X-Request-Id')).toBeTruthy();
     const html = await res.text();
     expect(h1(html)).toBe('Không tìm thấy trang này');
