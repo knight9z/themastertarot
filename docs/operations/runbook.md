@@ -1,8 +1,10 @@
 # Sổ tay vận hành (runbook)
 
-Phiên bản 0.3, ngày 08/12/2026 (0.2: thứ tự quay lui dữ liệu, đọc status smoke test; 0.3: mục 3 "Sao lưu và khôi phục", T7.3). Tài liệu cho người bảo trì kỹ thuật (Việt Anh, Q-M19): dựng môi trường, deploy, quay lui, sao lưu. Mỗi task của milestone M7 bổ sung một mục (implementation-plan.md mục 6, M7). Bản này có mục "Deploy và quay lui" (T7.2) và "Sao lưu và khôi phục" (T7.3); tài khoản Cloudflare chưa có (chờ Q-M23) nên các lệnh `--remote` trong hai mục đó chưa chạy thử trên tài khoản thật.
+Phiên bản 0.4, ngày 08/12/2026 (0.2: thứ tự quay lui dữ liệu, đọc status smoke test; 0.3: mục 3 "Sao lưu và khôi phục", T7.3; 0.4: mục 4–7, T7.5). Tài liệu cho người bảo trì kỹ thuật (Việt Anh, Q-M19): dựng môi trường, deploy, quay lui, sao lưu, cấp quyền, đổi link form, theo dõi hạn mức. Mỗi task của milestone M7 bổ sung một mục (implementation-plan.md mục 6, M7). Bản này có mục "Deploy và quay lui" (T7.2), "Sao lưu và khôi phục" (T7.3), "Cấp và thu quyền quản trị", "Đổi link Google Form", "Theo dõi dashboard và hạn mức gói Free" (T7.5). Tài khoản Cloudflare chưa có (chờ Q-M23), nên các lệnh `--remote` và các bước trên dashboard chưa chạy thử trên tài khoản thật.
 
-Yêu cầu liên quan: TD-22, TD-23, system-architecture.md mục 8 và 9.5, NFR-11, AR-07.
+Hướng dẫn cho Reader và chủ dự án: [admin-guide.md](admin-guide.md). Kiểm tra trước ra mắt: [launch-checklist.md](../implementation/launch-checklist.md).
+
+Yêu cầu liên quan: TD-22, TD-23, system-architecture.md mục 5.2, 8, 9.4 và 9.5, NFR-11, AR-05, AR-06, AR-07, EX-20, TR-02, UF-09, CON-05, D-01.
 
 ## 1. Dựng môi trường (chưa làm, chờ Q-M23)
 
@@ -347,3 +349,111 @@ Làm một lần khi đã có tài khoản Cloudflare, ghi kết quả vào mụ
 4. Time Travel về 5 phút trước trên database thử đó (mục 2.5 bước 3, với tên database thử): chạy được. Ghi thời gian.
 5. `wrangler r2 bucket lifecycle list tmt-backups` còn rule xoá `d1/` sau 26 tuần (T7.1a).
 6. Xoá database thử: `npx wrangler d1 delete <tên database thử>`.
+
+## 4. Cấp và thu quyền quản trị
+
+Mỗi người sửa nội dung cần **hai thứ**: email nằm trong chính sách của ứng dụng Access (lớp ngoài: Cloudflare gửi mã OTP), và một dòng `admin_users` đang bật (lớp trong: Worker kiểm ở mọi request; system-architecture.md mục 5.2). Thiếu lớp ngoài thì người đó không nhận được mã. Thiếu lớp trong thì đăng nhập được nhưng gặp trang "Tài khoản chưa được cấp quyền" (403). Không có đăng ký, mật khẩu hay tự khôi phục tài khoản (D-01): mọi việc cấp lại quyền do người bảo trì làm. Hướng dẫn cho người dùng: [admin-guide.md](admin-guide.md) mục 2, 3.
+
+Thao tác trên `admin_users` dùng `npm run admin-user` (`seed/admin-user.mjs`). Mặc định chạy trên D1 **local**; thêm `--remote` để chạy trên D1 production (cần `CLOUDFLARE_API_TOKEN` quyền D1 Edit và `CLOUDFLARE_ACCOUNT_ID`, nhập token bằng `read -rs` như mục 3.3, hoặc đã `wrangler login`). Script kiểm email, vai trò, mã Reader rồi mới sinh SQL; sai thì in cách dùng và thoát mã 1. Thay đổi bằng script **không** ghi `audit_log`: nhật ký chỉ ghi thao tác trên trang quản trị.
+
+| Lệnh | Việc làm |
+|---|---|
+| `npm run admin-user -- add --email <email> --name "<tên>" --role owner\|reader [--reader <id>] [--remote]` | Thêm người dùng mới, đang bật. `--reader` gắn với hồ sơ Reader để có thẻ "Hồ sơ của tôi" |
+| `npm run admin-user -- deactivate --email <email> [--remote]` | Tắt người dùng (`is_active = 0`); dòng vẫn giữ |
+| `npm run admin-user -- link --email <email> --reader <id> [--remote]` | Gắn người dùng với hồ sơ Reader |
+| `npm run admin-user -- link --email <email> --unlink [--remote]` | Bỏ gắn |
+
+Ràng buộc của bảng (database-design.md mục 5.16): email không trùng (không phân biệt hoa thường); mỗi hồ sơ Reader gắn với **tối đa một** người dùng; tên hiển thị 1–80 ký tự; hồ sơ `<id>` phải có sẵn. `<id>` là đường dẫn hồ sơ (vd. `meo`, `lan-uyen`), ở cuối URL `/admin/readers/<id>`.
+
+### 4.1. Cấp quyền người mới
+
+1. **Reader mới thì tạo hồ sơ trước:** chủ dự án vào Menu → Reader → "Thêm Reader", điền tên, chọn dòng chảy, bấm "Tạo hồ sơ". Hồ sơ mới ở trạng thái ẩn. Ghi lại đường dẫn hồ sơ (`<id>`).
+2. **Thêm email vào chính sách Access:** dashboard Cloudflare → Zero Trust → Access → Applications → ứng dụng của trang quản trị → Policies → sửa policy cho phép (Include → Emails) → thêm email → Save. GĐ: tên menu theo tài liệu hiện hành, kiểm và sửa lại khi dựng ở T7.1a. Nếu T7.1a dùng một Access Group cho người sửa nội dung thì thêm email vào group đó.
+3. **Thêm dòng `admin_users`:**
+
+   ```bash
+   npm run admin-user -- add --email ten@gmail.com --name "Lan Uyên" --role reader --reader lan-uyen --remote
+   ```
+
+   Chủ dự án: `--role owner`, thường không có `--reader`. Chỉ `owner` mở được Cài đặt chung (F-AD10); mọi phần khác hai vai trò sửa như nhau (Q-A21).
+4. **Kiểm:** người được cấp mở `/admin`, nhận mã, vào được trang đầu, thấy đúng lời chào. Gửi họ [admin-guide.md](admin-guide.md), nhắc đánh dấu thư của `noreply@notify.cloudflare.com` là "không phải thư rác" (AR-06).
+5. Ngoài website (khách tự làm, UF-09): thêm Reader vào lựa chọn của Google Form chung, label Gmail.
+
+### 4.2. Người dùng báo không vào được
+
+| Triệu chứng | Nguyên nhân thường gặp | Làm gì |
+|---|---|---|
+| Không nhận được mã | Thư vào thư rác; hoặc email không có trong chính sách Access (Access không gửi thư nhưng vẫn báo đã gửi) | Nhờ người dùng xem thư rác; kiểm email trong policy (mục 4.1 bước 2) |
+| Báo mã đã dùng ("already been used") | Mã chỉ dùng một lần; công cụ quét thư có thể đã mở link trước | Bấm "Request new code" lấy mã mới |
+| Trang "Tài khoản chưa được cấp quyền" (403), có ghi email | Không có dòng `admin_users` cho email đó, hoặc dòng đã tắt | So email trên trang với bảng (lệnh dưới); thêm (mục 4.1 bước 3) hoặc bật lại (mục 4.4) |
+| Không có thẻ "Hồ sơ của tôi"; trang đầu báo tài khoản chưa gắn với hồ sơ Reader nào | `reader_id` rỗng | `npm run admin-user -- link --email … --reader <id> --remote` |
+
+Xem người dùng hiện có:
+
+```bash
+npx wrangler d1 execute DB -c wrangler.jsonc --remote --command "SELECT email, display_name, role, reader_id, is_active FROM admin_users ORDER BY id"
+```
+
+### 4.3. Thu quyền khi Reader nghỉ
+
+Làm đủ ba bước, thứ tự nào cũng được:
+
+1. **Ẩn hồ sơ trên website:** chủ dự án mở hồ sơ của Reader trên trang quản trị, tắt công tắc "Hiện trên website", xác nhận "Ẩn hồ sơ", bấm "Lưu" (`readers.is_active = 0`). Thẻ biến khỏi trang Về chúng tôi và các trang gói; nội dung vẫn giữ. Chỉ xoá hẳn hồ sơ khi chắc không quay lại (hồ sơ phải đang ẩn mới xoá được).
+2. **Tắt `admin_users`:**
+
+   ```bash
+   npm run admin-user -- deactivate --email ten@gmail.com --remote
+   ```
+
+   Có hiệu lực ở request kế tiếp, kể cả khi phiên Access của người đó còn hạn: Worker kiểm `is_active` ở mọi request và trả trang 403.
+3. **Gỡ email khỏi chính sách Access** (mục 4.1 bước 2, xoá thay vì thêm). Muốn chấm dứt luôn phiên Access còn hạn (tới khoảng 30 ngày, GĐ): Zero Trust → Users → chọn người dùng → Revoke session. GĐ: kiểm tên menu ở T7.1a; bước 2 đã đủ chặn trang quản trị.
+
+Ngoài website (khách tự làm, TR-02): gỡ Reader khỏi Google Form chung, label Gmail, quyền vào hộp thư chung. Người mới dùng lại hồ sơ cũ: chạy `link --email <email cũ> --unlink --remote` trước, vì mỗi hồ sơ chỉ gắn với một người dùng.
+
+### 4.4. Bật lại quyền, đổi vai trò
+
+`add` với email đã có sẽ lỗi (email không trùng), và script không có lệnh bật lại hay đổi vai trò. Dùng SQL (thay email):
+
+```bash
+npx wrangler d1 execute DB -c wrangler.jsonc --remote --command "UPDATE admin_users SET is_active = 1 WHERE email = 'ten@gmail.com' COLLATE NOCASE"
+npx wrangler d1 execute DB -c wrangler.jsonc --remote --command "UPDATE admin_users SET role = 'owner' WHERE email = 'ten@gmail.com' COLLATE NOCASE"
+```
+
+Kèm thêm lại email vào Access nếu đã gỡ.
+
+## 5. Đổi link Google Form (EX-20)
+
+Mọi nút "Đặt lịch" trên thẻ Reader và trang gói dùng một link, `site_settings.booking_form_url` (Q-M22, VAL-23). Đổi link **không cần deploy** và không cần người bảo trì: chủ dự án tự sửa trên trang quản trị theo [admin-guide.md](admin-guide.md) mục 11.
+
+1. Tài khoản vai trò `owner` mở Menu → Cài đặt chung (`/admin/settings`). Tài khoản `reader` mở trang này thì gặp trang "Chỉ chủ dự án mở được trang này" (F-AD10).
+2. Dán link mới vào ô "Link Google Form đăng ký" (bắt buộc, phải bắt đầu bằng `https://`), bấm "Lưu". Như mọi lần lưu, cache HTML công khai được xoá.
+3. Bấm "Mở thử link form", rồi bấm thử một nút "Đặt lịch" trên website.
+4. Chỉ đóng form cũ sau khi đã đổi link: form đã đóng mà link chưa đổi thì mọi nút Đặt lịch dẫn tới form đóng (EX-20).
+5. Đổi Reader, gói hay chủ đề trên website thì sửa cả lựa chọn trong Google Form (khách tự làm, TR-02).
+
+Chủ dự án không vào được: người bảo trì sửa thay trên trang quản trị nếu tài khoản của mình có vai trò `owner` (cấp tạm theo mục 4.4 nếu cần). Không sửa link bằng SQL trừ khi trang quản trị hỏng; khi đó cập nhật `site_settings` (một dòng, `id = 1`) rồi xoá cache như mục 3.5.
+
+## 6. Theo dõi dashboard và hạn mức gói Free
+
+Website và trang quản trị chạy hoàn toàn trên gói Free (CON-05). Người bảo trì xem dashboard **mỗi tuần một lần** (cùng lúc kiểm bản sao lưu tuần, mục 3.1), và sau mỗi đợt Reader nhập nhiều nội dung hay đợt quảng bá trên fanpage. GĐ: đường dẫn trong dashboard theo tài liệu hiện hành, kiểm lại ở T7.1a.
+
+| Xem ở đâu | Chỉ số | Hạn mức gói Free (system-architecture.md mục 3, kiểm 30/11/2026) | Ghi chú |
+|---|---|---|---|
+| Workers & Pages → `tmt-web` → Metrics | Số request/ngày | 100.000 request/ngày, kể cả request phục vụ từ Workers Cache | Khoảng 1.000 lượt xem/ngày dùng khoảng 2.000 request (system-architecture.md mục 9.3). Static asset và media R2 không tính |
+| Như trên | Lỗi (status 5xx, exception) | — | Có lỗi thì xem log ở Observability, lọc `level` = `error`; mỗi dòng có `request_id`, trùng mã người dùng thấy và gửi qua nút "Sao chép mã" trên trang lỗi 500 |
+| Như trên, hoặc Observability | CPU time mỗi request (trung vị, p99) | 10 ms CPU mỗi request | Vượt thì người xem gặp lỗi 1102 (AR-02). Trang nặng nhất là Trang chủ (test-report.md mục 3.2) |
+| Storage & Databases → D1 → `tmt-content` → Metrics | Dòng đọc, dòng ghi mỗi ngày; dung lượng | 5 triệu dòng đọc/ngày; 100.000 dòng ghi/ngày; 500 MB mỗi database | Sau T7.4, cache HTML giữ số dòng đọc thấp |
+| R2 → Overview | Dung lượng `tmt-media` cộng `tmt-backups`; số thao tác | 10 GB; 1 triệu thao tác ghi, 10 triệu thao tác đọc mỗi tháng | Dọn file không dùng ở Thư viện ảnh và audio |
+| Zero Trust → Users | Số người dùng Access | 50 người | Hiện khoảng 4–5 người |
+
+GĐ (chưa kiểm trên tài khoản thật): vượt hạn mức ngày của gói Free thì request tới Worker hoặc truy vấn D1 lỗi cho tới khi hạn mức đặt lại (00:00 UTC, tức 07:00 giờ Việt Nam); Cloudflare có gửi email báo gần hạn mức hay không. Kiểm ở trang giới hạn của Workers và D1 khi làm T7.1a rồi sửa đoạn này.
+
+**Khi gần hạn mức** (đề xuất: một chỉ số vượt 50% hạn mức nhiều ngày liền, hoặc chạm 80% một lần):
+
+1. Tìm nguyên nhân trước: bot hoặc lượt truy cập bất thường (Observability, lọc theo đường dẫn), cache HTML không hoạt động (sau T7.4), truy vấn lỗi lặp lại, file media lớn.
+2. **Không tự nâng gói.** Trình khách các phương án có phí kèm chi phí và lý do (CON-05), vd. Workers Paid (khoảng $5/tháng lúc viết kiến trúc; hạn mức Workers và D1 lớn hơn), trả thêm theo dung lượng R2, hoặc giảm tải (tối ưu trang, dọn media). Kiểm giá hiện hành trên trang giá của Cloudflare lúc trình.
+3. Khách duyệt phương án nào thì ghi vào `docs/` (requirements-analysis.md, system-architecture.md mục 3) trước khi làm.
+
+## 7. Chuyển tên miền (chưa làm, chờ Q-M23)
+
+Viết ở T7.4, sau khi khách chốt tài khoản Cloudflare và tên miền đã trỏ nameserver về Cloudflare (Q-M23): gắn tên miền cho Worker và tên miền con `media.` cho bucket, đổi `MEDIA_BASE_URL` và `ACCESS_AUD`, thu hẹp Access về `/admin*` và `/api/admin/*`, tắt `workers.dev`, bật Workers Cache (system-architecture.md mục 8). Sau khi chuyển: đổi variable `PRODUCTION_URL` (mục 2.2) và báo địa chỉ trang quản trị mới cho người sửa nội dung ([admin-guide.md](admin-guide.md) mục 1).

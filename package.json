@@ -19,6 +19,7 @@
     "test:flows": "npm run build && vitest run --config vitest.flows.config.ts",
     "test:e2e": "playwright test",
     "test:backup": "vitest run --config vitest.backup.config.ts",
+    "docs:screenshots": "playwright test -c playwright.screenshots.config.ts",
     "check:budgets": "node scripts/check-budgets.mjs",
     "db:generate": "drizzle-kit generate",
     "admin-user": "node seed/admin-user.mjs",

@@ -4,7 +4,21 @@ Hướng dẫn cho Claude Code (claude.ai/code) khi làm việc trong repository
 
 ## Tình trạng dự án
 
-Đang triển khai. Đã chọn tech stack và kiến trúc (v1.0, đã duyệt 30/11/2026, xem mục "Kiến trúc" bên dưới). Đã xong thiết kế giao diện (v1.0, duyệt nội bộ 02/12/2026, chờ khách góp ý theo Q-M15). Đã có kế hoạch triển khai tại [docs/implementation/implementation-plan.md](docs/implementation/implementation-plan.md) (v1.1, người bảo trì kỹ thuật duyệt 02/12/2026; 20 quyết định D-01 đến D-20 ở mục 3 của kế hoạch đã ghi vào các tài liệu kiến trúc và thiết kế). Đã có khung dự án, công cụ và lệnh build/lint/test (T1.1; milestone M1 đang làm, xem lệnh ở mục "Kiến trúc"). **Chỉ viết code ứng dụng theo kế hoạch triển khai đã được người dùng duyệt.**
+Đang triển khai. Đã chọn tech stack và kiến trúc (v1.0, đã duyệt 30/11/2026, xem mục "Kiến trúc" bên dưới). Đã xong thiết kế giao diện (v1.0, duyệt nội bộ 02/12/2026, chờ khách góp ý theo Q-M15). Đã có kế hoạch triển khai tại [docs/implementation/implementation-plan.md](docs/implementation/implementation-plan.md) (v1.1, người bảo trì kỹ thuật duyệt 02/12/2026; 20 quyết định D-01 đến D-20 ở mục 3 của kế hoạch đã ghi vào các tài liệu kiến trúc và thiết kế). Xem lệnh build/lint/test ở mục "Kiến trúc".
+
+- **Đã làm:**
+  - milestone M0 đến M6, gồm T6.4 (nâng Astro 7, D-21);
+  - phần trong repo của T7.2 (deploy tự động), T7.3 (sao lưu, khôi phục) và T7.5 (tài liệu vận hành).
+- **Tài liệu vận hành:**
+  - sổ tay cho người bảo trì: [docs/operations/runbook.md](docs/operations/runbook.md);
+  - hướng dẫn dùng trang quản trị cho Reader và chủ dự án: [docs/operations/admin-guide.md](docs/operations/admin-guide.md);
+  - kiểm tra trước ra mắt: [docs/implementation/launch-checklist.md](docs/implementation/launch-checklist.md), mọi ô còn trống.
+- **Đang chờ:**
+  - T7.1a, T7.1b, T7.4 và các bước kiểm tay trên tài khoản thật của T7.2, T7.3: chờ tài khoản Cloudflare và tên miền (Q-M23);
+  - nội dung thật (Q-M06, TR-15);
+  - chủ dự án xác nhận ra mắt.
+
+**Chỉ viết code ứng dụng theo kế hoạch triển khai đã được người dùng duyệt.**
 
 Nguồn yêu cầu gốc (source of truth): brief của khách hàng tại [docs/website-spec.md](docs/website-spec.md). Bộ phân tích dựa trên brief nằm trong [docs/requirements/](docs/requirements/), bản v0.5 cập nhật ngày 30/11/2026 theo câu trả lời vòng 2 của khách hàng và kiến trúc đã duyệt. Các mục GĐ, ĐX và câu hỏi mở vẫn chờ khách hàng:
 
@@ -69,6 +83,7 @@ Chi tiết và lý do: [docs/architecture/](docs/architecture/).
   | `npm run test:backup` | Project `backup` (Node, `vitest.backup.config.ts`): `scripts/backup.sh --local` rồi khôi phục vào D1 mới bằng wrangler trên D1/R2 local trong thư mục tạm (không đụng `.wrangler/state`, không `--remote`): `tests/backup/`. Khoảng 30 giây |
   | `npm run test:e2e` | Playwright trên khung hình điện thoại (`mobile-chromium`, `mobile-webkit`): `tests/e2e/`. **Xoá D1 local** (`.wrangler/state/v3/d1`) rồi dựng lại từ migration và `tests/e2e/fixtures/seed-e2e.sql`, chạy `astro dev` (đọc `.dev.vars.e2e`, không đụng `.dev.vars`) và bản build qua `wrangler dev`; tự chạy `npm run build` (ghi đè `dist/`) và cần `openssl` trong PATH. Lần đầu: `npx playwright install chromium webkit` |
   | `npm run check:budgets` | Ngân sách JS ≤ 20 KB, CSS ≤ 30 KB sau nén cho 7 trang công khai (design-system.md mục 16.2): chạy bản build qua `wrangler dev` như `test:e2e` (build lại `dist/`, cần `openssl`, cùng cổng nên không chạy song song với `test:e2e`), tải 7 trang, đo; trang khác 200 hoặc vượt ngân sách thì lỗi |
+  | `npm run docs:screenshots` | Chụp lại ảnh điện thoại của `docs/operations/admin-guide.md` vào `docs/operations/images/` (`tests/screenshots/`, `playwright.screenshots.config.ts`; không chạy trong `test:e2e`). Dùng máy chủ `astro dev` của E2E nên **xoá D1 local** (`.wrangler/state/v3/d1`) rồi dựng lại từ migration và `tests/e2e/fixtures/seed-e2e.sql`, đọc `.dev.vars.e2e`, không đụng `.dev.vars`; ảnh tải lên trong lúc chụp nằm lại ở R2 local. Cùng cổng nên không chạy song song với `test:e2e`. Lần đầu: `npx playwright install chromium` |
   | `npm run db:generate` | Sinh migration từ schema Drizzle vào `migrations/` |
   | `npm run db:migrate:local` | Áp migration vào D1 local |
   | `npm run cf-typegen` | Sinh `worker-configuration.d.ts` (kiểu binding, không commit); chạy lại sau khi sửa `wrangler.jsonc` |
