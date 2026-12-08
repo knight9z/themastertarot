@@ -15,6 +15,26 @@ body {
   line-height: 1.6;
 }
 
+/* Bỏ khung mặc định của trình duyệt (viền, padding, lề, min-inline-size: min-content) như bản mẫu:
+   nhóm trường nào cần khung thì lấy từ class riêng (.seg, .field, .choice-list...). */
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+legend {
+  padding: 0;
+}
+
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
 /* Menu sheet đang mở: khoá cuộn trang phía sau. */
 body.no-scroll {
   overflow: hidden;
@@ -2270,6 +2290,14 @@ body.no-scroll {
   gap: var(--sp-1);
   padding-left: var(--sp-5);
   list-style: disc;
+}
+
+/* Link riêng từng dòng (vd. nơi đang dùng trong InUseDialog): vùng bấm 44 px (DS-70), như .mf-inuse a. */
+.dlg-list a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-underline-offset: 4px;
 }
 
 .dlg-actions {
