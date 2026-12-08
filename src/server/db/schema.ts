@@ -53,6 +53,8 @@ const bool = (c: AnySQLiteColumn): SQL => sql`${c} IN (0, 1)`;
 const oneOf = (c: AnySQLiteColumn, values: readonly string[]): SQL =>
   sql`${c} IN (${sql.raw(values.map((v) => `'${v}'`).join(', '))})`;
 
+const AUDIO_CONTENT_TYPES = MEDIA_CONTENT_TYPES.filter((type) => type.startsWith('audio/'));
+
 const https = (c: AnySQLiteColumn): SQL => sql`${c} LIKE 'https://_%'`;
 const email = (c: AnySQLiteColumn): SQL => sql`${c} LIKE '%_@_%'`;
 const nameLength = (c: AnySQLiteColumn): SQL => sql`length(trim(${c})) BETWEEN 1 AND 80`;
@@ -115,9 +117,10 @@ export const media = sqliteTable(
       'media_original_filename_length',
       sql`${t.originalFilename} IS NULL OR length(${t.originalFilename}) <= 255`,
     ),
+    // Danh sách audio lấy từ MEDIA_CONTENT_TYPES; ảnh theo tiền tố (media_content_type đã giới hạn).
     check(
       'media_kind_type',
-      sql`(${t.kind} = 'image' AND ${t.contentType} LIKE 'image/%') OR (${t.kind} = 'audio' AND ${t.contentType} IN ('audio/mpeg', 'audio/mp4'))`,
+      sql`(${t.kind} = 'image' AND ${t.contentType} LIKE 'image/%') OR (${t.kind} = 'audio' AND ${oneOf(t.contentType, AUDIO_CONTENT_TYPES)})`,
     ),
     index('idx_media_kind_created').on(t.kind, desc(t.createdAt)),
   ],

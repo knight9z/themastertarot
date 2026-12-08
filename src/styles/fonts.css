@@ -1,6 +1,7 @@
 /* Font tự host (DS-20): woff2, chỉ tập Latin và Vietnamese (unicode-range), font-display: swap.
    Be Vietnam Pro: 400, 500, 600 và nghiêng 400. Fraunces: variable 340-520 (trục opsz, SOFT), đứng và nghiêng.
-   Giấy phép OFL: src/assets/fonts/OFL.txt. */
+   Nguồn: Google Fonts (CSS2 API, file woff2 trên fonts.gstatic.com), tải ngày 07/12/2026 khi làm T1.4;
+   cập nhật thì tải lại cùng cách và sửa ngày này. Giấy phép OFL: src/assets/fonts/OFL.txt. */
 /* vietnamese */
 @font-face {
   font-family: 'Be Vietnam Pro';

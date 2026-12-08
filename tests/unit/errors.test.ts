@@ -119,6 +119,7 @@ describe('fromZodError: độ dài chuỗi và số phần tử danh sách', () 
   const schema = z.object({
     name: z.string().max(3),
     items: z.array(z.string()).min(1).max(2),
+    code: z.string().min(4).optional(),
   });
 
   function field(input: unknown, path: string) {
@@ -148,6 +149,14 @@ describe('fromZodError: độ dài chuỗi và số phần tử danh sách', () 
       path: 'items',
       code: 'min_items',
       message: 'Cần ít nhất 1 mục.',
+    });
+  });
+
+  it('chuỗi ngắn hơn min > 1 → min_items, thông báo theo ký tự (không theo mục)', () => {
+    expect(field({ name: 'a', items: ['a'], code: 'ab' }, 'code')).toEqual({
+      path: 'code',
+      code: 'min_items',
+      message: 'Cần ít nhất 4 ký tự.',
     });
   });
 });

@@ -71,6 +71,14 @@ const scaleTokens: Record<string, string> = {
   '--shadow-chip': '0 1px 3px rgba(58, 36, 104, .25)',
 };
 
+// design-system.md mục 6.2 (nhịp và khung).
+const layoutTokens: Record<string, string> = {
+  '--gutter': 'clamp(16px, 5vw, 40px)',
+  '--section-y': 'clamp(56px, 10vw, 112px)',
+  '--measure': '36rem',
+  '--header-h': '56px',
+};
+
 describe('tokens.css', () => {
   it.each(Object.entries(sharedColours))('token màu chung %s = %s', (name, value) => {
     expect(tokenValue(name)).toBe(value);
@@ -86,6 +94,10 @@ describe('tokens.css', () => {
       expect(tokenValue(name)).toBe(value);
     },
   );
+
+  it.each(Object.entries(layoutTokens))('token bố cục %s = %s', (name, value) => {
+    expect(tokenValue(name)).toBe(value);
+  });
 
   it('chữ nội dung là đen thuần (CON-15)', () => {
     expect(tokenValue('--ink')).toBe('#000000');

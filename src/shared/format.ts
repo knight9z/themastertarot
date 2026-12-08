@@ -1,8 +1,12 @@
-/** 1500 -> "1.500" (số nguyên, nhóm hàng nghìn bằng dấu chấm). Không phụ thuộc dữ liệu ICU. */
+/**
+ * 1500 -> "1.500" (làm tròn tới số nguyên, nhóm hàng nghìn bằng dấu chấm). Không phụ thuộc dữ liệu
+ * ICU. NaN, Infinity ném RangeError: giá và số đếm luôn là số nguyên đã kiểm, không in "NaN".
+ */
 export function formatInteger(n: number): string {
-  const digits = String(Math.round(Math.abs(n)));
-  const grouped = digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  return `${n < 0 ? '-' : ''}${grouped}`;
+  if (!Number.isFinite(n)) throw new RangeError(`formatInteger: ${n} không phải số hữu hạn`);
+  const rounded = Math.round(n);
+  const grouped = String(Math.abs(rounded)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return `${rounded < 0 ? '-' : ''}${grouped}`;
 }
 
 /** 99000 -> "99.000đ". Tự nhóm chữ số để không phụ thuộc dữ liệu ICU của runtime. */

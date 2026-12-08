@@ -82,6 +82,21 @@ describe('formatInteger', () => {
     expect(formatInteger(999)).toBe('999');
     expect(formatInteger(0)).toBe('0');
   });
+
+  it('làm tròn trước khi xét dấu: số âm làm tròn thành 0 không in "-0"', () => {
+    expect(formatInteger(-0.4)).toBe('0');
+    expect(formatInteger(-0)).toBe('0');
+    expect(formatVnd(-0.4)).toBe('0đ');
+    expect(formatInteger(-1500.4)).toBe('-1.500');
+    expect(formatInteger(1499.5)).toBe('1.500');
+  });
+
+  it('NaN, Infinity → RangeError, không in "NaNđ"', () => {
+    for (const n of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      expect(() => formatInteger(n)).toThrow(RangeError);
+      expect(() => formatVnd(n)).toThrow(RangeError);
+    }
+  });
 });
 
 describe('metaDescription', () => {

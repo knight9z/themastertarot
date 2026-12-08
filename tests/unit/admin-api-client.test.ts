@@ -96,7 +96,7 @@ describe('adminFetch: lỗi', () => {
     expect(r.kind).toBe('validation');
     expect(r.error?.error.code).toBe('ID_TAKEN');
     expect(r.error?.error.fields).toEqual([
-      { path: 'id', code: 'duplicate', message: 'Đường dẫn (slug) này đã được dùng.' },
+      { path: 'id', code: 'duplicate', message: 'Đường dẫn này đã được dùng.' },
     ]);
   });
 

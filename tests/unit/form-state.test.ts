@@ -241,7 +241,7 @@ describe('actionForFailure: kết quả API → action của form', () => {
       actionForFailure(failure('forbidden', { error: { code: 'ORIGIN_MISMATCH', message: 'm' } })),
     ).toMatchObject({
       type: 'invalid',
-      message: 'Yêu cầu không đến từ trang quản trị của website.',
+      message: 'Không lưu được từ trang này. Mở lại trang quản trị rồi thử lại.',
     });
   });
 });

@@ -13,7 +13,9 @@ const db = env.DB;
 const loc = (vi: string) => JSON.stringify({ vi });
 const ISO_MS = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 const FK_FAILED = /FOREIGN KEY constraint failed/;
-const UNIQUE_FAILED = /UNIQUE constraint failed/;
+/** Lỗi UNIQUE (hoặc khoá chính) nêu đúng các cột `bảng.cột`, không thêm cột nào. */
+const uniqueFailed = (...cols: string[]) =>
+  new RegExp(`UNIQUE constraint failed: ${cols.join(', ').replace(/\./g, '\\.')}(?![\\w.,])`);
 const checkFailed = (name: string) => new RegExp(`CHECK constraint failed: ${name}\\b`);
 
 // Xoá từ bảng con tới bảng cha để không vướng khoá ngoại.
@@ -201,9 +203,12 @@ describe('tools (5.2) và tool_photos (5.3)', () => {
   it('cặp công cụ – ảnh không trùng; tool_id phải tồn tại', async () => {
     await insert('tool_photos', { tool_id: 'rider', media_id: 'img-1' });
     await expect(insert('tool_photos', { tool_id: 'rider', media_id: 'img-1' })).rejects.toThrow(
-      UNIQUE_FAILED,
+      uniqueFailed('tool_photos.tool_id', 'tool_photos.media_id'),
     );
     await expect(insert('tool_photos', { tool_id: 'nope', media_id: 'img-1' })).rejects.toThrow(
+      FK_FAILED,
+    );
+    await expect(insert('tool_photos', { tool_id: 'rider', media_id: 'nope' })).rejects.toThrow(
       FK_FAILED,
     );
   });
@@ -224,6 +229,8 @@ describe('readers (5.4)', () => {
     ['is_active = 2', { is_active: 2 }, 'readers_is_active_bool'],
     ['lineage_id không tồn tại', { lineage_id: 'nope' }, FK_FAILED],
     ['thumbnail_id không tồn tại', { thumbnail_id: 'nope' }, FK_FAILED],
+    ['intro_audio_id không tồn tại', { intro_audio_id: 'nope' }, FK_FAILED],
+    ['connection_audio_id không tồn tại', { connection_audio_id: 'nope' }, FK_FAILED],
   ]);
 
   it('display_name 80 ký tự được nhận', async () => {
@@ -292,7 +299,7 @@ describe('reader_tools (5.5) và reader_deck_photos (5.6)', () => {
   it('cặp Reader – công cụ không trùng; khoá ngoại phải tồn tại', async () => {
     await insert('reader_tools', { reader_id: 'meo', tool_id: 'rider' });
     await expect(insert('reader_tools', { reader_id: 'meo', tool_id: 'rider' })).rejects.toThrow(
-      UNIQUE_FAILED,
+      uniqueFailed('reader_tools.reader_id', 'reader_tools.tool_id'),
     );
     await expect(insert('reader_tools', { reader_id: 'meo', tool_id: 'nope' })).rejects.toThrow(
       FK_FAILED,
@@ -307,11 +314,14 @@ describe('reader_tools (5.5) và reader_deck_photos (5.6)', () => {
     await expect(run(`DELETE FROM media WHERE id = 'img-1'`)).rejects.toThrow(FK_FAILED);
   });
 
-  it('cặp Reader – ảnh bộ bài không trùng', async () => {
+  it('cặp Reader – ảnh bộ bài không trùng; media_id phải tồn tại', async () => {
     await insert('reader_deck_photos', { reader_id: 'meo', media_id: 'img-1' });
     await expect(
       insert('reader_deck_photos', { reader_id: 'meo', media_id: 'img-1' }),
-    ).rejects.toThrow(UNIQUE_FAILED);
+    ).rejects.toThrow(uniqueFailed('reader_deck_photos.reader_id', 'reader_deck_photos.media_id'));
+    await expect(
+      insert('reader_deck_photos', { reader_id: 'meo', media_id: 'nope' }),
+    ).rejects.toThrow(FK_FAILED);
   });
 });
 
@@ -385,7 +395,7 @@ describe('offerings (5.9)', () => {
     await insert('offerings', { reader_id: 'meo', package_id: 'tarot-basic' });
     await expect(
       insert('offerings', { reader_id: 'meo', package_id: 'tarot-basic' }),
-    ).rejects.toThrow(UNIQUE_FAILED);
+    ).rejects.toThrow(uniqueFailed('offerings.reader_id', 'offerings.package_id'));
   });
 
   it('is_active phải là 0/1; khoá ngoại phải tồn tại', async () => {
@@ -439,13 +449,18 @@ describe('draw_guides (5.11) và draw_guide_infographics (5.12)', () => {
     expect(await count('draw_guide_infographics')).toEqual({ n: 0 });
   });
 
-  it('cặp hướng dẫn – ảnh không trùng; method phải tồn tại', async () => {
+  it('cặp hướng dẫn – ảnh không trùng; method và media_id phải tồn tại', async () => {
     await insert('draw_guide_infographics', { method: 'tarot', media_id: 'img-1' });
     await expect(
       insert('draw_guide_infographics', { method: 'tarot', media_id: 'img-1' }),
-    ).rejects.toThrow(UNIQUE_FAILED);
+    ).rejects.toThrow(
+      uniqueFailed('draw_guide_infographics.method', 'draw_guide_infographics.media_id'),
+    );
     await expect(
       insert('draw_guide_infographics', { method: 'i_ching', media_id: 'img-1' }),
+    ).rejects.toThrow(FK_FAILED);
+    await expect(
+      insert('draw_guide_infographics', { method: 'tarot', media_id: 'nope' }),
     ).rejects.toThrow(FK_FAILED);
   });
 });
@@ -491,8 +506,8 @@ describe('media (5.15)', () => {
       { original_filename: 'x'.repeat(256) },
       'media_original_filename_length',
     ],
-    ['r2_key trùng', { r2_key: 'images/img-1.webp' }, UNIQUE_FAILED],
-    ['id trùng', { id: 'img-1' }, UNIQUE_FAILED],
+    ['r2_key trùng', { r2_key: 'images/img-1.webp' }, uniqueFailed('media.r2_key')],
+    ['id trùng', { id: 'img-1' }, uniqueFailed('media.id')],
   ]);
 
   it('audio/mp4 được nhận; ảnh có kích thước và tên file 255 ký tự được nhận', async () => {
@@ -524,7 +539,9 @@ describe('admin_users (5.16)', () => {
 
   it('email trùng không phân biệt hoa thường (COLLATE NOCASE)', async () => {
     await insertBase('admin_users', { email: 'MEO@X.VN' });
-    await expect(insertBase('admin_users', { email: 'meo@x.vn' })).rejects.toThrow(UNIQUE_FAILED);
+    await expect(insertBase('admin_users', { email: 'meo@x.vn' })).rejects.toThrow(
+      uniqueFailed('admin_users.email'),
+    );
   });
 
   it('mỗi hồ sơ Reader gắn với tối đa một người dùng; nhiều người dùng không gắn hồ sơ được nhận', async () => {
@@ -532,7 +549,7 @@ describe('admin_users (5.16)', () => {
     await insertBase('admin_users', { email: 'a@x.vn', role: 'reader', reader_id: 'meo' });
     await expect(
       insertBase('admin_users', { email: 'b@x.vn', role: 'reader', reader_id: 'meo' }),
-    ).rejects.toThrow(UNIQUE_FAILED);
+    ).rejects.toThrow(uniqueFailed('admin_users.reader_id'));
     await insertBase('admin_users', { email: 'c@x.vn' });
     await insertBase('admin_users', { email: 'd@x.vn' });
     expect(await first(`SELECT count(*) AS n FROM admin_users WHERE reader_id IS NULL`)).toEqual({
@@ -590,7 +607,35 @@ describe('site_settings (5.18)', () => {
     await expect(insertBase('site_settings')).rejects.toThrow(
       checkFailed('site_settings_singleton'),
     );
-    await expect(insertBase('site_settings', { id: 1 })).rejects.toThrow(UNIQUE_FAILED);
+    await expect(insertBase('site_settings', { id: 1 })).rejects.toThrow(
+      uniqueFailed('site_settings.id'),
+    );
+  });
+});
+
+describe('index một phần và index giảm dần (database-design.md mục 5)', () => {
+  // Kiểm câu CREATE INDEX D1 lưu trong sqlite_master: thiếu WHERE hay DESC thì truy vấn vẫn đúng
+  // nhưng index không còn như thiết kế, test hành vi không bắt được.
+  it.each([
+    [
+      'uq_admin_users_reader',
+      /UNIQUE INDEX .*\(`reader_id`\) WHERE "admin_users"\."reader_id" IS NOT NULL$/,
+    ],
+    ['idx_blessings_active', /\(`id`\) WHERE "blessings"\."is_active" = 1$/],
+    [
+      'idx_packages_category_order',
+      /\(`category_id`,`sort_order`\) WHERE "packages"\."is_active" = 1$/,
+    ],
+    ['idx_readers_active_order', /\(`sort_order`\) WHERE "readers"\."is_active" = 1$/],
+    ['idx_media_kind_created', /\(`kind`,"created_at" desc\)$/],
+    ['idx_audit_entity', /\(`entity_type`,`entity_id`,"occurred_at" desc\)$/],
+    ['idx_audit_time', /\("occurred_at" desc\)$/],
+  ])('%s', async (name, expected) => {
+    const row = await first<{ sql: string }>(
+      `SELECT sql FROM sqlite_master WHERE type = 'index' AND name = ?`,
+      name,
+    );
+    expect(row?.sql).toMatch(expected);
   });
 });
 

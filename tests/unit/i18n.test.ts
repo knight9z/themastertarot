@@ -20,6 +20,9 @@ describe('t()', () => {
   });
 
   it('khoá không tồn tại bị báo lỗi kiểu lúc biên dịch', () => {
+    // Bảo đảm thật là `@ts-expect-error` (`npm run check` lỗi nếu khoá lạ không còn bị chặn).
+    // toThrow chỉ là phụ: lúc chạy `ui[key]` là undefined nên format() ném TypeError, không phải
+    // t() chủ động kiểm khoá.
     const call = () => {
       // @ts-expect-error khoá không có trong ui.vi.json
       t('khoa-khong-co');

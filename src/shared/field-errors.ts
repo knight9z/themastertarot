@@ -48,8 +48,12 @@ function mapIssue(issue: ZodError['issues'][number]): Mapped {
       }
       return outOfRange(undefined, Number(issue.maximum));
     case 'too_small':
+      // Cùng mã `min_items` (như `too_long` ở trên); thông báo đếm ký tự với chuỗi, đếm mục với danh sách.
       if (issue.origin === 'string' && Number(issue.minimum) <= 1) return { code: 'required' };
-      if (issue.origin === 'string' || issue.origin === 'array') {
+      if (issue.origin === 'string') {
+        return { code: 'min_items', key: 'too_short', params: { min: Number(issue.minimum) } };
+      }
+      if (issue.origin === 'array') {
         return { code: 'min_items', params: { min: Number(issue.minimum) } };
       }
       return outOfRange(Number(issue.minimum), undefined);
