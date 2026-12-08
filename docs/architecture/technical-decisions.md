@@ -322,6 +322,7 @@ Tiêu chí chung, theo thứ tự ưu tiên:
 **Hệ quả:**
 - Mọi file trong bucket đều công khai nếu biết URL. Chấp nhận được vì media là nội dung để hiển thị công khai.
 - Cần tên miền dùng DNS Cloudflare (AR-08).
+- Giới hạn đã chấp nhận: điện thoại ghi file M4A với brand `isom` hoặc `mp42`, cùng brand với video MP4, nên Worker (chỉ đọc 16 byte đầu) nhận cả video MP4 làm audio. File vẫn phát được phần tiếng, chỉ nặng hơn, và vẫn chịu giới hạn 20 MB. Không quét hộp `moov` tìm track video; xem lại cùng Q-M24 và F-AD08 (phán quyết của controller khi review toàn nhánh, 08/12/2026).
 
 ## TD-14. Không xử lý ảnh phía server; nén ảnh ở trình duyệt khi F-AD08 được duyệt
 

@@ -27,6 +27,15 @@ describe('detectFileType', () => {
       'audio',
       'mp3',
     ],
+    // MPEG-2 và MPEG-2.5 Layer III (giọng nói thu ở tần số mẫu thấp).
+    ['MP3 MPEG-2 FF F3', head([0xff, 0xf3, 0x64, 0xc4, 0, 0, 0, 0]), 'audio/mpeg', 'audio', 'mp3'],
+    [
+      'MP3 MPEG-2.5 FF E3',
+      head([0xff, 0xe3, 0x18, 0xc4, 0, 0, 0, 0]),
+      'audio/mpeg',
+      'audio',
+      'mp3',
+    ],
     ['M4A brand "M4A "', ftyp('M4A '), 'audio/mp4', 'audio', 'm4a'],
     ['M4A brand isom', ftyp('isom'), 'audio/mp4', 'audio', 'm4a'],
     ['M4A brand mp42', ftyp('mp42'), 'audio/mp4', 'audio', 'm4a'],
@@ -44,6 +53,12 @@ describe('detectFileType', () => {
     ['JPEG cụt (2 byte)', head([0xff, 0xd8])],
     ['RIFF không phải WebP (WAV)', head('RIFF', [0x24, 0, 0, 0], 'WAVEfmt ')],
     ['AAC ADTS (frame sync nhưng layer 00)', head([0xff, 0xf1, 0x50, 0x80, 0, 0, 0, 0])],
+    ['MPEG Layer I (FF FF)', head([0xff, 0xff, 0x90, 0x64, 0, 0, 0, 0])],
+    ['MPEG Layer II (FF FD)', head([0xff, 0xfd, 0x90, 0x64, 0, 0, 0, 0])],
+    // Văn bản UTF-16 LE bắt đầu bằng BOM FF FE (bit layer 11 = Layer I).
+    ['BOM UTF-16 LE (FF FE)', head([0xff, 0xfe, 0x3c, 0x00, 0x73, 0x00, 0x76, 0x00])],
+    ['Layer III, bitrate "free" (0000)', head([0xff, 0xfb, 0x00, 0x64, 0, 0, 0, 0])],
+    ['Layer III, bitrate 1111', head([0xff, 0xfb, 0xf0, 0x64, 0, 0, 0, 0])],
     ['ftyp ở sai vị trí', head('ftypM4A ', [0, 0, 0, 0])],
   ])('%s → null', (_name, bytes) => {
     expect(detectFileType(bytes)).toBeNull();

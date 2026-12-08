@@ -398,7 +398,7 @@ Kiểm tra:
 
 | Kiểm tra | Lỗi |
 |---|---|
-| Loại thật theo magic bytes: JPEG `FF D8 FF`; PNG `89 50 4E 47`; WebP `RIFF…WEBP`; MP3 bắt đầu bằng `ID3` hoặc frame sync MPEG; M4A có `ftyp` ở byte 4 với brand `M4A `, `isom` hoặc `mp42`. Phải khớp `kind` | 415 `UNSUPPORTED_FILE_TYPE` |
+| Loại thật theo magic bytes: JPEG `FF D8 FF`; PNG `89 50 4E 47`; WebP `RIFF…WEBP`; MP3 bắt đầu bằng `ID3` hoặc header khung MPEG Layer III (bit layer `01`, chỉ số bitrate từ `0001` tới `1110`; Layer I, II và BOM UTF-16 `FF FE` bị từ chối); M4A có `ftyp` ở byte 4 với brand `M4A `, `isom` hoặc `mp42`. Phải khớp `kind` | 415 `UNSUPPORTED_FILE_TYPE` |
 | Dung lượng: theo NFR-13 (ảnh ≤ 300 KB, audio ≤ 10 MB) nếu F-AD08 được duyệt; nếu chưa, chỉ áp trần kỹ thuật 20 MB mỗi file (TD-14) | 413 `FILE_TOO_LARGE` |
 
 **201**: bản ghi media `{ id, url, kind, content_type, size_bytes, width, height, original_filename, uploaded_by, created_at }`.
