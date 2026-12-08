@@ -24,7 +24,7 @@
     "check:budgets": "node scripts/check-budgets.mjs",
     "db:generate": "drizzle-kit generate",
     "admin-user": "node seed/admin-user.mjs",
-    "db:migrate:local": "wrangler d1 migrations apply DB --local",
+    "db:migrate:local": "wrangler d1 migrations apply DB -c wrangler.jsonc --local",
     "cf-typegen": "wrangler types"
   },
   "dependencies": {

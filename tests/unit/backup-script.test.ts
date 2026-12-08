@@ -126,7 +126,7 @@ describe('scripts/backup.sh', () => {
     for (const call of [exportCall, putCall, getCall]) {
       expect(call).toContain('--remote');
       expect(call).not.toContain('--local');
-      // Cấu hình gốc: sau `npm run build`, wrangler không có -c sẽ đọc dist/server/wrangler.json.
+      // Ghim cấu hình gốc (phòng khi wrangler sau này cho lệnh d1/r2 theo chuyển hướng của build).
       expect(call.join(' ')).toContain('-c wrangler.jsonc');
     }
     // File gửi lên đúng là file vừa xuất.

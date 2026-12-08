@@ -275,7 +275,7 @@ Không nhập đè lên `tmt-content`: bản xuất chỉ nhập được vào d
    ```
 
 6. **Đưa lên `main`:** commit thay đổi `wrangler.jsonc`, push vào `main`, rồi đặt lại `DEPLOY_ENABLED` = `true` (lần deploy sau dùng database mới). Xoá cache HTML như mục 3.5.
-7. **Sau đó:** `scripts/backup.sh` chọn database theo binding nên tự xuất database mới. Các lệnh ở mục 2.5 (Time Travel) dùng tên database: thay `tmt-content` bằng tên mới. Các lệnh ở mục 3.7 dùng binding `DB -c wrangler.jsonc` nên tự theo database mới. `npm run admin-user -- … --remote` (mục 4) không truyền `-c`: chạy `npm run build` lại sau khi đổi `wrangler.jsonc`, hoặc xoá `.wrangler/deploy/config.json`, trước khi dùng lệnh đó (lý do ở mục 4). Lịch sử Time Travel của database mới bắt đầu từ lúc tạo. Giữ database cũ ít nhất 7 ngày (còn Time Travel của nó) rồi mới `npx wrangler d1 delete tmt-content`.
+7. **Sau đó:** `scripts/backup.sh` chọn database theo binding nên tự xuất database mới. Các lệnh ở mục 2.5 (Time Travel) dùng tên database: thay `tmt-content` bằng tên mới. Các lệnh ở mục 3.7 dùng binding `DB -c wrangler.jsonc` nên tự theo database mới. `npm run admin-user -- … --remote` (mục 4) cũng truyền `-c wrangler.jsonc` nên tự theo database mới. Lịch sử Time Travel của database mới bắt đầu từ lúc tạo. Giữ database cũ ít nhất 7 ngày (còn Time Travel của nó) rồi mới `npx wrangler d1 delete tmt-content`.
 
 Chỉ cần lại vài bản ghi (không thay cả database): làm bước 2–4, đọc bản ghi trong database mới bằng `wrangler d1 execute tmt-content-20261208 --remote --command "SELECT …"`, ghi lại vào production như mục 3.7, rồi xoá database mới.
 
@@ -355,13 +355,7 @@ Làm một lần khi đã có tài khoản Cloudflare, ghi kết quả vào mụ
 
 Mỗi người sửa nội dung cần **hai thứ**: email nằm trong chính sách của ứng dụng Access (lớp ngoài: Cloudflare gửi mã OTP), và một dòng `admin_users` đang bật (lớp trong: Worker kiểm ở mọi request; system-architecture.md mục 5.2). Thiếu lớp ngoài thì người đó không nhận được mã. Thiếu lớp trong thì đăng nhập được nhưng gặp trang "Tài khoản chưa được cấp quyền" (403). Không có đăng ký, mật khẩu hay tự khôi phục tài khoản (D-01): mọi việc cấp lại quyền do người bảo trì làm. Hướng dẫn cho người dùng: [admin-guide.md](admin-guide.md) mục 2, 3.
 
-Thao tác trên `admin_users` dùng `npm run admin-user` (`seed/admin-user.mjs`). Mặc định chạy trên D1 **local**; thêm `--remote` để chạy trên D1 production (cần `CLOUDFLARE_API_TOKEN` quyền D1 Edit và `CLOUDFLARE_ACCOUNT_ID`, nhập token bằng `read -rs` như mục 3.3, hoặc đã `wrangler login`). Script kiểm email, vai trò, mã Reader rồi mới sinh SQL; sai thì in cách dùng và thoát mã 1. Thay đổi bằng script **không** ghi `audit_log`: nhật ký chỉ ghi thao tác trên trang quản trị.
-
-**Cẩn thận với cấu hình wrangler:** script gọi `wrangler d1 execute DB` **không** có `-c wrangler.jsonc`. Sau mỗi lần `npm run build`, adapter Cloudflare ghi `.wrangler/deploy/config.json` trỏ wrangler sang `dist/server/wrangler.json` của lần build đó. Nếu `wrangler.jsonc` đã đổi sau lần build (vd. `database_id` mới ở mục 3.6), script sẽ ghi vào database cũ. Trước mọi lệnh `admin-user … --remote`:
-
-1. chạy lại `npm run build`, hoặc xoá `.wrangler/deploy/config.json` để wrangler đọc thẳng `wrangler.jsonc`;
-2. chạy lệnh `admin-user`;
-3. kiểm kết quả bằng lệnh xem người dùng ở mục 4.2 (lệnh đó có `-c wrangler.jsonc`).
+Thao tác trên `admin_users` dùng `npm run admin-user` (`seed/admin-user.mjs`). Mặc định chạy trên D1 **local**; thêm `--remote` để chạy trên D1 production (cần `CLOUDFLARE_API_TOKEN` quyền D1 Edit và `CLOUDFLARE_ACCOUNT_ID`, nhập token bằng `read -rs` như mục 3.3, hoặc đã `wrangler login`). Script kiểm email, vai trò, mã Reader rồi mới sinh SQL; sai thì in cách dùng và thoát mã 1. Script gọi `wrangler d1 execute DB -c wrangler.jsonc`, nên luôn dùng database đang khai trong `wrangler.jsonc`, kể cả sau `npm run build`. Xong thì in email của dòng đã đổi; `deactivate` hay `link` với email không có trong `admin_users` thì báo lỗi và thoát mã 1, không đổi gì. Thay đổi bằng script **không** ghi `audit_log`: nhật ký chỉ ghi thao tác trên trang quản trị.
 
 | Lệnh | Việc làm |
 |---|---|

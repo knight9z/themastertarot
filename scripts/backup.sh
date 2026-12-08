@@ -8,8 +8,9 @@
 # - `--remote`: D1 và R2 thật (cần CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID). `--local`: D1 và R2
 #   local của wrangler, lưu ở `.wrangler/state` cạnh file cấu hình (`wrangler d1 export` không có
 #   `--persist-to`, nên muốn dùng thư mục state khác thì trỏ `--config` tới file cấu hình đặt ở đó).
-# - `--config`: mặc định `wrangler.jsonc`. Luôn truyền `-c`: sau `npm run build`, wrangler không có `-c`
-#   đọc dist/server/wrangler.json.
+# - `--config`: mặc định `wrangler.jsonc`. Luôn truyền `-c` để ghim cấu hình: wrangler 4.171 chỉ cho
+#   `deploy` (và preview, versions) theo file chuyển hướng `.wrangler/deploy/config.json` mà
+#   `npm run build` ghi ra; `-c` giữ đúng cấu hình gốc nếu bản sau mở rộng chuyển hướng sang `d1`, `r2`.
 # - Database chọn theo binding `DB`, không theo tên: đổi binding sang database khác (khôi phục vào
 #   database mới, runbook mục 3) thì không phải sửa script.
 # - Chạy lại trong cùng một ngày UTC thì ghi đè bản của ngày đó.

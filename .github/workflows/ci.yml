@@ -115,8 +115,9 @@ jobs:
       - run: npm ci
       # Build trước bước đụng tới Cloudflare: build lỗi thì chưa có gì thay đổi trên production.
       - run: npm run build
-      # `-c wrangler.jsonc`: đọc cấu hình gốc; sau build, wrangler không có `-c` sẽ chuyển sang
-      # dist/server/wrangler.json (.wrangler/deploy/config.json của adapter), dùng cho `wrangler deploy`.
+      # `-c wrangler.jsonc`: ghim cấu hình gốc. Build ghi .wrangler/deploy/config.json trỏ sang
+      # dist/server/wrangler.json; wrangler 4.171 chỉ cho `deploy` (và preview, versions) theo đó,
+      # `-c` giữ lệnh d1 đúng cấu hình nếu bản sau mở rộng chuyển hướng.
       - name: Áp migration D1 (remote)
         run: npx wrangler d1 migrations apply DB --remote -c wrangler.jsonc
         env:

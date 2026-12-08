@@ -1,5 +1,7 @@
-// Sinh SQL cấp/thu quyền quản trị (system-architecture.md 5.2, database-design.md 5.16).
-// Hàm thuần, chạy bằng Node (công cụ, không phải workerd). Mọi giá trị được kiểm rồi mới escape.
+// Phần thuần của CLI cấp/thu quyền quản trị seed/admin-user.mjs (system-architecture.md 5.2,
+// database-design.md 5.16): đọc tham số, sinh SQL, dựng lệnh wrangler, đọc kết quả. Chạy bằng Node
+// (công cụ, không phải workerd). Mọi giá trị được kiểm rồi mới escape.
+import { parseArgs } from 'node:util';
 
 const ROLES = ['owner', 'reader'];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+$/;
@@ -20,6 +22,7 @@ function readerLiteral(readerId) {
   return quote(readerId);
 }
 
+/** SQL của một lệnh; mỗi câu `RETURNING email` để biết có dòng nào đổi không. */
 export function buildAdminUserSql(cmd) {
   switch (cmd?.action) {
     case 'add': {
@@ -30,16 +33,91 @@ export function buildAdminUserSql(cmd) {
       if (cmd.displayName.trim().length > 80) throw new Error('Tên hiển thị dài quá 80 ký tự');
       const email = emailLiteral(cmd.email);
       const reader = cmd.readerId == null ? 'NULL' : readerLiteral(cmd.readerId);
-      return `INSERT INTO admin_users (email, display_name, role, reader_id) VALUES (${email}, ${quote(cmd.displayName.trim())}, ${quote(cmd.role)}, ${reader});`;
+      return `INSERT INTO admin_users (email, display_name, role, reader_id) VALUES (${email}, ${quote(cmd.displayName.trim())}, ${quote(cmd.role)}, ${reader}) RETURNING email;`;
     }
     case 'deactivate':
-      return `UPDATE admin_users SET is_active = 0 WHERE email = ${emailLiteral(cmd.email)} COLLATE NOCASE;`;
+      return `UPDATE admin_users SET is_active = 0 WHERE email = ${emailLiteral(cmd.email)} COLLATE NOCASE RETURNING email;`;
     case 'link': {
       const email = emailLiteral(cmd.email);
       const reader = cmd.readerId === null ? 'NULL' : readerLiteral(cmd.readerId);
-      return `UPDATE admin_users SET reader_id = ${reader} WHERE email = ${email} COLLATE NOCASE;`;
+      return `UPDATE admin_users SET reader_id = ${reader} WHERE email = ${email} COLLATE NOCASE RETURNING email;`;
     }
     default:
       throw new Error('Lệnh không hợp lệ (add, deactivate, link)');
   }
+}
+
+/**
+ * Tham số dòng lệnh → `{ cmd, remote }` cho `buildAdminUserSql`. Sai thì ném Error (câu tiếng Việt).
+ * `link` cần đúng một trong `--reader` hoặc `--unlink`.
+ */
+export function parseAdminUserArgs(argv) {
+  const { positionals, values } = parseArgs({
+    args: argv,
+    allowPositionals: true,
+    options: {
+      email: { type: 'string' },
+      name: { type: 'string' },
+      role: { type: 'string' },
+      reader: { type: 'string' },
+      unlink: { type: 'boolean', default: false },
+      remote: { type: 'boolean', default: false },
+    },
+  });
+  const [action] = positionals;
+  const remote = values.remote;
+  if (action === 'add') {
+    return {
+      cmd: {
+        action,
+        email: values.email,
+        displayName: values.name,
+        role: values.role,
+        readerId: values.reader,
+      },
+      remote,
+    };
+  }
+  if (action === 'deactivate') return { cmd: { action, email: values.email }, remote };
+  if (action === 'link') {
+    if (values.unlink === (values.reader !== undefined)) {
+      throw new Error('link cần đúng một trong --reader hoặc --unlink');
+    }
+    return {
+      cmd: { action, email: values.email, readerId: values.unlink ? null : values.reader },
+      remote,
+    };
+  }
+  throw new Error('Thiếu hoặc sai lệnh');
+}
+
+/**
+ * Tham số cho `npx`: chạy `sql` trên binding `DB`, in kết quả dạng JSON. Luôn ghim cấu hình bằng
+ * `-c wrangler.jsonc`: wrangler 4.171 chỉ cho `deploy` (và preview, versions) theo file chuyển hướng
+ * `.wrangler/deploy/config.json` mà `npm run build` ghi ra; `-c` giữ đúng cấu hình gốc nếu bản
+ * wrangler sau mở rộng chuyển hướng sang lệnh `d1`.
+ */
+export function wranglerExecuteArgs(sql, remote) {
+  return [
+    'wrangler',
+    'd1',
+    'execute',
+    'DB',
+    '-c',
+    'wrangler.jsonc',
+    remote ? '--remote' : '--local',
+    '--json',
+    '--command',
+    sql,
+  ];
+}
+
+/** Email của các dòng câu cuối trả về (`RETURNING email`), đọc từ stdout `--json` của wrangler. */
+export function affectedEmails(stdout) {
+  const parsed = JSON.parse(stdout);
+  const last = Array.isArray(parsed) ? parsed.at(-1) : undefined;
+  if (!last || !Array.isArray(last.results)) {
+    throw new Error('Không đọc được kết quả của wrangler d1 execute');
+  }
+  return last.results.map((row) => row.email);
 }

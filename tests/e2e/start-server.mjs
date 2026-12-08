@@ -87,6 +87,8 @@ run('npx', [
   'd1',
   'execute',
   'DB',
+  '-c',
+  'wrangler.jsonc',
   '--local',
   '--file',
   'tests/e2e/fixtures/seed-e2e.sql',
