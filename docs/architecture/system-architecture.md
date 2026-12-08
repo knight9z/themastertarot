@@ -175,7 +175,7 @@ masterTarot/
 ├─ drizzle.config.ts
 ├─ migrations/               # SQL migration do drizzle-kit sinh, wrangler áp dụng; 0001_initial_content.sql là dữ liệu khởi tạo theo data-model.md mục 7 (D-13)
 ├─ seed/                     # chỉ script cấp quyền quản trị (mục 5.2); dữ liệu khởi tạo nằm ở migrations/0001_initial_content.sql (D-13, theo quyết định của người bảo trì kỹ thuật (02/12/2026))
-├─ public/                   # favicon, robots.txt
+├─ public/                   # favicon.svg (DS-140), robots.txt, _headers
 ├─ src/
 │  ├─ middleware.ts          # request id, xác thực admin, header bảo mật, header cache
 │  ├─ pages/

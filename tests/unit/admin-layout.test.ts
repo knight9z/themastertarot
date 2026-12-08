@@ -5,6 +5,7 @@ import type { HTMLElement } from 'node-html-parser';
 import { describe, expect, it } from 'vitest';
 import AdminHomeContent from '../../src/components/admin/AdminHomeContent.astro';
 import AdminPageHead from '../../src/components/admin/AdminPageHead.astro';
+import GateShell from '../../src/components/admin/GateShell.astro';
 import FormNotice, { LoadError } from '../../src/components/admin/FormNotice';
 import AdminLayout from '../../src/layouts/AdminLayout.astro';
 import RestPage from '../../src/pages/admin/[...rest].astro';
@@ -81,6 +82,12 @@ describe('AdminLayout', () => {
     expect(root.querySelectorAll('nav#admin-nav')).toHaveLength(1);
     expect(root.querySelector('a.skip-link')?.getAttribute('href')).toBe('#main');
     expect(root.querySelector('body')?.classList.contains('is-gated')).toBe(false);
+    expect(root.querySelector('link[rel="icon"]')?.getAttribute('href')).toBe('/favicon.svg');
+  });
+
+  it('khung trang chặn (GateShell) cũng có favicon', async () => {
+    const root = await renderComponent(GateShell, { title: 'Chưa đăng nhập' });
+    expect(root.querySelector('link[rel="icon"]')?.getAttribute('href')).toBe('/favicon.svg');
   });
 
   it('thanh trên: wordmark và nhãn Quản trị như trang chặn, link về /admin; email và vai trò', async () => {

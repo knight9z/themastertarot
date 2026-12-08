@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import type { HTMLElement } from 'node-html-parser';
 import { describe, expect, it } from 'vitest';
 import PublicLayout from '../../src/layouts/PublicLayout.astro';
@@ -344,6 +345,14 @@ describe('PublicLayout', () => {
     expect(root.querySelector('main#main')).not.toBeNull();
     expect(root.querySelector('.site-header')).not.toBeNull();
     expect(root.querySelector('.site-footer')).not.toBeNull();
+  });
+
+  it('favicon SVG tĩnh trong public/ (trình duyệt không tự gọi /favicon.ico qua Worker và D1)', async () => {
+    const root = await renderComponent(PublicLayout, props);
+    const icon = root.querySelector('link[rel="icon"]')!;
+    expect(icon.getAttribute('href')).toBe('/favicon.svg');
+    expect(icon.getAttribute('type')).toBe('image/svg+xml');
+    expect(existsSync(new URL('../../public/favicon.svg', import.meta.url))).toBe(true);
   });
 
   it('noindex → <meta name="robots" content="noindex">', async () => {
