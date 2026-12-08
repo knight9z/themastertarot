@@ -158,7 +158,8 @@ export type GuideView = {
 export type GuidesPageView = { guides: GuideView[]; links: SiteLinks };
 
 export type HomePageView = ProcessContentView & {
-  taglineHtml: string | null;
+  /** Câu mở đầu: chữ thường (không phải Markdown), mỗi phần tử một dòng; `null` khi chưa có. */
+  taglineLines: string[] | null;
   missionHtml: string | null;
   readingPrinciplesHtml: string | null;
   /** `null` khi khoá NULL; component hiện câu ranh giới mặc định (F-G11). */

@@ -63,7 +63,9 @@ describe('GET /', () => {
     expect(status).toBe(200);
     expect(html).toContain('<title>The Masters Tarot</title>');
     expect(html).toMatch(/<meta name="description" content="[^"]+"/);
-    expect(html).toMatch(/<h1[^>]*class="tagline[^"]*"[^>]*>\s*Bạn đang ở đúng nơi,<br>/);
+    expect(html).toMatch(
+      /<h1[^>]*class="tagline[^"]*"[^>]*>\s*<span[^>]*>Bạn đang ở đúng nơi,<\/span>/,
+    );
     expect(html).not.toMatch(/<h1[^>]*>\s*<p>/);
     expectReaderListOnly(html);
     expect(html).toContain('data-blessing');

@@ -125,18 +125,6 @@ export function renderMarkdownInline(source: string | null): string | null {
   return inlineRenderer.renderInline(source);
 }
 
-/**
- * Bỏ thẻ `<p>` bao ngoài HTML của `renderMarkdown` để đặt trong thẻ chỉ chứa nội dung dòng, như
- * `h1.tagline` (DS-123): xuống dòng giữ là `<br>`, hai đoạn nối bằng `<br>`.
- */
-export function unwrapParagraphs(html: string): string {
-  return html
-    .trim()
-    .replace(/<\/p>\s*<p>/g, '<br>')
-    .replace(/^<p>/, '')
-    .replace(/<\/p>$/, '');
-}
-
 type VideoMode = NonNullable<RenderOptions['videoMode']>;
 
 /** Bộ render cho một chế độ video; dựng một lần mỗi chế độ (mục cuối file), không dựng lại mỗi lần gọi. */

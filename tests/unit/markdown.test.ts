@@ -3,7 +3,6 @@ import {
   parseVideoUrl,
   renderMarkdown,
   renderMarkdownInline,
-  unwrapParagraphs,
   videoEmbedHtml,
 } from '../../src/shared/markdown';
 
@@ -229,18 +228,5 @@ describe('renderMarkdownInline', () => {
       'href="https://example.com"',
     );
     expect(renderMarkdownInline('[x](javascript:alert(1))')).not.toContain('<a ');
-  });
-});
-
-describe('unwrapParagraphs', () => {
-  it('bỏ <p> bao ngoài, giữ <br> của ba dòng tagline (DS-123)', () => {
-    const html = renderMarkdown('Dòng một,\ndòng hai,\ndòng ba.')!;
-    expect(unwrapParagraphs(html)).toBe('Dòng một,<br>\ndòng hai,<br>\ndòng ba.');
-  });
-
-  it('nhiều đoạn nối bằng <br>, giữ chữ đậm', () => {
-    expect(unwrapParagraphs(renderMarkdown('Một **đậm**\n\nHai')!)).toBe(
-      'Một <strong>đậm</strong><br>Hai',
-    );
   });
 });

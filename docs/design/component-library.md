@@ -537,8 +537,8 @@ Cột "Dùng ở" ghi đường dẫn thật của trang. Mã trang và bản m�
 | Bản mẫu | [prototype/home.html](prototype/home.html) |
 | Yêu cầu | F-H01, Q-M15 |
 
-- **Cấu tạo.** `.hero > .wrap.hero-grid`: `.hero-copy` (`h1.tagline`, `p.hero-lead`), `.spread-wrap > .spread` (ba TarotFrame có chú thích, nghiêng -7°/0°/7°, bóng `--shadow-lifted`), `.hero-actions` (ReaderListLink + link phụ).
-- **Dữ liệu.** `taglineHtml: string | null` (`site_content.tagline`); ba lá lấy từ Reader đang hiện theo `readers.sort_order` (tên, `lineages.name`, ảnh); mỗi lá link tới `/ve-chung-toi#reader-<id>`.
+- **Cấu tạo.** `.hero > .wrap.hero-grid`: `.hero-copy` (`h1.tagline` mỗi dòng một `span` khối, thụt treo 0,9em như bản mẫu; `p.hero-lead`), `.spread-wrap > .spread` (ba TarotFrame có chú thích, nghiêng -7°/0°/7°, bóng `--shadow-lifted`), `.hero-actions` (ReaderListLink + link phụ).
+- **Dữ liệu.** `taglineLines: string[] | null` (`site_content.tagline`, chữ thường như ô nhập của trang quản trị, không render Markdown để `h1` không chứa khối; mỗi dòng có chữ là một phần tử, bỏ dòng trống); ba lá lấy từ Reader đang hiện theo `readers.sort_order` (tên, `lineages.name`, ảnh); mỗi lá link tới `/ve-chung-toi#reader-<id>`.
 - **Trạng thái.** Đang tải, Lỗi, Tắt: không áp dụng. Trống: `tagline` NULL thì dùng chuỗi i18n mặc định (GĐ) hoặc ẩn `h1` phụ; không có Reader thì bỏ `.spread-wrap`, `.hero-grid[data-readers="0"]` thành một cột (chữ rồi nút). Thành công: hiệu ứng chia bài 0,7 s, lá sau trễ 110 ms; tắt hoàn toàn khi `prefers-reduced-motion`. Riêng: số lá theo số Reader đang bật, tối đa 3 Reader đầu theo `sort_order` (`.spread[data-count]`); một Reader thì lá đứng thẳng, không nghiêng (bản mẫu: bảng Bản mẫu "Số Reader đang bật", hoặc `home.html?readers=1`, `?readers=0`).
 - **Responsive.** Điện thoại: chữ, rồi ba lá (rộng 98–196 px), rồi nút. Từ 1024 px: hai cột 13fr/11fr, lá 120–160 px.
 - **Truy cập.** Lá bài là link có tên Reader; hover/focus nhấc lá 10 px (chỉ khi không bật giảm chuyển động).

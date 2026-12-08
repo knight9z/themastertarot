@@ -140,8 +140,7 @@ const processContent = (patch: Partial<ProcessContentView> = {}): ProcessContent
 
 const homeView = (patch: Partial<HomePageView> = {}): HomePageView => ({
   ...processContent(),
-  taglineHtml:
-    '<p>Bạn đang ở đúng nơi,<br>\nlàm đúng việc bạn cần làm,<br>\nvà gặp đúng người.</p>\n',
+  taglineLines: ['Bạn đang ở đúng nơi,', 'làm đúng việc bạn cần làm,', 'và gặp đúng người.'],
   missionHtml: '<p>Sứ mệnh của nhóm.</p>\n',
   readingPrinciplesHtml: null,
   scopeDisclaimerHtml: null,
@@ -198,18 +197,28 @@ describe('Trang chủ (HomeContent, PG-01)', () => {
     expect(root.querySelector('#quy-trinh a.btn-gold')?.getAttribute('href')).toBe(READER_LIST);
   });
 
-  it('tagline trong h1.tagline, bỏ <p> bao ngoài, giữ ba dòng', async () => {
+  it('tagline trong h1.tagline, mỗi dòng một span (thụt treo như bản mẫu), không có khối', async () => {
     const root = await renderHome();
     const h1 = root.querySelectorAll('h1');
     expect(h1).toHaveLength(1);
     expect(h1[0]!.classList.contains('tagline')).toBe(true);
     expect(h1[0]!.querySelector('p')).toBeNull();
-    expect(h1[0]!.querySelectorAll('br')).toHaveLength(2);
-    expect(text(h1[0]!)).toBe('Bạn đang ở đúng nơi, làm đúng việc bạn cần làm, và gặp đúng người.');
+    expect(h1[0]!.querySelectorAll('span').map((s) => s.text)).toEqual([
+      'Bạn đang ở đúng nơi,',
+      'làm đúng việc bạn cần làm,',
+      'và gặp đúng người.',
+    ]);
+  });
+
+  it('tagline là chữ thường: ký tự Markdown, HTML hiện nguyên văn, không thành thẻ', async () => {
+    const root = await renderHome({ taglineLines: ['# Một <b>đậm</b>'] });
+    const h1 = root.querySelector('h1.tagline')!;
+    expect(h1.querySelector('b, h3')).toBeNull();
+    expect(text(h1)).toBe('# Một <b>đậm</b>');
   });
 
   it('tagline NULL: h1 dùng câu mặc định trong i18n', async () => {
-    const root = await renderHome({ taglineHtml: null });
+    const root = await renderHome({ taglineLines: null });
     expect(text(root.querySelector('h1.tagline'))).toBe(
       'Bạn đang ở đúng nơi, làm đúng việc bạn cần làm, và gặp đúng người mà bạn cần gặp.',
     );

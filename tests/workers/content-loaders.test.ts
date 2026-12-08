@@ -79,11 +79,23 @@ async function addInfographic(method: GuideMethod, sortOrder: number): Promise<s
 describe('loadHomePage', () => {
   it('tagline nguyên văn, ba dòng; nguyên tắc trải bài và sứ mệnh NULL thì null', async () => {
     const v = await loadHomePage(db(), testCfg, 'vi');
-    expect(v.taglineHtml).toBe(
-      '<p>Bạn đang ở đúng nơi,<br>\nlàm đúng việc bạn cần làm,<br>\nvà gặp đúng người mà bạn cần gặp.</p>\n',
-    );
+    expect(v.taglineLines).toEqual([
+      'Bạn đang ở đúng nơi,',
+      'làm đúng việc bạn cần làm,',
+      'và gặp đúng người mà bạn cần gặp.',
+    ]);
     expect(v.readingPrinciplesHtml).toBeNull();
     expect(v.missionHtml).toBeNull();
+  });
+
+  it('tagline là chữ thường (ô nhập không phải Markdown): bỏ dòng trống, không dựng khối', async () => {
+    await setContent('tagline', '  # Một **đậm**\n\n- Hai  \n');
+    expect((await loadHomePage(db(), testCfg, 'vi')).taglineLines).toEqual([
+      '# Một **đậm**',
+      '- Hai',
+    ]);
+    await setContent('tagline', ' \n ');
+    expect((await loadHomePage(db(), testCfg, 'vi')).taglineLines).toBeNull();
   });
 
   it('có nguyên tắc trải bài và sứ mệnh thì là HTML', async () => {

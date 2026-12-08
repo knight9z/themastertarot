@@ -20,6 +20,18 @@ const HOME_CONTENT_KEYS = [
   ...PROCESS_CONTENT_KEYS,
 ] as const;
 
+/**
+ * Câu mở đầu nhập ở ô chữ thường (PG-15): không render Markdown để `h1` không chứa khối (`<p>`,
+ * tiêu đề, danh sách). Mỗi dòng có chữ thành một dòng hiển thị (DS-123); không còn dòng nào thì `null`.
+ */
+function taglineLines(text: string | null): string[] | null {
+  const lines = (text ?? '')
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line !== '');
+  return lines.length > 0 ? lines : null;
+}
+
 export async function loadHomePage(
   db: Database,
   cfg: AppConfig,
@@ -50,7 +62,7 @@ export async function loadHomePage(
   const content = toSiteContent(contentRows, locale);
 
   return {
-    taglineHtml: content.html('tagline'),
+    taglineLines: taglineLines(content.markdown('tagline')),
     missionHtml: content.html('mission'),
     readingPrinciplesHtml: content.html('reading_principles'),
     scopeDisclaimerHtml: content.html('scope_disclaimer'),
