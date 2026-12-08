@@ -771,6 +771,9 @@ describe('BlessingList trên DOM', () => {
     await flip(byId(dom, 'bl-1-switch'));
     // Bật có thể lỗi: tới khi máy chủ xác nhận, thông điệp 2 vẫn là thông điệp đang bật duy nhất.
     expect(byId(dom, 'bl-2-switch').getAttribute('aria-disabled')).toBe('true');
+    // Chính hàng đang bật chỉ bận, không mang dòng giải thích khoá VAL-17 (WB5 M4).
+    expect(byId(dom, 'b-1').findAll(hasClass('bl-lock'))).toHaveLength(0);
+    expect(byId(dom, 'bl-1-switch').getAttribute('aria-describedby')).toBeNull();
     await respond(json(200, { ...blessing(1), updated_at: '2026-12-02T00:00:00.000Z' }));
     expect(byId(dom, 'bl-2-switch').hasAttribute('aria-disabled')).toBe(false);
   });

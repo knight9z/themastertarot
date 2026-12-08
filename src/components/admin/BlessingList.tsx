@@ -311,11 +311,8 @@ export default function BlessingList({
               <Row
                 key={item.id}
                 item={item}
-                locked={
-                  pending[item.id]?.kind !== 'delete' &&
-                  isOn(item, pending[item.id]) &&
-                  projectedActive <= 1
-                }
+                // Hàng đang có thao tác chờ (bật, tắt, xoá) chỉ bận, không mang dòng khoá VAL-17.
+                locked={!pending[item.id] && item.is_active && projectedActive <= 1}
                 pending={pending[item.id] ?? null}
                 notice={notice?.id === item.id ? notice : null}
                 isNew={newIds.includes(item.id)}

@@ -1508,7 +1508,7 @@ Cột "Dùng ở" ghi đường dẫn thật của trang. Mã trang và bản m�
   - Trống: EmptyState (EX-13: website ẩn khối thông điệp ở Trang chủ); trống theo bộ lọc.
   - Lỗi: `409 LAST_ACTIVE_BLESSING` (thông báo vàng trong hàng "Chưa tắt/xoá được: phải còn ít nhất một thông điệp đang bật" + Tải lại danh sách, công tắc trả về); `409 STALE_WRITE` (bản đã sửa trong ô chỉ đọc + Tải lại bản mới nhất + Sao chép); mất mạng, lỗi máy chủ, hết phiên; lỗi dữ liệu (trống, quá 1.000 ký tự).
   - Thành công: thông báo xanh trong hàng + Xem trên website; hàng mới thêm viền trái vàng (`.is-new`).
-  - Tắt: thông điệp đang bật duy nhất có công tắc và nút xoá tắt, kèm dòng giải thích có icon khoá (VAL-17). Đếm theo số đang bật sau khi các việc đang chạy xong, theo hướng an toàn: tắt hoặc xoá đang chờ trừ ngay, bật đang chờ chỉ cộng khi máy chủ xác nhận; hàng đang chờ xoá chỉ bận, không mang dòng khoá.
+  - Tắt: thông điệp đang bật duy nhất có công tắc và nút xoá tắt, kèm dòng giải thích có icon khoá (VAL-17). Đếm theo số đang bật sau khi các việc đang chạy xong, theo hướng an toàn: tắt hoặc xoá đang chờ trừ ngay, bật đang chờ chỉ cộng khi máy chủ xác nhận; hàng đang có thao tác chờ (bật, tắt hoặc xoá) chỉ bận, không mang dòng khoá.
   - Riêng: hàng đang tắt nền `--lilac-50`, chữ `--ink-soft`; hàng đang sửa viền trái mực, Esc để huỷ.
 - **Truy cập.** Công tắc `role="switch"`, `aria-label` "Hiện thông điệp số N trên website"; Sửa, Xoá kèm số; khi khoá `aria-describedby` trỏ tới dòng giải thích; thông báo nhận focus; sau khi xoá focus sang hàng kế.
 - **Lớp CSS.** `.bl-list .bl-item .bl-head .bl-no .bl-switch .bl-text .bl-tags .bl-lock .bl-msg .bl-foot .bl-date .bl-actions .bl-edit .bl-edit-actions .bl-skel .is-editing .is-new` (CSS riêng của blessings.html).
