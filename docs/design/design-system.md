@@ -296,6 +296,7 @@ DS-40 (GĐ): ảnh trong lưới (ảnh bộ bài, infographic) dùng `--r-panel
 |---|---|---|
 | `--shadow-lying` | 0 1px 0 rgba(138,106,31,.18), 0 10px 18px -14px rgba(58,36,104,.45) | Lá bài nằm trên mặt bàn: lá bài Reader ở Trang chủ, lá thông điệp, lá bài nhỏ ở tiêu đề hướng dẫn, ví dụ bốc bài |
 | `--shadow-lifted` | 0 2px 4px rgba(58,36,104,.10), 0 26px 40px -22px rgba(58,36,104,.55) | Lá bài được nhấc lên: ba lá ở khối mở đầu, lá thông điệp trên trang riêng |
+| `--shadow-chip` | 0 1px 3px rgba(58,36,104,.25) | Huy hiệu tròn "mở ảnh gốc" (`.deck-photo-open`) đặt trên ảnh bộ bài và infographic, để tách khỏi ảnh (giá trị của bản mẫu; ngoại lệ nhỏ của DS-45, thêm khi review toàn nhánh 08/12/2026) |
 | `--shadow-bar` (quản trị) | 0 -10px 18px -14px rgba(58,36,104,.40) | Thanh lưu dính đáy |
 | `--shadow-dialog` (quản trị) | 0 24px 48px -16px rgba(20,10,40,.45) | Hộp thoại xác nhận |
 

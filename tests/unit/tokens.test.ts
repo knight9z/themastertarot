@@ -68,6 +68,7 @@ const scaleTokens: Record<string, string> = {
   '--r-pill': '999px',
   '--shadow-lying': '0 1px 0 rgba(138, 106, 31, .18), 0 10px 18px -14px rgba(58, 36, 104, .45)',
   '--shadow-lifted': '0 2px 4px rgba(58, 36, 104, .10), 0 26px 40px -22px rgba(58, 36, 104, .55)',
+  '--shadow-chip': '0 1px 3px rgba(58, 36, 104, .25)',
 };
 
 describe('tokens.css', () => {
