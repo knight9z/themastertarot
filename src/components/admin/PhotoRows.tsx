@@ -273,10 +273,8 @@ export default function PhotoRows({
                   type="button"
                   class="btn btn-ghost btn-sm"
                   aria-label={ta('media.cancelAria', { name: u.name })}
-                  onClick={() => {
-                    pending.current = { key: 'add', settle: false };
-                    u.cancel();
-                  }}
+                  // Huỷ kết thúc lần tải: `start` đặt focus về Thêm ảnh khi promise trả `cancelled`.
+                  onClick={() => u.cancel()}
                 >
                   {ta('media.cancel')}
                 </button>
