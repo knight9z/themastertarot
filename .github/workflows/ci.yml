@@ -35,6 +35,7 @@ jobs:
     name: E2E trên trình duyệt (Playwright)
     needs: check
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -59,3 +60,24 @@ jobs:
           name: playwright-test-results
           path: test-results/
           retention-days: 7
+
+  # Ngân sách JS ≤ 20 KB, CSS ≤ 30 KB sau nén mỗi trang công khai (T6.3, design-system.md mục 16.2).
+  # Job riêng: máy chủ bản build của E2E do Playwright bật và tắt trong `npm run test:e2e`, không dùng
+  # lại được sau bước đó; chạy song song với e2e. `npm run check:budgets` dùng
+  # tests/e2e/start-build-server.mjs: D1 local, migrate, nạp seed-e2e.sql, build, `wrangler dev`, chờ
+  # /api/health 200, tải 7 trang công khai; trang khác 200 hoặc vượt ngân sách thì thoát mã 1.
+  # Chỉ chạy local: không secret, không deploy, không `--remote`.
+  budgets:
+    name: Ngân sách JS/CSS trang công khai
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run cf-typegen
+      - run: npm run check:budgets
