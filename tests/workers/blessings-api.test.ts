@@ -281,6 +281,35 @@ describe('POST /api/admin/blessings', () => {
     expect(await db().select().from(blessings)).toHaveLength(0);
   });
 
+  it('batch lỗi rồi đọc lại cũng lỗi → 500, log giữ lỗi gốc của batch (không bị lỗi đọc lại che)', async () => {
+    const real = env.DB;
+    let batched = false;
+    const broken = createDb({
+      prepare: (query: string) => {
+        if (batched) throw new Error('D1_ERROR: lookup broken');
+        return real.prepare(query);
+      },
+      batch: async () => {
+        batched = true;
+        throw new Error('D1_ERROR: Network connection lost.');
+      },
+    } as unknown as D1Database);
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const warns = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const res = await expectNoWrite((ctx) =>
+      create({ text: { vi: 'Không ghi' } }, { ...ctx, db: broken }),
+    );
+    expect(res.status).toBe(500);
+    const failed = errors.mock.calls
+      .map(([line]) => JSON.parse(String(line)) as Record<string, unknown>)
+      .find((l) => l.msg === 'admin_api_failed');
+    expect(failed?.error).toBe('D1_ERROR: Network connection lost.');
+    const lookup = warns.mock.calls
+      .map(([line]) => JSON.parse(String(line)) as Record<string, unknown>)
+      .find((l) => l.msg === 'blessing_create_recheck_failed');
+    expect(lookup?.error).toBe('D1_ERROR: lookup broken');
+  });
+
   it('thêm thông điệp mới → getTodayBlessing chọn trong danh sách mới ngay (không cache phía server)', async () => {
     await addBlessings([{ text: 'Đang tắt', isActive: false }]);
     const opts = { now: NOW, seed: 'seed-1', mode: 'per_visitor' as const, locale: 'vi' as const };
@@ -533,6 +562,23 @@ describe('DELETE /api/admin/blessings/{id}', () => {
     });
     await settle();
     expect(purge).toHaveBeenCalledOnce();
+  });
+
+  it('thông điệp bị sửa sau khi đọc mà trước khi xoá → 409 STALE_WRITE, không xoá (ảnh chụp không cũ)', async () => {
+    const [a = 0] = await addBlessings([{ text: 'A' }, { text: 'B' }]);
+    const racing = racingDb(() =>
+      db()
+        .update(blessings)
+        .set({ text: { vi: 'A đã sửa' }, updatedAt: '2026-12-02T09:00:00.000Z' })
+        .where(eq(blessings.id, a)),
+    );
+    const { ctx, purge } = harness(racing);
+    const res = await remove(a, ctx);
+    expect(res.status).toBe(409);
+    expect((await errorOf(res)).code).toBe('STALE_WRITE');
+    expect(await findRow(a)).toBeDefined();
+    expect(await auditRows(a)).toHaveLength(0);
+    expect(purge).not.toHaveBeenCalled();
   });
 
   it('có hai thông điệp đang bật thì xoá một → 204', async () => {

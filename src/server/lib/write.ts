@@ -35,6 +35,19 @@ export function nowIso(d: Date): string {
   return d.toISOString();
 }
 
+/**
+ * Batch hỏng vì dữ liệu đổi giữa lúc kiểm tra và lúc ghi (khoá chính, khoá ngoại): chạy lại kiểm tra
+ * (`recheck` ném đúng lỗi nghiệp vụ, vd. 400 not_found, 409 IN_USE) thay vì trả 500. Lỗi là
+ * ApiError (guard của commitWrite) hoặc kiểm tra lại không thấy gì thì ném lỗi gốc.
+ */
+export async function explainFailedWrite(
+  err: unknown,
+  recheck: () => Promise<unknown>,
+): Promise<never> {
+  if (!(err instanceof ApiError)) await recheck();
+  throw err;
+}
+
 /** Kiểm tra đụng độ: bản ghi đã đổi kể từ lúc người dùng mở thì ném 409 STALE_WRITE. */
 export function assertFresh(currentUpdatedAt: string, expected: string): void {
   if (currentUpdatedAt !== expected) throw new ApiError(409, 'STALE_WRITE');

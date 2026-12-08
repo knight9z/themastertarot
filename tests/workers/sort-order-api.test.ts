@@ -23,7 +23,7 @@ import {
 import { loadAboutPage } from '../../src/server/pages/about';
 import { loadPackagesIndex } from '../../src/server/pages/packages';
 import type { ApiErrorBody } from '../../src/shared/api-types';
-import { addActivePackage, addMedia, countingDb, db, testCfg } from './fixtures';
+import { addActivePackage, addMedia, countingDb, db, interleavedDb, testCfg } from './fixtures';
 
 const NOW = new Date('2026-12-07T03:00:00.000Z');
 const SITE = 'https://admin.example.test';
@@ -81,26 +81,6 @@ function batchSizesDb(): { db: Database; sizes: number[] } {
     },
   };
   return { db: createDb(d1 as unknown as D1Database), sizes };
-}
-
-/**
- * D1 bọc binding thật: trước lượt `batch` đầu tiên chạy `between` (vd. một lần sắp lại của người
- * khác), tức là sau khi service đã đọc bản ghi và trước khi nó ghi.
- */
-function interleavedDb(between: () => Promise<unknown>): Database {
-  const real = env.DB;
-  let pending = true;
-  const d1 = {
-    prepare: (query: string) => real.prepare(query),
-    batch: async (stmts: D1PreparedStatement[]) => {
-      if (pending) {
-        pending = false;
-        await between();
-      }
-      return real.batch(stmts);
-    },
-  };
-  return createDb(d1 as unknown as D1Database);
 }
 
 const reorder = (collection: string, body: unknown, ctx = harness().ctx) =>

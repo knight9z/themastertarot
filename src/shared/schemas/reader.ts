@@ -3,6 +3,7 @@
 // Kiểm tra cần D1 (dòng chảy, công cụ, media tồn tại và đúng loại; VAL-13) nằm ở service.
 import { z } from 'zod';
 import { LIMITS } from '../limits';
+import type { LocList } from '../localized';
 import { isRomanceTopic } from '../topics';
 import {
   expectedUpdatedAtSchema,
@@ -20,9 +21,9 @@ const locList = locListField(LIMITS.listItems, LIMITS.listItem).nullable().defau
  * BR-01): lỗi `romance_topic` tại đúng dòng (`specialties.vi.2`).
  */
 const specialties = locListField(LIMITS.listItems, LIMITS.listItem)
-  .superRefine((list, ctx) => {
-    for (const [lang, items] of Object.entries(list)) {
-      items?.forEach((item, i) => {
+  .superRefine((list: LocList, ctx) => {
+    for (const lang of ['vi', 'en'] as const) {
+      list[lang]?.forEach((item, i) => {
         if (isRomanceTopic(item)) {
           ctx.addIssue({ code: 'custom', message: 'romance_topic', path: [lang, i] });
         }

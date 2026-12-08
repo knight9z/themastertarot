@@ -7,6 +7,7 @@ import type { Database } from '../../db/client';
 import {
   lineages,
   media,
+  offerings,
   readerDeckPhotos,
   readers,
   readerTools,
@@ -159,11 +160,25 @@ export function replaceReaderChildrenStatements(
 }
 
 /**
- * Xoá Reader chỉ khi đang tắt (dùng làm guard). `reader_tools`, `reader_deck_photos`, `offerings`
+ * Xoá Reader chỉ khi đang tắt và `updated_at` còn bằng `expected` (dùng làm guard). `reader_tools`, `reader_deck_photos`, `offerings`
  * đi theo nhờ ON DELETE CASCADE; `admin_users.reader_id` về NULL; media không bị xoá.
  */
-export const deleteInactiveReaderStatement = (db: Database, id: string) =>
-  db.delete(readers).where(and(eq(readers.id, id), eq(readers.isActive, false)));
+export const deleteInactiveReaderStatement = (db: Database, id: string, expected: string) =>
+  db
+    .delete(readers)
+    .where(and(eq(readers.id, id), eq(readers.isActive, false), eq(readers.updatedAt, expected)));
+
+/** Gói Reader đang có offering (cả đang tắt), theo id gói: ảnh chụp audit khi xoá Reader. */
+export async function findReaderOfferings(
+  db: Database,
+  readerId: string,
+): Promise<{ packageId: string; isActive: boolean }[]> {
+  return db
+    .select({ packageId: offerings.packageId, isActive: offerings.isActive })
+    .from(offerings)
+    .where(eq(offerings.readerId, readerId))
+    .orderBy(asc(offerings.packageId));
+}
 
 // --- Câu lệnh cho batch đọc ---
 

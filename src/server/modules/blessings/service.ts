@@ -10,13 +10,13 @@ import type { BlessingMode } from '../../../config/config';
 import type { Database } from '../../db/client';
 import { purgeSiteHtml } from '../../lib/cache';
 import { ApiError } from '../../lib/errors';
+import { errorText, log } from '../../lib/logger';
 import { assertFresh, commitWrite, nowIso, type AdminContext } from '../../lib/write';
 import { pickBlessing } from './pick';
 import {
-  activeBlessingIds,
+  activeBlessings,
   blessingPageStatements,
   deleteBlessingStatement,
-  findActiveBlessingText,
   findBlessing,
   insertBlessingStatement,
   nextBlessingId,
@@ -35,12 +35,16 @@ export async function getTodayBlessing(
   opts: { now: Date; seed: string | null; mode: BlessingMode; locale: Locale },
 ): Promise<TodayBlessing> {
   const date = vnDateString(opts.now);
-  const id = await pickBlessing(await activeBlessingIds(db), date, opts.seed, opts.mode);
-  if (id === null) return { date, blessing: null };
-
-  const stored = await findActiveBlessingText(db, id);
-  const text = stored ? localize(stored, opts.locale) : null;
-  return { date, blessing: text === null ? null : { id, text } };
+  const active = await activeBlessings(db);
+  const id = await pickBlessing(
+    active.map((row) => row.id),
+    date,
+    opts.seed,
+    opts.mode,
+  );
+  const stored = active.find((row) => row.id === id);
+  const text = stored ? localize(stored.text, opts.locale) : null;
+  return { date, blessing: id === null || text === null ? null : { id, text } };
 }
 
 // --- Quản trị ---
@@ -106,7 +110,14 @@ export async function createBlessing(
       return record;
     } catch (err) {
       if (err instanceof ApiError) throw err;
-      const stored = await findBlessing(ctx.db, row.id);
+      let stored: BlessingRow | undefined;
+      try {
+        stored = await findBlessing(ctx.db, row.id);
+      } catch (recheckErr) {
+        // Đọc lại cũng lỗi: ghi lại lỗi đọc, ném lỗi gốc của batch (log 500 giữ đúng nguyên nhân).
+        log('warn', 'blessing_create_recheck_failed', { error: errorText(recheckErr) });
+        throw err;
+      }
       if (stored && isSameRow(stored, row)) {
         // Batch (cả dòng audit) đã ghi; commitWrite chưa kịp xoá cache.
         ctx.waitUntil(purgeSiteHtml(ctx.purge));
@@ -119,16 +130,12 @@ export async function createBlessing(
 
 /**
  * Lệnh được guard đổi 0 dòng: đọc lại để báo đúng lý do. Dòng đã mất → 404; `updated_at` đã khác
- * (chỉ khi có `expected`) → STALE_WRITE; còn lại là không còn thông điệp nào khác đang bật.
+ * → STALE_WRITE; còn lại là không còn thông điệp nào khác đang bật.
  */
-async function zeroChangeError(
-  db: Database,
-  id: number,
-  expected: string | null,
-): Promise<ApiError> {
+async function zeroChangeError(db: Database, id: number, expected: string): Promise<ApiError> {
   const row = await findBlessing(db, id);
   if (!row) return notFound();
-  if (expected !== null && row.updatedAt !== expected) return new ApiError(409, 'STALE_WRITE');
+  if (row.updatedAt !== expected) return new ApiError(409, 'STALE_WRITE');
   return new ApiError(409, 'LAST_ACTIVE_BLESSING');
 }
 
@@ -168,7 +175,10 @@ export async function updateBlessing(
   return record;
 }
 
-/** Xoá. Xoá thông điệp đang bật cuối cùng → 409 LAST_ACTIVE_BLESSING (VAL-17). */
+/**
+ * Xoá. Xoá thông điệp đang bật cuối cùng → 409 LAST_ACTIVE_BLESSING (VAL-17); bị sửa giữa lúc đọc
+ * và lúc xoá → 409 STALE_WRITE.
+ */
 export async function deleteBlessing(ctx: AdminContext, id: number): Promise<void> {
   const current = await findBlessing(ctx.db, id);
   if (!current) throw notFound();
@@ -176,7 +186,7 @@ export async function deleteBlessing(ctx: AdminContext, id: number): Promise<voi
   try {
     await commitWrite(
       ctx,
-      [deleteBlessingStatement(ctx.db, id)],
+      [deleteBlessingStatement(ctx.db, id, current.updatedAt)],
       {
         action: 'delete',
         entityType: 'blessing',
@@ -187,7 +197,7 @@ export async function deleteBlessing(ctx: AdminContext, id: number): Promise<voi
       { guard: { index: 0, error: zeroChanges } },
     );
   } catch (err) {
-    if (err === zeroChanges) throw await zeroChangeError(ctx.db, id, null);
+    if (err === zeroChanges) throw await zeroChangeError(ctx.db, id, current.updatedAt);
     throw err;
   }
 }

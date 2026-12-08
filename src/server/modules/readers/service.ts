@@ -3,19 +3,19 @@
 // ảnh công cụ), xoá chỉ khi đang tắt. Không chặn quyền theo Reader (Q-A21). Mọi ghi qua commitWrite.
 import type { AppConfig } from '../../../config/config';
 import { te } from '../../../i18n/t';
-import type {
-  FieldError,
-  FieldErrorCode,
-  MediaRef,
-  ReaderEditView,
-  ReaderRecord,
-} from '../../../shared/api-types';
+import type { FieldError, MediaRef, ReaderEditView, ReaderRecord } from '../../../shared/api-types';
 import type { LocText } from '../../../shared/localized';
 import { READER_MISSING_FIELD_ERRORS, readerMissingFields } from '../../../shared/readiness';
 import type { ReaderCreateInput, ReaderUpdateInput } from '../../../shared/schemas/reader';
 import type { Database } from '../../db/client';
-import { ApiError } from '../../lib/errors';
-import { assertFresh, commitWrite, nowIso, type AdminContext } from '../../lib/write';
+import { ApiError, fieldError, validationFailed, zeroDeleteError } from '../../lib/errors';
+import {
+  assertFresh,
+  commitWrite,
+  explainFailedWrite,
+  nowIso,
+  type AdminContext,
+} from '../../lib/write';
 import { lastSaved } from '../audit/repository';
 import { findLineage } from '../catalog/repository';
 import { findMediaByIds, type MediaRow } from '../media/repository';
@@ -25,6 +25,7 @@ import {
   deleteInactiveReaderStatement,
   findReader,
   findReaderDeckPhotoIds,
+  findReaderOfferings,
   findReaderToolIds,
   findToolsWithPhotoCount,
   insertReaderDeckPhotosStatement,
@@ -116,14 +117,6 @@ function readerSnapshot(row: ReaderRow, toolIds: string[], deckPhotoIds: string[
 
 // --- Kiểm tra cần D1 ---
 
-const fieldError = (path: string, code: FieldErrorCode): FieldError => ({
-  path,
-  code,
-  message: te(code),
-});
-
-const validationFailed = (fields: FieldError[]) => new ApiError(400, 'VALIDATION_FAILED', fields);
-
 /**
  * Dòng chảy, công cụ, media phải tồn tại; media đúng loại (VAL-16): ảnh đại diện, ảnh bộ bài là
  * ảnh; hai audio là audio và được trỏ cùng một file (Q-A14). Gom mọi lỗi vào một 400. Nếu bật hiện
@@ -204,15 +197,6 @@ function contentOf(input: ReaderInput) {
   };
 }
 
-/**
- * Batch hỏng vì dữ liệu đổi giữa lúc kiểm tra và lúc ghi (khoá chính, khoá ngoại): báo lại đúng lỗi
- * nghiệp vụ thay vì 500. Không lỗi nào khớp thì ném lỗi gốc.
- */
-async function explainFailedWrite(err: unknown, recheck: () => Promise<unknown>): Promise<never> {
-  if (!(err instanceof ApiError)) await recheck();
-  throw err;
-}
-
 const notFound = () => new ApiError(404, 'NOT_FOUND');
 
 // --- Ghi ---
@@ -282,6 +266,7 @@ export async function updateReader(
     }),
     updateReaderStatement(ctx.db, id, current.updatedAt, patch),
   ];
+  const stale = new ApiError(409, 'STALE_WRITE');
   try {
     await commitWrite(
       ctx,
@@ -293,15 +278,20 @@ export async function updateReader(
         before: readerSnapshot(current, beforeToolIds, beforeDeckPhotoIds),
         after: readerSnapshot(next, input.tool_ids, input.deck_photo_ids),
       },
-      { guard: { index: statements.length - 1, error: new ApiError(409, 'STALE_WRITE') } },
+      { guard: { index: statements.length - 1, error: stale } },
     );
   } catch (err) {
+    if (err === stale && !(await findReader(ctx.db, id))) throw notFound();
     await explainFailedWrite(err, () => validateReader(ctx.db, input));
   }
   return toReaderRecord(ctx.cfg, next, input.tool_ids, mediaById, input.deck_photo_ids);
 }
 
-/** Xoá hồ sơ đang tắt; đang bật → 409 ACTIVE_CANNOT_DELETE. Media không bị xoá. */
+/**
+ * Xoá hồ sơ đang tắt; đang bật → 409 ACTIVE_CANNOT_DELETE. Media không bị xoá. Ảnh chụp audit có
+ * thêm `package_offerings`: các offering bị xoá theo (ON DELETE CASCADE). Hồ sơ bị sửa giữa lúc đọc
+ * và lúc xoá → 409 STALE_WRITE, không xoá.
+ */
 export async function deleteReader(ctx: AdminContext, id: string): Promise<void> {
   const current = await findReader(ctx.db, id);
   if (!current) throw notFound();
@@ -309,22 +299,29 @@ export async function deleteReader(ctx: AdminContext, id: string): Promise<void>
   if (current.isActive) throw activeError;
   const toolIds = await findReaderToolIds(ctx.db, id);
   const deckPhotoIds = await findReaderDeckPhotoIds(ctx.db, id);
+  const packageOfferings = await findReaderOfferings(ctx.db, id);
   try {
     await commitWrite(
       ctx,
-      [deleteInactiveReaderStatement(ctx.db, id)],
+      [deleteInactiveReaderStatement(ctx.db, id, current.updatedAt)],
       {
         action: 'delete',
         entityType: 'reader',
         entityId: id,
-        before: readerSnapshot(current, toolIds, deckPhotoIds),
+        before: {
+          ...readerSnapshot(current, toolIds, deckPhotoIds),
+          package_offerings: packageOfferings.map((o) => ({
+            package_id: o.packageId,
+            is_active: o.isActive,
+          })),
+        },
         after: null,
       },
-      // Bị bật hoặc bị xoá giữa lúc đọc và lúc ghi: lệnh xoá đổi 0 dòng.
+      // Bị bật, bị sửa hoặc bị xoá giữa lúc đọc và lúc ghi: lệnh xoá đổi 0 dòng.
       { guard: { index: 0, error: activeError } },
     );
   } catch (err) {
-    if (err === activeError && !(await findReader(ctx.db, id))) throw notFound();
+    if (err === activeError) throw zeroDeleteError(await findReader(ctx.db, id), activeError);
     throw err;
   }
 }

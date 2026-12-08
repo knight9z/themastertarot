@@ -28,7 +28,7 @@ import type {
   Usage,
 } from '../../src/shared/api-types';
 import { LIMITS } from '../../src/shared/limits';
-import { addToolPhoto, db, testCfg } from './fixtures';
+import { addMedia, addToolPhoto, db, interleavedDb, testCfg } from './fixtures';
 
 const NOW = new Date('2026-12-02T01:00:00.000Z');
 const ORIGIN = 'https://admin.example.test';
@@ -551,6 +551,24 @@ describe('DELETE /api/admin/media/{id}', () => {
       label: 'Tarot Rider',
     });
     expect(error.fields).toBeUndefined();
+  });
+
+  it('file được gán vào công cụ sau khi kiểm tra mà trước khi xoá → 409 IN_USE có usages (không phải 500)', async () => {
+    const mediaId = await addMedia('image');
+    const racing = interleavedDb(() =>
+      db().insert(toolPhotos).values({ toolId: 'tarot-rider', mediaId, sortOrder: 99 }),
+    );
+    const { ctx, purge } = harness(racing);
+    const res = await handleDeleteMedia(mediaId, ctx, REQUEST_ID);
+    expect(res.status).toBe(409);
+    const error = await errorOf(res);
+    expect(error.code).toBe('IN_USE');
+    expect(error.usages).toEqual([
+      { entity_type: 'tool', entity_id: 'tarot-rider', label: 'Tarot Rider' },
+    ]);
+    expect(await db().select().from(media).where(eq(media.id, mediaId)).get()).toBeDefined();
+    expect(purge).not.toHaveBeenCalled();
+    await db().delete(toolPhotos).where(eq(toolPhotos.mediaId, mediaId));
   });
 
   it('file không dùng → 204, mất dòng D1 lẫn object R2, có audit, xoá cache; không batch đọc', async () => {

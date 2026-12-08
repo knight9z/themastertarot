@@ -1,4 +1,4 @@
-// Câu lệnh của thông điệp vũ trụ (database-design.md mục 5.13). `find…`, `activeBlessingIds`,
+// Câu lệnh của thông điệp vũ trụ (database-design.md mục 5.13). `find…`, `activeBlessings`,
 // `nextBlessingId` chạy một truy vấn đơn; các hàm `…Statement(s)` chỉ dựng câu lệnh cho commitWrite
 // hoặc batch đọc.
 import { and, asc, count, desc, eq, sql, type SQL } from 'drizzle-orm';
@@ -14,27 +14,17 @@ export function findBlessing(db: Database, id: number): Promise<BlessingRow | un
   return db.select().from(blessings).where(eq(blessings.id, id)).get();
 }
 
-/** Id các thông điệp đang bật, tăng dần (dùng `idx_blessings_active`), cho `pickBlessing`. */
-export async function activeBlessingIds(db: Database): Promise<number[]> {
-  const rows = await db
-    .select({ id: blessings.id })
+/**
+ * Id và chữ của mọi thông điệp đang bật, id tăng dần (dùng `idx_blessings_active`), trong một truy
+ * vấn: chọn bằng `pickBlessing` trên các id này rồi lấy chữ từ cùng kết quả, nên thông điệp bị tắt
+ * giữa chừng không làm mất thông điệp hôm nay. Danh sách nhỏ (vài trăm dòng ngắn).
+ */
+export function activeBlessings(db: Database): Promise<Pick<BlessingRow, 'id' | 'text'>[]> {
+  return db
+    .select({ id: blessings.id, text: blessings.text })
     .from(blessings)
     .where(eq(blessings.isActive, true))
     .orderBy(asc(blessings.id));
-  return rows.map((row) => row.id);
-}
-
-/** Chữ của thông điệp nếu nó còn đang bật (có thể vừa bị tắt giữa hai lần đọc). */
-export async function findActiveBlessingText(
-  db: Database,
-  id: number,
-): Promise<BlessingRow['text'] | undefined> {
-  const row = await db
-    .select({ text: blessings.text })
-    .from(blessings)
-    .where(and(eq(blessings.id, id), eq(blessings.isActive, true)))
-    .get();
-  return row?.text;
 }
 
 let warnedSequenceFallback = false;
@@ -96,11 +86,20 @@ export function updateBlessingStatement(
     );
 }
 
-/** `DELETE` chỉ khớp khi dòng đang tắt hoặc còn thông điệp khác đang bật (VAL-17). */
-export function deleteBlessingStatement(db: Database, id: number) {
+/**
+ * `DELETE` chỉ khớp khi `updated_at` còn bằng `expected` (ảnh chụp audit đúng là bản bị xoá) và
+ * dòng đang tắt hoặc còn thông điệp khác đang bật (VAL-17).
+ */
+export function deleteBlessingStatement(db: Database, id: number, expected: string) {
   return db
     .delete(blessings)
-    .where(and(eq(blessings.id, id), sql`(${blessings.isActive} = 0 or ${othersActive(id)})`));
+    .where(
+      and(
+        eq(blessings.id, id),
+        eq(blessings.updatedAt, expected),
+        sql`(${blessings.isActive} = 0 or ${othersActive(id)})`,
+      ),
+    );
 }
 
 /**

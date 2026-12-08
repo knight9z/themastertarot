@@ -22,6 +22,7 @@ import {
   addAdminUser,
   countingDb,
   db,
+  interleavedDb,
   testCfg,
 } from './fixtures';
 
@@ -271,6 +272,30 @@ describe('POST /api/admin/packages', () => {
     expect(error.fields).toEqual([
       { path: 'id', code: 'invalid_format', message: te('invalid_format') },
     ]);
+  });
+
+  it('40 Reader nhận gói (quá 100 tham số nếu chèn từng dòng) → 201, đủ 40 offering', async () => {
+    const ids = Array.from({ length: 40 }, (_, i) => `nhieu-reader-${String(i).padStart(2, '0')}`);
+    for (const [i, id] of ids.entries()) {
+      await db()
+        .insert(readers)
+        .values({ id, displayName: id, lineageId: 'greek', sortOrder: 100 + i });
+    }
+    try {
+      const res = await create(
+        minimal('nhieu-reader', {
+          offerings: ids.map((reader_id) => ({ reader_id, is_active: true })),
+        }),
+      );
+      expect(res.status).toBe(201);
+      expect(((await res.json()) as PackageRecord).offerings).toHaveLength(40);
+      expect(await offeringsOf('nhieu-reader')).toEqual(
+        ids.map((readerId) => ({ readerId, isActive: true })),
+      );
+    } finally {
+      await db().delete(packages).where(eq(packages.id, 'nhieu-reader'));
+      for (const id of ids) await db().delete(readers).where(eq(readers.id, id));
+    }
   });
 
   it('id trùng → 409 ID_TAKEN, không ghi', async () => {
@@ -596,6 +621,20 @@ describe('PUT /api/admin/packages/{id}', () => {
     expect(purge).not.toHaveBeenCalled();
   });
 
+  it('gói bị xoá sau khi đọc mà trước khi ghi → 404 NOT_FOUND, không ghi', async () => {
+    await addPackage('bi-xoa-giua-chung');
+    const before = await recordOf('bi-xoa-giua-chung');
+    const racing = interleavedDb(() =>
+      db().delete(packages).where(eq(packages.id, 'bi-xoa-giua-chung')),
+    );
+    const { ctx, purge } = harness(racing);
+    const res = await update('bi-xoa-giua-chung', putBody(before), ctx);
+    expect(res.status).toBe(404);
+    expect((await errorOf(res)).code).toBe('NOT_FOUND');
+    expect(await auditRows('bi-xoa-giua-chung')).toHaveLength(0);
+    expect(purge).not.toHaveBeenCalled();
+  });
+
   it('Reader bị xoá sau khi kiểm tra mà trước khi ghi → 400 not_found, gói không đổi', async () => {
     await addPackage('reader-bi-xoa');
     await db()
@@ -710,6 +749,23 @@ describe('DELETE /api/admin/packages/{id}', () => {
     });
     await settle();
     expect(purge).toHaveBeenCalledWith(['site-html']);
+  });
+
+  it('gói được sửa sau khi đọc mà trước khi xoá → 409 STALE_WRITE, không xoá (ảnh chụp audit không cũ)', async () => {
+    await addPackage('sua-giua-chung');
+    const racing = interleavedDb(() =>
+      db()
+        .update(packages)
+        .set({ name: { vi: 'Tên mới' }, updatedAt: '2026-12-03T09:00:00.000Z' })
+        .where(eq(packages.id, 'sua-giua-chung')),
+    );
+    const { ctx, purge } = harness(racing);
+    const res = await remove('sua-giua-chung', ctx);
+    expect(res.status).toBe(409);
+    expect((await errorOf(res)).code).toBe('STALE_WRITE');
+    expect(await findPackage('sua-giua-chung')).toBeDefined();
+    expect(await auditRows('sua-giua-chung')).toHaveLength(0);
+    expect(purge).not.toHaveBeenCalled();
   });
 
   it('gói được bật ngay trước khi xoá → vẫn 409 ACTIVE_CANNOT_DELETE, không xoá', async () => {

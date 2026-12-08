@@ -290,7 +290,7 @@ Không có API cho `admin_users`: người bảo trì quản lý bằng script (
 
 Reader mới được thêm vào cuối danh sách (`sort_order` lớn nhất + 1). Thứ tự đổi qua `sort-order` (mục 6.7).
 
-**`DELETE /api/admin/readers/{id}`**: 409 `ACTIVE_CANNOT_DELETE` nếu Reader đang bật. Xoá Reader thì xoá theo các dòng `reader_tools`, `reader_deck_photos`, `offerings`; `admin_users.reader_id` về `null`. Media không bị xoá.
+**`DELETE /api/admin/readers/{id}`**: 409 `ACTIVE_CANNOT_DELETE` nếu Reader đang bật. Xoá Reader thì xoá theo các dòng `reader_tools`, `reader_deck_photos`, `offerings`; `admin_users.reader_id` về `null`. Media không bị xoá. Dòng `audit_log` của lần xoá ghi thêm `package_offerings` (các offering bị xoá theo). Hồ sơ bị sửa giữa lúc server đọc và lúc xoá → 409 `STALE_WRITE`, không xoá (ảnh chụp trong nhật ký luôn là bản bị xoá).
 
 ### 6.4. Gói
 
@@ -312,7 +312,7 @@ Reader mới được thêm vào cuối danh sách (`sort_order` lớn nhất + 
 | `is_active` | Muốn `true` thì phải có `summary`, `description` và ≥ 1 `deliverables` | data-model.md |
 | `expected_updated_at` | Bắt buộc với `PUT` | |
 
-**`DELETE`**: 409 `ACTIVE_CANNOT_DELETE` nếu gói đang bật; xoá theo các offering của gói.
+**`DELETE`**: 409 `ACTIVE_CANNOT_DELETE` nếu gói đang bật; xoá theo các offering của gói. Gói bị sửa giữa lúc server đọc và lúc xoá → 409 `STALE_WRITE`, không xoá.
 
 ### 6.5. Dòng chảy, công cụ, nhóm dịch vụ, chủ đề
 
@@ -429,7 +429,7 @@ Ghi R2 với key `images/<uuid>.<ext>` hoặc `audio/<uuid>.<mp3|m4a>`, `Content
 | 403 | `ORIGIN_MISMATCH` | Request ghi có `Origin` khác tên miền site |
 | 404 | `NOT_FOUND` | Bản ghi, `method` hay `key` không tồn tại |
 | 409 | `ID_TAKEN` | Slug đã có |
-| 409 | `STALE_WRITE` | `expected_updated_at` không khớp |
+| 409 | `STALE_WRITE` | `expected_updated_at` không khớp; hoặc bản ghi bị sửa giữa lúc server đọc và lúc xoá (`DELETE` Reader, gói, thông điệp) |
 | 409 | `IN_USE` | Xoá bản ghi còn được tham chiếu; body có `usages` (mục 3.4) |
 | 409 | `ACTIVE_CANNOT_DELETE` | Xoá Reader hay gói đang bật |
 | 409 | `LAST_ACTIVE_BLESSING` | Tắt hoặc xoá thông điệp đang bật cuối cùng |

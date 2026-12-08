@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { te } from '../../src/i18n/t';
 import { FIELD_ERROR_CODES, type ApiErrorBody } from '../../src/shared/api-types';
 import { ApiError, AuthError, errorResponse, fromZodError } from '../../src/server/lib/errors';
-import { log } from '../../src/server/lib/logger';
+import { errorText, log } from '../../src/server/lib/logger';
 
 describe('errorResponse', () => {
   it('AuthError 403 giữ email trên đối tượng lỗi nhưng không đưa vào JSON', async () => {
@@ -228,5 +228,57 @@ describe('log', () => {
     log('error', 'hỏng');
     expect(spy).toHaveBeenCalledOnce();
     spy.mockRestore();
+  });
+
+  const lineOf = (run: () => void): Record<string, unknown> => {
+    const spy = vi.spyOn(console, 'log').mockImplementation(() => {});
+    run();
+    const line = String(spy.mock.calls[0]?.[0]);
+    spy.mockRestore();
+    return JSON.parse(line) as Record<string, unknown>;
+  };
+
+  it('khoá nhạy cảm lồng trong object hay mảng cũng bị bỏ', () => {
+    expect(
+      lineOf(() =>
+        log('info', 'xong', {
+          headers: { cookie: 'c', Authorization: 'a', accept: 'text/html' },
+          items: [{ body: 'b', id: 1 }],
+        }),
+      ),
+    ).toEqual({
+      level: 'info',
+      msg: 'xong',
+      headers: { accept: 'text/html' },
+      items: [{ id: 1 }],
+    });
+  });
+
+  it('trường level, msg của nơi gọi không đè level, msg thật', () => {
+    expect(lineOf(() => log('info', 'xong', { level: 'error', msg: 'giả' }))).toMatchObject({
+      level: 'info',
+      msg: 'xong',
+    });
+  });
+
+  it('giá trị không đổi được sang JSON (BigInt, vòng lặp) → vẫn in một dòng, không ném lỗi', () => {
+    const loop: Record<string, unknown> = {};
+    loop.self = loop;
+    expect(lineOf(() => log('info', 'xong', { n: 10n }))).toMatchObject({
+      level: 'info',
+      msg: 'xong',
+      log_error: expect.any(String),
+    });
+    expect(lineOf(() => log('info', 'xong', { loop }))).toMatchObject({
+      level: 'info',
+      msg: 'xong',
+    });
+  });
+});
+
+describe('errorText', () => {
+  it('Error → message; giá trị khác → chuỗi', () => {
+    expect(errorText(new Error('hỏng'))).toBe('hỏng');
+    expect(errorText('chuỗi')).toBe('chuỗi');
   });
 });

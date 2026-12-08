@@ -16,6 +16,7 @@ import {
   auditLog,
   categories,
   lineages,
+  media,
   readerDeckPhotos,
   readers,
   readerTools,
@@ -37,6 +38,7 @@ import {
   addToolPhoto,
   countingDb,
   db,
+  interleavedDb,
   testCfg,
 } from './fixtures';
 
@@ -412,6 +414,75 @@ describe('/api/admin/tools', () => {
     expect(await db().select().from(tools).where(eq(tools.id, 'cong-cu-loi')).get()).toBe(
       undefined,
     );
+  });
+
+  it('nhiều ảnh sai → báo đủ từng phần tử trong một 400', async () => {
+    const audio = await addMedia('audio');
+    const image = await addMedia('image');
+    const res = await expectNoWrite((ctx) =>
+      create(
+        'tools',
+        {
+          id: 'nhieu-loi',
+          name: { vi: 'Nhiều lỗi' },
+          type: 'tarot_deck',
+          photo_ids: [crypto.randomUUID(), image, audio],
+        },
+        ctx,
+      ),
+    );
+    expect(res.status).toBe(400);
+    expect((await errorOf(res)).fields?.map((f) => [f.path, f.code])).toEqual([
+      ['photo_ids.0', 'not_found'],
+      ['photo_ids.2', 'wrong_media_kind'],
+    ]);
+  });
+
+  it('ảnh bị xoá sau khi kiểm tra mà trước khi ghi → 400 not_found (không phải 500), không ghi', async () => {
+    const photo = await addMedia('image');
+    const racing = interleavedDb(() => db().delete(media).where(eq(media.id, photo)));
+    const { ctx, purge } = harness(racing);
+    const res = await create(
+      'tools',
+      { id: 'anh-bi-xoa', name: { vi: 'Ảnh bị xoá' }, type: 'tarot_deck', photo_ids: [photo] },
+      ctx,
+    );
+    expect(res.status).toBe(400);
+    expect((await errorOf(res)).fields?.map((f) => [f.path, f.code])).toEqual([
+      ['photo_ids.0', 'not_found'],
+    ]);
+    expect(await db().select().from(tools).where(eq(tools.id, 'anh-bi-xoa')).get()).toBe(undefined);
+    expect(purge).not.toHaveBeenCalled();
+  });
+
+  it('PUT: ảnh bị xoá giữa chừng → 400 not_found; công cụ bị xoá giữa chừng → 404', async () => {
+    await create('tools', { id: 'sua-giua', name: { vi: 'Sửa giữa' }, type: 'tarot_deck' });
+    const photo = await addMedia('image');
+    const body = {
+      name: { vi: 'Sửa giữa' },
+      type: 'tarot_deck',
+      photo_ids: [photo],
+      expected_updated_at: NOW_ISO,
+    };
+    const photoGone = await update(
+      'tools',
+      'sua-giua',
+      body,
+      harness(interleavedDb(() => db().delete(media).where(eq(media.id, photo)))).ctx,
+    );
+    expect(photoGone.status).toBe(400);
+    expect((await errorOf(photoGone)).fields?.map((f) => [f.path, f.code])).toEqual([
+      ['photo_ids.0', 'not_found'],
+    ]);
+
+    const toolGone = await update(
+      'tools',
+      'sua-giua',
+      { ...body, photo_ids: [] },
+      harness(interleavedDb(() => db().delete(tools).where(eq(tools.id, 'sua-giua')))).ctx,
+    );
+    expect(toolGone.status).toBe(404);
+    expect((await errorOf(toolGone)).code).toBe('NOT_FOUND');
   });
 
   it('thiếu `type` → 400 VALIDATION_FAILED, mã `required` ("Không được để trống."), không ghi', async () => {

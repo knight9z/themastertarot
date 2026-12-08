@@ -73,6 +73,26 @@ export function countingDb(): { db: Database; counts: { batch: number; direct: n
 }
 
 /**
+ * D1 bọc binding thật: trước lượt `batch` đầu tiên chạy `between` (vd. một thao tác của người khác),
+ * tức là sau khi service đã đọc và kiểm tra, trước khi nó ghi.
+ */
+export function interleavedDb(between: () => Promise<unknown>): Database {
+  const real = env.DB;
+  let pending = true;
+  const d1 = {
+    prepare: (query: string) => real.prepare(query),
+    batch: async (stmts: D1PreparedStatement[]) => {
+      if (pending) {
+        pending = false;
+        await between();
+      }
+      return real.batch(stmts);
+    },
+  };
+  return createDb(d1 as unknown as D1Database);
+}
+
+/**
  * Chụp mọi bảng dữ liệu của D1 (trừ bảng hệ thống và bảng migration); trả hàm khôi phục đúng
  * trạng thái đó trong một batch (xoá hết rồi chèn lại, khoá ngoại kiểm ở cuối transaction).
  * Test dùng chung D1 trong một file gọi hàm khôi phục ở `beforeEach` để không phụ thuộc thứ tự.

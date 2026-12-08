@@ -5,7 +5,7 @@ import { blessings } from '../../src/server/db/schema';
 import { getTodayBlessing } from '../../src/server/modules/blessings/service';
 import type { ApiErrorBody } from '../../src/shared/api-types';
 import { secondsUntilVnMidnight, vnDateString } from '../../src/shared/dates';
-import { addBlessings, db } from './fixtures';
+import { addBlessings, countingDb, db } from './fixtures';
 
 const NOW = new Date('2026-11-30T05:00:00Z');
 const deps = (overrides: Partial<Parameters<typeof handleBlessingToday>[1]> = {}) => ({
@@ -35,6 +35,19 @@ describe('getTodayBlessing', () => {
     expect(ids).toContain(r.blessing?.id);
     expect(r.blessing?.text).toBe(['A', 'B', 'C'][ids.indexOf(r.blessing?.id ?? -1)]);
     expect(r.date).toBe(vnDateString(NOW));
+  });
+
+  it('đọc id và chữ bằng một truy vấn: thông điệp bị tắt giữa chừng không làm mất thông điệp hôm nay', async () => {
+    await addBlessings([{ text: 'A' }, { text: 'B' }]);
+    const { db: counted, counts } = countingDb();
+    const r = await getTodayBlessing(counted, {
+      now: NOW,
+      seed: 's1',
+      mode: 'per_visitor',
+      locale: 'vi',
+    });
+    expect(r.blessing).not.toBeNull();
+    expect(counts).toEqual({ batch: 0, direct: 1 });
   });
 
   it('không bao giờ chọn thông điệp đang tắt', async () => {

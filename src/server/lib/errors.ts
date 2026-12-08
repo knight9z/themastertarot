@@ -1,6 +1,12 @@
 import type { ZodError } from 'zod';
 import { te } from '../../i18n/t';
-import type { ApiErrorBody, ErrorCode, FieldError, Usage } from '../../shared/api-types';
+import type {
+  ApiErrorBody,
+  ErrorCode,
+  FieldError,
+  FieldErrorCode,
+  Usage,
+} from '../../shared/api-types';
 import { fieldErrorsFromZod } from '../../shared/field-errors';
 
 export class ApiError extends Error {
@@ -53,4 +59,27 @@ export function errorResponse(err: unknown, requestId: string): Response {
 
 export function fromZodError(error: ZodError): ApiError {
   return new ApiError(400, 'VALIDATION_FAILED', fieldErrorsFromZod(error));
+}
+
+/** Lỗi của một trường, câu thông báo lấy theo mã (errors.vi.json). */
+export function fieldError(path: string, code: FieldErrorCode): FieldError {
+  return { path, code, message: te(code) };
+}
+
+/** 400 VALIDATION_FAILED gom các lỗi trường. */
+export function validationFailed(fields: FieldError[]): ApiError {
+  return new ApiError(400, 'VALIDATION_FAILED', fields);
+}
+
+/**
+ * Lý do lệnh xoá có guard (đang tắt, `updated_at` như lúc đọc) đổi 0 dòng, theo bản đọc lại: mất →
+ * 404; đang bật → `activeError`; còn lại là đã bị sửa giữa chừng → 409 STALE_WRITE.
+ */
+export function zeroDeleteError(
+  current: { isActive: boolean } | undefined,
+  activeError: ApiError,
+): ApiError {
+  if (!current) return new ApiError(404, 'NOT_FOUND');
+  if (current.isActive) return activeError;
+  return new ApiError(409, 'STALE_WRITE');
 }

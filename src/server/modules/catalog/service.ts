@@ -6,6 +6,7 @@ import { te } from '../../../i18n/t';
 import type {
   CatalogAdminView,
   CategoryRecord,
+  FieldError,
   LineageRecord,
   ToolRecord,
   Usage,
@@ -20,8 +21,14 @@ import type {
 } from '../../../shared/schemas/catalog';
 import type { Database } from '../../db/client';
 import { categories, lineages, tools } from '../../db/schema';
-import { ApiError } from '../../lib/errors';
-import { assertFresh, commitWrite, nowIso, type AdminContext } from '../../lib/write';
+import { ApiError, fieldError, validationFailed } from '../../lib/errors';
+import {
+  assertFresh,
+  commitWrite,
+  explainFailedWrite,
+  nowIso,
+  type AdminContext,
+} from '../../lib/write';
 import { findMediaByIds, type MediaRow } from '../media/repository';
 import { toMediaRef } from '../media/service';
 import {
@@ -106,22 +113,22 @@ function toolSnapshot(row: ToolRow, photoIds: string[]) {
 
 // --- Quy tắc chung ---
 
-function fieldError(path: string, code: 'not_found' | 'wrong_media_kind'): ApiError {
-  return new ApiError(400, 'VALIDATION_FAILED', [{ path, code, message: te(code) }]);
-}
-
 /**
  * Ảnh công cụ phải tồn tại và là ảnh (VAL-16). Trả dòng media theo đúng thứ tự `photoIds`.
- * Lỗi đặt ở phần tử sai đầu tiên (`photo_ids.<i>`).
+ * Mọi phần tử sai gom vào một 400 (`photo_ids.<i>`).
  */
 async function loadToolPhotos(db: Database, photoIds: string[]): Promise<MediaRow[]> {
   const byId = new Map((await findMediaByIds(db, photoIds)).map((row) => [row.id, row]));
-  return photoIds.map((id, i) => {
+  const errors: FieldError[] = [];
+  const rows: MediaRow[] = [];
+  photoIds.forEach((id, i) => {
     const row = byId.get(id);
-    if (!row) throw fieldError(`photo_ids.${i}`, 'not_found');
-    if (row.kind !== 'image') throw fieldError(`photo_ids.${i}`, 'wrong_media_kind');
-    return row;
+    if (!row) errors.push(fieldError(`photo_ids.${i}`, 'not_found'));
+    else if (row.kind !== 'image') errors.push(fieldError(`photo_ids.${i}`, 'wrong_media_kind'));
+    else rows.push(row);
   });
+  if (errors.length > 0) throw validationFailed(errors);
+  return rows;
 }
 
 /**
@@ -276,6 +283,7 @@ export async function createTool(ctx: AdminContext, input: ToolCreateInput): Pro
       : [insertToolStatement(ctx.db, row)];
   await createWithSlug(
     () => findTool(ctx.db, row.id),
+    // Ảnh bị xoá giữa lúc kiểm tra và lúc ghi: khoá ngoại làm batch hỏng → 400 not_found.
     () =>
       commitWrite(ctx, statements, {
         action: 'create',
@@ -283,7 +291,7 @@ export async function createTool(ctx: AdminContext, input: ToolCreateInput): Pro
         entityId: row.id,
         before: null,
         after: toolSnapshot(row, input.photo_ids),
-      }),
+      }).catch((err) => explainFailedWrite(err, () => loadToolPhotos(ctx.db, input.photo_ids))),
   );
   return toToolRecord(ctx.cfg, row, photos);
 }
@@ -323,18 +331,25 @@ export async function updateTool(
     ...replaceToolPhotosStatements(ctx.db, id, current.updatedAt, input.photo_ids),
     updateToolStatement(ctx.db, id, current.updatedAt, next),
   ];
-  await commitWrite(
-    ctx,
-    statements,
-    {
-      action: 'update',
-      entityType: 'tool',
-      entityId: id,
-      before: toolSnapshot(current, beforePhotoIds),
-      after: toolSnapshot(next, input.photo_ids),
-    },
-    { guard: staleGuard(statements.length - 1) },
-  );
+  const stale = staleGuard(statements.length - 1);
+  try {
+    await commitWrite(
+      ctx,
+      statements,
+      {
+        action: 'update',
+        entityType: 'tool',
+        entityId: id,
+        before: toolSnapshot(current, beforePhotoIds),
+        after: toolSnapshot(next, input.photo_ids),
+      },
+      { guard: stale },
+    );
+  } catch (err) {
+    // Công cụ bị xoá giữa chừng → 404; ảnh bị xoá giữa chừng (khoá ngoại) → 400 not_found.
+    if (err === stale.error && !(await findTool(ctx.db, id))) throw notFound();
+    await explainFailedWrite(err, () => loadToolPhotos(ctx.db, input.photo_ids));
+  }
   return toToolRecord(ctx.cfg, next, photos);
 }
 

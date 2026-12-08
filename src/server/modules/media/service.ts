@@ -7,8 +7,8 @@ import type { MediaKind } from '../../../shared/enums';
 import { LIMITS } from '../../../shared/limits';
 import type { Database } from '../../db/client';
 import { ApiError, fromZodError } from '../../lib/errors';
-import { log } from '../../lib/logger';
-import { commitWrite, nowIso, type AdminContext } from '../../lib/write';
+import { errorText, log } from '../../lib/logger';
+import { commitWrite, explainFailedWrite, nowIso, type AdminContext } from '../../lib/write';
 import { detectFileType, FILE_HEAD_BYTES } from './file-type';
 import {
   deleteMediaStatement,
@@ -106,8 +106,6 @@ function auditSnapshot(row: MediaRow) {
   };
 }
 
-const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
-
 /**
  * Kiểm tra dung lượng, loại thật theo magic bytes (phải khớp `kind`), kích thước ảnh và tên file
  * trước khi ghi bất cứ gì; rồi ghi R2, rồi ghi D1 kèm audit. Ghi D1 lỗi thì object R2 thành file
@@ -182,8 +180,11 @@ export async function listMedia(
 export async function deleteMedia(ctx: MediaContext, id: string): Promise<void> {
   const row = await findMedia(ctx.db, id);
   if (!row) throw new ApiError(404, 'NOT_FOUND');
-  const usages = toMediaUsages(await mediaUsagesStatement(ctx.db), [id]).get(id) ?? [];
-  if (usages.length > 0) throw new ApiError(409, 'IN_USE', undefined, usages);
+  const assertUnused = async () => {
+    const usages = toMediaUsages(await mediaUsagesStatement(ctx.db), [id]).get(id) ?? [];
+    if (usages.length > 0) throw new ApiError(409, 'IN_USE', undefined, usages);
+  };
+  await assertUnused();
 
   await commitWrite(
     ctx,
@@ -196,7 +197,9 @@ export async function deleteMedia(ctx: MediaContext, id: string): Promise<void> 
       after: null,
     },
     { guard: { index: 0, error: new ApiError(404, 'NOT_FOUND') } },
-  );
+    // File được gán ở nơi khác giữa lúc kiểm tra và lúc ghi: khoá ngoại RESTRICT làm batch hỏng
+    // (không ghi gì) → kiểm lại để trả 409 IN_USE thay vì 500.
+  ).catch((err) => explainFailedWrite(err, assertUnused));
   try {
     await ctx.bucket.delete(row.r2Key);
   } catch (err) {

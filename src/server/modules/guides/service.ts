@@ -2,17 +2,11 @@
 // infographic (có kiểm tra đụng độ). Không tạo hay xoá hướng dẫn. Không chặn quyền theo Reader
 // (Q-A21). Mọi ghi qua commitWrite.
 import type { AppConfig } from '../../../config/config';
-import { te } from '../../../i18n/t';
-import type {
-  DrawGuideRecord,
-  FieldError,
-  FieldErrorCode,
-  GuideEditView,
-} from '../../../shared/api-types';
+import type { DrawGuideRecord, FieldError, GuideEditView } from '../../../shared/api-types';
 import { GUIDE_METHODS, type GuideMethod } from '../../../shared/enums';
 import type { DrawGuideUpdateInput } from '../../../shared/schemas/guide';
 import type { Database } from '../../db/client';
-import { ApiError } from '../../lib/errors';
+import { ApiError, fieldError, validationFailed } from '../../lib/errors';
 import { assertFresh, commitWrite, nowIso, type AdminContext } from '../../lib/write';
 import { lastSaved } from '../audit/repository';
 import { findMediaByIds } from '../media/repository';
@@ -43,12 +37,6 @@ function toDrawGuideRecord(row: DrawGuideRow, infographicIds: string[]): DrawGui
   };
 }
 
-const fieldError = (path: string, code: FieldErrorCode): FieldError => ({
-  path,
-  code,
-  message: te(code),
-});
-
 /** Infographic phải tồn tại và là ảnh (VAL-16). Gom mọi lỗi vào một 400. */
 async function validateInfographics(db: Database, ids: string[]): Promise<void> {
   const byId = new Map((await findMediaByIds(db, ids)).map((row) => [row.id, row]));
@@ -59,7 +47,7 @@ async function validateInfographics(db: Database, ids: string[]): Promise<void> 
     else if (row.kind !== 'image')
       errors.push(fieldError(`infographic_ids.${i}`, 'wrong_media_kind'));
   });
-  if (errors.length > 0) throw new ApiError(400, 'VALIDATION_FAILED', errors);
+  if (errors.length > 0) throw validationFailed(errors);
 }
 
 /**

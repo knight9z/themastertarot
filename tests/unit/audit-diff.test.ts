@@ -169,6 +169,16 @@ describe('auditValueText', () => {
     ).toBe('Mèo\nJane (đang tắt)\nda-xoa (đã xoá)');
   });
 
+  it('package_offerings (ảnh chụp khi xoá Reader): id gói mỗi dòng, offering đang tắt có ghi chú', () => {
+    expect(auditFieldLabel('package_offerings')).toBe('Gói đang nhận');
+    expect(
+      text('reader', 'package_offerings', [
+        { package_id: 'tarot-basic', is_active: true },
+        { package_id: 'ban-do-sao-co-ban', is_active: false },
+      ]),
+    ).toBe('tarot-basic\nban-do-sao-co-ban (đang tắt)');
+  });
+
   it('id media → tên file; media đã xoá → id kèm "(đã xoá)"', () => {
     expect(text('reader', 'thumbnail_id', 'm1')).toBe('jane-dai-dien.webp');
     expect(text('reader', 'deck_photo_ids', ['m2', 'm9'])).toBe('bo-bai.jpg\nm9 (đã xoá)');

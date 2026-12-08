@@ -180,6 +180,15 @@ export function auditValueText(
           return o.is_active === false ? ta('history.value.offeringOff', { name }) : name;
         }),
       );
+    case 'package_offerings':
+      // Ảnh chụp khi xoá Reader: gói ghi theo id (đường dẫn gói).
+      if (!Array.isArray(value)) break;
+      return lines(
+        value.filter(isPlain).map((o) => {
+          const name = String(o.package_id);
+          return o.is_active === false ? ta('history.value.offeringOff', { name }) : name;
+        }),
+      );
     case 'price_vnd':
       if (typeof value === 'number') return formatVnd(value);
       break;
@@ -250,6 +259,7 @@ const FIELD_LABELS: Record<string, AdminKey> = {
   turnaround_days_max: 'history.field.turnaround_days_max',
   follow_up_scope: 'history.field.follow_up_scope',
   offerings: 'history.field.offerings',
+  package_offerings: 'history.field.package_offerings',
   body: 'history.field.body',
   option_reader_draws: 'history.field.option_reader_draws',
   option_self_draw: 'history.field.option_self_draw',

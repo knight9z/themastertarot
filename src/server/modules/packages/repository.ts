@@ -1,7 +1,7 @@
 // Câu lệnh của gói (database-design.md mục 5.8, 5.9): `packages`, `offerings`. Hàm `find…`,
 // `nextPackageSortOrder` chạy một truy vấn đơn; các hàm `…Statement(s)` chỉ dựng câu lệnh, nơi gọi tự
 // chạy (batch đọc của `listPackagesForAdmin`, `getPackageForEdit` hoặc commitWrite).
-import { and, asc, eq, exists, max, sql } from 'drizzle-orm';
+import { and, asc, eq, exists, max, sql, type SQL } from 'drizzle-orm';
 import type { Database } from '../../db/client';
 import { offerings, packages, readers } from '../../db/schema';
 
@@ -52,8 +52,29 @@ export async function nextPackageSortOrder(db: Database): Promise<number> {
 export const insertPackageStatement = (db: Database, row: PackageRow) =>
   db.insert(packages).values(row);
 
+/**
+ * `INSERT … SELECT` offering từ một tham số JSON (`json_each`), chỉ cho gói khớp `where`: số tham số
+ * không tăng theo số Reader (giới hạn 100 tham số của D1). Dùng cho cả tạo và sửa gói.
+ */
+function insertOfferingsFromJson(db: Database, items: OfferingInput[], where: SQL | undefined) {
+  const json = JSON.stringify(items.map((o) => ({ reader_id: o.readerId, is_active: o.isActive })));
+  return db.insert(offerings).select(
+    db
+      .select({
+        readerId: sql<string>`json_extract(item.value, '$.reader_id')`.as('reader_id'),
+        packageId: packages.id,
+        // JSON true/false → 1/0.
+        isActive: sql<boolean>`json_extract(item.value, '$.is_active')`.as('is_active'),
+      })
+      .from(packages)
+      .innerJoin(sql`json_each(${json}) as item`, sql`1 = 1`)
+      .where(where),
+  );
+}
+
+/** Offering của gói vừa chèn ở lệnh trước trong cùng batch. */
 export function insertOfferingsStatement(db: Database, packageId: string, items: OfferingInput[]) {
-  return db.insert(offerings).values(items.map((o) => ({ ...o, packageId })));
+  return insertOfferingsFromJson(db, items, eq(packages.id, packageId));
 }
 
 /** `UPDATE` chỉ đổi dòng khi `updated_at` còn bằng `expected` (guard của commitWrite). */
@@ -95,27 +116,19 @@ export function replaceOfferingsStatements(
     ),
   ];
   if (items.length === 0) return statements;
-  const json = JSON.stringify(items.map((o) => ({ reader_id: o.readerId, is_active: o.isActive })));
-  return [
-    ...statements,
-    db.insert(offerings).select(
-      db
-        .select({
-          readerId: sql<string>`json_extract(item.value, '$.reader_id')`.as('reader_id'),
-          packageId: packages.id,
-          // JSON true/false → 1/0.
-          isActive: sql<boolean>`json_extract(item.value, '$.is_active')`.as('is_active'),
-        })
-        .from(packages)
-        .innerJoin(sql`json_each(${json}) as item`, sql`1 = 1`)
-        .where(unchanged),
-    ),
-  ];
+  return [...statements, insertOfferingsFromJson(db, items, unchanged)];
 }
 
-/** Xoá gói chỉ khi đang tắt (dùng làm guard). `offerings` đi theo nhờ ON DELETE CASCADE. */
-export const deleteInactivePackageStatement = (db: Database, id: string) =>
-  db.delete(packages).where(and(eq(packages.id, id), eq(packages.isActive, false)));
+/**
+ * Xoá gói chỉ khi đang tắt và `updated_at` còn bằng `expected` (dùng làm guard): ảnh chụp audit
+ * đọc trước đó đúng là bản bị xoá. `offerings` đi theo nhờ ON DELETE CASCADE.
+ */
+export const deleteInactivePackageStatement = (db: Database, id: string, expected: string) =>
+  db
+    .delete(packages)
+    .where(
+      and(eq(packages.id, id), eq(packages.isActive, false), eq(packages.updatedAt, expected)),
+    );
 
 // --- Câu lệnh cho batch đọc ---
 

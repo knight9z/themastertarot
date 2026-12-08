@@ -4,7 +4,6 @@
 import { te } from '../../../i18n/t';
 import type {
   FieldError,
-  FieldErrorCode,
   PackageEditView,
   PackageOffering,
   PackageRecord,
@@ -13,8 +12,14 @@ import type { LocText } from '../../../shared/localized';
 import { PACKAGE_MISSING_FIELD_ERRORS, packageMissingFields } from '../../../shared/readiness';
 import type { PackageCreateInput, PackageUpdateInput } from '../../../shared/schemas/package';
 import type { Database } from '../../db/client';
-import { ApiError } from '../../lib/errors';
-import { assertFresh, commitWrite, nowIso, type AdminContext } from '../../lib/write';
+import { ApiError, fieldError, validationFailed, zeroDeleteError } from '../../lib/errors';
+import {
+  assertFresh,
+  commitWrite,
+  explainFailedWrite,
+  nowIso,
+  type AdminContext,
+} from '../../lib/write';
 import { lastSaved } from '../audit/repository';
 import { categoriesStatement, findCategory } from '../catalog/repository';
 import {
@@ -115,14 +120,6 @@ function packageSnapshot(row: PackageRow, offeringRows: OfferingInput[]) {
 
 // --- Kiểm tra cần D1 ---
 
-const fieldError = (path: string, code: FieldErrorCode): FieldError => ({
-  path,
-  code,
-  message: te(code),
-});
-
-const validationFailed = (fields: FieldError[]) => new ApiError(400, 'VALIDATION_FAILED', fields);
-
 /**
  * Nhóm và Reader nhận gói phải tồn tại; gom mọi lỗi vào một 400. Nếu bật hiện thì kiểm thêm
  * `packages_active_complete` (D-11). Gói không có Reader chỉ là cảnh báo, không chặn lưu (EX-10).
@@ -195,15 +192,6 @@ function contentOf(input: PackageInput) {
 const offeringInputs = (input: PackageInput): OfferingInput[] =>
   input.offerings.map((o) => ({ readerId: o.reader_id, isActive: o.is_active }));
 
-/**
- * Batch hỏng vì dữ liệu đổi giữa lúc kiểm tra và lúc ghi (khoá chính, khoá ngoại): báo lại đúng lỗi
- * nghiệp vụ thay vì 500. Không lỗi nào khớp thì ném lỗi gốc.
- */
-async function explainFailedWrite(err: unknown, recheck: () => Promise<unknown>): Promise<never> {
-  if (!(err instanceof ApiError)) await recheck();
-  throw err;
-}
-
 const notFound = () => new ApiError(404, 'NOT_FOUND');
 
 // --- Ghi ---
@@ -265,6 +253,7 @@ export async function updatePackage(
     ...replaceOfferingsStatements(ctx.db, id, current.updatedAt, offeringInputs(input)),
     updatePackageStatement(ctx.db, id, current.updatedAt, patch),
   ];
+  const stale = new ApiError(409, 'STALE_WRITE');
   try {
     await commitWrite(
       ctx,
@@ -276,15 +265,19 @@ export async function updatePackage(
         before: packageSnapshot(current, beforeOfferings),
         after: packageSnapshot(next, offeringRows),
       },
-      { guard: { index: statements.length - 1, error: new ApiError(409, 'STALE_WRITE') } },
+      { guard: { index: statements.length - 1, error: stale } },
     );
   } catch (err) {
+    if (err === stale && !(await findPackage(ctx.db, id))) throw notFound();
     await explainFailedWrite(err, () => validatePackage(ctx.db, input));
   }
   return toPackageRecord(next, offeringRows);
 }
 
-/** Xoá gói đang tắt; đang bật → 409 ACTIVE_CANNOT_DELETE. Offering đi theo. */
+/**
+ * Xoá gói đang tắt; đang bật → 409 ACTIVE_CANNOT_DELETE. Offering đi theo (có trong ảnh chụp).
+ * Gói bị sửa giữa lúc đọc và lúc xoá → 409 STALE_WRITE, không xoá.
+ */
 export async function deletePackage(ctx: AdminContext, id: string): Promise<void> {
   const current = await findPackage(ctx.db, id);
   if (!current) throw notFound();
@@ -294,7 +287,7 @@ export async function deletePackage(ctx: AdminContext, id: string): Promise<void
   try {
     await commitWrite(
       ctx,
-      [deleteInactivePackageStatement(ctx.db, id)],
+      [deleteInactivePackageStatement(ctx.db, id, current.updatedAt)],
       {
         action: 'delete',
         entityType: 'package',
@@ -302,11 +295,11 @@ export async function deletePackage(ctx: AdminContext, id: string): Promise<void
         before: packageSnapshot(current, offeringRows),
         after: null,
       },
-      // Bị bật hoặc bị xoá giữa lúc đọc và lúc ghi: lệnh xoá đổi 0 dòng.
+      // Bị bật, bị sửa hoặc bị xoá giữa lúc đọc và lúc ghi: lệnh xoá đổi 0 dòng.
       { guard: { index: 0, error: activeError } },
     );
   } catch (err) {
-    if (err === activeError && !(await findPackage(ctx.db, id))) throw notFound();
+    if (err === activeError) throw zeroDeleteError(await findPackage(ctx.db, id), activeError);
     throw err;
   }
 }

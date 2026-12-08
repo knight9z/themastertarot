@@ -32,6 +32,7 @@ import {
   addToolPhoto,
   countingDb,
   db,
+  interleavedDb,
   readerPutBody,
   testCfg,
 } from './fixtures';
@@ -626,6 +627,20 @@ describe('PUT /api/admin/readers/{id}', () => {
     expect((await auditRows('jane')).at(-1)?.actorEmail).toBe('meo@example.vn');
   });
 
+  it('hồ sơ bị xoá sau khi đọc mà trước khi ghi → 404 NOT_FOUND, không ghi', async () => {
+    await addReader('xoa-giua-chung');
+    const before = await recordOf('xoa-giua-chung');
+    const racing = interleavedDb(() =>
+      db().delete(readers).where(eq(readers.id, 'xoa-giua-chung')),
+    );
+    const { ctx, purge } = harness(racing);
+    const res = await update('xoa-giua-chung', readerPutBody(before), ctx);
+    expect(res.status).toBe(404);
+    expect((await errorOf(res)).code).toBe('NOT_FOUND');
+    expect(await auditRows('xoa-giua-chung')).toHaveLength(0);
+    expect(purge).not.toHaveBeenCalled();
+  });
+
   it('id không có → 404 NOT_FOUND', async () => {
     const before = await recordOf('jane');
     const res = await expectNoWrite((ctx) => update('khong-co', readerPutBody(before), ctx));
@@ -672,9 +687,28 @@ describe('DELETE /api/admin/readers/{id}', () => {
       display_name: 'Reader xoa-di',
       tool_ids: ['tarot-rider', 'isis-oracle'],
       deck_photo_ids: [photo],
+      // Offering bị xoá theo (ON DELETE CASCADE) vẫn có trong ảnh chụp (runbook mục 3.7).
+      package_offerings: [{ package_id: 'tarot-basic', is_active: true }],
     });
     await settle();
     expect(purge).toHaveBeenCalledWith(['site-html']);
+  });
+
+  it('Reader bị sửa sau khi đọc mà trước khi xoá → 409 STALE_WRITE, không xoá', async () => {
+    await addReader('sua-giua-chung');
+    const racing = interleavedDb(() =>
+      db()
+        .update(readers)
+        .set({ shortBio: { vi: 'Mới sửa' }, updatedAt: '2026-12-02T09:00:00.000Z' })
+        .where(eq(readers.id, 'sua-giua-chung')),
+    );
+    const { ctx, purge } = harness(racing);
+    const res = await remove('sua-giua-chung', ctx);
+    expect(res.status).toBe(409);
+    expect((await errorOf(res)).code).toBe('STALE_WRITE');
+    expect(await findReader('sua-giua-chung')).toBeDefined();
+    expect(await auditRows('sua-giua-chung')).toHaveLength(0);
+    expect(purge).not.toHaveBeenCalled();
   });
 
   it('Reader được bật ngay trước khi xoá → vẫn 409 ACTIVE_CANNOT_DELETE, không xoá', async () => {

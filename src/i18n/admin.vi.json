@@ -952,6 +952,7 @@
   "history.field.turnaround_days_max": "Số ngày trả kết quả, nhiều nhất",
   "history.field.follow_up_scope": "Đồng hành sau trải nghiệm",
   "history.field.offerings": "Reader nhận gói",
+  "history.field.package_offerings": "Gói đang nhận",
   "history.field.body": "Nội dung",
   "history.field.option_reader_draws": "Cách 1: Reader rút bài",
   "history.field.option_self_draw": "Cách 2: Tự bốc bài",
