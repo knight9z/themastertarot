@@ -3,15 +3,17 @@
 import { sql } from 'drizzle-orm';
 import type { Database } from '../db/client';
 import { json } from '../lib/http';
-import { log } from '../lib/logger';
+import { errorText, log } from '../lib/logger';
 
-export async function handleHealth(db: Database): Promise<Response> {
+export async function handleHealth(db: Database, requestId: string): Promise<Response> {
   try {
     await db.run(sql`select 1`);
     return json({ status: 'ok' });
   } catch (err) {
     log('error', 'health_degraded', {
-      error: err instanceof Error ? err.message : String(err),
+      request_id: requestId,
+      error: errorText(err),
+      stack: err instanceof Error ? err.stack : undefined,
     });
     return json({ status: 'degraded' }, 503);
   }

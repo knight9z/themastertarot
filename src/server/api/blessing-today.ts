@@ -5,7 +5,8 @@ import { z } from 'zod';
 import type { BlessingMode } from '../../config/config';
 import type { Database } from '../db/client';
 import { ApiError, errorResponse, fromZodError } from '../lib/errors';
-import { log } from '../lib/logger';
+import { json } from '../lib/http';
+import { errorText, log } from '../lib/logger';
 import { getTodayBlessing } from '../modules/blessings/service';
 import { BLESSING_SEED_PATTERN } from '../../shared/blessing';
 import { secondsUntilVnMidnight } from '../../shared/dates';
@@ -41,18 +42,16 @@ export async function handleBlessingToday(
       mode: deps.mode,
       locale,
     });
-    return new Response(JSON.stringify(result), {
-      headers: {
-        'Content-Type': 'application/json; charset=utf-8',
-        'Cache-Control':
-          result.blessing === null ? 'no-store' : `private, max-age=${secondsUntilVnMidnight(now)}`,
-      },
+    return json(result, 200, {
+      'Cache-Control':
+        result.blessing === null ? 'no-store' : `private, max-age=${secondsUntilVnMidnight(now)}`,
     });
   } catch (err) {
     if (!(err instanceof ApiError)) {
       log('error', 'blessing_today_failed', {
         request_id: deps.requestId,
-        error: err instanceof Error ? err.message : String(err),
+        error: errorText(err),
+        stack: err instanceof Error ? err.stack : undefined,
       });
     }
     return errorResponse(err, deps.requestId);

@@ -127,6 +127,11 @@ describe('json / noContent', () => {
     expect(res.headers.get('Content-Type')).toContain('application/json');
     expect(await res.json()).toEqual({ a: 1 });
   });
+  it('json nhận header thêm, ghi đè header mặc định trùng tên', () => {
+    const res = json({ a: 1 }, 200, { 'Cache-Control': 'private, max-age=60' });
+    expect(res.headers.get('Cache-Control')).toBe('private, max-age=60');
+    expect(res.headers.get('Content-Type')).toBe('application/json; charset=utf-8');
+  });
   it('noContent là 204 không body', async () => {
     const res = noContent();
     expect(res.status).toBe(204);

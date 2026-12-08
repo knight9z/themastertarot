@@ -17,7 +17,7 @@ afterEach(() => {
 
 describe('handleHealth', () => {
   it('D1 trả lời → 200 {"status":"ok"}, no-store', async () => {
-    const res = await handleHealth(db());
+    const res = await handleHealth(db(), 'req-health');
     expect(res.status).toBe(200);
     expect(res.headers.get('Cache-Control')).toBe('no-store');
     expect(await res.text()).toBe('{"status":"ok"}');
@@ -25,11 +25,14 @@ describe('handleHealth', () => {
 
   it('D1 lỗi → 503 {"status":"degraded"}, không lộ phiên bản hay chi tiết lỗi, có log', async () => {
     const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const res = await handleHealth(createDb(brokenD1));
+    const res = await handleHealth(createDb(brokenD1), 'req-health');
     expect(res.status).toBe(503);
     expect(res.headers.get('Cache-Control')).toBe('no-store');
     expect(await res.text()).toBe('{"status":"degraded"}');
     expect(errorLog).toHaveBeenCalledTimes(1);
-    expect(String(errorLog.mock.calls[0]?.[0])).toContain('health_degraded');
+    const line = JSON.parse(String(errorLog.mock.calls[0]?.[0])) as Record<string, unknown>;
+    expect(line).toMatchObject({ msg: 'health_degraded', request_id: 'req-health' });
+    expect(line.stack).toEqual(expect.any(String));
+    expect(String(line.stack)).toContain(String(line.error));
   });
 });

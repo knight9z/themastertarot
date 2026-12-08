@@ -1,6 +1,7 @@
 // GET /api/blessing/today: service và handler trên D1 thật (api-specification.md mục 5.1).
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { handleBlessingToday } from '../../src/server/api/blessing-today';
+import { createDb } from '../../src/server/db/client';
 import { blessings } from '../../src/server/db/schema';
 import { getTodayBlessing } from '../../src/server/modules/blessings/service';
 import type { ApiErrorBody } from '../../src/shared/api-types';
@@ -180,4 +181,29 @@ describe('handleBlessingToday', () => {
     await addBlessings([{ text: 'A' }]);
     expect(await cacheControl()).toBe(`private, max-age=${secondsUntilVnMidnight(NOW)}`);
   });
+
+  it('D1 lỗi → 500 INTERNAL_ERROR, log blessing_today_failed có request_id và stack', async () => {
+    const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const brokenD1 = {
+      prepare() {
+        throw new Error('D1_ERROR: database unavailable');
+      },
+    } as unknown as D1Database;
+    const res = await handleBlessingToday(get('?seed=abc'), deps({ db: createDb(brokenD1) }));
+    expect(res.status).toBe(500);
+    expect(((await res.json()) as ApiErrorBody).error.code).toBe('INTERNAL_ERROR');
+    expect(errorLog).toHaveBeenCalledTimes(1);
+    const line = JSON.parse(String(errorLog.mock.calls[0]?.[0])) as Record<string, unknown>;
+    expect(line).toMatchObject({
+      level: 'error',
+      msg: 'blessing_today_failed',
+      request_id: 'req-blessing',
+      error: 'D1_ERROR: database unavailable',
+    });
+    expect(String(line.stack)).toContain('D1_ERROR: database unavailable');
+  });
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });

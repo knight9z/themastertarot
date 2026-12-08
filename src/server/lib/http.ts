@@ -48,10 +48,15 @@ export async function readJson<T>(request: Request, schema: ZodType<T>): Promise
   return parsed.data;
 }
 
-export function json(data: unknown, status = 200): Response {
+/** Response JSON, mặc định `no-store`; `headers` thêm hoặc ghi đè header mặc định. */
+export function json(data: unknown, status = 200, headers: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+      ...headers,
+    },
   });
 }
 
