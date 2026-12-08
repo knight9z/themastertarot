@@ -248,10 +248,11 @@ export default function BlessingList({
     total: formatInteger(total),
   });
   // Khoá VAL-17 theo số đang bật sau khi các việc đang chạy xong: hai lần gạt nhanh liên tiếp không
-  // được tắt cả hai thông điệp cuối (rồi gặp 409 với câu "vừa bị tắt ở nơi khác").
+  // được tắt cả hai thông điệp cuối (rồi gặp 409 với câu "vừa bị tắt ở nơi khác"). Việc có thể lỗi thì
+  // tính theo hướng an toàn: tắt, xoá đang chờ trừ ngay; bật đang chờ chưa cộng tới khi máy chủ xác nhận.
   const projectedActive = items.reduce((n, item) => {
     const p = pending[item.id];
-    if (p?.kind === 'toggle') return n + Number(p.want) - Number(item.is_active);
+    if (p?.kind === 'toggle') return n - Number(item.is_active && !p.want);
     if (p?.kind === 'delete') return n - Number(item.is_active);
     return n;
   }, counts.active);
@@ -310,7 +311,11 @@ export default function BlessingList({
               <Row
                 key={item.id}
                 item={item}
-                locked={isOn(item, pending[item.id]) && projectedActive <= 1}
+                locked={
+                  pending[item.id]?.kind !== 'delete' &&
+                  isOn(item, pending[item.id]) &&
+                  projectedActive <= 1
+                }
                 pending={pending[item.id] ?? null}
                 notice={notice?.id === item.id ? notice : null}
                 isNew={newIds.includes(item.id)}
@@ -361,7 +366,8 @@ export default function BlessingList({
               <p class="meta">{moreCount}</p>
               {atCap && (
                 <p class="hint bl-cap">
-                  {ta('blessings.capHint', {
+                  {/* Đang ở bộ lọc Đang bật/Đang tắt thì không bảo dùng chính bộ lọc đó. */}
+                  {ta(filter === 'all' ? 'blessings.capHint' : 'blessings.capHintFiltered', {
                     max: formatInteger(LIMITS.blessingMaxPages * LIMITS.blessingPage),
                   })}
                 </p>

@@ -163,7 +163,10 @@ export default function BulkBlessingAdd({ onAdded, notInFilter = false }: BulkBl
             {progress
               ? ta('blessings.bulk.progress', progress)
               : result?.kind === 'saved' && (
-                  <span key={result.seq}>{ta('blessings.bulk.saved', { n: result.n })}</span>
+                  <span key={result.seq}>
+                    {ta('blessings.bulk.saved', { n: result.n })}
+                    {notInFilter && ` ${ta('blessings.add.notInFilter')}`}
+                  </span>
                 )}
           </p>
         </div>

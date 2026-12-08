@@ -197,6 +197,20 @@ describe('BlessingList (render phía server)', () => {
     expect(root.querySelector('.bl-summary')?.text).toBe('1.505 thông điệp, 1.505 đang bật');
   });
 
+  it('tới trần khi đang ở bộ lọc Đang bật: câu giải thích không bảo dùng bộ lọc đang chọn', async () => {
+    const root = await renderComponent(BlessingList, {
+      initial: page(
+        range(1505, 6).map((id) => blessing(id)),
+        { all: 1505, active: 1505, pageSize: 1500 },
+      ),
+      filter: 'active',
+      nextId: null,
+    });
+    const cap = root.querySelector('.bl-cap')?.text ?? '';
+    expect(cap).toContain('Trang này hiện tối đa 1.500 thông điệp mới nhất');
+    expect(cap).not.toContain('bộ lọc Đang bật');
+  });
+
   it('bộ lọc Đang tắt khi không có → AdminEmptyState ListBlank (filtered) + link "Xem tất cả"', async () => {
     const root = await renderComponent(BlessingList, {
       initial: page([], { all: 3, active: 3, total: 0 }),
@@ -746,5 +760,31 @@ describe('BlessingList trên DOM', () => {
     const notice = first(form, hasClass('notice--success'));
     expect(notice.textContent).toContain('Đã lưu 2 thông điệp.');
     expect(notice.textContent).toContain('không có trong bộ lọc Đang tắt');
+    // Vùng status (trình đọc màn hình) cũng nói câu đó, không chỉ thông báo nhìn thấy.
+    const status = form.findAll((el) => el.getAttribute('role') === 'status')[0];
+    expect(status?.textContent).toContain('không có trong bộ lọc Đang tắt');
+  });
+
+  it('khoá theo số đang bật dự kiến: đang bật một thông điệp (chưa xong) không mở khoá thông điệp đang bật duy nhất', async () => {
+    await mount(page([blessing(2), blessing(1, false)], { all: 2, active: 1 }));
+    const respond = holdNext();
+    await flip(byId(dom, 'bl-1-switch'));
+    // Bật có thể lỗi: tới khi máy chủ xác nhận, thông điệp 2 vẫn là thông điệp đang bật duy nhất.
+    expect(byId(dom, 'bl-2-switch').getAttribute('aria-disabled')).toBe('true');
+    await respond(json(200, { ...blessing(1), updated_at: '2026-12-02T00:00:00.000Z' }));
+    expect(byId(dom, 'bl-2-switch').hasAttribute('aria-disabled')).toBe(false);
+  });
+
+  it('hàng đang chờ xoá không bị khoá (không hiện dòng giải thích VAL-17)', async () => {
+    await mount(page([blessing(2), blessing(1)], { all: 2, active: 2 }));
+    const respond = holdNext();
+    await click(byId(dom, 'bl-2-del'));
+    await click(first(openDialog(dom)!, byButton('Xoá vĩnh viễn')));
+    // Hàng đang xoá chỉ bận (aria-busy), không mang dòng giải thích khoá.
+    expect(byId(dom, 'b-2').findAll(hasClass('bl-lock'))).toHaveLength(0);
+    expect(byId(dom, 'bl-2-switch').getAttribute('aria-describedby')).toBeNull();
+    // Hàng còn lại thì khoá: sau khi xoá xong chỉ còn nó đang bật.
+    expect(byId(dom, 'bl-1-switch').getAttribute('aria-disabled')).toBe('true');
+    await respond(new Response(null, { status: 204 }));
   });
 });

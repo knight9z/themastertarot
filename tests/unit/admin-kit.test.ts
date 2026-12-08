@@ -747,6 +747,15 @@ describe('SegmentedFilter (CMP-73)', () => {
     const radios = root.querySelectorAll('fieldset.seg input[type="radio"]');
     expect(radios.map((r) => r.hasAttribute('checked'))).toEqual([false, true]);
   });
+
+  it('số đếm viết theo kiểu Việt Nam (1.505), như các số khác của trang', async () => {
+    const root = await renderComponent(SegmentedFilter, {
+      label: 'Lọc',
+      value: 'all',
+      options: [{ value: 'all', label: 'Tất cả', href: '?', count: 1505 }],
+    });
+    expect(root.querySelector('.seg-n')?.text).toBe('1.505');
+  });
 });
 
 describe('AdminEmptyState (CMP-87)', () => {

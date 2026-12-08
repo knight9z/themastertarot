@@ -4,6 +4,8 @@
 // - có địa chỉ riêng (mỗi mục có `href`): `nav.seg` với `aria-current="true"`, chạy không cần JS.
 // Danh sách trống thì màn hình không render bộ lọc.
 
+import { formatInteger } from '../../shared/format';
+
 type Option = { value: string; label: string; count?: number };
 
 type SegmentedFilterProps =
@@ -25,7 +27,7 @@ type SegmentedFilterProps =
     };
 
 function Count({ count }: { count: number | undefined }) {
-  return count === undefined ? null : <b class="seg-n">{count}</b>;
+  return count === undefined ? null : <b class="seg-n">{formatInteger(count)}</b>;
 }
 
 export default function SegmentedFilter(props: SegmentedFilterProps) {
