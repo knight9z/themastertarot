@@ -6,9 +6,9 @@
 
 **Goal:** Xây website giới thiệu The Masters Tarot (7 trang công khai, trang quản trị cho người không rành kỹ thuật, API thông điệp vũ trụ) chạy trên một Cloudflare Worker, đáp ứng mọi yêu cầu XN và GĐ trong `docs/`.
 
-**Architecture:** Một ứng dụng Astro 6 render phía server trên Cloudflare Workers. Trang công khai đọc D1 lúc render qua hàm *loader* (một `db.batch` mỗi trang), không gọi API. Trang quản trị là trang Astro có island Preact, ghi qua REST `/api/admin/*`; mọi thao tác ghi là một batch D1 kèm `audit_log` và xoá cache tag `site-html`. Đăng nhập quản trị bằng Cloudflare Access (OTP qua email), Worker tự xác minh JWT.
+**Architecture:** Một ứng dụng Astro 7 (từ T6.4, D-21; trước đó Astro 6) render phía server trên Cloudflare Workers. Trang công khai đọc D1 lúc render qua hàm *loader* (một `db.batch` mỗi trang), không gọi API. Trang quản trị là trang Astro có island Preact, ghi qua REST `/api/admin/*`; mọi thao tác ghi là một batch D1 kèm `audit_log` và xoá cache tag `site-html`. Đăng nhập quản trị bằng Cloudflare Access (OTP qua email), Worker tự xác minh JWT.
 
-**Tech Stack:** Astro 6, `@astrojs/cloudflare`, TypeScript strict, Cloudflare Workers (D1, R2, Access, Workers Cache), Drizzle ORM + drizzle-kit, zod 4 (cài trực tiếp, D-14), markdown-it, jose, Preact (chỉ trang quản trị), Vitest + `@cloudflare/vitest-plugin` (tên mới của `@cloudflare/vitest-pool-workers`, D-14), Astro Container API, `node-html-parser` (chỉ trong test), Playwright (chỉ E2E, chờ duyệt ở D-02), ESLint, Prettier, GitHub Actions, wrangler.
+**Tech Stack:** Astro 7 (D-21, T6.4), `@astrojs/cloudflare` 14, Vite 8, Node ≥ 22.23.4 cho công cụ, TypeScript strict, Cloudflare Workers (D1, R2, Access, Workers Cache), Drizzle ORM + drizzle-kit, zod 4 (cài trực tiếp, D-14), markdown-it, jose, Preact (chỉ trang quản trị), Vitest + `@cloudflare/vitest-plugin` (tên mới của `@cloudflare/vitest-pool-workers`, D-14), Astro Container API, `node-html-parser` (chỉ trong test), Playwright (chỉ E2E, chờ duyệt ở D-02), ESLint, Prettier, GitHub Actions, wrangler.
 
 **Spec (đọc cùng kế hoạch khi thực hiện):**
 - Yêu cầu: [docs/requirements/](../requirements/) v0.5 (mã F-, BR-, VAL-, EX-, UF-, NFR-, CON-, INT-, TR-).
@@ -37,7 +37,7 @@
 | 3. Authentication | **M3** | **Không có Register, mật khẩu, Password recovery** vì kiến trúc đã duyệt dùng Cloudflare Access OTP (TD-11, F-AD01, NFR-09). Ánh xạ: Register → người bảo trì cấp quyền bằng script (T3.4); Login → Access OTP + Worker xác minh JWT (T3.1, T3.2); Logout → `/cdn-cgi/access/logout` (T3.5); Password recovery → không áp dụng, mỗi lần đăng nhập nhận mã OTP mới, mất quyền thì liên hệ người bảo trì (T3.5, T7.5); Authorization → `can()` + chỉ `owner` sửa cài đặt chung (T3.3) |
 | 4. Core Business Features | **M4** | Mỗi module nghiệp vụ một task: service, validation (zod dùng chung), quy tắc, API quản trị, loader đọc cho trang công khai |
 | 5. Frontend | **M5** | Layout, component dùng chung, 7 trang công khai, 15 màn hình quản trị. "Tích hợp API" = island quản trị gọi `/api/admin/*`, khối thông điệp gọi `/api/blessing/today` (trang công khai không gọi API, TD-02) |
-| 6. Testing | **M6** | Unit và integration đã nằm trong từng task (TDD). M6: test tích hợp xuyên luồng, E2E (Playwright, chờ D-02), kiểm thử phi chức năng và trên thiết bị thật |
+| 6. Testing | **M6** | Unit và integration đã nằm trong từng task (TDD). M6: test tích hợp xuyên luồng, E2E (Playwright, chờ D-02), kiểm thử phi chức năng và trên thiết bị thật; nâng Astro 7 (T6.4, D-21) |
 | — | **M7** Triển khai và vận hành | Không có trong danh sách yêu cầu nhưng bắt buộc để truy vết NFR-11, TD-22, TD-23, AR-08: tài nguyên Cloudflare, CD, sao lưu, chuyển tên miền, tài liệu vận hành |
 
 ### 1.2. Thứ tự và phụ thuộc giữa milestone
@@ -96,7 +96,7 @@ Mọi task ngầm phải tuân thủ mục này.
 
 Các điểm kỹ thuật mà tài liệu thiết kế còn để mở (page-specifications.md mục 5.3, component-library.md mục 12), cộng hai điểm phát sinh từ yêu cầu lập kế hoạch. Mỗi điểm có phương án đề xuất. **Duyệt kế hoạch = duyệt phương án đề xuất**, trừ điểm bạn chọn khác. T0.1 ghi các quyết định vào `docs/` trong cùng lần thay đổi.
 
-D-01 đến D-12 được duyệt cùng kế hoạch v1.0 (02/12/2026). D-13 đến D-20 phát sinh khi rà soát trước triển khai; nguồn: **phán quyết của controller khi rà soát trước triển khai (02/12/2026), người bảo trì kỹ thuật đã duyệt 02/12/2026**. Người bảo trì kỹ thuật đã duyệt D-13 đến D-20 ngày 02/12/2026 (trao đổi trực tiếp), nên khi ghi vào `docs/` (T0.1) cả 20 quyết định mang nguồn "theo quyết định của người bảo trì kỹ thuật (02/12/2026)". Các quyết định này đảo ngược được; cột "Phương án đề xuất" ghi cả chi phí nếu phải đổi.
+D-01 đến D-12 được duyệt cùng kế hoạch v1.0 (02/12/2026). D-13 đến D-20 phát sinh khi rà soát trước triển khai; nguồn: **phán quyết của controller khi rà soát trước triển khai (02/12/2026), người bảo trì kỹ thuật đã duyệt 02/12/2026**. Người bảo trì kỹ thuật đã duyệt D-13 đến D-20 ngày 02/12/2026 (trao đổi trực tiếp), nên khi ghi vào `docs/` (T0.1) cả 20 quyết định mang nguồn "theo quyết định của người bảo trì kỹ thuật (02/12/2026)". Các quyết định này đảo ngược được; cột "Phương án đề xuất" ghi cả chi phí nếu phải đổi. D-21 phát sinh sau M6 (08/12/2026), theo quyết định của người bảo trì kỹ thuật.
 
 | Mã | Điểm cần chốt | Phương án đề xuất | Chặn task | Tài liệu cần sửa |
 |---|---|---|---|---|
@@ -120,6 +120,7 @@ D-01 đến D-12 được duyệt cùng kế hoạch v1.0 (02/12/2026). D-13 đ�
 | D-18 | Anchor `#reader-<id>`: PG-02 ghi mở "Chi tiết", nhưng thẻ nằm ngoài `<details>` và component-library.md mục 9 chỉ mở `<details>` theo id của chính nó | `#reader-<id>` chỉ cuộn tới thẻ, không tự mở "Chi tiết"; `details-anchor` chỉ mở `<details>` có id trùng hash hoặc chứa phần tử có id đó. Khớp CMP-24 mục 9. Nguồn: phán quyết của controller khi rà soát trước triển khai (02/12/2026), người bảo trì kỹ thuật đã duyệt 02/12/2026. Đổi lại: thêm id cho `details.more` sau | T5.1, T5.2 | page-specifications.md PG-02 (dòng anchor) |
 | D-19 | "Tải lại bản mới nhất" sau 409 cần đọc lại bản ghi, nhưng không có API GET từng bản ghi cho quản trị (đúng thiết kế) | "Tải lại bản mới nhất" / "Tải lại danh sách" = tắt chặn `beforeunload` rồi `location.reload()`; không thêm API GET. Muốn có `GET /api/admin/{entity}/{id}` sau này phải duyệt. Nguồn: phán quyết của controller khi rà soát trước triển khai (02/12/2026), người bảo trì kỹ thuật đã duyệt 02/12/2026. Đổi lại: thêm endpoint GET | T5.8 | page-specifications.md mục 5.1 (dòng "Đụng độ" và ghi chú khung xương) |
 | D-20 | Slug `new` của Reader hoặc gói trùng route `/admin/readers/new`, `/admin/packages/new` | Giữ chỗ slug `new`: schema tạo Reader và gói từ chối `id = 'new'` (400 `invalid_format`); `suggestSlug` không trả `new`. Nguồn: phán quyết của controller khi rà soát trước triển khai (02/12/2026), người bảo trì kỹ thuật đã duyệt 02/12/2026. Đổi lại: không tốn gì | T2.2, T4.9, T4.10, T5.10, T5.11 | api-specification.md mục 6.3, 6.4 |
+| D-21 | Astro 6 không còn nhận bản vá bảo mật; `npm audit --omit=dev` báo advisory của `astro` (critical, 8 advisory, gồm XSS và RCE qua tối ưu ảnh AVIF), `sharp` (high, libvips, libheif, librsvg) và `esbuild` | Nâng `astro` lên ^7.4.14, `@astrojs/cloudflare` lên ^14.4.10, `@astrojs/preact` lên ^6.1.6 trước khi ra mắt; không thêm dependency mới, không đổi `wrangler` hay `@cloudflare/vitest-plugin`. Kéo theo Vite 8 và Node ≥ 22.23.4 cho công cụ (`.nvmrc` `22.23`, `engines`). Giữ nguyên hành vi: `compressHTML: true`, `imageService: 'passthrough'`, CSP ghép hash, cache HTML công khai, ngân sách JS/CSS. Nguồn: theo quyết định của người bảo trì kỹ thuật, 08/12/2026 (câu hỏi của controller trước T7.2). Đổi lại: ở lại Astro 6 và chấp nhận advisory | T6.4 (trước T7.2) | CLAUDE.md (Stack, Node); system-architecture.md mục 3, 3.1; technical-decisions.md TD-03 |
 
 Các điểm còn mở **không** chặn kế hoạch (giữ nguyên theo tài liệu): `isRomanceTopic` so khớp chuỗi con theo api-specification.md mục 6.5 (so theo ranh giới từ là ĐX, #22); thông điệp vũ trụ cần JavaScript (#26, phụ thuộc Q-A22); nhãn link quay lại trong quản trị lấy theo bản mẫu từng trang (#27).
 
@@ -1350,6 +1351,44 @@ Unit và integration của từng chức năng đã nằm trong M1–M5. M6 ki�
 - **Test cases:** `checkBudgets` với trang JS 21.000 byte → trả một vi phạm nêu tên trang; dưới ngưỡng → mảng rỗng. `measureBudgets` với HTML mẫu có script ngoài cùng origin, script inline, một file được tham chiếu hai lần và một URL ngoài → cộng đúng, không tính trùng, bỏ URL ngoài.
 - **Acceptance criteria:** [ ] CI chặn khi vượt ngân sách hoặc trang không trả 200; [ ] `test-report.md` có đủ các dòng của bảng trên; lỗi tìm được ghi thành task sửa trước T7.5.
 - **Yêu cầu:** NFR-01, NFR-03, NFR-02 và NFR-04 (theo ghi chú ở mục 7.1), AR-02, design-system.md mục 13, 16.2, TR-06 (trình duyệt trong ứng dụng).
+
+#### T6.4 · Nâng Astro 7 (D-21)
+
+- **Mục tiêu:** ra mắt trên phiên bản Astro còn nhận bản vá bảo mật. Đóng các advisory của `npm audit --omit=dev` thuộc `astro`, `sharp`, `esbuild` mà không đổi hành vi của website.
+- **Nguồn:** người bảo trì kỹ thuật chọn "Nâng lên Astro 7" ngày 08/12/2026 (câu hỏi của controller trước T7.2). Đây là quyết định D-21 mới.
+- **Phụ thuộc:** M6 (bộ test đầy đủ làm lưới an toàn: unit, workers, flows, e2e, check:budgets).
+- **Phạm vi:**
+  - Nâng `astro` lên `^7.4.14` (hoặc bản 7.x mới nhất), `@astrojs/cloudflare` lên `^14.4.10`, và nâng `@astrojs/preact`, `@astrojs/check` lên bản tương thích Astro 7 theo peer dependency.
+  - Không thêm dependency mới.
+  - Không đổi `wrangler` hay `@cloudflare/vitest-plugin`, trừ khi peer dependency bắt buộc. Nếu bắt buộc thì nêu rõ lý do.
+  - Theo hướng dẫn nâng cấp chính thức của Astro 7 và changelog của `@astrojs/cloudflare` 14. Sửa mọi breaking change ảnh hưởng tới code, như API Container, cấu hình adapter, `imageService`, cách đọc env và `cloudflare:workers`, `Astro.locals`, middleware, CSP/hash script, `checkOrigin`, i18n routing, island hydration.
+  - Giữ nguyên hành vi:
+    - mọi route và status;
+    - header bảo mật và CSP (`script-src` vẫn là `'self'` cộng hash, không có `'unsafe-inline'`);
+    - mã request được giữ qua trang lỗi;
+    - biên lỗi quản trị (T5.18);
+    - cache HTML công khai;
+    - ngân sách JS/CSS.
+- **File:** `package.json`, `package-lock.json`, `astro.config.*`, và các file `src/` hoặc `tests/` mà breaking change buộc phải sửa.
+- **Tài liệu, cập nhật cùng lần thay đổi theo CLAUDE.md "Cập nhật tài liệu":**
+  - CLAUDE.md: dòng Stack đổi "Astro 6" thành "Astro 7", ghi phiên bản `@astrojs/cloudflare` nếu có nêu.
+  - `docs/architecture/system-architecture.md` mục 3.1.
+  - `docs/architecture/technical-decisions.md`: TD có nói về Astro/phiên bản. Thêm một dòng hệ quả ghi D-21.
+  - `docs/implementation/implementation-plan.md`:
+    - thêm dòng D-21 vào bảng mục 3, nguồn "theo quyết định của người bảo trì kỹ thuật, 08/12/2026", lý do là các advisory;
+    - thêm T6.4 vào M6;
+    - sửa dòng Tech Stack.
+  - Không sửa yêu cầu nghiệp vụ.
+- **Test cases:**
+  - Toàn bộ test hiện có xanh, không làm yếu test nào: `npm run cf-typegen && npm test && npm run check && npm run lint && npm run format:check && npm run build && npm run test:flows && npm run test:e2e -- --project=mobile-chromium && npm run check:budgets`.
+  - `npm audit --omit=dev` không còn advisory nào thuộc `astro`, `sharp`, `esbuild`. Nếu còn advisory nào chưa có bản vá thì liệt kê kèm lý do.
+  - Ghi vào báo cáo kích thước JS/CSS (gzip) của 7 trang trước và sau khi nâng.
+- **Acceptance criteria:**
+  - [ ] Mọi bước kiểm tra trên đều xanh.
+  - [ ] Không còn advisory của Astro trong `npm audit --omit=dev`.
+  - [ ] Tài liệu đã cập nhật.
+  - [ ] Không có thay đổi hành vi ngoài ý muốn.
+- **Yêu cầu:** CLAUDE.md "Kiến trúc" (Stack); system-architecture.md 3.1; D-21.
 
 ### M7 · Triển khai và vận hành
 

@@ -85,7 +85,7 @@ Website không gọi Google Form, Gmail hay Messenger qua API. Nó chỉ dẫn l
 
 | Thành phần | Công nghệ | Vai trò | Giới hạn gói miễn phí liên quan (kiểm tra 30/11/2026) | TD |
 |---|---|---|---|---|
-| Worker `tmt-web` | Astro 6 với adapter `@astrojs/cloudflare`, TypeScript, runtime workerd có cờ `nodejs_compat` | Tạo HTML công khai, trang quản trị, API | 100.000 request/ngày; 10 ms CPU mỗi request; bundle Worker ≤ 3 MiB sau nén; 50 truy vấn D1 mỗi request | TD-01 đến TD-04 |
+| Worker `tmt-web` | Astro 7 với adapter `@astrojs/cloudflare` 14, TypeScript, runtime workerd có cờ `nodejs_compat` | Tạo HTML công khai, trang quản trị, API | 100.000 request/ngày; 10 ms CPU mỗi request; bundle Worker ≤ 3 MiB sau nén; 50 truy vấn D1 mỗi request | TD-01 đến TD-04 |
 | Static Assets | Workers Static Assets | CSS, JS, font, icon, có hash trong tên file | Request tới static asset miễn phí, không giới hạn | TD-03 |
 | Workers Cache | Cache đặt trước Worker | Cache HTML công khai; xoá theo tag khi nội dung đổi | Request phục vụ từ cache vẫn tính vào 100.000 request/ngày. Xoá theo tag: 5 lần/phút, gom tối đa 25 | TD-15 |
 | D1 `tmt-content` | SQLite có quản lý | Nội dung có cấu trúc, người dùng quản trị, nhật ký thay đổi | Mỗi database 500 MB; 5 triệu dòng đọc/ngày; 100.000 dòng ghi/ngày; Time Travel 7 ngày | TD-07, TD-08 |
@@ -104,8 +104,8 @@ Chỉ thêm thư viện khi cần (CLAUDE.md). Danh sách đầy đủ cho bản
 
 | Thư viện | Dùng cho | Chạy ở | TD |
 |---|---|---|---|
-| `astro`, `@astrojs/cloudflare` | Framework, adapter Workers | Build, Worker | TD-03 |
-| `@astrojs/preact`, `preact` | Component tương tác trong trang quản trị | Trình duyệt (trang admin) | TD-05 |
+| `astro` 7, `@astrojs/cloudflare` 14 | Framework, adapter Workers | Build, Worker | TD-03, D-21 (theo quyết định của người bảo trì kỹ thuật (08/12/2026)) |
+| `@astrojs/preact` 6, `preact` | Component tương tác trong trang quản trị | Trình duyệt (trang admin) | TD-05 |
 | `drizzle-orm`, `drizzle-kit` (dev) | Truy vấn D1 có kiểu, sinh migration | Worker, công cụ | TD-08 |
 | `zod` (`zod@^4`, cài trực tiếp; island không phụ thuộc `astro/zod`) | Kiểm tra dữ liệu vào | Worker, trình duyệt | TD-18, D-14 (theo quyết định của người bảo trì kỹ thuật (02/12/2026)) |
 | `markdown-it` | Chuyển Markdown thành HTML, tắt HTML thô | Worker; trình duyệt (tab "Xem trước" của trình soạn Markdown, chỉ trang admin) | TD-10 |
@@ -118,6 +118,13 @@ Chỉ thêm thư viện khi cần (CLAUDE.md). Danh sách đầy đủ cho bản
 `typescript`, `@astrojs/check`, `@types/markdown-it` và các plugin ESLint, Prettier là công cụ phát triển, nằm ngoài danh sách thư viện runtime ở trên (D-14, theo quyết định của người bảo trì kỹ thuật (02/12/2026)).
 
 Không dùng thư viện UI, thư viện CSS, thư viện nén ảnh hay thư viện state management. Phiên bản: bản ổn định mới nhất khi bắt đầu triển khai, khoá trong lockfile.
+
+**Astro 7 (D-21, theo quyết định của người bảo trì kỹ thuật (08/12/2026)):** trước khi ra mắt, nâng `astro` 6 lên 7, `@astrojs/cloudflare` 13 lên 14 và `@astrojs/preact` 5 lên 6 để đóng các advisory của `npm audit --omit=dev` (`astro`, `sharp`, `esbuild`); Astro 6 không còn nhận bản vá. Astro 7 build bằng Vite 8 và cần Node ≥ 22.23.4 cho công cụ (`.nvmrc`). Cấu hình giữ hành vi cũ:
+- `compressHTML: true`: mặc định mới `'jsx'` bỏ khoảng trắng giữa các phần tử inline, làm dính chữ và sai tên đọc cho trình đọc màn hình (vd. "MèoTrung Hoa").
+- `devToolbar: { enabled: false }`: chỉ ảnh hưởng `astro dev`.
+- `imageService: 'passthrough'`, CSP ghép hash, `checkOrigin`, i18n, cache tag giữ nguyên.
+
+Router của Astro 7 định tuyến theo đường dẫn đã giải mã hết, trùng `url.pathname` mà middleware dùng để xác thực (astro#17111), nên một đường dẫn mã hoá nhiều lần như `/admin/%2572eaders` tới đúng trang tương ứng sau khi đã qua cổng xác thực (mục 9.1).
 
 ## 4. Tổ chức module
 

@@ -22,7 +22,7 @@ Tiêu chí chung, theo thứ tự ưu tiên:
 |---|---|---|
 | TD-01 | Nền tảng Cloudflare: Workers, D1, R2 | Đã chốt |
 | TD-02 | Một ứng dụng gồm cả frontend và backend trên một Worker | Đã chốt |
-| TD-03 | Framework Astro 6 với adapter Cloudflare | Đã chốt (cùng TD-02) |
+| TD-03 | Framework Astro (bản 7 từ D-21) với adapter Cloudflare | Đã chốt (cùng TD-02) |
 | TD-04 | TypeScript chạy trên workerd; Node.js chỉ dùng cho công cụ | Đã chốt (TypeScript) · Đề xuất (cách hiểu "NodeJS") |
 | TD-05 | Preact cho phần tương tác của trang quản trị; trang công khai không dùng framework phía trình duyệt | Đề xuất |
 | TD-06 | CSS thuần với biến và style theo component | Đề xuất |
@@ -93,11 +93,11 @@ Tiêu chí chung, theo thứ tự ưu tiên:
 
 **Hệ quả:** Frontend và backend không tách thành hai service. Nếu sau này cần API cho bên ngoài (chatbot), tách một nhóm endpoint công khai có phiên bản (api-specification.md mục 8).
 
-## TD-03. Framework Astro 6 với adapter Cloudflare
+## TD-03. Framework Astro (bản 7 từ D-21) với adapter Cloudflare
 
 **Trạng thái:** Đã chốt (cùng TD-02).
 
-**Quyết định:** Astro 6, render phía server (`output: 'server'`), adapter `@astrojs/cloudflare`. Đọc binding qua `env` của `cloudflare:workers`. Static Assets phục vụ CSS, JS, font.
+**Quyết định:** Astro 6 (từ 08/12/2026: Astro 7, xem hệ quả D-21), render phía server (`output: 'server'`), adapter `@astrojs/cloudflare`. Đọc binding qua `env` của `cloudflare:workers`. Static Assets phục vụ CSS, JS, font.
 
 **Lý do:**
 - Thiết kế cho website nội dung: mặc định không gửi JavaScript xuống trình duyệt; chỉ phần cần tương tác mới tải JS (island).
@@ -116,6 +116,7 @@ Tiêu chí chung, theo thứ tự ưu tiên:
 - Theo convention của Astro.
 - Render phía server phải nằm trong 10 ms CPU, nên cần cache (TD-15, AR-02).
 - Không dùng dịch vụ ảnh `sharp` của Astro (không chạy trên Workers), xem TD-14.
+- D-21 (theo quyết định của người bảo trì kỹ thuật (08/12/2026)): nâng lên Astro 7 (`astro` ^7.4.14, `@astrojs/cloudflare` ^14.4.10, `@astrojs/preact` ^6.1.6) trước khi ra mắt, vì Astro 6 có advisory bảo mật chưa vá (`npm audit --omit=dev`: `astro` mức critical, `sharp` high, `esbuild`) và không còn nhận bản vá. Hệ quả: Vite 8; Node ≥ 22.23.4 cho công cụ; đặt `compressHTML: true` để giữ cách nén HTML của Astro 6; router định tuyến theo đường dẫn đã giải mã hết, trùng đường dẫn middleware dùng để xác thực.
 
 ## TD-04. TypeScript chạy trên workerd; Node.js chỉ dùng cho công cụ
 

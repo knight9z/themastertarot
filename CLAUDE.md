@@ -41,7 +41,7 @@ Có thêm ba dấu đặt cạnh nhãn: **Khách tự làm** (yêu cầu vẫn �
 Chi tiết và lý do: [docs/architecture/](docs/architecture/).
 
 - **Stack:**
-  - Ứng dụng: Astro 6 (render phía server) với adapter `@astrojs/cloudflare`, TypeScript `strict`.
+  - Ứng dụng: Astro 7 (render phía server) với adapter `@astrojs/cloudflare` 14, TypeScript `strict` (D-21).
   - Runtime: Cloudflare Workers (workerd, cờ `nodejs_compat`). Đây **không phải Node.js**: trước khi thêm thư viện phải kiểm tra thư viện chạy được trên Workers (không `fs`, không module native). Node.js chỉ dùng cho công cụ build và test.
   - Dữ liệu: D1 (nội dung), R2 (ảnh, audio).
   - Đăng nhập và cache: Cloudflare Access (đăng nhập trang quản trị bằng email và mã OTP), Workers Cache (cache HTML công khai).
@@ -53,7 +53,7 @@ Chi tiết và lý do: [docs/architecture/](docs/architecture/).
 - **Phân quyền:** không chặn quyền theo Reader (Q-A21). Ngoại lệ duy nhất là cài đặt chung (`site_settings`): chỉ vai trò `owner` sửa được.
 - **Cấu hình:** cài đặt chung (link Google Form chung, fanpage, Messenger, email liên hệ) nằm trong bảng `site_settings` của D1. Cấu hình kỹ thuật (`SITE_NAME`, `MEDIA_BASE_URL`, `BLESSING_MODE`, thông tin Access) là biến môi trường trong `wrangler.jsonc`.
 - **Conventions:** ESLint (`typescript-eslint`, `eslint-plugin-astro`), Prettier (`prettier-plugin-astro`), `astro check`, npm. Bảng và cột D1 dùng snake_case tiếng Anh. Chuỗi hiển thị nằm trong `src/i18n/*.json`.
-- **Lệnh build, lint, test:** cần Node ≥ 22 (`.nvmrc`). Sau khi clone: `npm ci` rồi `npm run cf-typegen`.
+- **Lệnh build, lint, test:** cần Node ≥ 22.23.4 (`.nvmrc`). Sau khi clone: `npm ci` rồi `npm run cf-typegen`.
 
   | Lệnh | Việc làm |
   |---|---|
