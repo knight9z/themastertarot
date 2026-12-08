@@ -40,6 +40,15 @@ describe('parseTopicCounts', () => {
     expect(r.rest).toBe('- Sức khoẻ: 4 sốt\n- Công việc: 4 lá');
   });
 
+  it('chấp nhận dấu câu ngay sau "số": "5 số." và "5 số,"', () => {
+    expect(
+      parseTopicCounts('- Mối quan hệ: 5 số.\n- Công việc: 4 số, mỗi số một lá').counts,
+    ).toEqual([
+      { topic: 'Mối quan hệ', count: 5 },
+      { topic: 'Công việc', count: 4 },
+    ]);
+  });
+
   it('dòng không phải mục danh sách không thành dòng đếm', () => {
     expect(parseTopicCounts('Công việc: 4 số').counts).toEqual([]);
   });
@@ -127,5 +136,18 @@ describe('hasRepeatRule', () => {
     // "không" và "trùng" ở hai câu khác nhau.
     expect(hasRepeatRule('Không cần vội. Hãy chọn số trùng với cảm nhận.')).toBe(false);
     expect(hasRepeatRule('')).toBe(false);
+  });
+
+  it('"không" cách "chọn" quá một từ thì không phải quy tắc', () => {
+    expect(hasRepeatRule('Không quan trọng bạn chọn số nào, trùng ngày sinh cũng được.')).toBe(
+      false,
+    );
+  });
+
+  it('không ghép chữ của hai đoạn hay hai mục danh sách không có dấu chấm', () => {
+    expect(hasRepeatRule('<p>Không vội</p>\n<p>Chọn số trùng với cảm nhận</p>')).toBe(false);
+    expect(hasRepeatRule('<ul>\n<li>Không vội</li>\n<li>Chọn số trùng ý</li>\n</ul>')).toBe(false);
+    expect(hasRepeatRule('Không vội\n\nChọn số trùng với cảm nhận')).toBe(false);
+    expect(hasRepeatRule('- Không vội\n- Chọn số trùng ý')).toBe(false);
   });
 });

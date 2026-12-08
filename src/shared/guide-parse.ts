@@ -5,7 +5,8 @@
 export type TopicCount = { topic: string; count: number };
 
 // Không dùng `\b`: với cờ `u`, `\b` vẫn chỉ hiểu chữ ASCII nên sai ở "số".
-const TOPIC_COUNT_LINE = /^\s*(?:[-*]|\d+\.)\s+(.+?):\s*(\d+)\s*số(?=\s|$).*$/u;
+// Sau "số": khoảng trắng, dấu câu hoặc hết dòng ("5 số." vẫn là dòng đếm, "4 sốt" thì không).
+const TOPIC_COUNT_LINE = /^\s*(?:[-*]|\d+\.)\s+(.+?):\s*(\d+)\s*số(?=[\s.,;:!?)]|$).*$/u;
 const STEP_ITEM = /^\s*(?:\d+\.|-)\s+(.*)$/u;
 const STEP_PREFIX = /^Bước\s*\d+\s*:\s*/iu;
 
@@ -33,13 +34,20 @@ export function parseTopicCounts(markdown: string): { counts: TopicCount[]; rest
   return { counts, rest: joinRest(rest) };
 }
 
-// Trong một câu: "không", tối đa ba từ, "chọn", rồi "trùng" (không phải "trùng hợp"). So trên chữ
-// đã bỏ dấu và viết thường nên chịu được "Không được chọn", "KHÔNG CHỌN", chữ đậm, mục danh sách.
-const REPEAT_RULE = /\bkhong\s+(?:[^\s.!?]+\s+){0,3}?chon\b[^.!?]*?\btrung\b(?!\s+hop\b)/;
+// Trong một câu: "không", tối đa một từ ("được", "nên"), "chọn", rồi "trùng" (không phải "trùng
+// hợp"). So trên chữ đã bỏ dấu và viết thường nên chịu được "Không được chọn", "KHÔNG CHỌN", chữ
+// đậm, mục danh sách.
+const REPEAT_RULE = /\bkhong\s+(?:[^\s.!?]+\s+)?chon\b[^.!?]*?\btrung\b(?!\s+hop\b)/;
 
-/** Bỏ thẻ HTML, bỏ dấu tiếng Việt, viết thường; giữ dấu câu để không ghép hai câu khác nhau. */
+// Ranh giới khối không có dấu câu: hết đoạn, hết mục danh sách, tiêu đề (HTML đã render), dòng
+// trống và dòng mở đầu mục danh sách (Markdown). Xuống dòng thường trong một đoạn vẫn là cùng câu.
+const BLOCK_BOUNDARY =
+  /<\/?(?:p|li|ul|ol|h[1-6]|blockquote|div)\b[^>]*>|\n\s*\n|\n(?=\s*(?:[-*+]|\d+\.)\s)/gi;
+
+/** Bỏ thẻ HTML, bỏ dấu tiếng Việt, viết thường; ranh giới câu và khối thành dấu chấm. */
 function plain(text: string): string {
   return text
+    .replace(BLOCK_BOUNDARY, '. ')
     .replace(/<[^>]*>/g, ' ')
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
@@ -50,7 +58,8 @@ function plain(text: string): string {
 /**
  * Chữ (Markdown hoặc HTML đã render) có câu quy tắc không chọn trùng số hay chưa. TopicCountList
  * chỉ thêm RuleNote khi chữ Cách 2 chưa nói quy tắc này (CMP-44, BR-05): chữ của admin luôn giữ
- * nguyên (D-07); nhận sai thì quy tắc hiện hai lần, không bao giờ mất.
+ * nguyên (D-07). Mẫu nhận hẹp (một câu, "không" cách "chọn" tối đa một từ) để nhận nhầm thật hiếm:
+ * nhận sót thì quy tắc hiện hai lần; nhận nhầm thì RuleNote không hiện dù chữ không nói quy tắc.
  */
 export function hasRepeatRule(text: string): boolean {
   return REPEAT_RULE.test(plain(text));
