@@ -201,13 +201,15 @@ const lockIcon = kind === 401 || kind === 403 || kind === 'owner_only';
   <script>
     // Trang 500: "Sao chép mã" và "Tải lại trang" (PG-24). Không có JS thì mã vẫn hiện để chép tay.
     // Đặt trong khung để Astro render script trong <body> của trang chặn. Chỉ gắn vào nút có trên
-    // trang (biến thể khác không có nút nào nên không làm gì).
+    // trang (biến thể khác không có nút nào nên không làm gì). JS thuần, không generic TypeScript: thư
+    // mục admin đi qua bộ biến đổi JSX của Preact (tests/unit/admin-astro-scripts.test.ts).
     import { copyText } from './lib/clipboard';
 
     for (const reload of document.querySelectorAll('[data-reload-page]')) {
       reload.addEventListener('click', () => location.reload());
     }
-    for (const copy of document.querySelectorAll<HTMLElement>('[data-copy-id]')) {
+    for (const copy of document.querySelectorAll('[data-copy-id]')) {
+      if (!(copy instanceof HTMLElement)) continue;
       copy.addEventListener('click', () => {
         const status = copy.parentElement?.querySelector('[data-copy-status]');
         void copyText(copy.dataset.copyId ?? '').then((ok) => {

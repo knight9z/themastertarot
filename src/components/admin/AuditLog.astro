@@ -301,17 +301,19 @@ const capHint = ta('history.capHint', {
 
 <script>
   // "Chép lại nội dung cũ": chỉ hiện khi có JS. Không có Clipboard API hoặc trình duyệt từ chối thì báo
-  // qua Snackbar (vùng status của trang) để người dùng chọn chữ trong ô Trước rồi chép tay.
+  // qua Snackbar (vùng status của trang) để người dùng chọn chữ trong ô Trước rồi chép tay. JS thuần,
+  // không generic TypeScript: thư mục admin đi qua bộ biến đổi JSX của Preact
+  // (tests/unit/admin-astro-scripts.test.ts).
   import { copyText } from './lib/clipboard';
   import { showSnackbar } from './lib/snackbar';
 
-  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy-before]')) {
-    button.hidden = false;
+  for (const button of document.querySelectorAll('[data-copy-before]')) {
+    if (button instanceof HTMLButtonElement) button.hidden = false;
   }
   document.addEventListener('click', (event) => {
     const target = event.target instanceof Element ? event.target : null;
-    const button = target?.closest<HTMLButtonElement>('[data-copy-before]');
-    if (!button) return;
+    const button = target?.closest('[data-copy-before]');
+    if (!(button instanceof HTMLButtonElement)) return;
     const text = button.parentElement?.querySelector('.diff-text')?.textContent ?? '';
     void copyText(text).then((ok) =>
       showSnackbar((ok ? button.dataset.copied : button.dataset.copyFailed) ?? ''),

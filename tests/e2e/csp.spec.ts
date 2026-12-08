@@ -48,6 +48,37 @@ test.describe('CSP production (bản build)', () => {
     expect(errors).toEqual([]);
   });
 
+  // Review toàn nhánh #103: script của AuditLog nằm dưới src/components/admin/ nên đi qua bộ biến đổi
+  // JSX của Preact; generic TypeScript (`querySelectorAll<…>(…)`) thành phép so sánh, script ném lỗi
+  // và nút "Chép lại nội dung cũ" không bao giờ hiện. Kiểm trên bản build: nút hiện, bấm thì chép
+  // đúng nội dung cũ và Snackbar báo.
+  test('Nhật ký thay đổi: nút "Chép lại nội dung cũ" hiện và chép nội dung cũ', async ({
+    context,
+    page,
+  }) => {
+    await context.setExtraHTTPHeaders({ 'Cf-Access-Jwt-Assertion': accessJwt() });
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const errors = collectErrors(page);
+
+    await page.goto('/admin/readers/meo');
+    await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
+    const bio = page.locator('#f-short_bio-vi');
+    const old = await bio.inputValue();
+    await bio.fill(unique('Kiểm chép nội dung cũ.'));
+    await page.locator('#form-save').click();
+    await expect(page.getByText('Đã lưu. Nội dung đã lên website.')).toBeVisible();
+
+    await page.goto('/admin/history');
+    const row = page.locator('li.log').first();
+    await row.locator('summary').click();
+    const copy = row.getByRole('button', { name: /^Chép lại nội dung cũ của Mô tả ngắn \(Mèo, / });
+    await expect(copy).toBeVisible();
+    await copy.click();
+    await expect(page.getByText('Đã chép nội dung cũ của Mô tả ngắn.')).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(old);
+    expect(errors).toEqual([]);
+  });
+
   test('trang công khai: script chạy, console không có lỗi', async ({ page }) => {
     const errors = collectErrors(page);
     for (const path of PUBLIC_PAGES) {
