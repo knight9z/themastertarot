@@ -1,6 +1,6 @@
 # Kiểm tra trước ra mắt
 
-Phiên bản 0.1, ngày 08/12/2026 (T7.5). Tài liệu cho người bảo trì kỹ thuật (Việt Anh, Q-M19) và chủ dự án. Chỉ ra mắt website công khai khi **mọi ô** dưới đây đã có dấu, và chủ dự án xác nhận ở mục 9.
+Phiên bản 0.2, ngày 08/12/2026 (T7.5; 0.2: vòng sửa 1). Tài liệu cho người bảo trì kỹ thuật (Việt Anh, Q-M19) và chủ dự án. Chỉ ra mắt website công khai khi **mọi ô** dưới đây đã có dấu, và chủ dự án xác nhận ở mục 9.
 
 Trạng thái khi viết: **chưa ra mắt, mọi ô còn trống.** Chưa có tài khoản Cloudflare và tên miền (Q-M23), nên T7.1a, T7.1b, T7.4 chưa làm; nội dung thật chưa có (Q-M06, TR-15). Phần trong repo của T7.2, T7.3, T7.5 đã xong.
 
@@ -25,18 +25,42 @@ Theo [open-questions.md](../requirements/open-questions.md), các câu P2 còn m
 - [ ] Q-A01 (phần còn mở): quan hệ vợ chồng có được xem không.
 - [ ] Q-A08 (phần còn mở): hỏi tiếp ở Q-A22.
 
-Q-M01 có mặc định "cân nhắc ra mắt chỉ với các gói đã đủ thông tin": nếu khách chọn cách này, ghi rõ các gói để ẩn ở mục 4.
+Mặc định của Q-M01 trong open-questions.md có hai phần:
+
+- gói chưa có giá thì website hiện "Liên hệ" cho tới khi có giá;
+- cân nhắc ra mắt chỉ với các gói đã đủ thông tin.
+
+Mỗi gói đồng giá cho mọi Reader. Khách chọn cách nào thì ghi ở mục 4, phần Gói.
 
 ## 2. Hạ tầng và triển khai (kiểm tay trên tài khoản thật)
 
 Các bước kiểm tay của từng task M7 (implementation-plan.md mục 6), ghi kết quả vào runbook ở mục tương ứng.
 
-- [ ] T7.1a: tài nguyên Cloudflare đã tạo, deploy đầu chạy ở `workers.dev`; chưa đăng nhập thì gặp trang đăng nhập Access; ảnh tải lên R2 đọc được qua `MEDIA_BASE_URL`; `/api/admin/me` không cookie bị chặn; lifecycle rule của `tmt-backups` có trong `wrangler r2 bucket lifecycle list`. Runbook mục 1 đã viết đủ để làm lại.
+- [ ] T7.1a: tài nguyên Cloudflare đã tạo trên tài khoản giữ lâu dài:
+  - D1 `tmt-content` (location hint `apac`), R2 `tmt-media` và `tmt-backups`;
+  - đã bật Workers Observability;
+  - đã bật truy cập công khai `r2.dev` cho `tmt-media`.
+  - Deploy đầu chạy ở `workers.dev`.
+  - Chưa đăng nhập thì gặp trang đăng nhập Access. Ảnh tải lên R2 bằng tay đọc được qua `MEDIA_BASE_URL`. `/api/admin/me` không cookie bị chặn.
+  - Lifecycle rule của `tmt-backups` có trong `wrangler r2 bucket lifecycle list`.
+  - `ACCESS_TEAM_DOMAIN` đúng dạng `https://<team>.cloudflareaccess.com`. Không token nào nằm trong repo. Test đọc vars đã commit của T1.2 vẫn xanh sau khi điền giá trị thật.
+  - Runbook mục 1 đã viết đủ để làm lại.
+- [ ] T7.1a: đã đặt thời hạn phiên của ứng dụng Access (đề xuất 30 ngày, GĐ, system-architecture.md mục 5.2), kiểm lại sau khi đăng nhập thật. Ghi con số này vào runbook mục 4.1, để người bảo trì báo Reader khi gửi hướng dẫn.
 - [ ] T7.1b: chủ dự án và ba Reader được cấp quyền theo runbook mục 4.1; email có trong Access nhưng không có trong `admin_users` thấy trang 403 kèm email; `/api/admin/me` trả đúng vai trò.
 - [ ] T7.2: bật deploy tự động theo runbook mục 2.3; smoke test bằng tay với service token ra mã 0; một commit nhỏ vào `main` deploy xanh đủ bốn bước; `wrangler rollback` về bản trước chạy được (runbook mục 2.4).
 - [ ] T7.3: làm đủ runbook mục 3.9 (sao lưu chạy bằng `workflow_dispatch`, khôi phục thử vào database thử, Time Travel, lifecycle rule); ghi thời gian vào bảng mục 3.8, RTO ≤ 1 giờ. Sửa các mục GĐ của mục 3 theo kết quả.
-- [ ] T7.4: website chạy trên tên miền riêng; lần tải thứ hai phục vụ từ cache, sửa một Reader thì website đổi ngay; `/admin` trên tên miền riêng đòi đăng nhập Access; `workers.dev` không truy cập được; ảnh và audio tải từ `media.<tên-miền>`, audio tua được; dữ liệu nhập trước đó còn nguyên. Runbook mục 7 đã viết.
-- [ ] Các mục GĐ của runbook mục 4 và 6 (tên menu dashboard, quyền token, hành vi khi vượt hạn mức) đã kiểm trên tài khoản thật và sửa lại.
+- [ ] T7.4: đã kiểm giới hạn hiện hành của Workers Cache (AR-03). Nếu không phù hợp: đã báo lại và dùng phương án dự phòng của TD-15.
+- [ ] T7.4: website chạy trên tên miền riêng.
+  - `curl -I` hai lần: lần hai phục vụ từ cache. Sửa một Reader thì website đổi ngay (xoá cache theo tag).
+  - `/admin` trên tên miền riêng đòi đăng nhập Access. `workers.dev` và preview URL không truy cập được.
+  - `MEDIA_BASE_URL` = `https://media.<tên-miền>`, `ACCESS_AUD` mới. Test vars đã commit của T1.2 vẫn xanh.
+  - Ảnh và audio tải từ `media.<tên-miền>` với `Cache-Control: immutable`; audio tua được (Range).
+  - Dữ liệu nhập trước đó còn nguyên.
+  - Đã đổi variable `PRODUCTION_URL`. Runbook mục 7 đã viết.
+- [ ] Các mục GĐ của runbook đã kiểm trên tài khoản thật và sửa lại:
+  - mục 2.2: quyền của token deploy;
+  - mục 4: tên menu dashboard, revoke session;
+  - mục 6: tên menu dashboard, hành vi khi vượt hạn mức.
 
 ## 3. CI: mục còn mở tới lần chạy đầu trên GitHub
 
@@ -70,7 +94,10 @@ Kiểm trên trang quản trị của production. Mọi nội dung do Reader và
 **Gói** (Q-M01, Q-M02):
 
 - [ ] Tarot basic: giá 99.000đ, mô tả, kết quả nhận được, Reader nhận gói đúng Q-M03, đang bật.
-- [ ] Các gói còn lại: đủ nội dung và đang bật, hoặc được khách đồng ý ẩn khi ra mắt (ghi tên gói: …).
+- [ ] Mỗi gói còn lại (Bản đồ sao cơ bản, Tarot chuyên sâu, Gọi tên vòng lặp tâm thức, Giải mã sứ mệnh và bài học linh hồn) ở một trong ba trạng thái, ghi trạng thái cạnh tên gói:
+  - đủ nội dung, có giá, đang bật;
+  - đang bật, chưa có giá (website hiện "Liên hệ") theo mặc định Q-M01, và khách đồng ý;
+  - đang ẩn khi ra mắt (ra mắt chỉ với các gói đã đủ thông tin, Q-M01), và khách đồng ý.
 
 **Nội dung chung và hướng dẫn:**
 
@@ -105,6 +132,8 @@ Theo [test-report.md](test-report.md). Mọi dòng của bảng mục 2 phải "
 ## 7. Hướng dẫn sử dụng và vận hành
 
 - [ ] Một Reader làm theo [admin-guide.md](../operations/admin-guide.md) trên điện thoại của mình, tự đổi ảnh đại diện mà không cần hỏi thêm (test case của T7.5). Ghi tên Reader, điện thoại, ngày.
+- [ ] Bản hướng dẫn gửi Reader (`npm run docs:guide`, runbook mục 4.1 bước 4) mở được trên điện thoại và thấy đủ ảnh. Thử cả file PDF và file HTML, mở từ Zalo hoặc Messenger trên iOS và Android.
+- [ ] Hướng dẫn có ghi thời hạn phiên đăng nhập thật (đặt ở T7.1a), hoặc người bảo trì đã báo con số này cho từng Reader khi gửi hướng dẫn.
 - [ ] Đã bổ sung ảnh màn hình đăng nhập Access thật vào admin-guide.md mục 2 (sau T7.1a) và kiểm lại chữ trên màn hình (nút "Send login code", địa chỉ gửi thư).
 - [ ] Mọi người sửa nội dung đã đánh dấu thư của `noreply@notify.cloudflare.com` là "không phải thư rác" (AR-06).
 - [ ] Ảnh trong admin-guide.md chụp lại bằng `npm run docs:screenshots` nếu giao diện quản trị đã đổi.

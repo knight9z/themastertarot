@@ -11,6 +11,9 @@ dist/
 test-results/
 playwright-report/
 
+# Bản hướng dẫn gửi Reader (`npm run docs:guide`)
+guide-out/
+
 # Sinh bởi `npm run cf-typegen`
 worker-configuration.d.ts
 

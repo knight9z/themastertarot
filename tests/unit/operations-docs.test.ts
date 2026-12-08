@@ -25,10 +25,43 @@ function guideImages(): { alt: string; file: string }[] {
   }));
 }
 
-/** Mẫu i18n thành regex: `{tên}` khớp chữ bất kỳ. */
+/** Tham số mang số (đếm, giới hạn, phần trăm, vị trí); `{max}` của dung lượng có thêm đơn vị. */
+const NUMERIC_PARAMS = new Set([
+  'n',
+  'max',
+  'min',
+  'total',
+  'shown',
+  'pos',
+  'pct',
+  'on',
+  'off',
+  'count',
+  'len',
+  'left',
+  'done',
+  'days',
+  'added',
+  'all',
+  'active',
+  'size',
+]);
+const NUMBER = String.raw`\d[\d.,]*(?: ?[KMG]?B)?`;
+/** Tham số tên (Reader, gói, nhãn trường…): một tới bốn từ trọn vẹn, mỗi từ bắt đầu bằng chữ hoặc số. */
+const WORD = String.raw`[\p{L}\p{N}][\p{L}\p{N}.@'’-]*`;
+const NAME = `${WORD}(?: ${WORD}){0,3}`;
+
+/** Mẫu i18n thành regex: `{số}` chỉ khớp số, `{tên}` chỉ khớp vài từ. */
 function templateRegex(template: string): RegExp {
-  const parts = template.split(/\{\w+\}/).map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-  return new RegExp(`^${parts.join('.+')}$`);
+  const source = template
+    .split(/(\{\w+\})/)
+    .map((part) => {
+      const param = /^\{(\w+)\}$/.exec(part)?.[1];
+      if (param) return NUMERIC_PARAMS.has(param) ? NUMBER : NAME;
+      return part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    })
+    .join('');
+  return new RegExp(`^${source}$`, 'u');
 }
 
 // Bỏ mẫu chỉ gồm tham số và dấu (vd. `{label} {n}`, `{n}/{max}`): mẫu đó khớp mọi chữ.
@@ -45,6 +78,17 @@ describe('isI18nLabel', () => {
     expect(isI18nLabel('Ẩn Mèo khỏi website?')).toBe(true);
     expect(isI18nLabel('một lần')).toBe(false);
     expect(isI18nLabel('Lưu ngay')).toBe(false);
+  });
+
+  it('tham số số chỉ khớp số; tham số tên chỉ khớp vài từ, trọn từ', () => {
+    // "{n} thay đổi" (history.count) không được nhận nhãn thiếu số.
+    expect(isI18nLabel('Xem thay đổi')).toBe(false);
+    expect(isI18nLabel('Xem thay đổi (3 mục)')).toBe(true);
+    expect(isI18nLabel('Còn thiếu 2 mục nên chưa bật được Hiện trên website')).toBe(true);
+    expect(isI18nLabel('Còn thiếu vài mục nên chưa bật được Hiện trên website')).toBe(false);
+    expect(isI18nLabel('Hồ sơ Lan Uyên')).toBe(true);
+    // Tham số tên ở đầu hoặc cuối mẫu không nuốt cả một câu dài.
+    expect(isI18nLabel('Hồ sơ của bạn được hiện ngay sau khi lưu xong')).toBe(false);
   });
 });
 

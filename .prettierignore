@@ -5,6 +5,7 @@ dist/
 .claude/
 test-results/
 playwright-report/
+guide-out/
 package-lock.json
 worker-configuration.d.ts
 # Tài liệu viết tay, không định dạng tự động.

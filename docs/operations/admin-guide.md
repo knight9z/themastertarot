@@ -1,19 +1,19 @@
 # Hướng dẫn dùng trang quản trị
 
-Phiên bản 0.1, ngày 08/12/2026 (T7.5). Dành cho Reader và chủ dự án của The Masters Tarot. Viết cho người dùng điện thoại, không cần biết kỹ thuật.
+Phiên bản 0.2, ngày 08/12/2026. Dành cho Reader và chủ dự án của The Masters Tarot. Viết cho người dùng điện thoại, không cần biết kỹ thuật.
 
 Chữ in đậm trong hướng dẫn này là đúng tên nút, dòng chữ bạn thấy trên màn hình, vd. **Lưu**.
 
-Ảnh minh hoạ chụp từ bản chạy thử với dữ liệu giả, nên tên, ảnh và email trong ảnh không phải thật. Trên trang thật, bạn sẽ thấy tên và ảnh của mình. Màn hình đăng nhập (mục 2) chưa có ảnh: sẽ bổ sung khi trang quản trị thật đã dựng xong (sau T7.1a).
-
-Người bảo trì kỹ thuật cập nhật lại ảnh bằng lệnh `npm run docs:screenshots`.
+Ảnh minh hoạ chụp từ bản chạy thử với dữ liệu giả, nên tên, ảnh và email trong ảnh không phải thật. Trên trang thật, bạn sẽ thấy tên và ảnh của mình. Màn hình đăng nhập (mục 2) chưa có ảnh: sẽ bổ sung khi trang quản trị thật đã dựng xong.
 
 ## 1. Trước khi bắt đầu
 
 Bạn cần:
 
 - Một email đã được người bảo trì kỹ thuật cấp quyền. Không có mật khẩu: mỗi lần đăng nhập, hệ thống gửi một mã về email đó.
-- Địa chỉ trang quản trị do người bảo trì gửi. Địa chỉ có dạng `<địa chỉ website>/admin`. Nên lưu vào màn hình chính của điện thoại để mở cho nhanh.
+- Địa chỉ trang quản trị do người bảo trì gửi. Địa chỉ có dạng `<địa chỉ website>/admin`.
+
+Mở địa chỉ này bằng Safari (iPhone) hoặc Chrome (Android), không mở ngay trong Zalo hay Messenger. Trình duyệt bên trong Zalo, Messenger hay quên phiên đăng nhập, nên bạn phải nhập mã nhiều lần hơn. Trong Zalo hoặc Messenger, bấm vào link rồi chọn mở bằng trình duyệt. Sau đó nên lưu trang vào màn hình chính để lần sau mở cho nhanh.
 
 Bấm Lưu là nội dung lên website ngay, không cần ai duyệt.
 
@@ -31,7 +31,7 @@ Lưu ý:
 
 - Mã chỉ dùng được một lần và hết hạn sau 10 phút. Bấm gửi mã lần nữa thì mã cũ hết dùng được.
 - Báo "This One-Time PIN has already been used" (mã đã được dùng): bấm "Request new code" để lấy mã mới.
-- Sau khi đăng nhập, điện thoại nhớ bạn khoảng 30 ngày (con số này người bảo trì có thể đổi). Hết thời gian đó thì đăng nhập lại như trên.
+- Sau khi đăng nhập, trình duyệt nhớ bạn trong một thời gian, nên không phải lần nào cũng nhập mã. Thời gian này người bảo trì sẽ báo khi cấp quyền. Hết thời gian đó thì đăng nhập lại như trên.
 
 ### Đánh dấu thư của Cloudflare là "không phải thư rác"
 
@@ -71,6 +71,12 @@ Sau khi đăng nhập, bạn thấy trang đầu:
 - **Sửa hồ sơ của tôi** mở trang sửa hồ sơ (mục 6).
 - **Xem trên website** mở thẻ của bạn trên website, ở tab mới.
 
+Nếu thay cho thẻ **Hồ sơ của tôi**, trang đầu báo **Tài khoản của bạn chưa gắn với hồ sơ Reader nào**: bạn vẫn sửa được hồ sơ của mình.
+
+1. Bấm **Mở danh sách Reader**.
+2. Bấm vào tên của bạn để mở hồ sơ, sửa như mục 6.
+3. Nhắn người bảo trì kỹ thuật gắn tài khoản với hồ sơ của bạn, để lần sau có thẻ **Hồ sơ của tôi**.
+
 Bấm **Menu** ở góc trên để đi tới các mục khác. Bấm **Đóng** để tắt menu. Cuối menu có nút **Đăng xuất**.
 
 ![Menu đang mở: Trang đầu, Hồ sơ của tôi, Reader, Gói dịch vụ, Danh mục, Chủ đề, Hướng dẫn trải bài, Nội dung chung, Thông điệp vũ trụ, Thư viện ảnh và audio, Nhật ký thay đổi](images/menu.png)
@@ -94,6 +100,8 @@ Mọi lần sửa đều ghi vào **Nhật ký thay đổi**: ai sửa, lúc nà
 
 ![Sau khi bấm Lưu: hộp xanh "Đã lưu. Nội dung đã lên website." kèm link "Xem trên website"; thanh dưới cùng ghi "Đã lưu lúc …"](images/da-luu.png)
 
+Nếu trang báo **Đã lưu. Hồ sơ đang ẩn nên chưa hiện trên website.**: nội dung đã lưu rồi, nhưng thẻ của bạn đang ẩn nên website chưa hiện. Xem mục 9 để bật **Hiện trên website**.
+
 Chưa bấm **Lưu** thì website chưa đổi gì. Rời trang khi còn **Có thay đổi chưa lưu**, phần vừa sửa sẽ mất.
 
 ## 7. Đổi ảnh đại diện
@@ -110,7 +118,7 @@ Chưa bấm **Lưu** thì website chưa đổi gì. Rời trang khi còn **Có t
 
    ![Ảnh mới đã tải lên, chưa lưu: dòng "Ảnh mới sẽ lên website khi bạn bấm Lưu." và nút "Lưu" ở thanh dưới cùng](images/anh-moi-chua-luu.png)
 
-5. Bấm **Lưu**. Thấy **Đã lưu. Nội dung đã lên website.** là xong.
+5. Bấm **Lưu**. Thấy **Đã lưu. Nội dung đã lên website.** là xong. Nếu thấy **Đã lưu. Hồ sơ đang ẩn nên chưa hiện trên website.** thì ảnh đã lưu, nhưng hồ sơ đang ẩn (mục 9).
 
 Ảnh đã từng tải lên thì bấm **Chọn từ thư viện** thay vì tải lại.
 
@@ -169,8 +177,10 @@ Không cần nhờ người bảo trì, không phải chờ: lưu xong là websi
 
 | Bạn thấy | Làm gì |
 |---|---|
-| **Chưa lưu được vì mất kết nối mạng** | Kiểm wifi hoặc 4G, rồi bấm **Lưu** lần nữa. Nội dung đã gõ vẫn còn |
+| **Chưa lưu được vì mất kết nối mạng** | Kiểm wifi hoặc 4G, rồi bấm **Lưu lại**. Nội dung đã gõ vẫn còn |
 | **Phiên đăng nhập đã hết hạn nên chưa lưu được** | Bấm **Đăng nhập lại ở tab mới**, đăng nhập (mục 2), quay lại tab cũ bấm **Lưu** |
-| **Nội dung này vừa được lưu ở nơi khác** | Có người (hoặc chính bạn ở tab khác) vừa lưu bản mới hơn. Bấm **Sao chép phần đã sửa**, bấm **Tải lại bản mới nhất**, rồi dán lại phần của bạn và bấm **Lưu** |
-| **Chưa lưu được do lỗi hệ thống** hoặc **Trang quản trị đang gặp lỗi** | Thử lại sau ít phút. Vẫn lỗi thì bấm **Sao chép mã** và gửi mã đó cho người bảo trì |
+| **Nội dung này vừa được lưu ở nơi khác**, có ô **Phần bạn đã sửa** | Có người (hoặc chính bạn ở tab khác) vừa lưu bản mới hơn. Bấm **Sao chép phần đã sửa**, bấm **Tải lại bản mới nhất**, dán lại phần của bạn rồi bấm **Lưu** |
+| **Nội dung này vừa được lưu ở nơi khác**, ghi **Phần bạn đổi không phải chữ (ảnh, lựa chọn hoặc thứ tự). Sau khi tải lại, hãy làm lại các thay đổi đó.** | Bạn vừa đổi ảnh, audio hay công tắc nên không có gì để sao chép. Bấm **Tải lại bản mới nhất**, làm lại thay đổi đó rồi bấm **Lưu** |
+| **Chưa lưu được do lỗi hệ thống** (hộp báo lỗi trong trang sửa) | Nội dung vẫn còn trên trang. Chờ ít phút rồi bấm **Lưu lại**. Vẫn lỗi thì chụp màn hình hộp báo lỗi, hoặc ghi lại mã sau dòng **Nếu vẫn lỗi, gửi mã này cho người bảo trì kỹ thuật:**, rồi gửi cho người bảo trì |
+| **Trang quản trị đang gặp lỗi** (cả trang là trang lỗi) | Bấm **Tải lại trang** sau ít phút. Vẫn lỗi thì bấm **Sao chép mã** và gửi mã đó cho người bảo trì |
 | **Tài khoản chưa được cấp quyền** | Xem mục 3 |

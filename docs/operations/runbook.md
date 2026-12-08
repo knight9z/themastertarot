@@ -1,6 +1,6 @@
 # Sổ tay vận hành (runbook)
 
-Phiên bản 0.4, ngày 08/12/2026 (0.2: thứ tự quay lui dữ liệu, đọc status smoke test; 0.3: mục 3 "Sao lưu và khôi phục", T7.3; 0.4: mục 4–7, T7.5). Tài liệu cho người bảo trì kỹ thuật (Việt Anh, Q-M19): dựng môi trường, deploy, quay lui, sao lưu, cấp quyền, đổi link form, theo dõi hạn mức. Mỗi task của milestone M7 bổ sung một mục (implementation-plan.md mục 6, M7). Bản này có mục "Deploy và quay lui" (T7.2), "Sao lưu và khôi phục" (T7.3), "Cấp và thu quyền quản trị", "Đổi link Google Form", "Theo dõi dashboard và hạn mức gói Free" (T7.5). Tài khoản Cloudflare chưa có (chờ Q-M23), nên các lệnh `--remote` và các bước trên dashboard chưa chạy thử trên tài khoản thật.
+Phiên bản 0.5, ngày 08/12/2026 (0.2: thứ tự quay lui dữ liệu, đọc status smoke test; 0.3: mục 3 "Sao lưu và khôi phục", T7.3; 0.4: mục 4–7, T7.5; 0.5: bản hướng dẫn gửi Reader, cấu hình wrangler của admin-user, T7.5 vòng sửa 1). Tài liệu cho người bảo trì kỹ thuật (Việt Anh, Q-M19): dựng môi trường, deploy, quay lui, sao lưu, cấp quyền, đổi link form, theo dõi hạn mức. Mỗi task của milestone M7 bổ sung một mục (implementation-plan.md mục 6, M7). Bản này có mục "Deploy và quay lui" (T7.2), "Sao lưu và khôi phục" (T7.3), "Cấp và thu quyền quản trị", "Đổi link Google Form", "Theo dõi dashboard và hạn mức gói Free" (T7.5). Tài khoản Cloudflare chưa có (chờ Q-M23), nên các lệnh `--remote` và các bước trên dashboard chưa chạy thử trên tài khoản thật.
 
 Hướng dẫn cho Reader và chủ dự án: [admin-guide.md](admin-guide.md). Kiểm tra trước ra mắt: [launch-checklist.md](../implementation/launch-checklist.md).
 
@@ -275,7 +275,7 @@ Không nhập đè lên `tmt-content`: bản xuất chỉ nhập được vào d
    ```
 
 6. **Đưa lên `main`:** commit thay đổi `wrangler.jsonc`, push vào `main`, rồi đặt lại `DEPLOY_ENABLED` = `true` (lần deploy sau dùng database mới). Xoá cache HTML như mục 3.5.
-7. **Sau đó:** `scripts/backup.sh` chọn database theo binding nên tự xuất database mới. Các lệnh ở mục 2.5 (Time Travel) dùng tên database: thay `tmt-content` bằng tên mới. Các lệnh ở mục 3.7 dùng binding `DB -c wrangler.jsonc` nên tự theo database mới. Lịch sử Time Travel của database mới bắt đầu từ lúc tạo. Giữ database cũ ít nhất 7 ngày (còn Time Travel của nó) rồi mới `npx wrangler d1 delete tmt-content`.
+7. **Sau đó:** `scripts/backup.sh` chọn database theo binding nên tự xuất database mới. Các lệnh ở mục 2.5 (Time Travel) dùng tên database: thay `tmt-content` bằng tên mới. Các lệnh ở mục 3.7 dùng binding `DB -c wrangler.jsonc` nên tự theo database mới. `npm run admin-user -- … --remote` (mục 4) không truyền `-c`: chạy `npm run build` lại sau khi đổi `wrangler.jsonc`, hoặc xoá `.wrangler/deploy/config.json`, trước khi dùng lệnh đó (lý do ở mục 4). Lịch sử Time Travel của database mới bắt đầu từ lúc tạo. Giữ database cũ ít nhất 7 ngày (còn Time Travel của nó) rồi mới `npx wrangler d1 delete tmt-content`.
 
 Chỉ cần lại vài bản ghi (không thay cả database): làm bước 2–4, đọc bản ghi trong database mới bằng `wrangler d1 execute tmt-content-20261208 --remote --command "SELECT …"`, ghi lại vào production như mục 3.7, rồi xoá database mới.
 
@@ -285,9 +285,9 @@ Mỗi thao tác ghi trên trang quản trị thêm một dòng `audit_log` (data
 
 **Cách 1, nên dùng: qua trang quản trị.** Lưu qua trang quản trị có sẵn kiểm đụng độ `expected_updated_at`, ghi `audit_log` và xoá cache.
 
-1. Mở `/admin/history`, lọc theo Nội dung, Người làm, Thao tác; tìm lần sửa nhầm, bấm "Xem thay đổi" để thấy cột Trước và Sau.
-2. Mở mục đó trên trang quản trị, chép giá trị cột Trước vào các trường, bấm Lưu.
-3. Mục đã bị xoá (`delete`): tạo lại bằng nút Thêm với giá trị cột Trước, chọn lại Reader, công cụ, ảnh. File media đã xoá thì R2 cũng đã xoá object: upload lại từ máy người sửa (system-architecture.md mục 9.5).
+1. Mở `/admin/history`, lọc theo Nội dung, Người làm, Thao tác; tìm lần sửa nhầm. Với dòng sửa, bấm "Xem thay đổi (n mục)" (n là số trường đã đổi) để thấy cột Trước và Sau.
+2. Mở mục đó trên trang quản trị, chép giá trị cột Trước vào các trường (nút "Chép lại nội dung cũ" chép một trường), bấm Lưu.
+3. Mục đã bị xoá (`delete`): ở dòng xoá, bấm "Xem nội dung trước khi xoá", rồi tạo lại bằng nút Thêm với các giá trị đó, chọn lại Reader, công cụ, ảnh. File media đã xoá thì R2 cũng đã xoá object: upload lại từ máy người sửa (system-architecture.md mục 9.5).
 
 **Cách 2: bằng SQL**, khi trường quá dài để chép tay hoặc trang quản trị không sửa được. Chạy `--file` để cả file là một giao dịch. Ví dụ lấy lại `full_bio` của Reader `meo` theo bản trước của dòng nhật ký `123`:
 
@@ -356,6 +356,12 @@ Mỗi người sửa nội dung cần **hai thứ**: email nằm trong chính s�
 
 Thao tác trên `admin_users` dùng `npm run admin-user` (`seed/admin-user.mjs`). Mặc định chạy trên D1 **local**; thêm `--remote` để chạy trên D1 production (cần `CLOUDFLARE_API_TOKEN` quyền D1 Edit và `CLOUDFLARE_ACCOUNT_ID`, nhập token bằng `read -rs` như mục 3.3, hoặc đã `wrangler login`). Script kiểm email, vai trò, mã Reader rồi mới sinh SQL; sai thì in cách dùng và thoát mã 1. Thay đổi bằng script **không** ghi `audit_log`: nhật ký chỉ ghi thao tác trên trang quản trị.
 
+**Cẩn thận với cấu hình wrangler:** script gọi `wrangler d1 execute DB` **không** có `-c wrangler.jsonc`. Sau mỗi lần `npm run build`, adapter Cloudflare ghi `.wrangler/deploy/config.json` trỏ wrangler sang `dist/server/wrangler.json` của lần build đó. Nếu `wrangler.jsonc` đã đổi sau lần build (vd. `database_id` mới ở mục 3.6), script sẽ ghi vào database cũ. Trước mọi lệnh `admin-user … --remote`:
+
+1. chạy lại `npm run build`, hoặc xoá `.wrangler/deploy/config.json` để wrangler đọc thẳng `wrangler.jsonc`;
+2. chạy lệnh `admin-user`;
+3. kiểm kết quả bằng lệnh xem người dùng ở mục 4.2 (lệnh đó có `-c wrangler.jsonc`).
+
 | Lệnh | Việc làm |
 |---|---|
 | `npm run admin-user -- add --email <email> --name "<tên>" --role owner\|reader [--reader <id>] [--remote]` | Thêm người dùng mới, đang bật. `--reader` gắn với hồ sơ Reader để có thẻ "Hồ sơ của tôi" |
@@ -376,7 +382,15 @@ Ràng buộc của bảng (database-design.md mục 5.16): email không trùng (
    ```
 
    Chủ dự án: `--role owner`, thường không có `--reader`. Chỉ `owner` mở được Cài đặt chung (F-AD10); mọi phần khác hai vai trò sửa như nhau (Q-A21).
-4. **Kiểm:** người được cấp mở `/admin`, nhận mã, vào được trang đầu, thấy đúng lời chào. Gửi họ [admin-guide.md](admin-guide.md), nhắc đánh dấu thư của `noreply@notify.cloudflare.com` là "không phải thư rác" (AR-06).
+4. **Gửi hướng dẫn và kiểm:** Reader không có GitHub nên không mở được file `.md` trong repo. Tạo bản đọc được trên điện thoại:
+
+   ```bash
+   npm run docs:guide
+   ```
+
+   Lệnh ghi `guide-out/huong-dan-quan-tri.html` (một file, ảnh nhúng sẵn) và `guide-out/huong-dan-quan-tri.pdf` (cần `npx playwright install chromium` một lần). Thư mục `guide-out/` không commit. Gửi file PDF (hoặc HTML) qua Zalo, Messenger hay email, kèm địa chỉ trang quản trị và thời hạn phiên đăng nhập đã đặt ở T7.1a. Nhắc người nhận đánh dấu thư của `noreply@notify.cloudflare.com` là "không phải thư rác" (AR-06). Người được cấp mở `/admin`, nhận mã, vào được trang đầu, thấy đúng lời chào.
+
+   Giao diện quản trị đổi thì chụp lại ảnh của hướng dẫn bằng `npm run docs:screenshots` (xoá D1 local, xem CLAUDE.md), rồi tạo lại bản gửi.
 5. Ngoài website (khách tự làm, UF-09): thêm Reader vào lựa chọn của Google Form chung, label Gmail.
 
 ### 4.2. Người dùng báo không vào được
@@ -431,7 +445,12 @@ Mọi nút "Đặt lịch" trên thẻ Reader và trang gói dùng một link, `
 4. Chỉ đóng form cũ sau khi đã đổi link: form đã đóng mà link chưa đổi thì mọi nút Đặt lịch dẫn tới form đóng (EX-20).
 5. Đổi Reader, gói hay chủ đề trên website thì sửa cả lựa chọn trong Google Form (khách tự làm, TR-02).
 
-Chủ dự án không vào được: người bảo trì sửa thay trên trang quản trị nếu tài khoản của mình có vai trò `owner` (cấp tạm theo mục 4.4 nếu cần). Không sửa link bằng SQL trừ khi trang quản trị hỏng; khi đó cập nhật `site_settings` (một dòng, `id = 1`) rồi xoá cache như mục 3.5.
+Chủ dự án không vào được: người bảo trì sửa thay trên trang quản trị nếu tài khoản của mình có vai trò `owner` (cấp tạm theo mục 4.4 nếu cần). Không sửa link bằng SQL trừ khi trang quản trị hỏng. Khi đó:
+
+1. Cập nhật `site_settings` bằng SQL (một dòng, `id = 1`).
+2. Sửa SQL không xoá cache HTML. Cách xoá cache duy nhất là lưu một thay đổi trên trang quản trị (mục 3.5), mà trang quản trị đang hỏng. Vì vậy, cho tới khi trang quản trị chạy lại, website có thể vẫn hiện link cũ tới 24 giờ.
+3. Trang quản trị chạy lại thì xoá cache ngay: sửa rồi sửa lại một mục như mục 3.5.
+4. Báo chủ dự án về khoảng thời gian link cũ có thể còn hiện, và đừng đóng form cũ trong khoảng đó.
 
 ## 6. Theo dõi dashboard và hạn mức gói Free
 
