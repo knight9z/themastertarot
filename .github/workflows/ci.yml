@@ -8,9 +8,12 @@ on:
 permissions:
   contents: read
 
+# Push mới huỷ lần chạy cũ của cùng nhánh, trừ `main`: huỷ cả lần chạy sẽ huỷ luôn job `deploy` đang
+# chạy dở (concurrency của job không chặn được việc huỷ ở mức workflow). Trên `main` lần chạy mới chờ lần
+# đang chạy xong (GitHub giữ một lần chờ: lần chờ cũ hơn được thay bằng lần mới, chứa commit mới hơn).
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   check:
@@ -24,6 +27,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run cf-typegen
+      # scripts/smoke.sh chạy trong job `deploy`; ShellCheck có sẵn trên ubuntu-latest.
+      - run: shellcheck scripts/smoke.sh
       - run: npm run check
       - run: npm run lint
       - run: npm run format:check
@@ -81,3 +86,48 @@ jobs:
       - run: npm ci
       - run: npm run cf-typegen
       - run: npm run check:budgets
+
+  # Triển khai tự động (T7.2, TD-22; system-architecture.md mục 8). Chỉ khi push vào `main`, mọi job kiểm
+  # tra xanh và repository variable DEPLOY_ENABLED = 'true' (bật sau khi dựng môi trường T7.1a; trước đó
+  # job bị bỏ qua, không đỏ). Thứ tự: build, áp migration D1 (luôn trước deploy), `wrangler deploy`,
+  # smoke test. Hỏng thì quay lui theo docs/operations/runbook.md mục "Deploy và quay lui".
+  deploy:
+    name: Deploy production
+    needs: [check, e2e, budgets]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    # Không bao giờ huỷ giữa chừng một lần deploy; lần sau chờ lần trước xong.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # Build trước bước đụng tới Cloudflare: build lỗi thì chưa có gì thay đổi trên production.
+      - run: npm run build
+      # `-c wrangler.jsonc`: đọc cấu hình gốc; sau build, wrangler không có `-c` sẽ chuyển sang
+      # dist/server/wrangler.json (.wrangler/deploy/config.json của adapter), dùng cho `wrangler deploy`.
+      - name: Áp migration D1 (remote)
+        run: npx wrangler d1 migrations apply DB --remote -c wrangler.jsonc
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Deploy Worker
+        run: npx wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      # URL qua biến môi trường, không chèn thẳng vào lệnh shell.
+      - name: Smoke test (/ và /api/health)
+        run: scripts/smoke.sh "$PRODUCTION_URL"
+        env:
+          PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
