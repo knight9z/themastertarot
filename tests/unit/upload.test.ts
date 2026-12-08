@@ -69,7 +69,11 @@ class FakeXhr implements UploadXhr {
   }
 }
 
-function setup(file: File, kind: 'image' | 'audio' = 'image') {
+function setup(
+  file: File,
+  kind: 'image' | 'audio' = 'image',
+  sessionExpired: () => Promise<boolean> = () => Promise.resolve(false),
+) {
   const xhr = new FakeXhr();
   const makeXhr = vi.fn(() => xhr);
   const onProgress = vi.fn();
@@ -77,6 +81,7 @@ function setup(file: File, kind: 'image' | 'audio' = 'image') {
     xhr: makeXhr,
     dimensions: () => Promise.resolve({ width: 1200, height: 1800 }),
     onProgress,
+    sessionExpired,
   });
   return { xhr, makeXhr, onProgress, handle };
 }
@@ -215,6 +220,51 @@ describe('uploadFile: gửi và nhận', () => {
     const snack = vi.fn();
     expect(reportUpload(result, { kind: 'image', sizeBytes: 10 }, snack)).toBeNull();
     expect(snack).toHaveBeenCalledWith(ta('form.action.network'));
+  });
+
+  // Phiên Access hết hạn: Access redirect sang origin khác, XHR chỉ thấy status 0 như mất mạng. Hỏi
+  // lại GET /api/admin/me (adminFetch, redirect manual) để phân biệt.
+  it('lỗi "mạng" mà phiên đã hết (probe /api/admin/me báo auth) → kind "auth", báo đăng nhập lại', async () => {
+    const probe = vi.fn(() => Promise.resolve(true));
+    const { xhr, handle } = setup(file('anh.jpg', 'image/jpeg'), 'image', probe);
+    await sent();
+    xhr.fail();
+    const result = await handle.promise;
+    expect(probe).toHaveBeenCalledTimes(1);
+    expect(result).toEqual({ ok: false, kind: 'auth', error: null, requestId: null });
+    const snack = vi.fn();
+    expect(reportUpload(result, { kind: 'image', sizeBytes: 10 }, snack)).toMatchObject({
+      message: ta('form.action.session'),
+      session: true,
+    });
+  });
+
+  it('probe /api/admin/me lỗi (ném) → vẫn là "network"', async () => {
+    const { xhr, handle } = setup(file('anh.jpg', 'image/jpeg'), 'image', () =>
+      Promise.reject(new Error('offline')),
+    );
+    await sent();
+    xhr.fail();
+    expect(await handle.promise).toEqual({
+      ok: false,
+      kind: 'network',
+      error: null,
+      requestId: null,
+    });
+  });
+
+  it('bấm Huỷ khi đang hỏi lại phiên → "cancelled"', async () => {
+    let answer: (expired: boolean) => void = () => {};
+    const { xhr, handle } = setup(
+      file('anh.jpg', 'image/jpeg'),
+      'image',
+      () => new Promise<boolean>((r) => (answer = r)),
+    );
+    await sent();
+    xhr.fail();
+    handle.cancel();
+    answer(true);
+    expect(await handle.promise).toEqual({ ok: false, kind: 'cancelled' });
   });
 
   it('415 UNSUPPORTED_FILE_TYPE (HEIC đổi đuôi .jpg) → validation giữ error.code; câu giống ca .heic', async () => {

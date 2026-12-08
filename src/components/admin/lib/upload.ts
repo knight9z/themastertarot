@@ -14,7 +14,7 @@ import type { MediaKind } from '../../../shared/enums';
 import { formatFileSize } from '../../../shared/format';
 import { LIMITS } from '../../../shared/limits';
 import { matchMediaFormat } from '../../../shared/media-formats';
-import { failureFrom, type ApiResult } from './api';
+import { adminFetch, failureFrom, type ApiResult } from './api';
 import { showSnackbar } from './snackbar';
 
 export const MEDIA_API_PATH = '/api/admin/media';
@@ -55,7 +55,17 @@ export type UploadDeps = {
   dimensions?: (file: File) => Promise<Dimensions | null>;
   /** Tiến độ 0–100; 100 chỉ khi server đã nhận và lưu file. */
   onProgress(percent: number): void;
+  /** Phiên đăng nhập đã hết chưa (sau lỗi "mạng" của XHR); mặc định hỏi `GET /api/admin/me`. */
+  sessionExpired?: () => Promise<boolean>;
 };
+
+export const ME_API_PATH = '/api/admin/me';
+
+/** `GET /api/admin/me` qua adminFetch (redirect manual): phiên Access hết hạn thì kind `auth`. */
+async function probeSessionExpired(): Promise<boolean> {
+  const result = await adminFetch('GET', ME_API_PATH);
+  return !result.ok && result.kind === 'auth';
+}
 
 export type UploadHandle = { promise: Promise<UploadResult>; cancel(): void };
 
@@ -241,7 +251,16 @@ export function uploadFile(file: File, kind: MediaKind, deps: UploadDeps): Uploa
       if (result.ok) deps.onProgress(100);
       settle(result);
     };
-    req.onerror = () => settle({ ok: false, kind: 'network', error: null, requestId: null });
+    // Phiên Access hết hạn: Access redirect POST sang origin khác, XHR không thấy redirect mà chỉ
+    // báo lỗi (status 0) như mất mạng. Hỏi lại phiên để báo đăng nhập lại thay vì "mất mạng".
+    req.onerror = () => {
+      const probe = deps.sessionExpired ?? probeSessionExpired;
+      void probe()
+        .catch(() => false)
+        .then((expired) =>
+          settle({ ok: false, kind: expired ? 'auth' : 'network', error: null, requestId: null }),
+        );
+    };
     req.onabort = () => settle({ ok: false, kind: 'cancelled' });
     req.send(body);
   };

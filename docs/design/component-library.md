@@ -1093,7 +1093,7 @@ Cột "Dùng ở" ghi đường dẫn thật của trang. Mã trang và bản m�
 | Yêu cầu | VAL-16, TD-14, Q-M24 |
 
 - **Cấu tạo.** `ul.up-list > li.up-row[data-state]` (`.up-icon`, `.up-body` gồm `.up-name`, `.progress`, `.up-text`; `.up-act`). Nút chọn file `.up-pick` rộng cả hàng trên điện thoại.
-- **Trạng thái.** Đang tải: thanh tiến độ, %, Huỷ. Trống: không có hàng nào (chỉ hiện nút chọn file). Lỗi: sai loại (nêu loại nhận), quá 20 MB (nêu dung lượng thật), mất mạng giữa chừng (Thử lại). Thành công: viền xanh, "Đã tải lên. File đã có trong thư viện.", nút Ẩn. Tắt: không áp dụng.
+- **Trạng thái.** Đang tải: thanh tiến độ, %, Huỷ. Trống: không có hàng nào (chỉ hiện nút chọn file). Lỗi: sai loại (nêu loại nhận), quá 20 MB (nêu dung lượng thật), mất mạng giữa chừng (Thử lại), hết phiên (báo đăng nhập lại tại dòng; XHR không thấy redirect của Access nên lỗi "mạng" được hỏi lại bằng `GET /api/admin/me` để phân biệt). Thành công: viền xanh, "Đã tải lên. File đã có trong thư viện.", nút Ẩn. Tắt: không áp dụng.
 - **Truy cập.** `progressbar` có `aria-label` theo tên file; chữ trạng thái `role="status"`; nút có tên file.
 - **Lớp CSS.** `.up-list .up-row .up-icon .up-body .up-name .up-text .up-act .up-pick` (CSS riêng của media.html).
 - **GĐ.** Câu giới hạn "20 MB, sẽ chốt sau" mang `data-ph` cho tới khi Q-M24, F-AD08 được chốt. File tải lên ở thư viện chưa gắn vào đâu; ghi chú nhắc phải gắn ở trang sửa tương ứng.
