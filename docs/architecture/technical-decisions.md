@@ -116,7 +116,7 @@ Tiêu chí chung, theo thứ tự ưu tiên:
 - Theo convention của Astro.
 - Render phía server phải nằm trong 10 ms CPU, nên cần cache (TD-15, AR-02).
 - Không dùng dịch vụ ảnh `sharp` của Astro (không chạy trên Workers), xem TD-14.
-- D-21 (theo quyết định của người bảo trì kỹ thuật (08/12/2026)): nâng lên Astro 7 (`astro` ^7.4.14, `@astrojs/cloudflare` ^14.4.10, `@astrojs/preact` ^6.1.6) trước khi ra mắt, vì Astro 6 có advisory bảo mật chưa vá (`npm audit --omit=dev`: `astro` mức critical, `sharp` high, `esbuild`) và không còn nhận bản vá. Hệ quả: Vite 8; Node ≥ 22.23.4 cho công cụ; đặt `compressHTML: true` để giữ cách nén HTML của Astro 6; router định tuyến theo đường dẫn đã giải mã hết, trùng đường dẫn middleware dùng để xác thực.
+- D-21 (theo quyết định của người bảo trì kỹ thuật (08/12/2026)): nâng lên Astro 7 (`astro` ^7.4.14, `@astrojs/cloudflare` ^14.4.10, `@astrojs/preact` ^6.1.6) trước khi ra mắt, vì Astro 6 có advisory bảo mật chưa vá (`npm audit --omit=dev`: `astro` mức critical, `sharp` high, `esbuild`) và không còn nhận bản vá. Hệ quả: Vite 8; Node ≥ 22.23.4 cho công cụ; đặt `compressHTML: true` để giữ khoảng trắng giữa các phần tử inline (mặc định mới `'jsx'` làm dính chữ; trong thân biểu thức Astro 7 vẫn để một dấu cách nơi Astro 6 không để); router định tuyến theo đường dẫn đã giải mã hết, trùng đường dẫn middleware dùng để xác thực.
 
 ## TD-04. TypeScript chạy trên workerd; Node.js chỉ dùng cho công cụ
 
@@ -124,7 +124,7 @@ Tiêu chí chung, theo thứ tự ưu tiên:
 
 **Quyết định:**
 - Code backend viết bằng TypeScript (`strict`), chạy trên runtime workerd của Cloudflare với cờ `nodejs_compat`.
-- Node.js (bản LTS hiện hành, ≥ 22) chỉ dùng để build, chạy test, chạy wrangler ở máy và trong CI.
+- Node.js (bản LTS hiện hành, ≥ 22.23.4 từ D-21) chỉ dùng để build, chạy test, chạy wrangler ở máy và trong CI.
 
 **Lý do:** Workers không phải Node.js. Code TypeScript chạy bình thường, `nodejs_compat` cung cấp phần lớn API Node phổ biến. Thư viện dùng `fs`, module native hay tiến trình con thì không chạy.
 

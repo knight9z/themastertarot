@@ -120,7 +120,7 @@ Chỉ thêm thư viện khi cần (CLAUDE.md). Danh sách đầy đủ cho bản
 Không dùng thư viện UI, thư viện CSS, thư viện nén ảnh hay thư viện state management. Phiên bản: bản ổn định mới nhất khi bắt đầu triển khai, khoá trong lockfile.
 
 **Astro 7 (D-21, theo quyết định của người bảo trì kỹ thuật (08/12/2026)):** trước khi ra mắt, nâng `astro` 6 lên 7, `@astrojs/cloudflare` 13 lên 14 và `@astrojs/preact` 5 lên 6 để đóng các advisory của `npm audit --omit=dev` (`astro`, `sharp`, `esbuild`); Astro 6 không còn nhận bản vá. Astro 7 build bằng Vite 8 và cần Node ≥ 22.23.4 cho công cụ (`.nvmrc`). Cấu hình giữ hành vi cũ:
-- `compressHTML: true`: mặc định mới `'jsx'` bỏ khoảng trắng giữa các phần tử inline, làm dính chữ và sai tên đọc cho trình đọc màn hình (vd. "MèoTrung Hoa").
+- `compressHTML: true`: mặc định mới `'jsx'` bỏ khoảng trắng giữa các phần tử inline, làm dính chữ và sai tên đọc cho trình đọc màn hình (vd. "MèoTrung Hoa"). `true` giữ khoảng trắng giữa các phần tử inline; khác Astro 6 ở chỗ trình biên dịch mới để một dấu cách trong thân biểu thức (`.map`, `&&`, ternary) nơi Astro 6 không để. Rà soát T6.4 không thấy thay đổi nhìn thấy được; markup inline mới đặt trong biểu thức cần xem bằng mắt.
 - `devToolbar: { enabled: false }`: chỉ ảnh hưởng `astro dev`.
 - `imageService: 'passthrough'`, CSP ghép hash, `checkOrigin`, i18n, cache tag giữ nguyên.
 

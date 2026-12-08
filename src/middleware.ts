@@ -72,8 +72,10 @@ async function guardAdmin(
   if (!isAdminPath(pathname)) return null;
   // Đã chặn (rewrite tới trang chặn) thì không xác thực lại. Mở /admin/gate trực tiếp không cần
   // xác thực: trang trả 404 khi không có `locals.gate`, không lộ gì. Không so bằng `pathname`:
-  // Astro chuẩn hoá context.url (giải mã nhiều lần, gộp mọi `//`) khác với lúc so route, nên
-  // `/admin//gate` hay `/admin/%2567ate` có pathname `/admin/gate` mà có thể khớp route khác.
+  // Astro chuẩn hoá context.url (gộp mọi `//`, đổi `\` thành `/`) khác với lúc so route, nên
+  // `/admin//gate` có pathname `/admin/gate` mà có thể khớp route khác. Từ Astro 7 (astro#17111,
+  // D-21) router so route trên đường dẫn đã giải mã hết, nên `/admin/%2567ate` khớp chính route
+  // trang chặn: chỉ phép so đường dẫn gốc dưới đây giữ nó đi qua xác thực, không được bỏ.
   // Chỉ bỏ qua khi cả route đã khớp lẫn đường dẫn gốc (chưa chuẩn hoá) đúng là /admin/gate.
   if (context.locals.gate || isGateRequest(context)) return null;
   const cfg = getConfig();

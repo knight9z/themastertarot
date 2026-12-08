@@ -57,7 +57,7 @@ Chi tiết và lý do: [docs/architecture/](docs/architecture/).
 
   | Lệnh | Việc làm |
   |---|---|
-  | `npm run dev` | Chạy `astro dev` trên workerd, D1/R2 local |
+  | `npm run dev` | Chạy `astro dev` trên workerd, D1/R2 local. Astro 7: khi chạy dưới AI agent, `astro dev` tự chạy nền rồi thoát (xem bằng `npx astro dev logs`, dừng bằng `npx astro dev stop`) và không khởi động khi đã có dev server giữ file khoá; muốn chạy tiền cảnh thì thêm `-- --ignore-lock` |
   | `npm run build` | Build Worker ra `dist/` |
   | `npm run check` | `astro check`: kiểm kiểu TypeScript và file `.astro` |
   | `npm run lint` | ESLint |
