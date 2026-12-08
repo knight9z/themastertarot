@@ -1,6 +1,6 @@
 # Báo cáo kiểm thử phi chức năng và trên thiết bị thật (T6.3)
 
-Phiên bản 1.0, ngày 08/12/2026. Bản code đo: nhánh `feat/implementation`, sau commit `5972c89` (hết T6.2). Phần đo trên production làm ở T7.4; lỗi tìm được ghi thành task sửa trước T7.5 (mục 4).
+Phiên bản 1.1, ngày 08/12/2026 (1.1: sửa L-01..L-03, đo lại). Bản code đo: nhánh `feat/implementation`, sau commit `5972c89` (hết T6.2). Phần đo trên production làm ở T7.4; lỗi tìm được ghi thành task sửa trước T7.5 (mục 4).
 
 Yêu cầu liên quan: NFR-01, NFR-02 (ĐX: chỉ biện pháp ở system-architecture.md mục 9.2 và ngân sách design-system.md mục 16.2), NFR-03, TR-06, NFR-04 (chỉ phần XN và phần trong system-architecture.md mục 9.6, design-system.md mục 4.2, DS-70, mục 13), AR-02, F24. Ghi chú của từng yêu cầu: implementation-plan.md mục 7.1.
 
@@ -23,13 +23,13 @@ Quy ước trạng thái:
 
 | Hạng mục | Cách kiểm | Đạt khi | Trạng thái | Kết quả, bằng chứng | Thiết bị | Phiên bản | Ngày |
 |---|---|---|---|---|---|---|---|
-| Ngân sách JS/CSS (design-system.md 16.2, system-architecture.md 9.2) | `npm run check:budgets` (mục 3.1); CI job `budgets` | Mỗi trang công khai JS ≤ 20 KB (20.480 B), CSS ≤ 30 KB (30.720 B) sau nén; 7 trang trả 200 | Đạt (đo trên máy) | Lớn nhất: Trang chủ JS 4.560 B, CSS 10.957 B. Bảng số đo ở mục 3.1 | Máy phát triển (mục 1) | Bản build ở commit T6.3 | 08/12/2026 |
+| Ngân sách JS/CSS (design-system.md 16.2, system-architecture.md 9.2) | `npm run check:budgets` (mục 3.1); CI job `budgets` | Mỗi trang công khai JS ≤ 20 KB (20.480 B), CSS ≤ 30 KB (30.720 B) sau nén; 7 trang trả 200 | Đạt (đo trên máy) | Lớn nhất: Trang chủ JS 4.560 B, CSS 10.974 B. Bảng số đo ở mục 3.1 | Máy phát triển (mục 1) | Bản build ở commit `1f52ad0` (sau vòng sửa 1) | 08/12/2026 |
 | NFR-03, TR-06: trình duyệt trong ứng dụng | Mục 3.6, bước A | Hiển thị đúng, audio phát được, thông điệp hiện, nút Đặt lịch mở Google Form | Chưa kiểm — cần kiểm tay trên thiết bị thật | | | | |
 | NFR-04: bàn phím (Tab, Enter, Esc) qua mọi trang | Mục 3.6, bước B | Dùng được không cần chuột; focus luôn nhìn thấy (DS-93) | Chưa kiểm — cần kiểm tay trên thiết bị thật. Phần đã tự động ở T6.2 ghi ở mục 3.5 | | | | |
 | NFR-04: VoiceOver hoặc TalkBack trên thẻ Reader, `<details>`, audio | Mục 3.6, bước C | Đọc đúng tên nút (DS-94), trạng thái mở/đóng của `<details>`, trạng thái audio; thông điệp vũ trụ được đọc (DS-98) | Chưa kiểm — cần kiểm tay trên thiết bị thật | | | | |
 | NFR-04: tương phản các cặp màu | Tính lại từ `src/styles/tokens.css` (mục 3.3, bảng A) và quét màu chữ thực tế trên mọi trang (mục 3.3, bảng B) | Chữ ≥ 4,5:1 (chữ lớn ≥ 3:1) | Đạt (đo trên máy) | Mọi cặp ở design-system.md 4.2 khớp tới hai chữ số thập phân. Quét 7 trang công khai, trang 404 và 15 trang quản trị: 11 cặp chữ/nền, thấp nhất 6,64:1; một cặp mới so với 4.2 (`--lilac-200` trên `--ink`, 15,16:1) | Chromium 390 px (mục 1) | Chromium 159 | 08/12/2026 |
 | NFR-01: không cuộn ngang ở 360, 390, 430 px | Playwright, mục 3.4 | `scrollWidth` của trang không lớn hơn chiều rộng khung hình | Đạt (tự động, Chromium) | 7 trang công khai, trang 404 và 15 trang quản trị, mọi `<details>` mở: không trang nào cuộn ngang ở cả 3 chiều rộng. WebKit và máy thật: xem dòng NFR-03 | Chromium giả lập điện thoại | Chromium 159 | 08/12/2026 |
-| NFR-01: vùng chạm ≥ 44 px (DS-70, DS-71) | Playwright, mục 3.4 | Mọi vùng bấm ≥ 44 × 44 px, trừ ngoại lệ của DS-71 | Không đạt (3 lỗi nhỏ L-01, L-02, L-03) | Wordmark đầu trang công khai cao 43 px; link nhảy "Tarot" ở `/huong-dan-trai-bai` rộng 41 px; skip link cao 42 px. Mọi vùng bấm khác đạt hoặc thuộc ngoại lệ (mục 3.4) | Chromium giả lập điện thoại | Chromium 159 | 08/12/2026 |
+| NFR-01: vùng chạm ≥ 44 px (DS-70, DS-71) | Playwright, mục 3.4 | Mọi vùng bấm ≥ 44 × 44 px, trừ ngoại lệ của DS-71 | Đạt (tự động, Chromium) sau khi sửa L-01, L-02, L-03 ở commit `1f52ad0`; các trạng thái chưa đo ở mục 3.4 thuộc bước B | Lần đo đầu: wordmark cao 43 px, link nhảy "Tarot" rộng 41 px, skip link cao 42 px (quản trị 41,6 px). Đo lại sau khi sửa: 165 × 44, 44 × 44, 225 × 44. Mọi vùng bấm khác đạt hoặc thuộc ngoại lệ (mục 3.4). E2E kiểm ba vùng này ở `public.spec.ts`, `admin.spec.ts` | Chromium giả lập điện thoại | Chromium 159 | 08/12/2026 |
 | NFR-02, AR-02: Lighthouse mobile, LCP Trang chủ | Mục 3.6, bước D (Chrome DevTools, không thêm phụ thuộc); đo lại trên production ở T7.4 | LCP Trang chủ chỉ ghi số đo (mục tiêu ĐX ≤ 2,5 s) | Chưa kiểm — cần kiểm tay (Chrome DevTools trên máy có giao diện) | | | | |
 | NFR-02, AR-02: CPU render Trang chủ | Log `request` (`duration_ms`) dưới `wrangler dev` (mục 3.2); CPU thật đọc ở Workers Observability ở T7.4 | CPU render Trang chủ dưới 10 ms | Chưa kết luận: chỉ có số đo gián tiếp | `duration_ms` của `/` qua 12 lần: lần đầu 30 ms (Worker vừa khởi động), 11 lần sau 6–16 ms, trung vị 8 ms. Đây không phải CPU time (mục 3.2) | Máy phát triển (mục 1) | wrangler 4.171.0 | 08/12/2026 |
 | CSP và island (F24) | Tự động ở T6.2: `tests/e2e/csp.spec.ts` trên bản build + `wrangler dev` | Island quản trị hydrate, console không có lỗi CSP | Đạt (tự động, Chromium); WebKit chờ CI | `mobile-chromium` 2/2 test của csp.spec.ts đạt: 8 trang quản trị có `script-src` với hash, không `'unsafe-inline'`, không còn `astro-island[ssr]`, gõ vào form thì thanh lưu đổi trạng thái; 4 trang công khai chạy script, console sạch | Chromium giả lập Pixel 7, 390 × 844 | Chromium 159 | 08/12/2026 |
@@ -45,17 +45,17 @@ Cách đo (`scripts/check-budgets.mjs`, test ở `tests/unit/check-budgets.test.
 - Mỗi file tính một lần mỗi trang; URL khác origin bỏ qua; file lấy từ `dist/client`. Mỗi file, mỗi khối inline nén gzip riêng (node:zlib, mức 9, cùng cách đo bản mẫu ở design-system.md 16.2) rồi cộng lại.
 - Font không thuộc ngân sách JS/CSS nên không đo ở đây (Lighthouse ghi tổng dung lượng, mục 3.6 bước D).
 
-Số đo ngày 08/12/2026 (`npm run check:budgets`, dữ liệu seed-e2e.sql):
+Số đo ngày 08/12/2026 (`npm run check:budgets`, dữ liệu seed-e2e.sql), bản build ở commit `1f52ad0` (đã sửa L-01..L-03, CSS mỗi trang tăng 17 B so với lần đo đầu):
 
 | Trang | JS (B gzip) | CSS (B gzip) | Ngân sách JS / CSS | Kết quả |
 |---|---|---|---|---|
-| `/` | 4.560 | 10.957 | 20.480 / 30.720 | Đạt |
-| `/ve-chung-toi` | 2.903 | 7.697 | 20.480 / 30.720 | Đạt |
-| `/dich-vu` | 1.398 | 6.785 | 20.480 / 30.720 | Đạt |
-| `/dich-vu/tarot-basic` | 2.252 | 8.014 | 20.480 / 30.720 | Đạt |
-| `/quy-trinh` | 1.398 | 5.829 | 20.480 / 30.720 | Đạt |
-| `/huong-dan-trai-bai` | 2.049 | 6.916 | 20.480 / 30.720 | Đạt |
-| `/thong-diep-vu-tru` | 2.321 | 5.618 | 20.480 / 30.720 | Đạt |
+| `/` | 4.560 | 10.974 | 20.480 / 30.720 | Đạt |
+| `/ve-chung-toi` | 2.903 | 7.714 | 20.480 / 30.720 | Đạt |
+| `/dich-vu` | 1.398 | 6.802 | 20.480 / 30.720 | Đạt |
+| `/dich-vu/tarot-basic` | 2.252 | 8.031 | 20.480 / 30.720 | Đạt |
+| `/quy-trinh` | 1.398 | 5.846 | 20.480 / 30.720 | Đạt |
+| `/huong-dan-trai-bai` | 2.049 | 6.933 | 20.480 / 30.720 | Đạt |
+| `/thong-diep-vu-tru` | 2.321 | 5.635 | 20.480 / 30.720 | Đạt |
 
 Ngân sách trong design-system.md 16.2 ("≤ 20 KB", "≤ 30 KB" sau nén) trùng với số của brief T6.3 (20.480 B, 30.720 B, 1 KB = 1.024 B). CI chặn khi vượt: job `budgets` trong `.github/workflows/ci.yml` chạy `npm run check:budgets`; trang khác 200 hoặc vượt ngân sách thì thoát mã 1 (đã thử bằng cách tạm hạ ngân sách JS xuống 2.048 B và thêm một trang không có: lệnh báo 404 và 5 trang vượt, thoát mã 1).
 
@@ -73,7 +73,7 @@ Giới hạn của số đo này: `duration_ms` là hiệu hai lần gọi `Date
 |---|---|---|
 | `--ink` trên `--paper`, `--lilac-50`, `--lilac-100`, `--lilac-200`, `--gold-50` | 21,00; 19,18; 17,58; 15,16; 19,46 | |
 | `--ink-soft` trên `--paper`, `--lilac-50`, `--lilac-100`, `--lilac-200` | 7,93; 7,24; 6,64; 5,72 | |
-| `--gold-700` trên `--paper`, `--lilac-50`, `--lilac-100`, `--lilac-200`, `--gold-50` | 5,05; 4,61; 4,22; 3,64; 4,68 | Hai cặp dưới 4,5 chỉ đạt cho thành phần không phải chữ (icon, chevron, marker; ≥ 3:1). Quét ở bảng B không thấy chữ nào màu `--gold-700` |
+| `--gold-700` trên `--paper`, `--lilac-50`, `--lilac-100`, `--lilac-200`, `--gold-50` | 5,05; 4,61; 4,22; 3,64; 4,68 | Hai cặp dưới 4,5 chỉ đạt cho thành phần không phải chữ (icon, chevron; ≥ 3:1). Chữ màu `--gold-700` có ở số trong lá bài nhỏ (`MiniCard.astro`, `aria-hidden`) và marker của danh sách đánh số (`Prose.astro`, `ol ::marker`); các phần này nằm trên `--paper` (5,05:1) hoặc `--lilac-50` (4,61:1) nên đạt 4,5:1. Quét ở bảng B không gồm hai loại này (xem ghi chú bảng B) |
 | `--danger-700` trên `--paper`, `--lilac-50`, `--danger-50` | 7,26; 6,63; 6,48 | |
 | `--success-700` trên `--paper`, `--lilac-50`, `--success-50` | 6,50; 5,94; 5,91 | |
 | `--ink` trên `--gold-500`, `--gold-400`, `--gold-600` | 8,75; 9,96; 7,02 | Nút vàng: thường, rê chuột, nhấn |
@@ -81,7 +81,7 @@ Giới hạn của số đo này: `duration_ms` là hiệu hai lần gọi `Date
 | `--lilac-200` trên `--ink` | 15,16 | Cặp mới, không có trong 4.2 (bảng B) |
 | `--line-strong` trên `--paper` | 3,96 | Viền ô nhập, không phải chữ (≥ 3:1) |
 
-**Bảng B.** Quét bằng Playwright (Chromium, 390 px; cùng lượt với mục 3.4): mọi nút chữ đang hiện trên 7 trang công khai, trang 404 và 15 trang quản trị, mọi `<details>` mở; màu nền lấy theo phần tử tổ tiên đầu tiên có nền (trộn nếu nền trong suốt một phần). Không gặp chữ nào nằm trên ảnh hoặc gradient.
+**Bảng B.** Quét bằng Playwright (Chromium, 390 px; cùng lượt với mục 3.4): mọi nút chữ đang hiện trên 7 trang công khai, trang 404 và 15 trang quản trị, mọi `<details>` mở; màu nền lấy theo phần tử tổ tiên đầu tiên có nền (trộn nếu nền trong suốt một phần). Không gặp chữ nào nằm trên ảnh hoặc gradient. Phạm vi quét: chỉ nút chữ trong DOM, bỏ chữ trong vùng `aria-hidden`; vì vậy không có `::marker` (marker danh sách) và số trong lá bài nhỏ (`MiniCard`, `aria-hidden`), hai chỗ dùng chữ `--gold-700` (bảng A).
 
 | Màu chữ trên nền (giá trị render) | Token | Tỉ lệ | Ví dụ |
 |---|---|---|---|
@@ -104,18 +104,26 @@ Ngoài token, mã nguồn chỉ có các màu thô sau, không cái nào là mà
 Cách đo: Playwright Chromium, khung hình 360 × 800, 390 × 800, 430 × 800 (`isMobile`, `hasTouch`, tỉ lệ điểm ảnh 2) trên bản build của mục 1. Trang: 7 trang công khai, một trang 404, 15 trang quản trị (`/admin`, `/admin/readers`, `/admin/readers/meo`, `/admin/readers/new`, `/admin/packages`, `/admin/packages/tarot-basic`, `/admin/packages/new`, `/admin/blessings`, `/admin/topics`, `/admin/catalog`, `/admin/media`, `/admin/settings`, `/admin/content`, `/admin/guides`, `/admin/history`). Sau khi tải xong, mở mọi `<details>` rồi đo. Script đo tạm, không commit.
 
 - Cuộn ngang: so `document.documentElement.scrollWidth` với `clientWidth` và tìm phần tử có cạnh ra ngoài khung hình. Kết quả: 23 trang × 3 chiều rộng đều không cuộn ngang, không phần tử nào tràn.
-- Vùng chạm: đo hộp của mọi `a[href]`, `button`, `summary`, ô nhập, `[role=button]`, phần tử có `tabindex`; checkbox và radio có `label` bọc ngoài thì tính theo nhãn. Kết quả dưới 44 px:
+- Vùng chạm: đo hộp của mọi `a[href]`, `button`, `summary`, ô nhập, `[role=button]`, phần tử có `tabindex`; checkbox và radio có `label` bọc ngoài thì tính theo nhãn. Kết quả dưới 44 px ở lần đo đầu (commit `3b41a8b`):
 
 | Phần tử | Kích thước | Trang | Đánh giá |
 |---|---|---|---|
-| Wordmark "The Masters Tarot" ở đầu trang công khai | 165 × 43 | Mọi trang công khai, cả 3 chiều rộng | **Lỗi L-01** (DS-70) |
-| Link nhảy "Tarot" ở đầu trang (`.page-intro-links`) | 41 × 44 | `/huong-dan-trai-bai`, cả 3 chiều rộng | **Lỗi L-02** (DS-70; DS-71: link đứng riêng không được miễn) |
-| Skip link "Bỏ qua tới nội dung chính" | 225 × 42 | Mọi trang công khai và quản trị | **Lỗi L-03** (DS-70), mức thấp: chỉ hiện khi focus bằng bàn phím |
+| Wordmark "The Masters Tarot" ở đầu trang công khai | 165 × 43 | Mọi trang công khai, cả 3 chiều rộng | **Lỗi L-01** (DS-70). Đã sửa: 165 × 44 |
+| Link nhảy "Tarot" ở đầu trang (`.page-intro-links`) | 41 × 44 | `/huong-dan-trai-bai`, cả 3 chiều rộng | **Lỗi L-02** (DS-70; DS-71: link đứng riêng không được miễn). Đã sửa: 44 × 44 |
+| Skip link "Bỏ qua tới nội dung chính" | 225 × 42 (quản trị 225 × 41,6) | Mọi trang công khai và quản trị | **Lỗi L-03** (DS-70), mức thấp: chỉ hiện khi focus bằng bàn phím. Đã sửa: 225 × 44 cả hai |
 | Link tên gói `.pkg-link` | 109 × 26 (chữ) | `/`, `/dich-vu` | Đạt: `::after` phủ cả hàng gói (`inset: 0`), vùng bấm là cả hàng |
 | Công tắc `input.switch` | 52 × 32 | Form Reader, form gói | Đạt theo CMP-66 và DS-71: nhãn bấm được cao 44 px |
 | Link trong câu chữ ("Xem các gói" ở đoạn kết quả `/quy-trinh`, "Danh mục", "Chọn Reader", "Nội dung chung, mục Ranh giới chủ đề" trong gợi ý quản trị) | cao 18–39 | | Đạt: ngoại lệ link trong dòng chữ (DS-71, WCAG 2.5.8) |
 
-Cả ba lỗi vẫn đạt mức tối thiểu 24 px của WCAG 2.2 AA (2.5.8); chỉ chưa đạt quy tắc 44 px của dự án (DS-70). Chưa đo khi menu điện thoại đang mở; T6.2 đã kiểm menu mở, Esc đóng, focus trở về nút Menu.
+Cả ba lỗi vẫn đạt mức tối thiểu 24 px của WCAG 2.2 AA (2.5.8); chỉ chưa đạt quy tắc 44 px của dự án (DS-70). Đã sửa ở vòng sửa 1 (commit `1f52ad0`, mục 4). Đo lại cùng cách trên bản build mới, ngày 08/12/2026: 23 trang × 3 chiều rộng vẫn không cuộn ngang; danh sách dưới 44 px chỉ còn `.pkg-link`, `.switch` và link trong câu chữ (đều đạt theo bảng trên); wordmark 165 × 44, link "Tarot" 44 × 44 (link "Kinh Dịch" bên cạnh 73 × 44), skip link khi nhận focus 225 × 44 ở trang công khai và quản trị, ở cả 360, 390, 430 px; chiều cao đầu trang không đổi.
+
+Trạng thái chưa đo (chỉ hiện sau thao tác; bước B ở mục 3.6 kiểm tay):
+
+- Menu điện thoại của trang công khai đang mở (sheet `#nav-sheet`). T6.2 đã kiểm menu mở, Esc đóng, focus trở về nút Menu, nhưng chưa đo vùng chạm khi menu mở.
+- Menu quản trị đang mở (sheet điều hướng quản trị dưới 1024 px).
+- Hộp thoại xác nhận (`ConfirmDialog`: nút an toàn, nút xoá).
+- Snackbar (`.toast`, `Snackbar.tsx`): hiện chỉ có chữ, không có nút; kiểm lại nếu sau này thêm nút hành động.
+- Thông báo lỗi, thông báo 409 và các nút bên trong chúng.
 
 ### 3.5. Phần NFR-04 đã tự động ở T6.2 (Chromium)
 
@@ -124,7 +132,8 @@ Không thay cho kiểm tay ở mục 3.6 bước B, C; chỉ ghi để người 
 - Menu điện thoại: mở, Esc đóng, focus trở về nút Menu (`public.spec.ts`).
 - `<details>` mở theo anchor (`/huong-dan-trai-bai#kinh-dich`), Chi tiết của Reader mở rồi thu gọn (`public.spec.ts`).
 - Quản trị: lưu xong focus ở lại nút Lưu hoặc đúng ô vừa nhập; xoá lỗi thì focus tới thông báo (`admin.spec.ts`).
-- Chạy lại ngày 08/12/2026: `npx playwright test --project=mobile-chromium` 21/21 đạt.
+- Vùng chạm của wordmark, skip link (công khai, quản trị) và link nhảy "Tarot" ≥ 44 px (thêm ở vòng sửa 1 của T6.3).
+- Chạy lại ngày 08/12/2026: `npx playwright test --project=mobile-chromium` 21/21 đạt; sau vòng sửa 1 (`1f52ad0`) 23/23 đạt.
 
 ### 3.6. Các bước kiểm tay cho người bảo trì
 
@@ -151,7 +160,8 @@ Chuẩn bị: bản đã deploy (staging hoặc production ở T7.4) có đủ d
 4. `<details>`: Enter hoặc Space mở và đóng. Audio: Enter phát và dừng.
 5. Nút "Đặt lịch": Enter mở form ở tab mới.
 6. Quản trị: Tab qua form Reader, sửa một ô, Tab tới nút Lưu, Enter lưu; hộp thoại xoá mở bằng Enter, Esc đóng, focus trở về nút đã mở (DS-99).
-7. Đạt khi làm được mọi việc trên chỉ bằng bàn phím.
+7. Vùng chạm ở các trạng thái mục 3.4 chưa đo (trên điện thoại hoặc DevTools khung hình 360 px, công cụ đo hộp phần tử): menu điện thoại công khai đang mở, menu quản trị đang mở, hộp thoại xác nhận, Snackbar (nếu có nút), thông báo lỗi và 409. Mỗi vùng bấm ≥ 44 × 44 px (DS-70), trừ link trong câu chữ (DS-71).
+8. Đạt khi làm được mọi việc trên chỉ bằng bàn phím và mọi vùng bấm ở bước 7 đạt.
 
 **Bước C. NFR-04: trình đọc màn hình.** Môi trường: VoiceOver trên iPhone (Safari) và TalkBack trên Android (Chrome).
 
@@ -171,13 +181,13 @@ Chuẩn bị: bản đã deploy (staging hoặc production ở T7.4) có đủ d
 
 ## 4. Lỗi tìm được
 
-Task sửa trước T7.5. Cả ba lỗi là CSS, mức thấp (vẫn đạt WCAG 2.5.8 AA), chưa sửa ở T6.3 để không đổi giao diện ngoài phạm vi task.
+Cả ba lỗi là CSS, mức thấp (vẫn đạt WCAG 2.5.8 AA). Đã sửa ở vòng sửa 1 của T6.3 (commit `1f52ad0`), trước T7.5. E2E giữ không tái phát: `tests/e2e/public.spec.ts` (wordmark, skip link, link nhảy "Tarot") và `tests/e2e/admin.spec.ts` (skip link quản trị).
 
-| Mã | Lỗi | Bằng chứng | Hướng sửa đề xuất | Trạng thái |
+| Mã | Lỗi | Bằng chứng | Cách sửa | Trạng thái |
 |---|---|---|---|---|
-| L-01 | Wordmark ở đầu trang công khai cao 43 px, dưới 44 px (DS-70) | Mục 3.4: 165 × 43 ở 360, 390, 430 px. `SiteHeader.astro`: `padding-block: 12px` với `line-height: 1` và cỡ chữ 19 px | Thêm `min-height: 44px` và căn giữa dọc (`display: inline-flex; align-items: center`) cho `.wordmark` | Chưa sửa, cần làm trước T7.5 |
-| L-02 | Link nhảy "Tarot" đầu trang `/huong-dan-trai-bai` rộng 41 px, dưới 44 px (DS-70, DS-71) | Mục 3.4: 41 × 44; chữ ngắn và `.link--standalone` chỉ có `min-height` | Thêm `min-width: 44px` (hoặc padding ngang) cho `.link--standalone` hoặc riêng `.page-intro-links a` | Chưa sửa, cần làm trước T7.5 |
-| L-03 | Skip link cao 42 px, dưới 44 px (DS-70) | Mục 3.4: 225 × 42 ở mọi trang; `.skip-link` padding 8 px | `min-height: 44px` và căn giữa dọc cho `.skip-link` (public.css, admin.css) | Chưa sửa, cần làm trước T7.5 |
+| L-01 | Wordmark ở đầu trang công khai cao 43 px, dưới 44 px (DS-70) | Mục 3.4: 165 × 43 ở 360, 390, 430 px. `SiteHeader.astro`: `padding-block: 12px` với `line-height: 1` và cỡ chữ 19 px | `.wordmark` thêm `display: flex; align-items: center; min-height: 44px` (`SiteHeader.astro`) | Đã sửa (`1f52ad0`): 165 × 44 |
+| L-02 | Link nhảy "Tarot" đầu trang `/huong-dan-trai-bai` rộng 41 px, dưới 44 px (DS-70, DS-71) | Mục 3.4: 41 × 44; chữ ngắn và `.link--standalone` chỉ có `min-height` | `.link--standalone` thêm `min-width: 44px; justify-content: center` (`public.css`) | Đã sửa (`1f52ad0`): 44 × 44 |
+| L-03 | Skip link cao 42 px, dưới 44 px (DS-70) | Mục 3.4: 225 × 42 ở mọi trang; `.skip-link` padding 8 px | `.skip-link` thêm `display: inline-flex; align-items: center; min-height: 44px` (`public.css`, `admin.css`) | Đã sửa (`1f52ad0`): 225 × 44 |
 
 ## 5. Nhật ký kiểm tay
 
