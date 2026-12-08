@@ -88,11 +88,13 @@ Mọi lỗi trả cùng một dạng:
     "message": "Dữ liệu chưa hợp lệ.",
     "fields": [
       { "path": "short_bio.vi", "code": "required", "message": "Không được để trống." },
-      { "path": "deck_photo_ids", "code": "min_items", "message": "Cần ít nhất 1 ảnh bộ bài để hiển thị Reader." }
+      { "path": "deck_photo_ids", "code": "min_items", "message": "Cần ít nhất 1 mục." }
     ]
   }
 }
 ```
+
+`fields[].message` là câu chung theo `code` trong `src/i18n/errors.vi.json` (vd. `min_items` → "Cần ít nhất {min} mục."), không riêng cho từng trường: trang quản trị hiện câu này ngay dưới ô có nhãn của trường, và danh sách "còn thiếu" (DS-136) dùng nhãn riêng của từng mục.
 
 Riêng lỗi 409 `IN_USE` có thêm trường tuỳ chọn `usages` (D-17), thay cho `fields`:
 
@@ -125,12 +127,16 @@ Danh sách có thể dài nhận `?page=` (từ 1) và `?page_size=` (mặc đ�
 
 Mọi `POST`, `PUT`, `DELETE` tới `/api/admin/*` phải có header `Origin` trùng với tên miền của site; sai thì 403 `ORIGIN_MISMATCH`. Kiểm tra này bổ sung cho `security.checkOrigin` của Astro. API không trả header CORS nên trang ở tên miền khác không gọi được.
 
+Giới hạn đã chấp nhận (review toàn nhánh 08/12/2026, phán quyết của controller): `security.checkOrigin` của Astro chạy **trước** middleware của ứng dụng. Request ghi không có `Content-Type` hoặc có `Content-Type` dạng form (`application/x-www-form-urlencoded`, `multipart/form-data`, `text/plain`), mà `Sec-Fetch-Site` là site khác hoặc `Origin` khác tên miền của site, bị Astro trả 403 dạng chữ thường ("Cross-site … form submissions are forbidden"). Response này không phải JSON lỗi ở mục 3.4, không có `X-Request-Id`, header bảo mật hay `Cache-Control: no-store`, và không có dòng log request. Trường hợp hay gặp: tải file (`multipart/form-data`) và `DELETE` không có body từ origin khác. Request bị từ chối nên không lộ dữ liệu và không ghi gì; body là chữ cố định. Request JSON (`application/json`) đi qua Astro và nhận 403 `ORIGIN_MISMATCH` dạng JSON như trên. Không tắt `checkOrigin` vì system-architecture.md mục 9.1 dùng nó làm lớp chặn thứ nhất.
+
 ### 3.7. Header cache
 
 | Loại | `Cache-Control` | Khác |
 |---|---|---|
-| HTML công khai | `public, max-age=0, s-maxage=86400` | `Cache-Tag: site-html` (TD-15) |
-| `/api/blessing/today` | `private, max-age=<số giây tới 0 giờ giờ Việt Nam>` | |
+| HTML công khai, status 200 | `public, max-age=0, s-maxage=86400` | `Cache-Tag: site-html` (TD-15) |
+| HTML công khai, status 404 (gồm `/dich-vu/<gói đang tắt hoặc không có>`) | `public, max-age=0, s-maxage=60` | `Cache-Tag: site-html`; cache ngắn để link mới tạo hiện ra nhanh |
+| HTML công khai, status khác (vd. 500) | `no-store` | |
+| `/api/blessing/today` | `private, max-age=<số giây tới 0 giờ giờ Việt Nam>` khi có thông điệp; `no-store` khi `blessing: null` hoặc lỗi | Route tự đặt, middleware không ghi đè |
 | `/api/health`, `/admin*`, `/api/admin/*` | `no-store` | |
 | Static assets (tên file có hash) | `public, max-age=31536000, immutable` | Static Assets tự đặt |
 | Media trên `media.<tên-miền>` | `public, max-age=31536000, immutable` | Đặt khi ghi object vào R2 |
@@ -167,7 +173,7 @@ Giới hạn kỹ thuật đề xuất (GĐ), nhằm tránh nội dung quá dài
 | `/robots.txt` | Tệp tĩnh | | | |
 
 Quy tắc hiển thị chung:
-- Chỉ hiện bản ghi có `is_active = 1`. Nội dung chung có giá trị `NULL` thì ẩn phần đó. Ngoại lệ: `scope_disclaimer` `NULL` thì hiện câu ranh giới mặc định trong `src/i18n/*.json`, vì ranh giới tình cảm không bao giờ được ẩn (F-G11, Q-A01; theo quyết định của người bảo trì kỹ thuật (02/12/2026)).
+- Chỉ hiện bản ghi có `is_active = 1`. Nội dung chung có giá trị `NULL` thì ẩn phần đó. Ngoại lệ: `scope_disclaimer` `NULL` thì hiện câu ranh giới mặc định trong `src/i18n/*.json`, vì ranh giới tình cảm không bao giờ được ẩn (F-G11, Q-A01; theo quyết định của người bảo trì kỹ thuật (02/12/2026)). Hai khoá khác cũng có câu mặc định trong i18n: `tagline` NULL thì Trang chủ hiện câu mở đầu mặc định (GĐ, CMP-25); `energy_connection` NULL thì Trang chủ và Quy trình ẩn phần đó, trang gói hiện câu dự phòng (PG-19, bảng "Khi khoá trống").
 - `result_delivery` và `payment_summary` hiện ở Trang chủ, `/dich-vu` và `/quy-trinh` từ cùng một khoá, nên quy định huỷ và hoàn tiền chỉ sửa một chỗ (Q-M08; theo quyết định của người bảo trì kỹ thuật (02/12/2026)).
 - Nút "Đặt lịch" trên thẻ Reader và trang gói có `href` = `site_settings.booking_form_url`. Nút ở Trang chủ và Quy trình mang nhãn "Chọn Reader và đặt lịch" (DS-122) và có `href` = `/ve-chung-toi#reader` (system-architecture.md mục 5.6, Q-M22).
 - Gói không có Reader nào đang nhận: hiện "Sắp ra mắt", không có nút (EX-10). Gói `price_vnd = null`: hiện "Liên hệ" kèm link Messenger (EX-11).
@@ -194,7 +200,7 @@ Xử lý: lấy "ngày hôm nay" theo `Asia/Ho_Chi_Minh` dạng `YYYY-MM-DD`; l�
 { "date": "2026-11-30", "blessing": { "id": 12, "text": "Hôm nay, hãy tin vào dòng chảy của chính mình." } }
 ```
 
-Không có thông điệp nào đang bật thì `"blessing": null`. Trang chủ ẩn khối thông điệp; trang `/thong-diep-vu-tru` vẫn hiện lá thông điệp trống kèm lời nhắn (EX-13, DS-133; theo quyết định của người bảo trì kỹ thuật (02/12/2026)).
+Không có thông điệp nào đang bật thì `"blessing": null`, kèm `Cache-Control: no-store` để thông điệp vừa bật hiện ngay (mục 3.7). Trang chủ ẩn khối thông điệp; trang `/thong-diep-vu-tru` vẫn hiện lá thông điệp trống kèm lời nhắn (EX-13, DS-133; theo quyết định của người bảo trì kỹ thuật (02/12/2026)).
 
 **400** `VALIDATION_FAILED` nếu `seed` sai dạng.
 
@@ -376,7 +382,7 @@ Lưu thành công thì xoá cache HTML như mọi thao tác ghi, nên mọi nút
 { "ids": ["lan-uyen", "meo", "jane"] }
 ```
 
-`ids` phải chứa **đúng và đủ** mọi id hiện có của collection; thiếu hoặc thừa trả 400. `sort_order` của mỗi bản ghi đặt bằng vị trí trong mảng, đếm từ 0. Trang quản trị dùng nút lên/xuống, không kéo thả, cho dễ thao tác trên điện thoại. Mỗi id có `sort_order` thật sự đổi ghi một dòng `audit_log` với `action = update`; ảnh chụp của dòng này chỉ có `{ "sort_order": … }`, không phải bản đầy đủ (ngoại lệ của database-design.md mục 5.17). Không id nào đổi chỗ thì không ghi gì và không xoá cache, vẫn trả 200. Việc sắp thứ tự **không đổi `updated_at`** của bản ghi: đây là ngoại lệ của quy tắc "ứng dụng tự cập nhật `updated_at` khi sửa" ở database-design.md mục 2 (dòng Thời gian), để đổi thứ tự không làm hỏng kiểm tra `expected_updated_at` của form đang mở. Cả thao tác là một lệnh `UPDATE` dùng `json_each` trong `batch` D1 (F45). Không cần `expected_updated_at`; thứ tự gửi sau cùng được giữ. Nhật ký của thao tác này là ghi nhận gần đúng (đã chấp nhận, review toàn nhánh 08/12/2026): dòng audit dựng từ lần đọc `sort_order` trước batch, nên `before` có thể cũ nếu có người sắp lại cùng lúc, và id bị xoá giữa lần đọc đó với lúc ghi vẫn có dòng audit dù `UPDATE` không đổi gì.
+`ids` phải chứa **đúng và đủ** mọi id hiện có của collection; thiếu hoặc thừa trả 400 `VALIDATION_FAILED`, các lỗi gom trong một lần trả: id không có trong collection → `ids.{i}` `not_found`; thiếu id của collection → `ids` `min_items` (câu "Danh sách thứ tự còn thiếu mục. Hãy tải lại trang rồi sắp lại."); id trùng → `ids.{i}` `duplicate`. Mảng không có trần số phần tử vì đã phải khớp đúng collection; body bị giới hạn bởi `LIMITS.jsonBodyBytes` (256 KB). Thành công trả 200 `{ "ids": [...] }` theo thứ tự đã lưu. Collection ngoài danh sách trên → 404 `NOT_FOUND`. `sort_order` của mỗi bản ghi đặt bằng vị trí trong mảng, đếm từ 0. Trang quản trị dùng nút lên/xuống, không kéo thả, cho dễ thao tác trên điện thoại. Mỗi id có `sort_order` thật sự đổi ghi một dòng `audit_log` với `action = update`; ảnh chụp của dòng này chỉ có `{ "sort_order": … }`, không phải bản đầy đủ (ngoại lệ của database-design.md mục 5.17). Không id nào đổi chỗ thì không ghi gì và không xoá cache, vẫn trả 200. Việc sắp thứ tự **không đổi `updated_at`** của bản ghi: đây là ngoại lệ của quy tắc "ứng dụng tự cập nhật `updated_at` khi sửa" ở database-design.md mục 2 (dòng Thời gian), để đổi thứ tự không làm hỏng kiểm tra `expected_updated_at` của form đang mở. Cả thao tác là một lệnh `UPDATE` dùng `json_each` trong `batch` D1 (F45). Không cần `expected_updated_at`; thứ tự gửi sau cùng được giữ. Nhật ký của thao tác này là ghi nhận gần đúng (đã chấp nhận, review toàn nhánh 08/12/2026): dòng audit dựng từ lần đọc `sort_order` trước batch, nên `before` có thể cũ nếu có người sắp lại cùng lúc, và id bị xoá giữa lần đọc đó với lúc ghi vẫn có dòng audit dù `UPDATE` không đổi gì.
 
 ### 6.8. Thông điệp vũ trụ
 
@@ -386,7 +392,7 @@ Lưu thành công thì xoá cache HTML như mọi thao tác ghi, nên mọi nút
 | `PUT /api/admin/blessings/{id}` | `text`, `is_active`, `expected_updated_at` | Tắt thông điệp đang bật cuối cùng → 409 `LAST_ACTIVE_BLESSING` (VAL-17) |
 | `DELETE /api/admin/blessings/{id}` | — | Xoá thông điệp đang bật cuối cùng → 409 `LAST_ACTIVE_BLESSING` |
 
-Trang `/admin/blessings` phân trang phía server; nhập nhiều thông điệp một lúc là việc của giao diện (gọi `POST` nhiều lần), không có API riêng.
+Trang `/admin/blessings` phân trang phía server (`?filter=all|active|inactive&page=N`, trang cộng dồn N × 30 dòng, `LIMITS.blessingPage`). `page` có trần `LIMITS.blessingMaxPages` = 50, tức tối đa 1.500 thông điệp mới nhất của bộ lọc; số lớn hơn bị kéo về trần để một request không bao giờ đòi D1 trả số dòng không giới hạn (PG-20). Nhập nhiều thông điệp một lúc là việc của giao diện (gọi `POST` nhiều lần), không có API riêng.
 
 ### 6.9. Media
 

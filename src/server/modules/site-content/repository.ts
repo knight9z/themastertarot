@@ -1,6 +1,7 @@
 // Câu lệnh của `site_content` (database-design.md mục 5.14): đường đọc cho các loader trang công
 // khai và lệnh của trang quản trị. 10 khoá tạo sẵn; không có lệnh tạo hay xoá khoá.
-// Khoá NULL hoặc rỗng là chưa có nội dung: trang ẩn phần đó (trừ `scope_disclaimer`, F-G11).
+// Khoá NULL hoặc rỗng là chưa có nội dung: trang ẩn phần đó hoặc dùng câu mặc định tuỳ khoá
+// (`CONTENT_EMPTY` trong src/shared/site-content-blocks.ts; `scope_disclaimer` không bao giờ ẩn, F-G11).
 import { and, eq, inArray } from 'drizzle-orm';
 import type { Database } from '../../db/client';
 import { siteContent } from '../../db/schema';

@@ -19,8 +19,9 @@ export const LIMITS = {
   /**
    * Trần `?page=N` của `/admin/history` (trang cộng dồn N × 30 dòng): 10 × 30 = 300 dòng. Mỗi dòng mang
    * hai ảnh chụp JSON (một trường Markdown tối đa 20.000 ký tự), trang phải đọc, so sánh và render tất
-   * cả trong một request (ngân sách CPU, AR-02), nên trần thấp hơn thông điệp vũ trụ. Dòng cũ hơn xem
-   * bằng bộ lọc.
+   * cả trong một request (ngân sách CPU, AR-02), nên trần thấp hơn thông điệp vũ trụ. Tới trần thì
+   * dòng cũ hơn xem bằng link "Xem các thay đổi cũ hơn" (mốc keyset `?before=<occurred_at>_<id>` của
+   * dòng cuối đã hiện, giữ bộ lọc), mở một khung 300 dòng mới.
    */
   historyMaxPages: 10,
   photos: 20,

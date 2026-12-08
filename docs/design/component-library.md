@@ -11,11 +11,12 @@
 - Mỗi component có mã `CMP-`. Tiền tố này mới, dùng cho tài liệu thiết kế. Các mã yêu cầu (F-, EX-, Q-, VAL-, BR-, NFR-, TD-...) giữ nguyên nghĩa như trong `docs/requirements/` và `docs/architecture/`.
 - Bản mẫu HTML trong [prototype/](prototype/) là nguồn đúng về hình dáng và lớp CSS. Tài liệu này mô tả lại để người triển khai dựng component Astro hoặc island Preact, không phải chép nguyên HTML bản mẫu.
 - Nhãn: **GĐ** là giả định thiết kế, chờ người dùng hoặc khách xác nhận. Ngày 02/12/2026 người bảo trì kỹ thuật duyệt nội bộ bộ tài liệu này; quyết định đã duyệt ghi **GĐ · đã duyệt nội bộ 02/12/2026** (khách còn góp ý, Q-M15), quyết định không được duyệt giữ mã và mang dấu **Bỏ** ([design-system.md](design-system.md) mục 17); **ĐX** là đề xuất ngoài brief, **không làm** khi chưa được duyệt. Chỗ nào không ghi nhãn là làm theo yêu cầu đã có (XN) hoặc theo kiến trúc đã duyệt.
-- **File dự kiến.** Component trang công khai: `src/components/public/<Tên>.astro`, không có JavaScript phía trình duyệt trừ ba chỗ ghi rõ (AudioPlayer, BlessingBlock, mở `<details>` theo anchor). Component quản trị cần tương tác: island Preact `src/components/admin/<Tên>.tsx`; phần tĩnh của quản trị: `src/components/admin/<Tên>.astro` (GĐ: kiến trúc chỉ nêu thư mục `admin/` là island, chưa nói phần tĩnh đặt đâu). Layout: `src/layouts/`. Tên trùng tên trong kế hoạch Foundation và [system-architecture.md](../architecture/system-architecture.md) mục 4.3 khi tên đó đã có; tên khác là tên đề xuất.
+- **File dự kiến.** Component trang công khai: `src/components/public/<Tên>.astro`, không có JavaScript phía trình duyệt trừ năm chỗ ghi rõ ở mục 9 (AudioPlayer, BlessingBlock, mở `<details>` theo anchor, menu điện thoại, VideoEmbed). Component quản trị cần tương tác: island Preact `src/components/admin/<Tên>.tsx`; phần tĩnh của quản trị: `src/components/admin/<Tên>.astro` (GĐ: kiến trúc chỉ nêu thư mục `admin/` là island, chưa nói phần tĩnh đặt đâu). Layout: `src/layouts/`. Tên trùng tên trong kế hoạch Foundation và [system-architecture.md](../architecture/system-architecture.md) mục 4.3 khi tên đó đã có; tên khác là tên đề xuất.
 - **Dữ liệu (props).** Ghi theo kiểu dữ liệu xem (`ReaderView`, `PackagePageView`...) của kế hoạch Foundation, kèm cột D1 nguồn theo [database-design.md](../architecture/database-design.md). Prop có ghi "(mới)" là trường kế hoạch chưa có, cần thêm khi duyệt thiết kế.
 - **Trạng thái.** Mỗi component nêu đủ năm trạng thái chung: Đang tải, Trống, Lỗi, Thành công, Tắt (disabled). Trạng thái không có nghĩa với component đó thì ghi "không áp dụng" và lý do. Trạng thái riêng (đang phát, có thay đổi, đụng độ...) ghi thêm bên dưới.
 - Trang công khai render phía server (Astro trên Worker), nên phần lớn component công khai không có trạng thái "đang tải" phía trình duyệt. Lỗi đọc D1 làm cả trang rơi về trang 500 ([CMP-47](#cmp-47-errorpage)).
 - Mọi chuỗi hiển thị nằm trong `src/i18n/*.json`; chữ trích trong tài liệu này là chữ tiếng Việt của bản mẫu.
+- **Lớp CSS.** Dòng này ghi lớp theo bản mẫu; "CSS riêng của trang" là CSS riêng của file bản mẫu. Ở bản thật, lớp dùng chung cho nhiều component công khai nằm trong `src/styles/public.css` (quản trị: `src/styles/admin.css`); lớp chỉ một component dùng nằm trong `<style>` (scoped) của component đó.
 - Màu, cỡ chữ, khoảng cách luôn dùng token (`--paper`, `--lilac-*`, `--gold-*`, `--ink`, `--ink-soft`, `--fs-*`, `--sp-*`, `--r-*`). Quy tắc dùng token và các điều cấm nằm ở [design-system.md](design-system.md): vàng không bao giờ là màu chữ (DS-11), nền vàng chỉ cho một loại nút chính (DS-12), chỉ lá bài có bóng (DS-45), một khoảnh khắc nổi bật duy nhất (DS-05, DS-60), vùng chạm ≥ 44 px (DS-70), trạng thái trống và tắt (DS-80 đến DS-84), trợ năng (DS-90 đến DS-101).
 
 ## 1. Mục lục
@@ -55,7 +56,7 @@ Cột "Dùng ở" ghi đường dẫn thật của trang. Mã trang và bản m�
 | CMP-14 | NextLinks | Điều hướng | `src/components/public/NextLinks.astro` | `/quy-trinh`, `/thong-diep-vu-tru`, trang lỗi |
 | CMP-15 | BookingButton | Điều hướng | `src/components/public/BookingButton.astro` | `/ve-chung-toi`, `/dich-vu/{id}` |
 | CMP-16 | ReaderListLink | Điều hướng | `src/components/public/ReaderListLink.astro` | `/`, `/dich-vu`, `/quy-trinh`, `/huong-dan-trai-bai` |
-| CMP-17 | AdminNav | Điều hướng | `src/components/admin/AdminNav.tsx` | Mọi trang `/admin*` |
+| CMP-17 | AdminNav | Điều hướng | `src/components/admin/AdminNav.astro` (link, render phía server) + `src/components/admin/AdminNavMenu.tsx` (island nút Menu) | Mọi trang `/admin*` |
 | CMP-18 | AdminPageHead | Điều hướng | `src/components/admin/AdminPageHead.astro` | Mọi trang `/admin*` |
 | CMP-19 | AdminSectionList | Điều hướng | `src/components/admin/AdminSectionList.astro` | `/admin` |
 | CMP-20 | PageIntro | Nội dung công khai | `src/components/public/PageIntro.astro` | Mọi trang con công khai |
@@ -107,12 +108,12 @@ Cột "Dùng ở" ghi đường dẫn thật của trang. Mã trang và bản m�
 | CMP-66 | ActiveToggle | Biểu mẫu và quản trị | `src/components/admin/ActiveToggle.tsx` | `/admin/readers/[id]`, `/admin/packages/[id]` |
 | CMP-67 | SaveBar | Biểu mẫu và quản trị | `src/components/admin/SaveBar.tsx` | Form có thanh lưu, `/admin/readers`, `/admin/packages` |
 | CMP-68 | ConfirmDialog | Biểu mẫu và quản trị | `src/components/admin/ConfirmDialog.tsx` | Reader, gói, danh mục, chủ đề, thông điệp, media |
-| CMP-69 | DangerZone | Biểu mẫu và quản trị | phần của form Reader và gói | `/admin/readers/[id]`, `/admin/packages/[id]` |
+| CMP-69 | DangerZone | Biểu mẫu và quản trị | `src/components/admin/DangerZone.tsx` (dùng trong form Reader và gói) | `/admin/readers/[id]`, `/admin/packages/[id]` |
 | CMP-70 | EntityList | Biểu mẫu và quản trị | `src/components/admin/EntityList.tsx` | `/admin/readers`, `/admin/packages` |
 | CMP-71 | BlockList | Biểu mẫu và quản trị | `src/components/admin/BlockList.astro` | `/admin/content`, `/admin/guides` |
 | CMP-72 | CatalogList | Biểu mẫu và quản trị | `src/components/admin/CatalogList.tsx` | `/admin/catalog`, `/admin/topics` |
 | CMP-73 | SegmentedFilter | Biểu mẫu và quản trị | `src/components/admin/SegmentedFilter.tsx` | `/admin/catalog`, `/admin/blessings`, `/admin/media`, `/admin/history` |
-| CMP-74 | RuleMessage | Biểu mẫu và quản trị | phần của `CatalogList` | `/admin/topics` |
+| CMP-74 | RuleMessage | Biểu mẫu và quản trị | `src/components/admin/RuleMessage.tsx` (dùng trong `CatalogList`) | `/admin/topics` |
 | CMP-75 | BoundaryNote | Biểu mẫu và quản trị | `src/components/admin/BoundaryNote.astro` | `/admin/topics` |
 | CMP-76 | MyProfileCard | Biểu mẫu và quản trị | `src/components/admin/MyProfileCard.astro` | `/admin` |
 | CMP-77 | BlessingList | Biểu mẫu và quản trị | `src/components/admin/BlessingList.tsx` | `/admin/blessings` |
@@ -125,7 +126,7 @@ Cột "Dùng ở" ghi đường dẫn thật của trang. Mã trang và bản m�
 | CMP-84 | FormNotice | Phản hồi | `src/components/admin/FormNotice.tsx` | Mọi form và danh sách quản trị |
 | CMP-85 | LoadError | Phản hồi | phần của `FormNotice` | `/admin/readers`, `/admin/packages`, `/admin/catalog`, `/admin/topics`, `/admin/content`, `/admin/guides`, `/admin/blessings`, `/admin/media`, `/admin/history` |
 | CMP-86 | Skeleton | Phản hồi | `src/components/admin/Skeleton.tsx`; công khai trong BlessingBlock | `/`, `/thong-diep-vu-tru`, mọi trang quản trị |
-| CMP-87 | EmptyState | Phản hồi | `src/components/public/EmptyState.astro`, `src/components/admin/EmptyState.tsx` | Nhiều trang |
+| CMP-87 | EmptyState | Phản hồi | `src/components/public/EmptyState.astro`, `src/components/admin/AdminEmptyState.tsx` | Nhiều trang |
 | CMP-88 | RuleNote | Phản hồi | `src/components/public/RuleNote.astro` | `/`, `/huong-dan-trai-bai` |
 | CMP-89 | StatusPill và Tag | Phản hồi | lớp CSS quản trị | Nhiều trang quản trị |
 
@@ -214,8 +215,8 @@ Cột "Dùng ở" ghi đường dẫn thật của trang. Mã trang và bản m�
 - **Cấu tạo.** Chữ đậm 500, `text-decoration-color: var(--gold-500)`, dày 2 px, lệch 5 px; hover đổi gạch chân sang mực. Đây là chỗ duy nhất vàng nằm cạnh chữ: vàng là đường kẻ, chữ vẫn màu mực.
 - **Trạng thái.** Năm trạng thái chung: không áp dụng. Riêng: hover, focus (viền mực).
 - **Truy cập.** Không thêm mũi tên vào cuối chữ link. Mọi link mở tab mới (`target="_blank"`) báo "tab mới" trong tên truy cập: link không có `aria-label` thêm chữ ẩn `<span class="sr-only"> (mở ở tab mới)</span>`; link có `aria-label` nối " (mở ở tab mới)" vào cuối nhãn (vd. "Liên hệ qua Messenger để hỏi giá gói Tarot chuyên sâu (mở ở tab mới)"). Icon `i-external` chỉ thêm khi link chưa có icon riêng (BookingButton, ảnh gốc, video); nút Messenger giữ icon `i-chat`.
-- **Vùng chạm.** Link nằm trong câu được thấp hơn 44 px (DS-71). Link đứng riêng (một mình một dòng, trong hàng link nhảy, cạnh nút) là `inline-flex` cao tối thiểu 44 px (DS-70): `.hero-actions .link`, `.reader-more`, `.about-more .link`, `.guides-more .link`, `.page-intro-links .link`, `.choose-links .link`, `.start-actions .link`, `.after-links .link`, `.guide-aside-actions .link`, `.empty .link`, `.video-link .link`, `.preader-profile a`.
-- **Lớp CSS.** `.link`; trong Markdown là `.prose a` (cùng kiểu).
+- **Vùng chạm.** Link nằm trong câu được thấp hơn 44 px (DS-71). Link đứng riêng (một mình một dòng, trong hàng link nhảy, cạnh nút) là `inline-flex` cao tối thiểu 44 px (DS-70): `.hero-actions .link`, `.reader-more`, `.about-more .link`, `.guides-more .link`, `.page-intro-links .link`, `.choose-links .link`, `.start-actions .link`, `.after-links .link`, `.guide-aside-actions .link`, `.empty .link`, `.video-link .link`, `.preader-profile a`. Ở bản thật, link đứng riêng mang thêm lớp `.link--standalone` (`src/styles/public.css`; vd. HomeContent, PageIntro, ProcessContent, PackageDetail, EmptyState, `.reader-more`).
+- **Lớp CSS.** `.link`, `.link--standalone` (link đứng riêng, vùng chạm 44 px); trong Markdown là `.prose a` (cùng kiểu).
 
 ### CMP-06. Icon
 
@@ -321,12 +322,12 @@ Cột "Dùng ở" ghi đường dẫn thật của trang. Mã trang và bản m�
 | Bản mẫu | [prototype/_template.html](prototype/_template.html) |
 | Yêu cầu | F-G04, F-G08, Q-A02, Q-A03 |
 
-- **Cấu tạo.** Mép trên hai đường vàng (`--gold-500` và `--gold-300`). `.footer-grid`: `.footer-brand` (`.wordmark--lg`), `.footer-ask` (câu hỏi + nút Messenger `.btn-outline`), `nav.footer-nav`, `.footer-contact` (fanpage, email; icon `--gold-700`), `.footer-fine`.
+- **Cấu tạo.** Mép trên hai đường vàng (`--gold-500` và `--gold-300`). `.footer-grid`: `.footer-brand` (`.wordmark` cỡ lớn, đặt trong `<style>` của SiteFooter; bản mẫu dùng `.wordmark--lg`), `.footer-ask` (câu hỏi + nút Messenger `.btn-outline`), `nav.footer-nav`, `.footer-contact` (fanpage, email; icon `--gold-700`), `.footer-fine`.
 - **Dữ liệu.** `links: SiteLinks` (`fanpage_url`, `messenger_url`, `contact_email`).
 - **Trạng thái.** Đang tải: không áp dụng. Trống: từng link NULL thì ẩn dòng đó; cả ba NULL thì ẩn `.footer-ask` và `.footer-contact`. Lỗi: `links = null` (trang 500) thì ẩn mọi link liên hệ. Thành công: đủ cột. Tắt: không áp dụng.
 - **Responsive.** Một cột dưới 768 px; 768 px: lưới 1.4fr/1fr/1fr, `.footer-ask` xuống hàng 2; từ 1024 px: bốn cột.
 - **Truy cập.** `nav` nhãn "Chân trang"; mục hiện tại `aria-current` in đậm. Link ngoài mở tab mới, `rel="noopener"`. Link chân trang trong bản mẫu cao 36 px; nâng lên 44 px khi làm thật (DS-72).
-- **Lớp CSS.** `.site-footer .footer-grid .footer-brand .wordmark--lg .footer-ask .footer-nav .footer-contact .footer-fine`.
+- **Lớp CSS.** `.site-footer .footer-grid .footer-brand .wordmark .footer-ask .footer-nav .footer-contact .footer-fine` (bản mẫu: `.wordmark--lg`).
 
 ### CMP-13. Breadcrumb
 
@@ -400,7 +401,7 @@ Cột "Dùng ở" ghi đường dẫn thật của trang. Mã trang và bản m�
 
 | | |
 |---|---|
-| File dự kiến | `src/components/admin/AdminNav.tsx` (island nhỏ cho nút Menu; danh sách link render phía server) |
+| File dự kiến | `src/components/admin/AdminNav.astro` (danh sách link, render phía server) + `src/components/admin/AdminNavMenu.tsx` (island nhỏ cho nút Menu) |
 | Mục đích | Menu các mục quản trị |
 | Dùng ở | Mọi trang quản trị |
 | Bản mẫu | [prototype/admin/index.html](prototype/admin/index.html) |
@@ -756,7 +757,7 @@ Cột "Dùng ở" ghi đường dẫn thật của trang. Mã trang và bản m�
 
 - **Cấu tạo.** `.topics > h2.h3` "Chủ đề bạn có thể hỏi" + `ul.topic-list` (mỗi mục có hình thoi `--gold-500` nhỏ đầu dòng) + `div.boundary[role="note"]` (icon `i-boundary` + đoạn ranh giới).
 - **Dữ liệu.** `topics: string[]` (`topics.name` theo `sort_order`, đã lọc lại bằng `isRomanceTopic`), `scopeDisclaimerHtml: string | null` (`site_content.scope_disclaimer`).
-- **Trạng thái.** Đang tải, Lỗi, Thành công, Tắt: không áp dụng. Trống: không có chủ đề thì ẩn danh sách, vẫn hiện ranh giới. `scope_disclaimer` NULL thì dùng câu mặc định trong i18n (`topics.boundaryDefault`: "**Không xem về tình cảm.** Chúng mình xem về quan hệ gia đình, bạn bè, đồng nghiệp. Không xem về người yêu và hẹn hò."), nên ranh giới F-G11 không bao giờ mất. Đây là ngoại lệ của quy tắc "khoá NULL thì ẩn", đã ghi vào api-specification mục 4 và database-design mục 5.14 (theo quyết định của người bảo trì kỹ thuật, 02/12/2026). Áp dụng ở cả ba nơi dùng.
+- **Trạng thái.** Đang tải, Lỗi, Thành công, Tắt: không áp dụng. Trống: không có chủ đề thì ẩn danh sách, vẫn hiện ranh giới. `scope_disclaimer` NULL thì dùng câu mặc định trong i18n (`topics.boundaryDefault`: "**Không xem về tình cảm.** Chúng mình xem về quan hệ gia đình, bạn bè, đồng nghiệp. Không xem về người yêu và hẹn hò."), nên ranh giới F-G11 không bao giờ mất. Đây là ngoại lệ của quy tắc "khoá NULL thì ẩn", đã ghi vào api-specification mục 4 và database-design mục 5.14 (theo quyết định của người bảo trì kỹ thuật (02/12/2026)). Áp dụng ở cả ba nơi dùng.
 - **Responsive.** Hai cột chủ đề trên điện thoại; ở `/dich-vu` từ 1024 px là cột trái dính khi cuộn, mỗi chủ đề một dòng. Trên `/dich-vu` điện thoại, khối chủ đề đứng trước danh sách gói (GĐ: theo thứ tự brief và để Querent thấy ranh giới trước khi chọn).
 - **Truy cập.** Ranh giới là `role="note"`; không nói gì về quan hệ vợ chồng (Q-A01 còn mở).
 - **Lớp CSS.** `.topics .topic-list .boundary`.
@@ -934,9 +935,9 @@ Cột "Dùng ở" ghi đường dẫn thật của trang. Mã trang và bản m�
 | Yêu cầu | api-specification mục 3, 4; kế hoạch Task 16 |
 
 - **Cấu tạo.** `section.err > .wrap.err-grid`: CardBack nghiêng -4° (`.err-card`), `.err-copy` (`p.err-code.meta` "Mã lỗi 404", `h1.page-title.err-title`, `p.page-lead`, với 500 thêm `.err-retry`: nút `.btn-outline` "Tải lại trang" + mã sự cố `code.err-ref`), `nav.err-next` (NextLinks: Trang chủ, Gói dịch vụ, Nhắn qua Messenger).
-- **Dữ liệu.** `code: 404 | 500`, `kind?: 'page' | 'package'`, `requestId?: string` (header `X-Request-Id`), `links: SiteLinks | null`.
+- **Dữ liệu.** `kind: 'not_found' | 'package' | 'server'` (mã 404 hay 500 suy ra từ `kind`), `requestId?: string` (header `X-Request-Id`, chỉ trang 500), `links: SiteLinks | null`.
 - **Biến thể.** 404 trang: "Không tìm thấy trang này". 404 gói (đường dẫn dưới `/dich-vu/`): "Gói này hiện không có trên website", Gói dịch vụ lên đầu hàng link; không in lại đường dẫn người xem đã gõ. 500: "Trang chưa tải được", câu "không phải do thao tác của bạn", nút Tải lại, mã sự cố để gửi kèm khi nhắn Messenger.
-- **Trạng thái.** Đang tải, Trống, Thành công, Tắt: không áp dụng. Lỗi: chính là trạng thái của component. Riêng: 500 khi không đọc được `site_settings` thì ẩn hàng Messenger và link liên hệ ở chân trang, câu cuối đổi thành "bạn quay lại sau ít phút nhé".
+- **Trạng thái.** Đang tải, Trống, Thành công, Tắt: không áp dụng. Lỗi: chính là trạng thái của component. Riêng: 500 khi không đọc được `site_settings` (`links = null`) thì ẩn hàng Messenger và link liên hệ ở chân trang, câu cuối đổi thành "bạn quay lại sau ít phút nhé"; nút Tải lại và mã sự cố vẫn hiện.
 - **Responsive.** 360 px: lá 84 px ở trên, rồi chữ, rồi hàng link; nút rộng hết dòng. 768 px: hai cột, lá 128 px. Từ 1024 px: lá 184 px | chữ tối đa 36rem.
 - **Truy cập.** Một `h1`; lá `aria-hidden`; nút Tải lại là `button`; `meta robots noindex`. Header không đánh dấu mục hiện tại.
 - **Lớp CSS.** `.err .err-grid .err-card .err-copy .err-code .err-title .err-retry .err-ref .err-next` (CSS riêng của loi.html; nên chuyển vào CSS chung khi triển khai).
@@ -1075,7 +1076,7 @@ Cột "Dùng ở" ghi đường dẫn thật của trang. Mã trang và bản m�
 | Yêu cầu | F-AD02, VAL-16, api-specification mục 6.9 |
 
 - **Cấu tạo.** ListSection (CMP-80) với SegmentedFilter (Tất cả / Ảnh / Audio) > `ul.mf-list > li.mf[data-kind]` (`.mf-thumb` + `.mf-kind`, `.media-play`; `.mf-body`: `.mf-name`, `.mf-meta`, `.mf-use[data-used]` "Đang dùng ở n chỗ" với link tới trang sửa; `.mf-msg`; `p.mf-lock`; `.mf-actions`: `.mf-open`, nút Xoá) + LoadMore.
-- **Dữ liệu.** `GET /api/admin/media?kind&page`: `media.original_filename`, `content_type`, `width`, `height`, `size_bytes`, `created_at`, `uploaded_by`; `used_in: Usage[]` (nơi đang dùng; api-specification.md mục 6.9, D-08). Thời lượng audio đọc từ metadata ở trình duyệt (D1 không lưu).
+- **Dữ liệu.** `GET /api/admin/media?kind&page` (chỉ trả tổng của bộ lọc đang chọn, nên bộ lọc không có số đếm theo loại, CMP-73): `media.original_filename`, `content_type`, `width`, `height`, `size_bytes`, `created_at`, `uploaded_by`; `used_in: Usage[]` (nơi đang dùng; api-specification.md mục 6.9, D-08). Thời lượng audio đọc từ metadata ở trình duyệt (D1 không lưu).
 - **Trạng thái.** Đang tải: khung xương `.mf-skel`. Trống: EmptyState; trống theo bộ lọc có nút Bỏ lọc. Lỗi: lỗi tải (LoadError); xoá bị 409 `IN_USE` (thông báo vàng nêu nơi vừa gắn); mất mạng, lỗi máy chủ, hết phiên (thông báo đỏ + Thử lại). Thành công: xoá xong Snackbar, focus sang file kế; file mới tải lên có viền vàng. Tắt: Xoá tắt khi file đang dùng (kèm "Gỡ file khỏi nơi đang dùng thì mới xoá được."); Mở file tắt khi đang xoá. Riêng: nghe thử đang phát (`aria-pressed`).
 - **Responsive.** Điện thoại: hàng (ảnh 72 px trái, chữ phải, hành động dưới). Từ 768 px: lưới ô tối thiểu 200 px, ảnh 4:3 trên; 4 cột ở 1280 px (`.page--wide`).
 - **Truy cập.** Nút nghe thử "Nghe thử <tên file>"; Xoá "Xoá file <tên>" + `aria-describedby` khi bị khoá; Mở file báo mở tab mới.
@@ -1124,7 +1125,7 @@ Cột "Dùng ở" ghi đường dẫn thật của trang. Mã trang và bản m�
 
 - **Trạng thái.**
   - Đang tải: khung xương (CMP-86), ví dụ sau "Tải lại bản mới nhất".
-  - Trống: bản ghi mới, nút Lưu đổi chữ "Tạo hồ sơ" / "Tạo gói", ẩn khối Xoá; mục nội dung để trống: "Để trống rồi bấm Lưu thì website ẩn phần này".
+  - Trống: bản ghi mới, nút Lưu đổi chữ "Tạo hồ sơ" / "Tạo gói", ẩn khối Xoá; mục nội dung để trống: gợi ý theo cách của khoá (PG-19, bảng "Khi khoá trống"), vd. "Để trống rồi bấm Lưu thì website ẩn phần này.".
   - Lỗi: dữ liệu sai (tóm tắt đầu form đếm số chỗ, mỗi lỗi là link nhảy tới trường; lỗi ngay dưới ô; từ `400 VALIDATION_FAILED`, `fields[].code`); đụng độ `409 STALE_WRITE` (ConflictNotice); `409 ID_TAKEN` (lỗi ở ô đường dẫn); mất mạng; lỗi máy chủ (mã `X-Request-Id`); hết phiên `401`; `404` không tìm thấy.
   - Thành công: "Đã lưu. Nội dung đã lên website." + Xem trên website; biến thể bản ghi đang ẩn ("... đang ẩn nên chưa hiện"); biến thể vừa tạo; biến thể đã lưu khi để trống.
   - Tắt: Lưu tắt khi chưa có thay đổi hoặc đang lưu; cả `fieldset` tắt khi đang lưu; sau 409, Lưu tắt cho tới khi tải lại.
@@ -1269,7 +1270,7 @@ Cột "Dùng ở" ghi đường dẫn thật của trang. Mã trang và bản m�
 - **Gợi ý video.** Gợi ý dưới ô của các trường Markdown chính (`full_bio`, `description`, phần mở đầu hướng dẫn) có câu: "Muốn chèn video: dán link YouTube hoặc Facebook trên một dòng riêng, website sẽ hiện thành khung video." (CMP-51).
 - **Trạng thái.**
   - Đang tải, Thành công: không áp dụng.
-  - Trống: để trống thì website ẩn phần đó (gợi ý dưới ô); riêng khoá `scope_disclaimer` để trống thì website dùng câu mặc định trong i18n, gợi ý và thông báo vàng ghi rõ câu đó (api-specification mục 4). Tab Xem trước khi ô trống: ẩn `p.md-preview-note`, thân có `data-empty` và hiện `p.md-pv-empty` "Chưa có nội dung để xem trước." (chữ nghiêng `--ink-soft`).
+  - Trống: để trống thì website làm theo cách của khoá (PG-19, bảng "Khi khoá trống"): phần lớn khoá bị ẩn (gợi ý dưới ô); `tagline` và `scope_disclaimer` dùng câu mặc định trong i18n (api-specification mục 4); `energy_connection` ẩn ở Trang chủ và Quy trình, dùng câu dự phòng ở trang riêng của từng gói. Hai cách sau có gợi ý và thông báo vàng ghi rõ câu mặc định. Tab Xem trước khi ô trống: ẩn `p.md-preview-note`, thân có `data-empty` và hiện `p.md-pv-empty` "Chưa có nội dung để xem trước." (chữ nghiêng `--ink-soft`).
   - Lỗi: quá 20.000 ký tự. Ô bị đánh dấu lỗi (`aria-invalid`) trong lúc đang ở tab Xem trước thì tự về tab Soạn để thấy viền đỏ và lời nhắn.
   - Tắt: khi đang lưu (cả hai tab `disabled`).
   - Riêng: Soạn (mặc định), Xem trước. Link nhảy tới ô (danh sách lỗi, danh sách "còn thiếu" của DS-136) mở lại tab Soạn trước khi focus ô. Về tab Soạn thì đo lại chiều cao ô.
@@ -1348,7 +1349,7 @@ Cột "Dùng ở" ghi đường dẫn thật của trang. Mã trang và bản m�
 
 | | |
 |---|---|
-| File dự kiến | Phần của form Reader và gói |
+| File dự kiến | `src/components/admin/DangerZone.tsx`, dùng trong `ReaderForm` và `PackageForm` |
 | Mục đích | Khối "Xoá hồ sơ" / "Xoá gói" cuối form |
 | Dùng ở | `/admin/readers/[id]`, `/admin/packages/[id]` |
 | Bản mẫu | [prototype/admin/reader-edit.html](prototype/admin/reader-edit.html) |
@@ -1399,7 +1400,7 @@ Cột "Dùng ở" ghi đường dẫn thật của trang. Mã trang và bản m�
 
 - **Cấu tạo.** `.blk-group > h2.sec-group-title + ul.sec-list > li > a.blk-link (.blk-text > .blk-title + .tag "Nguyên văn"; .blk-where "Hiện ở: ..."; StatusPill)`.
 - **Dữ liệu.** Mỗi mục: tên (theo tiêu đề trên trang công khai, vd. `mission` = "Mục đích phục vụ"), nơi hiện, trạng thái (`value` NULL hay không), cờ nguyên văn (`process_steps`, `reader_choice_guidance`, BR-17).
-- **Trạng thái.** Đang tải: khung xương `.blk-skel` 4 dòng. Trống: mục NULL có StatusPill rỗng "Đang trống, website ẩn phần này". Lỗi: LoadError + Tải lại. Thành công: danh sách. Tắt: không áp dụng.
+- **Trạng thái.** Đang tải: khung xương `.blk-skel` 4 dòng. Trống: mục NULL có StatusPill rỗng theo cách của khoá (PG-19, bảng "Khi khoá trống"): "Đang trống, website ẩn phần này"; "Đang trống, website dùng câu mặc định" (`tagline`, `scope_disclaimer`); "Đang trống: Trang chủ và Quy trình ẩn phần này, trang riêng của từng gói dùng câu mặc định" (`energy_connection`). Ở `/admin/guides`: "Đang trống, website ẩn mục này". Lỗi: LoadError + Tải lại. Thành công: danh sách. Tắt: không áp dụng.
 - **Truy cập.** Mỗi nhóm là `section` có `h2`; mỗi dòng là một link.
 - **Lớp CSS.** `.sec-list .blk-group .blk-link .blk-text .blk-title .blk-where .blk-skel .state-pill`.
 - **Vấn đề mở.** Trang danh sách `/admin/guides` mới thêm; api-specification mục 4 và system-architecture mục 4.4 chỉ có `/admin/guides/[method]`. Cần bổ sung route nếu duyệt, hoặc thay bằng chuyển hướng tới `/admin/guides/tarot`. Đường dẫn quản trị dùng `tarot | ban-do-sao | kinh-dich` (giống anchor công khai), map sang API `tarot | astrology | i_ching` (GĐ).
@@ -1433,7 +1434,7 @@ Cột "Dùng ở" ghi đường dẫn thật của trang. Mã trang và bản m�
 | | |
 |---|---|
 | File dự kiến | `src/components/admin/SegmentedFilter.tsx` |
-| Mục đích | Chọn một trong vài danh sách hoặc bộ lọc, dạng nút liền nhau có số đếm |
+| Mục đích | Chọn một trong vài danh sách hoặc bộ lọc, dạng nút liền nhau, có số đếm khi danh sách biết số đếm của từng mục (số đếm là tuỳ chọn) |
 | Dùng ở | `/admin/blessings` (Tất cả / Đang bật / Đang tắt), `/admin/media` (Tất cả / Ảnh / Audio), `/admin/history`, `/admin/catalog` (ba tab, dạng link) |
 | Bản mẫu | [prototype/admin/blessings.html](prototype/admin/blessings.html), [prototype/admin/catalog.html](prototype/admin/catalog.html) |
 
@@ -1442,12 +1443,13 @@ Cột "Dùng ở" ghi đường dẫn thật của trang. Mã trang và bản m�
 - **Responsive.** Dưới 600 px chiếm cả hàng, các nút chia đều cột, không xuống dòng (tab Danh mục có thể hai dòng chữ ở 360 px).
 - **Truy cập.** Radio thật trong `fieldset` có `legend` ẩn; dạng link trong `nav aria-label`, `aria-current="true"`; mỗi nút cao 44 px.
 - **Lớp CSS.** `.seg .seg-n`.
+- **Ghi chú.** Thư viện media (`/admin/media`, CMP-54): bộ lọc Tất cả / Ảnh / Audio không có số đếm theo loại, vì `GET /api/admin/media` chỉ trả tổng của bộ lọc đang chọn (chấp nhận khi triển khai T5.16).
 
 ### CMP-74. RuleMessage
 
 | | |
 |---|---|
-| File dự kiến | Phần của `CatalogList` (chủ đề) |
+| File dự kiến | `src/components/admin/RuleMessage.tsx`, dùng trong `CatalogList` (chủ đề) |
 | Mục đích | Lời nhắc bình tĩnh ngay dưới ô khi tên chủ đề là chủ đề tình cảm |
 | Dùng ở | `/admin/topics` |
 | Bản mẫu | [prototype/admin/topics.html](prototype/admin/topics.html) (thử nhanh "Tình cảm, hẹn hò", "Love life") |
@@ -1536,7 +1538,7 @@ Cột "Dùng ở" ghi đường dẫn thật của trang. Mã trang và bản m�
 | Bản mẫu | [prototype/admin/history.html?mo=1](prototype/admin/history.html?mo=1) |
 | Yêu cầu | TR-18, Q-A21 |
 
-- **Cấu tạo.** Bộ lọc `form.filters[role="search"] > .filter-grid` (Nội dung = `entity_type`, Người làm = `actor_email`, Thao tác = `action`) + `.filter-foot` (đếm kết quả `role="status"`, Bỏ lọc; nút Lọc trong `noscript`). `section.day > h2.day-title` (Hôm nay, Hôm qua, ngày) `+ ol.log-list > li.log` (`.log-time > time`, `.log-body` gồm `.log-head` > `.log-act[data-action]` Thêm/Sửa/Xoá, `.log-type`, `.log-name` link hoặc `.log-gone` "(đã xoá)", `.log-who`; `details.log-more > summary "Xem thay đổi" + dl.diff > .diff-row (dt + dd .diff-val--before / .diff-val--after)`). Tên đọc được của summary, ô Trước/Sau (`role="region"`) và nút "Chép lại nội dung cũ" có tên mục và ngày giờ của dòng (vd. "Mô tả ngắn của Mèo (02/12/2026 00:30), nội dung trước"), để hai lần sửa cùng một mục không trùng tên. Cuối là LoadMore; ở trần số trang là "Xem các thay đổi cũ hơn", mở khung mới từ dòng cuối đã hiện (`?before=<occurred_at>_<id>`, giờ đúng dạng `…SS.sssZ` của cột, dạng khác bị bỏ qua) với dòng `.log-window` "Đang xem các thay đổi từ {ngày giờ} trở về trước." (khung gồm cả các dòng cùng phút với mốc) và link "Về các thay đổi mới nhất" (vùng chạm ≥ 44 px).
+- **Cấu tạo.** Bộ lọc `form.filters[role="search"] > .filter-grid` (Nội dung = `entity_type`, Người làm = `actor_email`, Thao tác = `action`) + `.filter-foot` (đếm kết quả `role="status"`, Bỏ lọc, nút "Lọc" luôn hiện: đổi lựa chọn không tự gửi form, WCAG 3.2.2). `section.day > h2.day-title` (Hôm nay, Hôm qua, ngày) `+ ol.log-list > li.log` (`.log-time > time`, `.log-body` gồm `.log-head` > `.log-act[data-action]` Thêm/Sửa/Xoá, `.log-type`, `.log-name` link hoặc `.log-gone` "(đã xoá)", `.log-who`; `details.log-more > summary "Xem thay đổi" + dl.diff > .diff-row (dt + dd .diff-val--before / .diff-val--after)`). Tên đọc được của summary, ô Trước/Sau (`role="region"`) và nút "Chép lại nội dung cũ" có tên mục và ngày giờ của dòng (vd. "Mô tả ngắn của Mèo (02/12/2026 00:30), nội dung trước"), để hai lần sửa cùng một mục không trùng tên. Cuối là LoadMore (link `?page=N`, 30 dòng mỗi lần); mỗi khung tối đa 300 dòng (`LIMITS.historyMaxPages` = 10 trang). Ở trần số trang mà còn dòng: ẩn LoadMore, hiện `p.hint` "Mỗi lần trang hiện tối đa 300 thay đổi. Bấm Xem các thay đổi cũ hơn để xem tiếp từ thay đổi cuối cùng ở trên." và link "Xem các thay đổi cũ hơn" (giữ bộ lọc đang chọn), mở khung mới từ dòng cuối đã hiện (`?before=<occurred_at>_<id>`, giờ đúng dạng `…SS.sssZ` của cột, dạng khác bị bỏ qua) với dòng `.log-window` "Đang xem các thay đổi từ {ngày giờ} trở về trước." (khung gồm cả các dòng cùng phút với mốc) và link "Về các thay đổi mới nhất" (vùng chạm ≥ 44 px).
 - **Dữ liệu.** `audit_log.occurred_at` (đổi sang Asia/Ho_Chi_Minh; `<time datetime>` giữ UTC), `actor_email` → `admin_users.display_name`, `action`, `entity_type`, `entity_id`, `before_json`, `after_json` (chỉ hiện các trường khác nhau, đặt tên trường dễ hiểu).
 - **Biến thể.** `create` (chỉ cột Sau), `update` (Trước và Sau), `delete` (chỉ cột Trước).
 - **Trạng thái.** Đang tải: khung xương `.log-skel`. Trống: chưa có dòng nào; không khớp bộ lọc (nút Bỏ lọc). Lỗi: LoadError (mã request, Tải lại). Thành công: danh sách. Tắt: không áp dụng. Riêng: vai trò reader xem được, mục Cài đặt chung không có link.
@@ -1568,7 +1570,7 @@ Cột "Dùng ở" ghi đường dẫn thật của trang. Mã trang và bản m�
 | Bản mẫu | [prototype/admin/history.html](prototype/admin/history.html) |
 | Yêu cầu | api-specification mục 3.5 |
 
-- **Cấu tạo.** `.more-row > p.meta + button.btn.btn-outline.btn-sm`.
+- **Cấu tạo.** `.more-row > p.meta + button.btn.btn-outline.btn-sm`. Trang phân trang phía server (`/admin/blessings`, `/admin/history`) dùng chế độ link: `a.btn.btn-outline.btn-sm` tới trang kế (`?page=N#<neo mục đầu tiên mới hiện>`), dùng được không cần JavaScript; trình duyệt tải lại trang và nhảy tới neo, không có trạng thái đang tải riêng. `/admin/media` và hộp chọn media dùng chế độ nút gọi API (các trạng thái dưới đây).
 - **Trạng thái.** Đang tải: `aria-busy`, chữ "Đang tải", nút tắt. Trống: ẩn khi đã hết. Lỗi: báo ở vùng thông báo của danh sách, nút bật lại. Thành công: focus chuyển tới mục đầu tiên mới hiện. Tắt: khi đang tải.
 - **Lớp CSS.** `.more-row`.
 
@@ -1676,9 +1678,9 @@ Cột "Dùng ở" ghi đường dẫn thật của trang. Mã trang và bản m�
 
 | | |
 |---|---|
-| File dự kiến | `src/components/public/EmptyState.astro`, `src/components/admin/EmptyState.tsx` |
+| File dự kiến | `src/components/public/EmptyState.astro`, `src/components/admin/AdminEmptyState.tsx` |
 | Mục đích | Chỗ còn trống: viền đứt, một câu giải thích, tuỳ chọn một hành động |
-| Dùng ở | Công khai: không có Reader (`/ve-chung-toi`), không có gói (`/dich-vu`), gói sắp ra mắt (`/dich-vu/{id}`), deliverables chưa có. Hướng dẫn trải bài chưa có nội dung thì website ẩn mục, không dùng EmptyState (DS-134, F68). Quản trị: danh sách trống, bộ lọc không khớp, nhóm chưa có gói, danh sách trong form trống |
+| Dùng ở | Công khai: không có Reader (`/ve-chung-toi`), không có gói (`/dich-vu`), gói sắp ra mắt (`/dich-vu/{id}`), deliverables chưa có. Hướng dẫn trải bài chưa có nội dung thì website ẩn mục, không dùng EmptyState (DS-134, F68); chỉ khi cả ba hướng dẫn đều trống thì `/huong-dan-trai-bai` hiện một EmptyState rộng (PG-06, GĐ). Quản trị: danh sách trống, bộ lọc không khớp, nhóm chưa có gói, danh sách trong form trống |
 | Bản mẫu | [prototype/ve-chung-toi.html](prototype/ve-chung-toi.html) (bảng Bản mẫu, "không có Reader"), [prototype/admin/media.html](prototype/admin/media.html) |
 | Yêu cầu | EX-10, EX-13, EX-16 |
 
@@ -1731,19 +1733,21 @@ Các khối dưới đây chỉ dùng ở một trang, nằm trong component n�
 
 ## 9. Hành vi JavaScript thuộc thiết kế
 
-Trang công khai không dùng framework phía trình duyệt. Chỉ ba hành vi dưới đây là thiết kế, phải mang sang bản thật; phần còn lại của `public.js` chỉ phục vụ bản mẫu.
+Trang công khai không dùng framework phía trình duyệt. Chỉ năm hành vi dưới đây là thiết kế, phải mang sang bản thật; phần còn lại của `public.js` chỉ phục vụ bản mẫu. Bản thật nằm trong `src/scripts/` (`audio.ts`, `blessing.ts`, `details-anchor.ts`, `nav.ts`, `video.ts`).
 
 | Hành vi | Component | Mô tả |
 |---|---|---|
 | Phát audio | AudioPlayer (CMP-48) | Điều khiển `<audio>`, cập nhật `data-state`, thanh tiến trình, thời gian, `aria-label`; mỗi lúc chỉ một file phát |
 | Thông điệp trong ngày | BlessingBlock (CMP-46) | Gọi `/api/blessing/today`, lưu `localStorage`, đặt `data-state`, `data-length`, nút Thử lại |
 | Mở `<details>` theo anchor | MoreDetails (CMP-24), GuideSection (CMP-43) | URL có hash trùng `id` của một `<details>` (hoặc của phần tử trong nó) thì mở `<details>` đó; nghe cả `hashchange` và khi bấm lại link anchor đang ở. Không có JS vẫn bấm mở được |
+| Menu điện thoại | SiteHeader (CMP-11), `nav.ts` | Nút Menu mở/đóng `#nav-sheet` (`aria-expanded`, đổi nhãn nút), mở thì focus vào link đầu; bấm một link trong sheet thì đóng; Esc đóng và trả focus về nút Menu; khi mở, `main`, chân trang và skip link mang `inert` và trang khoá cuộn; màn hình rộng tới ≥ 1024 px (có menu ngang) thì tự đóng |
+| Video bấm mới tải | VideoEmbed (CMP-51), `video.ts` | Bấm nút phát mới chèn iframe từ `data-embed-src` (chỉ nhận youtube-nocookie và plugin video của Facebook); `data-state` `idle` → `loading` → `ready`, hoặc `error` khi địa chỉ không hợp lệ hoặc sau 15 giây chưa tải xong: bỏ iframe, chỉ còn link mở video ở trang gốc (focus chuyển sang link nếu đang ở nút phát) |
 
 Trang quản trị: mọi component có đuôi `.tsx` là island Preact; island không bao giờ import từ `src/server/` (CLAUDE.md).
 
 ## 10. Đối chiếu với kế hoạch Foundation
 
-Kế hoạch [2026-11-30-public-site-foundation.md](../superpowers/plans/2026-11-30-public-site-foundation.md) đã đặt tên và props cho phần lớn component công khai. Ngày 02/12/2026 kế hoạch đã sửa theo các quyết định thiết kế được duyệt. Bảng dưới ghi chỗ đã sửa và chỗ còn chờ:
+Kế hoạch [2026-11-30-public-site-foundation.md](../superpowers/plans/2026-11-30-public-site-foundation.md) đã đặt tên và props cho phần lớn component công khai. Ngày 02/12/2026 kế hoạch đã sửa theo các quyết định thiết kế được duyệt. Bảng dưới ghi chỗ đã sửa trong kế hoạch và chỗ đã làm khi triển khai (T-):
 
 | Component | Thiết kế cần | Trạng thái trong kế hoạch |
 |---|---|---|
@@ -1757,10 +1761,10 @@ Kế hoạch [2026-11-30-public-site-foundation.md](../superpowers/plans/2026-11
 | PackagesIndexView | Đọc `result_delivery`, `payment_summary` như `/quy-trinh` | Đã sửa (Task 9, 13; `TermsBlock`) |
 | TopicList (CMP-37) | `scope_disclaimer` NULL thì hiện câu mặc định | Đã sửa (Task 9, 13) |
 | BlessingBlock (CMP-46) | Trang riêng hiện lá trống, Trang chủ ẩn | Đã sửa (Task 15, `variant`) |
-| GuideView (CMP-43) | Mục chưa có nội dung bị ẩn; thêm `author` | Ẩn mục: đã có (Task 10). Còn chờ: `author` |
-| PackageCard (CMP-29) | Thêm `maxQuestions`, `deliverables`, `readers` (id, tên, ảnh, dòng chảy), `variant`; `loadPackagesIndex` đọc thêm `offerings` và `readers` | Còn chờ |
-| PriceTag (CMP-30) | Thêm `maxQuestions`, `size` | Còn chờ (T5.3; `size` mặc định `'row'`, F53) |
-| PackageDetail (CMP-33) | Thêm `summary`, `categoryPackageCount`, `topics`, `scopeDisclaimerHtml`; gói không có trả trang 404 biến thể gói | Còn chờ (DS-124 đã áp dụng ở Task 13) |
+| GuideView (CMP-43) | Mục chưa có nội dung bị ẩn; thêm `author` | Ẩn mục: đã có (Task 10). `author`: đã làm (T4.4, T5.4) |
+| PackageCard (CMP-29) | Thêm `maxQuestions`, `deliverables`, `readers` (id, tên, ảnh, dòng chảy), `variant`; `loadPackagesIndex` đọc thêm `offerings` và `readers` | Đã làm (T4.3, T5.3) |
+| PriceTag (CMP-30) | Thêm `maxQuestions`, `size` | Đã làm (T5.3; `size` mặc định `'row'`, F53) |
+| PackageDetail (CMP-33) | Thêm `summary`, `categoryPackageCount`, `topics`, `scopeDisclaimerHtml`; gói không có trả trang 404 biến thể gói | Đã làm (T4.3, T5.3, T5.6; DS-124 đã áp dụng ở Task 13) |
 | ProcessContent (CMP-38, CMP-39) | Quy ước Markdown để render `process_steps`, `reader_choice_guidance` thành `.steps` và `.intuition` | Đã chốt D-07 (theo quyết định của người bảo trì kỹ thuật (02/12/2026)); `parseSteps`, `parseTopicCounts` ở T4.4 |
 | Prose `.policy` (CMP-21) | Seed `payment_summary` dạng danh sách có nhãn | ĐX |
 | Slug gói nhóm 3 | Bản mẫu `giai-ma-su-menh`, seed `giai-ma-su-menh-linh-hon` | Đã chốt D-12: `giai-ma-su-menh-linh-hon` (theo quyết định của người bảo trì kỹ thuật (02/12/2026)) |
@@ -1784,15 +1788,15 @@ Kế hoạch [2026-11-30-public-site-foundation.md](../superpowers/plans/2026-11
 
 Các mục 1, 3, 5, 6, 7, 8, 9 dưới đây đã xử lý ngày 02/12/2026 theo quyết định của người bảo trì kỹ thuật (02/12/2026) (D-11, D-08, D-03, D-09, D-04, D-05, D-06), ghi "Đã xử lý" tại chỗ; số thứ tự giữ nguyên. Các mục còn lại còn mở, gom lại để người duyệt xử lý một lần. Không tự sửa tài liệu yêu cầu hay kiến trúc khi chưa được duyệt.
 
-1. **Đã xử lý (D-11): giữ ràng buộc, gói nào có đủ mô tả mới bật.** **Gói chưa có mô tả** (CMP-29, CMP-33): ràng buộc `packages_active_complete` làm lúc ra mắt chỉ có Tarot basic hiện, trong khi Trang chủ và `/dich-vu` minh hoạ đủ 5 gói. Chọn: ra mắt chỉ với Tarot basic, hay nới ràng buộc (thay đổi mô hình dữ liệu, cần duyệt). Liên quan Q-M01, Q-M02.
+1. **Đã xử lý (D-11): giữ ràng buộc `packages_active_complete`, gói nào có đủ mô tả mới bật** (CMP-29, CMP-33; liên quan Q-M01, Q-M02). Trước đây: hỏi nên ra mắt chỉ với Tarot basic hay nới ràng buộc.
 2. **`isRomanceTopic` so khớp chuỗi con** (CMP-74): "Self-love", "updating" bị chặn nhầm. ĐX: so theo ranh giới từ, có test; và áp cho `specialties` (CMP-65).
-3. **Đã xử lý (D-08): thêm `used_in` và `uploaded_by` vào API, tính theo tập bằng một truy vấn `UNION ALL`.** **Nơi dùng của media** (CMP-54): `GET /api/admin/media` chưa trả `used_in`. Người bảo trì quyết định tính ở server khi render hay thêm vào API.
+3. **Đã xử lý (D-08): `GET /api/admin/media` trả `used_in` và `uploaded_by`, tính theo tập bằng một truy vấn `UNION ALL`** (nơi dùng của media, CMP-54). Trước đây: API chưa trả `used_in`.
 4. **Giới hạn dung lượng upload** (CMP-52, CMP-55): tạm 20 MB (TD-14) cho tới khi chốt Q-M24, F-AD08, NFR-13.
-5. **Đã xử lý (D-03): 80 ký tự.** **Lệch giới hạn `display_name`**: database-design mục 5.4 là 80, api-specification mục 3.8 và 6.3 là 120. Bản mẫu dùng 80.
-6. **Đã xử lý (D-09): ẩn link liên hệ như bản mẫu.** **Trang 500 khi D1 lỗi** (CMP-47): không đọc được `site_settings`. Chọn: ẩn link liên hệ (bản mẫu), link Messenger dự phòng trong biến môi trường, hay bản cache của `site_settings`.
-7. **Đã xử lý (D-04): ghi ở system-architecture mục 4.4 và api-specification mục 6.6.** **Route `/admin/guides`** (CMP-71): chưa có trong api-specification mục 4 và system-architecture mục 4.4.
-8. **Đã xử lý (D-05): `breaks: true` ghi ở system-architecture mục 7.3 và TD-10.** **Ngắt dòng trong Markdown** (CMP-64, CMP-21): kế hoạch Foundation Task 7 đặt `markdown-it` với `breaks: true`, nên một lần xuống dòng thành `<br>`, khớp gợi ý ở `full_bio` "Viết như tin nhắn bình thường"; tab Xem trước của bản mẫu làm theo. Còn lại: ghi cấu hình này vào system-architecture mục 7.3 và TD-10.
-9. **Đã xử lý (D-06): nâng cấp dần, test cả hai trạng thái.** **Test AudioPlayer** (CMP-48): kế hoạch Task 11 kiểm tra `controls`; thiết kế dùng nút tự dựng và `<audio>` ẩn. Chốt một cách rồi sửa test.
+5. **Đã xử lý (D-03): `display_name` tối đa 80 ký tự**, khớp database-design mục 5.4 và bản mẫu. Trước đây: api-specification mục 3.8 và 6.3 ghi 120.
+6. **Đã xử lý (D-09): trang 500 khi D1 lỗi (không đọc được `site_settings`) ẩn link liên hệ như bản mẫu** (CMP-47). Trước đây: còn hai phương án khác là link Messenger dự phòng trong biến môi trường và bản cache của `site_settings`.
+7. **Đã xử lý (D-04): route `/admin/guides` ghi ở system-architecture mục 4.4 và api-specification mục 6.6** (CMP-71).
+8. **Đã xử lý (D-05): ngắt dòng trong Markdown dùng `breaks: true` (một lần xuống dòng thành `<br>`), ghi ở system-architecture mục 7.3 và TD-10** (CMP-64, CMP-21). Khớp gợi ý ở `full_bio` "Viết như tin nhắn bình thường" và tab Xem trước của bản mẫu.
+9. **Đã xử lý (D-06): AudioPlayer nâng cấp dần, test cả hai trạng thái** (`<audio controls>` khi chưa có JS, nút tự dựng khi có JS; CMP-48). Trước đây: kế hoạch Task 11 chỉ kiểm `controls`.
 10. **Q-A22** (CMP-46, CMP-77): quyết định có thẻ "Hôm nay" ở trang quản trị thông điệp và có render thông điệp phía server (không cần JS) được không.
 11. **Q-A11** (CMP-27, CMP-36): đối tượng phù hợp hiện công khai theo phương án mặc định; câu hỏi còn mở với khách.
 12. **Số Reader khác 3** (CMP-25): đã thiết kế (tối đa 3 lá đầu theo `sort_order`; 1 lá đứng thẳng; 0 thì bỏ bộ bài). Quy tắc "3 lá đầu" là GĐ.

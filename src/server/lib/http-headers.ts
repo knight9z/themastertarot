@@ -25,7 +25,12 @@ export function isApiPath(pathname: string): boolean {
   return underPrefix(pathname, '/api');
 }
 
-/** `/admin*` và `/api/admin/*`. */
+/**
+ * `/admin*` và `/api/admin/*`. So khớp phân biệt hoa thường: `/Admin/x` hay `/vi/admin/x` đi nhánh
+ * công khai (404 công khai). An toàn vì định tuyến của Astro cũng phân biệt hoa thường và không có
+ * route công khai bắt mọi đường dẫn (chỉ `dich-vu/[id]` và `admin/[...rest]`). Thêm route công khai
+ * bắt mọi đường dẫn hoặc định tuyến không phân biệt hoa thường thì xem lại hàm này.
+ */
 export function isAdminPath(pathname: string): boolean {
   return underPrefix(pathname, '/admin') || underPrefix(pathname, '/api/admin');
 }
@@ -48,7 +53,8 @@ export function cachePolicy(pathname: string, status: number): CachePolicy | nul
  * Header bảo mật chung. CSP là một chính sách duy nhất phát bằng header; với trang do Astro
  * render, middleware thay `script-src` bằng bản của Astro (có hash script inline của island)
  * qua `applyAstroScriptSrc`. Chatbot sau này (CON-03) nới `script-src` bằng
- * `security.csp.scriptDirective.resources` trong astro.config.mjs.
+ * `security.csp.scriptDirective.resources` trong astro.config.mjs; các chỉ thị khác chatbot cần
+ * (`connect-src`, `frame-src`, `img-src`) sửa ngay trong danh sách dưới đây.
  */
 export function securityHeaders(opts: {
   mediaOrigin: string;

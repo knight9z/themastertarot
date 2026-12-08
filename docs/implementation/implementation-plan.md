@@ -1030,7 +1030,7 @@ Cấu tạo HTML, lớp CSS, câu chữ và trạng thái của component lấy 
   - Storage ném lỗi ở cả `getItem` và `setItem` → gọi API không kèm seed, vẫn trả thông điệp, không ném lỗi.
   - Đã có thông điệp của hôm nay (ngày VN) trong storage → không gọi API.
   - Thông điệp lưu từ hôm qua → gọi API kèm seed đã lưu.
-  - `blessingState`: `empty`/`error` ở Trang chủ → `hidden`; ở trang riêng → `empty`/`error`.
+  - `blessingState`: Trang chủ: `empty` → `hidden` (EX-13); `error` → câu báo lỗi kèm nút Thử lại (PG-01); trang riêng → `empty`/`error`.
   - `blessingLength`: 160 ký tự → `short`, 161 → `medium`, 420 → `medium`, 421 → `long`.
   - `/thong-diep-vu-tru` có `NextLinks` với hai link trên.
 - **Acceptance criteria:** [ ] test xanh; [ ] JS trang `/thong-diep-vu-tru` ≤ 20 KB gzip: đo tay trên `dist/` (vd. `gzip -c <file> | wc -c`) và ghi vào mô tả commit; T6.3 sẽ chặn tự động.
@@ -1172,7 +1172,7 @@ Cấu tạo HTML, lớp CSS, câu chữ và trạng thái của component lấy 
 - **Mục tiêu:** sửa dòng chảy, công cụ (kèm ảnh bộ bài), nhóm dịch vụ và chủ đề tại chỗ; chặn chủ đề tình cảm ngay khi gõ; nói rõ mục nào chưa xoá được và vì sao.
 - **Phụ thuộc:** T4.7, T4.8, T4.11, T5.8 (`moveItem`, `SegmentedFilter`), T5.9, D-17.
 - **File:** Tạo `src/pages/admin/catalog.astro`, `src/pages/admin/topics.astro`, `src/components/admin/{CatalogList,InUseDialog,RuleMessage}.tsx`, `src/components/admin/BoundaryNote.astro`, `src/components/admin/lib/catalog-tabs.ts`, `src/server/admin/catalog.ts` (loader mỏng), `tests/workers/admin-catalog-pages.test.ts`, `tests/unit/topic-rule.test.ts`, `tests/unit/catalog-tabs.test.ts`.
-- **Interface:** `tabFromHash(hash: string): 'dong-chay' | 'cong-cu' | 'nhom'` (thuần; hash lạ → tab đầu). `InUseDialog { usages: Usage[]; race?: boolean }` — link từng mục bằng `mediaUsageHref` (T4.6). `CatalogList` nhận `CatalogAdminView` (T4.7), island chủ đề nhận `TopicRecord[]` (T4.8), đều import từ `src/shared/api-types.ts`.
+- **Interface:** `tabFromHash(hash: string): 'dong-chay' | 'cong-cu' | 'nhom-dich-vu'` (thuần; hash lạ → tab đầu). `InUseDialog { usages: Usage[]; race?: boolean }` — link từng mục bằng `mediaUsageHref` (T4.6). `CatalogList` nhận `CatalogAdminView` (T4.7), island chủ đề nhận `TopicRecord[]` (T4.8), đều import từ `src/shared/api-types.ts`.
 - **Các bước:** mục đang dùng (theo `usages` của `listCatalogForAdmin`) mở `InUseDialog` ngay, không gọi DELETE; nếu DELETE vẫn gặp 409 `IN_USE` (vừa được gắn ở nơi khác) thì mở hộp với dòng "vừa được dùng" và danh sách từ `usages` của lỗi.
 - **Test cases:**
   - `tabFromHash('#cong-cu')` → `'cong-cu'`; `''` → tab đầu.
@@ -1207,7 +1207,7 @@ Cấu tạo HTML, lớp CSS, câu chữ và trạng thái của component lấy 
 - **Test cases:**
   - Danh sách 4 nhóm, 10 dòng; mỗi dòng có "Hiện ở: …" đúng bảng PG-19 (vd. `payment_summary` → Quy trình, Trang chủ, Gói dịch vụ).
   - `process_steps` và `reader_choice_guidance` có thông báo "Nội dung nguyên văn đã chốt với khách" (không khoá ô).
-  - `scope_disclaimer` trống → trạng thái "Đang trống, website dùng câu mặc định"; các khoá khác trống → "website ẩn phần này".
+  - Khoá trống theo ba cách (PG-19, `CONTENT_EMPTY`): `tagline`, `scope_disclaimer` → "Đang trống, website dùng câu mặc định" kèm thông báo vàng chép câu mặc định; `energy_connection` → "Đang trống: Trang chủ và Quy trình ẩn phần này, trang riêng của từng gói dùng câu mặc định"; các khoá khác → "Đang trống, website ẩn phần này".
   - `payment_summary` có gợi ý không ghi số tài khoản (Q-M13).
   - `/admin/content/khong-co` → 404.
 - **Acceptance criteria:** [ ] test xanh.

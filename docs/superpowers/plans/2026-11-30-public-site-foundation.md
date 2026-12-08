@@ -8,7 +8,7 @@
 
 **Tech Stack:** Astro 6, `@astrojs/cloudflare` 13, TypeScript strict, Cloudflare Workers (D1, R2), Drizzle ORM + drizzle-kit, zod 4, markdown-it, Vitest 4, `@cloudflare/vitest-plugin`, `node-html-parser` (chỉ dùng trong test), ESLint, Prettier.
 
-> **Kế hoạch tổng:** kế hoạch triển khai là [docs/implementation/implementation-plan.md](../../implementation/implementation-plan.md); chỗ nào khác nhau thì theo kế hoạch tổng. Các ghi chú "Khác kế hoạch tổng" ở từng Task bên dưới do T0.1 thêm (theo quyết định của người bảo trì kỹ thuật, 02/12/2026); phần còn lại của Task giữ nguyên.
+> **Kế hoạch tổng:** kế hoạch triển khai là [docs/implementation/implementation-plan.md](../../implementation/implementation-plan.md); chỗ nào khác nhau thì theo kế hoạch tổng. Các ghi chú "Khác kế hoạch tổng" ở từng Task bên dưới do T0.1 thêm theo quyết định của người bảo trì kỹ thuật (02/12/2026); phần còn lại của Task giữ nguyên.
 
 **Spec:** [docs/architecture/](../../architecture/) (system-architecture.md, database-design.md, api-specification.md, technical-decisions.md) và [docs/requirements/](../../requirements/) v0.5. Đọc cả hai khi thực hiện.
 

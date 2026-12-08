@@ -1,6 +1,6 @@
 # Kiểm tra trước ra mắt
 
-Phiên bản 0.2, ngày 08/12/2026 (T7.5; 0.2: vòng sửa 1). Tài liệu cho người bảo trì kỹ thuật (Việt Anh, Q-M19) và chủ dự án. Chỉ ra mắt website công khai khi **mọi ô** dưới đây đã có dấu, và chủ dự án xác nhận ở mục 9.
+Phiên bản 0.3, ngày 08/12/2026 (T7.5; 0.2: vòng sửa 1; 0.3: thêm các mục còn mở của review toàn nhánh). Tài liệu cho người bảo trì kỹ thuật (Việt Anh, Q-M19) và chủ dự án. Chỉ ra mắt website công khai khi **mọi ô** dưới đây đã có dấu, và chủ dự án xác nhận ở mục 9.
 
 Trạng thái khi viết: **chưa ra mắt, mọi ô còn trống.** Chưa có tài khoản Cloudflare và tên miền (Q-M23), nên T7.1a, T7.1b, T7.4 chưa làm; nội dung thật chưa có (Q-M06, TR-15). Phần trong repo của T7.2, T7.3, T7.5 đã xong.
 
@@ -47,7 +47,10 @@ Các bước kiểm tay của từng task M7 (implementation-plan.md mục 6), g
   - Runbook mục 1 đã viết đủ để làm lại.
 - [ ] T7.1a: đã đặt thời hạn phiên của ứng dụng Access (đề xuất 30 ngày, GĐ, system-architecture.md mục 5.2), kiểm lại sau khi đăng nhập thật. Ghi con số này vào runbook mục 4.1, để người bảo trì báo Reader khi gửi hướng dẫn.
 - [ ] T7.1b: chủ dự án và ba Reader được cấp quyền theo runbook mục 4.1; email có trong Access nhưng không có trong `admin_users` thấy trang 403 kèm email; `/api/admin/me` trả đúng vai trò.
-- [ ] T7.2: bật deploy tự động theo runbook mục 2.3; smoke test bằng tay với service token ra mã 0; một commit nhỏ vào `main` deploy xanh đủ bốn bước; `wrangler rollback` về bản trước chạy được (runbook mục 2.4).
+- [ ] T7.2: bật deploy tự động theo runbook mục 2.3; smoke test bằng tay với service token ra mã 0 trên `workers.dev`; một commit nhỏ vào `main` deploy xanh đủ các bước (kiểm `wrangler.jsonc`, build, migration, deploy, smoke test); `wrangler rollback` về bản trước chạy được (runbook mục 2.4).
+- [ ] Smoke production sau T7.1a (trên `workers.dev` hoặc tên miền riêng), ghi kết quả vào runbook:
+  - thêm một thông điệp vũ trụ (`POST /api/admin/blessings`, trên trang quản trị): lưu được, log không có cảnh báo `blessing_id_sequence_unavailable` (D1 production cho đọc `sqlite_sequence`; có cảnh báo thì id lấy theo `max(id) + 1`, vẫn chạy nhưng ghi lại);
+  - sửa vài mục trên trang quản trị: website đổi ngay, log không có `cache_purge_failed` (nhất là "purge timed out after 1500 ms"). Có timeout thì ghi độ trễ thật và chỉnh `PURGE_CALL_TIMEOUT_MS` (`src/server/lib/cache.ts`). Phần xoá cache theo tag chỉ kiểm được đủ sau T7.4.
 - [ ] T7.3: làm đủ runbook mục 3.9 (sao lưu chạy bằng `workflow_dispatch`, khôi phục thử vào database thử, Time Travel, lifecycle rule); ghi thời gian vào bảng mục 3.8, RTO ≤ 1 giờ. Sửa các mục GĐ của mục 3 theo kết quả.
 - [ ] T7.4: đã kiểm giới hạn hiện hành của Workers Cache (AR-03). Nếu không phù hợp: đã báo lại và dùng phương án dự phòng của TD-15.
 - [ ] T7.4: website chạy trên tên miền riêng.
@@ -59,6 +62,8 @@ Các bước kiểm tay của từng task M7 (implementation-plan.md mục 6), g
   - Đã đổi variable `PRODUCTION_URL`. Runbook mục 7 đã viết.
 - [ ] Các mục GĐ của runbook đã kiểm trên tài khoản thật và sửa lại:
   - mục 2.2: quyền của token deploy;
+  - mục 3.5: deploy một phiên bản Worker mới có làm HTML công khai trong cache hết hiệu lực không (tài liệu Workers Cache ghi khoá cache mặc định gồm phiên bản Worker; kiểm sau T7.4 khi Workers Cache bật), rồi đổi câu GĐ theo kết quả;
+  - mục 2.4: sau `wrangler rollback`, HTML của phiên bản cũ còn trong cache không, và xoá cache theo tag lúc phiên bản mới chạy có xoá cả mục của phiên bản cũ không. Theo kết quả, giữ hoặc bỏ bước xoá cache sau quay lui ở mục 2.4;
   - mục 4: tên menu dashboard, revoke session;
   - mục 6: tên menu dashboard, hành vi khi vượt hạn mức.
 
@@ -71,6 +76,8 @@ Chưa có lần chạy CI nào trên GitHub cho các phần dưới đây; kiể
 - [ ] ShellCheck trong job `check` xanh cho `scripts/smoke.sh` và `scripts/backup.sh`.
 - [ ] Job `e2e` chạy dưới 5 phút (tiêu chí của T6.2).
 - [ ] Job `check` gồm `npm run test:backup` xanh.
+- [ ] Job `check` gồm `npm run db:check` (schema Drizzle khớp migration) và `npm run lint:sh` xanh.
+- [ ] Lỗi chỉ có trên WebKit (nếu có) đã sửa, hoặc ghi lý do vào test-report.md mục 4.
 
 ## 4. Nội dung thật (TR-15, Q-M06)
 
@@ -121,7 +128,8 @@ Theo [test-report.md](test-report.md). Mọi dòng của bảng mục 2 phải "
 - [ ] Bước B: bàn phím qua mọi trang, kể cả các vùng chạm mục 3.4 chưa đo.
 - [ ] Bước C: VoiceOver và TalkBack trên thẻ Reader, `<details>`, audio.
 - [ ] Bước D: Lighthouse mobile trên bản build; đo lại LCP Trang chủ trên production (T7.4) và ghi số.
-- [ ] CPU render Trang chủ trên production dưới 10 ms (Workers Observability, trung vị và p99; dòng "Chưa kết luận" của bảng mục 2).
+- [ ] CPU render Trang chủ trên production dưới 10 ms (Workers Observability, trung vị và p99; dòng "Chưa kết luận" của bảng mục 2). Cần T7.4.
+- [ ] Trên điện thoại thật (Android và iPhone), trang quản trị chọn được ảnh từ thư viện ảnh và file ghi âm M4A để tải lên (tiêu chí của T5.9, chưa kiểm qua `npm run dev` trong mạng LAN).
 - [ ] Nhật ký kiểm tay (mục 5 của test-report.md) có đủ các dòng.
 
 ## 6. Sao lưu

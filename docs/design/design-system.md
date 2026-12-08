@@ -464,7 +464,7 @@ Quy tắc: nút bắt đầu bằng động từ; không dùng "OK", "Gửi", "X
 
 | Loại | Cách viết | Ví dụ |
 |---|---|---|
-| Giá | Số nguyên VND, dấu chấm ngăn nghìn, "đ" viết liền (NFR-05). Tạo bằng `Intl.NumberFormat('vi-VN')` | 99.000đ |
+| Giá | Số nguyên VND, dấu chấm ngăn nghìn, "đ" viết liền (NFR-05). Tạo bằng `formatVnd` trong `src/shared/format.ts` (tự nhóm chữ số, không dùng `Intl`) | 99.000đ |
 | Giá chưa có | "Liên hệ", kèm link Messenger nếu có (EX-11) | Liên hệ |
 | Khoảng số | Gạch nối en (–), không khoảng trắng | 3–5 ngày, 1–3 câu hỏi, 0–77 |
 | Số thập phân | Dấu phẩy | 3,9:1; 20 MB |

@@ -531,6 +531,7 @@ Nền giấy và nền lilac xen kẽ theo các mục đang hiện (bản thật
 | Ảnh hướng dẫn đang tải | Ảnh chưa về | Khung lilac-100 nhấp nháy giữ chỗ, `aria-busy` |
 | Ảnh lỗi | Ảnh không tải được | Icon + "Chưa tải được ảnh. Bấm để mở ảnh ở tab mới." |
 | Không có ảnh | 0 dòng `draw_guide_infographics` | Ẩn cả khối ảnh |
+| Không phương pháp nào có nội dung (GĐ) | Cả ba hướng dẫn đều bị ẩn (`option_reader_draws` NULL) | Một `EmptyState` rộng thay cho danh sách: "Hướng dẫn bốc bài đang được cập nhật." + câu mời nhắn và nút Messenger, hoặc khi `messenger_url` NULL thì câu mời đọc trước các bước đăng ký kèm link "Xem cách đăng ký" (`/quy-trinh`) (CMP-87, DS-80) |
 | Số lá kinh doanh, gia đình | Q-C04 | "Đang cập nhật" + "Reader sẽ trao đổi với bạn qua email" (EX-16); hoặc không đưa hai dòng vào nội dung (đúng seed hiện tại) |
 
 **SEO/meta:** title "Hướng dẫn trải bài | The Masters Tarot"; description: cách bốc bài online cho Tarot, bản đồ sao và Kinh Dịch (i18n). Alt ảnh hướng dẫn: "Ảnh hướng dẫn bốc bài {phương pháp}, ảnh {n}" (bảng `media` không có cột alt; cột mô tả ảnh là đề xuất F-AD14, ĐX).
@@ -618,9 +619,9 @@ Không hiện lại đường dẫn người xem đã gõ. Không dùng nút và
 | 404 trang | Đường dẫn không có | Như bảng trên |
 | 404 gói | Đường dẫn dưới `/dich-vu/` (404.astro biết đường dẫn bị lỗi) | Tiêu đề riêng, Gói dịch vụ lên đầu |
 | 500 | Lỗi máy chủ | Nút Tải lại, mã sự cố |
-| 500 không đọc được cài đặt chung | D1 lỗi nên không có `site_settings` | Ẩn hàng Messenger, khối Messenger ở chân trang, fanpage, email; câu cuối "bạn quay lại sau ít phút nhé" |
+| 500 không đọc được cài đặt chung | D1 lỗi nên không có `site_settings` | Ẩn hàng Messenger, khối Messenger ở chân trang, fanpage, email; câu cuối "bạn quay lại sau ít phút nhé"; nút Tải lại và mã sự cố vẫn hiện |
 
-**SEO/meta:** `<meta name="robots" content="noindex">`; HTTP status đúng 404/500; title "Không tìm thấy trang | The Masters Tarot" / "Trang chưa tải được | The Masters Tarot".
+**SEO/meta:** `<meta name="robots" content="noindex">`; HTTP status đúng 404/500; title "Không tìm thấy trang | The Masters Tarot" (404 trang) / "Không tìm thấy gói | The Masters Tarot" (404 gói) / "Trang chưa tải được | The Masters Tarot" (500).
 
 **Câu hỏi mở:** phương án dự phòng cho link liên hệ khi D1 lỗi: (a) ẩn (bản mẫu), (b) link Messenger dự phòng ở biến môi trường, (c) cache `site_settings`. Thay đổi kiến trúc nhỏ, chờ người bảo trì quyết (mục 5.3).
 
@@ -969,7 +970,7 @@ Không lưu sau từng lần bấm lên/xuống (GĐ: tránh nhiều dòng nhậ
 
 **Khối nội dung theo thứ tự**
 
-Danh sách: h1 "Nội dung chung" + câu dẫn; [reader] lời nhắc Q-A21; `BlockList` 4 nhóm theo trang hiện chính, mỗi dòng: tên mục, "Hiện ở: …" (liệt kê mọi trang dùng khoá: `reader_choice_guidance` Quy trình, Trang chủ; `result_delivery`, `payment_summary` Quy trình, Trang chủ, Gói dịch vụ; `energy_connection` Quy trình, Trang chủ, trang riêng của từng gói; `scope_disclaimer` Gói dịch vụ, Trang chủ, trang riêng của từng gói), `state-pill` "Đang hiện" / "Đang trống, website ẩn phần này", thẻ "Nguyên văn" cho mục chốt với khách:
+Danh sách: h1 "Nội dung chung" + câu dẫn; [reader] lời nhắc Q-A21; `BlockList` 4 nhóm theo trang hiện chính, mỗi dòng: tên mục, "Hiện ở: …" (liệt kê mọi trang dùng khoá: `reader_choice_guidance` Quy trình, Trang chủ; `result_delivery`, `payment_summary` Quy trình, Trang chủ, Gói dịch vụ; `energy_connection` Quy trình, Trang chủ, trang riêng của từng gói; `scope_disclaimer` Gói dịch vụ, Trang chủ, trang riêng của từng gói), `state-pill` "Đang hiện" hoặc trạng thái trống của khoá (xem "Khi khoá trống" dưới bảng), thẻ "Nguyên văn" cho mục chốt với khách:
 
 | Nhóm | Mục (nhãn) | Khoá | Mã |
 |---|---|---|---|
@@ -984,13 +985,23 @@ Danh sách: h1 "Nội dung chung" + câu dẫn; [reader] lời nhắc Q-A21; `Bl
 | Quy trình | Thanh toán và quy định | `payment_summary` | F-P05 |
 | Gói dịch vụ | Ranh giới chủ đề (hiện ở: Gói dịch vụ, Trang chủ, trang riêng của từng gói) | `scope_disclaimer` | F-G11 |
 
-Màn hình sửa: link "Nội dung chung"; h1 tên mục; lần lưu cuối; `ContentBlockForm`: tiêu đề và mô tả mục, nơi hiện (link tab mới), trạng thái trên website; thông báo "Nội dung nguyên văn đã chốt với khách" cho mục nguyên văn (không khoá ô); `MarkdownEditor` (Câu mở đầu dùng ô chữ thường, GĐ) + bộ đếm 20.000; gợi ý "Để trống rồi bấm Lưu thì website ẩn phần này"; bản tiếng Anh; `SaveBar`.
+**Khi khoá trống** (`value` NULL; `CONTENT_EMPTY` trong `src/shared/site-content-blocks.ts`, chữ trong `src/i18n/admin.vi.json`). Mỗi khoá theo đúng một trong ba cách, khớp trang công khai:
+
+| Cách | Khoá | Website | Pill khi trống | Gợi ý dưới ô | Sau khi lưu trống |
+|---|---|---|---|---|---|
+| Ẩn | `reading_principles`, `mission`, `philosophy`, `process_steps`, `reader_choice_guidance`, `result_delivery`, `payment_summary` | Ẩn phần đó | "Đang trống, website ẩn phần này" | "Để trống rồi bấm Lưu thì website ẩn phần này." | "Đã lưu. Phần này đang trống nên website ẩn đi." |
+| Câu mặc định | `tagline` (câu mặc định của Trang chủ, GĐ, CMP-25), `scope_disclaimer` (câu ranh giới, không bao giờ ẩn, F-G11) | Hiện câu mặc định trong i18n | "Đang trống, website dùng câu mặc định" | "Để trống rồi bấm Lưu thì website dùng câu mặc định." | "Đã lưu. Phần này đang trống nên website dùng câu mặc định." |
+| Hỗn hợp | `energy_connection` | Trang chủ và Quy trình ẩn phần này; trang riêng của từng gói hiện câu dự phòng trong i18n (CMP-35) | "Đang trống: Trang chủ và Quy trình ẩn phần này, trang riêng của từng gói dùng câu mặc định" | "Để trống rồi bấm Lưu thì Trang chủ và Quy trình ẩn phần này, trang riêng của từng gói dùng câu mặc định." | "Đã lưu. Phần này đang trống: Trang chủ và Quy trình ẩn đi, trang riêng của từng gói dùng câu mặc định." |
+
+Với cách "Câu mặc định" và "Hỗn hợp", form có thêm thông báo vàng chép nguyên câu mặc định: "Để trống thì website dùng câu mặc định: “{câu}”" / "Để trống thì Trang chủ và Quy trình ẩn phần này, còn trang riêng của từng gói dùng câu mặc định: “{câu}”". Trạng thái "sẽ … sau khi bấm Lưu" theo cùng cách: "Sẽ ẩn sau khi bấm Lưu" / "Sẽ dùng câu mặc định sau khi bấm Lưu" / "Sau khi bấm Lưu: Trang chủ và Quy trình ẩn phần này, trang riêng của từng gói dùng câu mặc định".
+
+Màn hình sửa: link "Nội dung chung"; h1 tên mục; lần lưu cuối; `ContentBlockForm`: tiêu đề và mô tả mục, nơi hiện (link tab mới), trạng thái trên website; thông báo "Nội dung nguyên văn đã chốt với khách" cho mục nguyên văn (không khoá ô); `MarkdownEditor` (Câu mở đầu dùng ô chữ thường, GĐ) + bộ đếm 20.000; gợi ý khi để trống theo cách của khoá (bảng "Khi khoá trống"); bản tiếng Anh; `SaveBar`.
 
 **Bố cục:** 360px: một cột, thanh lưu dính đáy toàn ngang; ≥ 768px thanh lưu dạng viên; ≥ 1024px menu trái. Ô Markdown tự cao tới khoảng 560px.
 
 **Component:** `AdminLayout`, `BlockList`, `ContentBlockForm` (`EntityForm`), `MarkdownEditor`, `TextField`, `EnglishFieldDisclosure`, `SaveBar`, `FormNotice`, `FormSkeleton`, `LoadError`, `Snackbar`.
 
-**Trạng thái:** danh sách (có dữ liệu / đang tải / lỗi tải); form: các trạng thái lưu chung, "Sẽ hiện/Sẽ ẩn sau khi bấm Lưu", "đã lưu khi để trống" ("Phần này đang trống nên website ẩn đi"), lỗi quá 20.000 ký tự, 404 khoá sai. Riêng: Thanh toán có gợi ý không ghi số tài khoản (Q-M13); Ranh giới chủ đề để trống thì không ẩn: trạng thái "Đang trống, website dùng câu mặc định", gợi ý "Để trống rồi bấm Lưu thì website dùng câu mặc định." và thông báo vàng chép nguyên câu mặc định.
+**Trạng thái:** danh sách (có dữ liệu / đang tải / lỗi tải); form: các trạng thái lưu chung, "Sẽ hiện sau khi bấm Lưu" và trạng thái "sẽ … sau khi bấm Lưu" khi để trống, "đã lưu khi để trống", lỗi quá 20.000 ký tự, 404 khoá sai. Chữ của trạng thái trống theo ba cách ở bảng "Khi khoá trống": ẩn; câu mặc định (Câu mở đầu, Ranh giới chủ đề: không ẩn, có thông báo vàng chép nguyên câu mặc định); hỗn hợp (Kết nối năng lượng: Trang chủ và Quy trình ẩn, trang riêng của từng gói dùng câu mặc định, có thông báo vàng). Riêng: Thanh toán có gợi ý không ghi số tài khoản (Q-M13).
 
 **SEO/meta:** title "Nội dung chung | Quản trị The Masters Tarot" / "{tên mục} | …"; noindex.
 
@@ -1024,6 +1035,7 @@ Màn hình sửa: link "Nội dung chung"; h1 tên mục; lần lưu cuối; `Co
 | Đã lưu | | Thông báo xanh trong hàng + Xem trên website; sau khi thêm nhắc hôm nay có thể chưa thấy thông điệp mới |
 | Thêm nhiều | Dán nhiều đoạn | "Sẽ thêm n thông điệp"; lỗi chỉ rõ thông điệp thứ mấy quá 1.000 ký tự; tiến độ "Đang thêm x/n"; lỗi giữa chừng giữ phần chưa thêm trong ô, không thêm lặp |
 | Danh sách | Đang tải / trống (EX-13: website ẩn khối) / trống theo bộ lọc / lỗi tải | Khung xương / `ListBlank` / nút "Xem tất cả" / thông báo + Tải lại |
+| Tới trần trang | Đã xem tới trang 50 (`LIMITS.blessingMaxPages`, mỗi lần "Xem thêm" 30 dòng, tức 1.500 thông điệp mới nhất của bộ lọc) mà vẫn còn dòng | Ẩn "Xem thêm", vẫn hiện "đang hiện x/n"; dòng gợi ý: bộ lọc Tất cả gợi ý dùng bộ lọc Đang bật/Đang tắt hoặc xoá bớt thông điệp cũ (`blessings.capHint`), bộ lọc khác chỉ gợi ý xoá bớt (`blessings.capHintFiltered`) |
 | Lỗi chung | 409 `STALE_WRITE`, mất mạng, lỗi máy chủ, hết phiên, lỗi dữ liệu (trống, quá 1.000) | Như trạng thái lưu chung, trong hàng |
 
 **SEO/meta:** title "Thông điệp vũ trụ | Quản trị The Masters Tarot"; noindex.
@@ -1101,13 +1113,13 @@ Màn hình sửa: link "Nội dung chung"; h1 tên mục; lần lưu cuối; `Co
 | Mục đích | Xem ai sửa gì, lúc nào, trước và sau (thay lịch sử Git, TR-18); chép lại nội dung cũ khi sửa nhầm |
 | Tính năng | TR-18 |
 
-**Khối nội dung theo thứ tự:** h1 "Nhật ký thay đổi" + câu dẫn (chỉ xem; lấy lại nội dung cũ bằng cách chép từ "Xem thay đổi") + "Giờ hiển thị theo giờ Việt Nam" (`.page--wide`); bộ lọc GET (Nội dung = `entity_type`, Người làm = `actor_email` hiện `admin_users.display_name`, Thao tác = `action`), đếm kết quả, Bỏ lọc; `AuditLog` nhóm theo ngày (Hôm nay, Hôm qua, ngày; `occurred_at` đổi sang `Asia/Ho_Chi_Minh`), mỗi dòng: giờ, thao tác (Thêm/Sửa/Xoá, có chữ, không chỉ màu), loại, tên mục (link; mục đã xoá ghi "(đã xoá)"), người làm; "Xem thay đổi" so từng trường `before_json`/`after_json`; `LoadMore`.
+**Khối nội dung theo thứ tự:** h1 "Nhật ký thay đổi" + câu dẫn (chỉ xem; lấy lại nội dung cũ bằng cách chép từ "Xem thay đổi") + "Giờ hiển thị theo giờ Việt Nam" (`.page--wide`); bộ lọc GET (Nội dung = `entity_type`, Người làm = `actor_email` hiện `admin_users.display_name`, Thao tác = `action`) có nút "Lọc" luôn hiện (đổi lựa chọn không tự gửi form, WCAG 3.2.2), đếm kết quả, Bỏ lọc; `AuditLog` nhóm theo ngày (Hôm nay, Hôm qua, ngày; `occurred_at` đổi sang `Asia/Ho_Chi_Minh`), mỗi dòng: giờ, thao tác (Thêm/Sửa/Xoá, có chữ, không chỉ màu), loại, tên mục (link; mục đã xoá ghi "(đã xoá)"), người làm; "Xem thay đổi" so từng trường `before_json`/`after_json`; `LoadMore` (link `?page=N`, mỗi lần 30 dòng). Mỗi khung hiện tối đa 300 dòng (`LIMITS.historyMaxPages` = 10 trang × 30, giữ CPU của một request trong ngân sách, AR-02). Tới trần mà còn dòng: ẩn "Xem thêm", hiện gợi ý "Mỗi lần trang hiện tối đa 300 thay đổi. Bấm Xem các thay đổi cũ hơn để xem tiếp từ thay đổi cuối cùng ở trên." và link "Xem các thay đổi cũ hơn" (`?before=<occurred_at>_<id>` của dòng cuối đã hiện, giữ nguyên bộ lọc đang chọn). Khung cũ hơn có dòng "Đang xem các thay đổi từ {ngày giờ} trở về trước." và link "Về các thay đổi mới nhất".
 
 **Bố cục:** < 600px: bộ lọc 2 cột (Nội dung cả hàng; Người làm + Thao tác chung hàng); dòng: cột giờ 52px + nội dung; Trước/Sau xếp chồng. Từ 768px: bộ lọc 3 cột, Trước/Sau cạnh nhau. ≥ 1024px: menu trái.
 
 **Component:** `AdminLayout`, `AuditLog`, `LoadMore`, `ListBlank`, `FormNotice`, `ListSkeleton`.
 
-**Trạng thái:** bình thường; đang tải; trống; không khớp bộ lọc; lỗi tải (mã request + Tải lại); Xem thêm đang tải; vai trò reader (mục Cài đặt chung không có link). Không có nút khôi phục (ĐX nếu cần). Không lọc theo khoảng ngày (GĐ).
+**Trạng thái:** bình thường; đang tải; trống; không khớp bộ lọc; lỗi tải (mã request + Tải lại); tới trần 300 dòng (gợi ý + "Xem các thay đổi cũ hơn"); đang xem khung cũ hơn; vai trò reader (mục Cài đặt chung không có link). Không có nút khôi phục (ĐX nếu cần). Không lọc theo khoảng ngày (GĐ).
 
 **SEO/meta:** title "Nhật ký thay đổi | Quản trị The Masters Tarot"; noindex.
 

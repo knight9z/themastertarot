@@ -98,6 +98,8 @@ npx wrangler rollback <version-id> -m "lý do quay lui"   # về một phiên b�
 
 Chạy ở thư mục gốc repo, với `CLOUDFLARE_API_TOKEN` và `CLOUDFLARE_ACCOUNT_ID` trong biến môi trường (hoặc đã `wrangler login`). Sau khi quay lui, chạy lại smoke test bằng tay (mục 2.1), rồi sửa lỗi trên `main`: lần push sau deploy bản mới đè lên bản đã quay lui.
 
+**Cache sau quay lui:** `wrangler rollback` bật lại một phiên bản cũ, và cache HTML công khai của phiên bản đó có thể còn từ trước khi nó bị thay (khoá cache mặc định của Workers Cache gồm phiên bản Worker, GĐ ở mục 3.5). Sau khi quay lui, xoá cache HTML như mục 3.5 (sửa rồi sửa lại một mục trên trang quản trị). Bỏ bước này chỉ khi lần kiểm sau T7.4 cho thấy xoá cache theo tag xoá cả mục của mọi phiên bản (launch-checklist.md mục 2).
+
 Cách khác, chỉ khi commit lỗi không có migration: revert commit đó trên `main`; job `deploy` build và deploy lại.
 
 **Không** quay lui bằng nút "Re-run" một lần chạy cũ của `main` trong tab Actions: lần chạy đó build và deploy lại commit cũ và chạy lại bước áp migration, nên dễ nhầm và chậm hơn. Dùng `wrangler rollback`.
@@ -230,7 +232,7 @@ Trang quản trị không cho Lưu khi chưa đổi gì, nên phải đổi th�
 3. Xoá ký tự đó, bấm Lưu. Mỗi lần lưu xoá cache; trong vài giây giữa hai lần lưu website có thể hiện ký tự thừa nếu mục đó hiện công khai.
 4. Nhật ký thay đổi có thêm hai dòng cho mục đó.
 
-Cloudflare không có cách xoá cache này từ bên ngoài Worker: theo [Purge and invalidate](https://developers.cloudflare.com/workers/cache/purge/) (kiểm 08/12/2026), chỉ Worker tự gọi `cache.purge()` được, và "no zone-level purge (via the dashboard, API, or Terraform) affects Workers Caching content"; tài liệu không nói tới lệnh wrangler nào. GĐ: deploy một phiên bản Worker mới có xoá cache hay không, tài liệu không nói; không dựa vào điều đó.
+Cloudflare không có cách xoá cache này từ bên ngoài Worker: theo [Purge and invalidate](https://developers.cloudflare.com/workers/cache/purge/) (kiểm 08/12/2026), chỉ Worker tự gọi `cache.purge()` được, và "no zone-level purge (via the dashboard, API, or Terraform) affects Workers Caching content"; tài liệu không nói tới lệnh wrangler nào. GĐ: deploy một phiên bản Worker mới có xoá cache hay không. Trang [Workers Cache](https://developers.cloudflare.com/workers/cache/) (kiểm 08/12/2026) ghi khoá cache mặc định gồm phiên bản Worker và response trong cache được trả mà không chạy code của Worker; nếu đúng, sau một lần deploy bình thường HTML công khai và `GET /` của smoke test là cache miss, render bằng code mới. Chưa kiểm trên tài khoản thật (kiểm sau T7.4, launch-checklist.md mục 2), nên chưa dựa vào điều đó. Chiều ngược lại (quay lui về phiên bản cũ) xem mục 2.4.
 
 ### 3.6. Khôi phục từ bản xuất vào database mới
 

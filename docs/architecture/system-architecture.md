@@ -132,8 +132,10 @@ Router của Astro 7 định tuyến theo đường dẫn đã giải mã hết,
 
 ```mermaid
 flowchart TD
-    P["src/pages: trang Astro<br/>công khai và quản trị"] --> S
-    A["src/pages/api: endpoint REST"] --> S
+    P["src/pages: trang Astro<br/>công khai và quản trị"] --> L["src/server/pages, src/server/admin:<br/>loader dựng dữ liệu trang"]
+    A["src/pages/api: endpoint REST"] --> H["src/server/api: handler HTTP<br/>(withAdmin, đọc body, gọi service)"]
+    L --> S
+    H --> S
     MW["src/middleware.ts<br/>xác thực, header, log"] --> A
     MW --> P
     S["service: quy tắc nghiệp vụ,<br/>ghi audit, xoá cache"] --> R["repository: truy vấn Drizzle"]
@@ -144,7 +146,8 @@ flowchart TD
     ISL -->|"fetch JSON"| A
 ```
 
-- **Trang và endpoint** chỉ đọc tham số, gọi service, rồi trả HTML hoặc JSON. Không chứa quy tắc nghiệp vụ, không gọi Drizzle trực tiếp.
+- **Trang và endpoint** (`src/pages/`) rất mỏng: trang gọi một loader, endpoint chỉ gọi `withAdmin` hoặc handler. Không chứa quy tắc nghiệp vụ, không gọi Drizzle trực tiếp.
+- **Handler** (`src/server/api/`) đọc tham số và body (zod), gọi service, trả JSON hoặc JSON lỗi (api-specification.md mục 3.4). **Loader** dựng dữ liệu cho trang: `src/server/pages/` cho trang công khai (đọc D1 trực tiếp lúc render qua repository, không qua API), `src/server/admin/` cho trang quản trị (gọi hàm đọc của service).
 - **Service** chứa quy tắc: kiểm tra VAL-, ghép các lệnh ghi thành một `batch` D1, ghi `audit_log`, xoá cache HTML. Service của module này chỉ gọi hàm đọc của module khác, không gọi repository của module khác.
 - **Repository** gồm các hàm truy vấn thuần, nhóm theo module. Không dùng class, không dùng DI container (TD-19).
 - **`src/shared/`** chứa thứ dùng được cả ở Worker lẫn trình duyệt: zod schema, enum, hàm thuần như `isRomanceTopic`. Island trong trang quản trị chỉ được import `src/shared/`, `src/i18n/`, `src/components/admin/**` và thư viện npm chạy ở trình duyệt; không bao giờ import `src/server/`, `src/config/` hay `cloudflare:workers` (TD-05).
@@ -182,32 +185,44 @@ masterTarot/
 │  │  ├─ index.astro                 # Trang chủ
 │  │  ├─ ve-chung-toi.astro          # Về chúng tôi, danh sách Reader
 │  │  ├─ dich-vu/index.astro         # Danh mục gói
-│  │  ├─ dich-vu/[slug].astro        # Trang gói
+│  │  ├─ dich-vu/[id].astro          # Trang gói (`/dich-vu/{id}`, api-specification.md mục 4)
 │  │  ├─ quy-trinh.astro
 │  │  ├─ huong-dan-trai-bai.astro
 │  │  ├─ thong-diep-vu-tru.astro
 │  │  ├─ 404.astro, 500.astro
-│  │  ├─ admin/…                     # trang quản trị (mục 4.4)
+│  │  ├─ admin/…                     # trang quản trị (mục 4.4), gồm gate.astro và [...rest].astro
 │  │  └─ api/
 │  │     ├─ blessing/today.ts
 │  │     ├─ health.ts
-│  │     └─ admin/…                  # API quản trị
+│  │     └─ admin/…                  # API quản trị: mỗi route chỉ gọi withAdmin và handler
 │  ├─ layouts/               # PublicLayout, AdminLayout
 │  ├─ components/
 │  │  ├─ public/             # ReaderCard, PackageCard, BookingButton, ReaderListLink, AudioPlayer, BlessingBlock…
-│  │  └─ admin/              # island Preact: EntityForm, MediaPicker, MarkdownEditor, ListEditor…
+│  │  └─ admin/              # component quản trị (.astro) và island Preact: EntityForm, MediaPicker, MarkdownEditor, ListEditor…
+│  ├─ scripts/               # script trình duyệt của trang công khai, không dùng framework: audio, blessing, details-anchor, nav, video (CMP mục 9)
 │  ├─ server/                # chỉ chạy trên Worker
+│  │  ├─ api/                # handler HTTP của API (đọc body, gọi service, trả JSON)
+│  │  ├─ pages/              # loader của trang công khai
+│  │  ├─ admin/              # loader của trang quản trị
 │  │  ├─ db/                 # schema Drizzle, tạo client
 │  │  ├─ modules/<module>/   # repository.ts, service.ts
-│  │  └─ lib/                # errors, http, cache, logger
-│  ├─ shared/                # zod schema, enum, hằng số, hàm thuần dùng chung (cả render Markdown, mục 7.3)
+│  │  └─ lib/                # errors, http, http-headers, origin, cache, logger, write (commitWrite)
+│  ├─ shared/                # zod schema, enum, hằng số, hàm thuần dùng chung (cả render Markdown, mục 7.3; localize() trong localized.ts)
 │  ├─ config/                # đọc, kiểm tra biến môi trường
-│  ├─ i18n/                  # ui.vi.json, ui.en.json, admin.vi.json, errors.vi.json (thông báo lỗi API, D-15, theo quyết định của người bảo trì kỹ thuật (02/12/2026)), routes.ts, t(), localize()
-│  └─ styles/                # tokens.css (màu, font), global.css
+│  ├─ i18n/                  # ui.vi.json, admin.vi.json, errors.vi.json (thông báo lỗi API, D-15, theo quyết định của người bảo trì kỹ thuật (02/12/2026)), routes.ts, t.ts (t(), ta(), te()); ui.en.json thêm ở giai đoạn 2 (tiếng Anh)
+│  ├─ assets/fonts/          # font tự host
+│  └─ styles/                # tokens.css (màu, font), fonts.css, global.css, public.css, admin.css
+├─ scripts/                  # công cụ Node/bash, không phải code của Worker: backup.sh, smoke.sh, prepare-restore.mjs, check-budgets.mjs, check-deploy-config.mjs, check-migrations.mjs, render-guide.mjs
 └─ tests/
-   ├─ unit/
-   └─ integration/
+   ├─ unit/                  # project unit (Node): hàm thuần, component Astro, island Preact
+   ├─ workers/               # project workers (workerd, D1/R2 local): service, handler, loader
+   ├─ flows/                 # project flows: Worker đã build
+   ├─ e2e/                   # Playwright, khung hình điện thoại
+   ├─ backup/                # sao lưu rồi khôi phục trên D1/R2 local
+   └─ screenshots/           # chụp ảnh cho docs/operations/admin-guide.md
 ```
+
+Lệnh chạy từng project test: bảng lệnh trong CLAUDE.md.
 
 Mọi chuỗi hiển thị cho người dùng cuối, kể cả nhãn nút và thông báo lỗi trong trang quản trị, nằm trong `src/i18n/*.json`, không viết cứng trong component (CLAUDE.md, NFR-06).
 
@@ -228,6 +243,8 @@ Thiết kế cho điện thoại trước (NFR-01), viết bằng tiếng Việt
 | `/admin/media` | Thư viện ảnh và audio | F-AD02 |
 | `/admin/settings` | Cài đặt chung: link Google Form chung, fanpage, Messenger, email liên hệ. Chỉ vai trò `owner` thấy và sửa được | F-AD10 |
 | `/admin/history` | Nhật ký thay đổi, chỉ xem | TR-18 |
+| `/admin/gate` | Route nội bộ, không mở trực tiếp (mở thẳng thì 404): middleware `rewrite` tới đây để render trang chặn 401, 403 và trang 500 quản trị (PG-24) | F-AD01, NFR-09 |
+| `/admin/[...rest]` | Route bắt mọi đường dẫn `/admin/*` không có trang: 404 trong khung quản trị (PG-24) | |
 
 - **Không có bản nháp và không có trang xem trước khi xuất bản.** Bấm lưu là nội dung lên web ngay (F-AD09 xem trước là ĐX). Sau khi lưu, trang hiện link "Xem trên website". Tab "Xem trước" trong ô Markdown (mục 7.3) chỉ cho xem chữ sẽ hiện thế nào, không phải F-AD09.
 - Reader và gói có cờ `is_active`. Khi tạo mới, cờ này mặc định tắt, nên tạo một Reader hay gói chưa đủ nội dung không làm nó hiện trên web. Chỉ bật được `is_active` khi dữ liệu đủ theo VAL-13.
@@ -260,7 +277,7 @@ sequenceDiagram
 
 - Mỗi trang gom mọi truy vấn đọc vào **một `batch` D1**, tức một lượt đi về (TD-07).
 - HTML công khai trả `Cache-Tag: site-html` và `s-maxage` dài (đề xuất 1 ngày). Trình duyệt luôn hỏi lại (`max-age=0`) nên không giữ bản cũ.
-- Trang 404 không cache lâu.
+- Trang 404 không cache lâu: `s-maxage=60` (60 giây) kèm `Cache-Tag: site-html`; status khác 200 và 404 (vd. 500) là `no-store` (api-specification.md mục 3.7).
 
 ### 5.2. Đăng nhập quản trị
 
@@ -409,7 +426,7 @@ Zod schema của dữ liệu ghi nằm trong `src/shared/`. Island dùng schema 
 | Người dùng quản trị | Email, vai trò | Chính sách Access + bảng `admin_users` | Người bảo trì | Dashboard Access + script |
 | Nhật ký | Ai sửa gì, lúc nào, trước và sau | Bảng `audit_log` | Hệ thống tự ghi | Chỉ xem |
 | Dữ liệu vận hành | Đăng ký, thanh toán, kết quả | Google Form, Sheet, Gmail của khách | Khách | Ngoài website (CON-13) |
-| Bí mật | API token Cloudflare cho CI | GitHub Secrets | Người bảo trì | Worker không giữ bí mật nào lúc chạy: D1, R2 là binding; thông tin Access (team domain, AUD) không phải bí mật |
+| Bí mật | Hai API token Cloudflare cho CI: deploy và sao lưu (mục 8) | GitHub Secrets | Người bảo trì | Worker không giữ bí mật nào lúc chạy: D1, R2 là binding; thông tin Access (team domain, AUD) không phải bí mật |
 
 ### 7.2. Nội dung đa ngôn ngữ
 
@@ -450,9 +467,11 @@ Không phải chuyển dữ liệu, vì cùng database và bucket, và URL media
 
 **CI/CD với GitHub Actions** (TD-22):
 
-1. Pull request: cài đặt, `astro check` (kiểm tra kiểu), ESLint, Prettier (`--check`), Vitest.
-2. Push vào `main`: chạy lại bước 1, rồi `wrangler d1 migrations apply --remote`, rồi `wrangler deploy`, rồi smoke test: `GET /api/health` và `GET /` phải trả 200.
-3. Lịch hằng tuần: xuất D1 sang `tmt-backups` (mục 9.5).
+1. Pull request và mọi push (`.github/workflows/ci.yml`): job `check` gồm cài đặt, ShellCheck (`npm run lint:sh`), schema Drizzle khớp migration (`npm run db:check`), `astro check` (kiểm tra kiểu), ESLint, Prettier (`--check`), Vitest (`unit`, `workers`), sao lưu rồi khôi phục trên D1/R2 local (`npm run test:backup`), build rồi `npm run test:flows`. Sau đó hai job song song: `e2e` (Playwright, Chromium và WebKit) và `budgets` (ngân sách JS/CSS, mục 9.2).
+2. Push vào `main`, khi ba job trên xanh và repository variable `DEPLOY_ENABLED = 'true'` (trước khi dựng môi trường thì job bị bỏ qua): kiểm `wrangler.jsonc` không còn giá trị giữ chỗ, build, `wrangler d1 migrations apply --remote`, `wrangler deploy`, rồi smoke test: `GET /api/health` và `GET /` phải trả 200.
+3. Lịch hằng tuần (`.github/workflows/backup.yml`, khi `BACKUP_ENABLED = 'true'`): xuất D1 sang `tmt-backups` (mục 9.5).
+
+Hai API token Cloudflare quyền tối thiểu: token deploy (`CLOUDFLARE_API_TOKEN`) và token riêng của sao lưu (`CLOUDFLARE_BACKUP_API_TOKEN`), để token chạy theo lịch không deploy được Worker. Chi tiết secret, variable và quyền: [runbook](../operations/runbook.md) mục 2 và 3.
 
 **Quay lui:** `wrangler rollback` để về bản Worker trước. Dữ liệu dùng D1 Time Travel (mục 9.5). Vì migration tương thích ngược, quay lui code không cần quay lui schema.
 
@@ -499,7 +518,7 @@ Mục tiêu theo NFR-02 (ĐX): LCP Trang chủ ≤ 2,5 giây trên điện tho�
 | Media | 10 GB R2 | Khoảng 1.000 file audio 10 MB. Có thể dọn file không dùng |
 | Người quản trị | Access Free 50 người | Hiện khoảng 4–5 người |
 | Thêm tiếng Anh | Khoá `en` trong JSON, đường dẫn `/en/` | Không đổi schema (NFR-06) |
-| Chatbot sau này (CON-03) | Layout có chỗ chèn script bên thứ ba | Cần nới CSP cho tên miền của chatbot: `security.csp.scriptDirective.resources` trong `astro.config.mjs` (mục 9.1) |
+| Chatbot sau này (CON-03) | Layout có chỗ chèn script bên thứ ba | Cần nới CSP cho tên miền của chatbot: `script-src` qua `security.csp.scriptDirective.resources` trong `astro.config.mjs` (mục 9.1); các chỉ thị khác chatbot thường cần (`connect-src`, `frame-src`, `img-src`) sửa trong `securityHeaders` ở `src/server/lib/http-headers.ts`, vì middleware chỉ lấy `script-src` từ Astro |
 | Dịch vụ riêng của Reader (Q-A13) | Chưa làm | Thêm bảng `special_services` bằng một migration khi khách quyết |
 
 ### 9.4. Logging và giám sát
@@ -529,7 +548,7 @@ Mục tiêu khôi phục (RTO) đề xuất: ≤ 1 giờ trong giờ làm việc
 | NFR-01 Ưu tiên mobile | CSS viết cho 360–430 px trước, giãn lên desktop. Trang quản trị cũng ưu tiên điện thoại |
 | NFR-03 Tương thích | Không dùng API trình duyệt mới chưa phổ biến. Phải thử trên trình duyệt trong Zalo, Facebook, Messenger ở iOS và Android. Script thông điệp chịu được khi localStorage bị chặn |
 | NFR-04 Tiếp cận | HTML ngữ nghĩa, `<details>` và `<audio>` gốc dùng được bằng bàn phím. Alt ảnh tự sinh từ ngữ cảnh (vd. "Ảnh đại diện của Mèo"); trường alt riêng là ĐX. Màu chữ nội dung đen (CON-15) |
-| NFR-05 Bản địa hoá | Giá hiển thị bằng `Intl.NumberFormat('vi-VN')` thành `99.000đ`; ngày dạng dd/mm/yyyy |
+| NFR-05 Bản địa hoá | Giá hiển thị bằng `formatVnd` (dùng `formatInteger`) trong `src/shared/format.ts`: tự nhóm chữ số bằng dấu chấm rồi thêm "đ", không dùng `Intl`/dữ liệu ICU, vd. 99000 → `99.000đ`; ngày dạng dd/mm/yyyy |
 | NFR-07 Tự chỉnh sửa | Có trang quản trị; nội dung lên web ngay khi lưu |
 | NFR-11 Vận hành | Không có server phải tự quản lý; sao lưu theo mục 9.5 |
 | NFR-12 Chia sẻ, SEO | Mỗi trang có `<title>` và mô tả tiếng Việt. Thẻ Open Graph (F-G10, INT-12) là ĐX; HTML render phía server nên thêm được ngay khi duyệt |
@@ -568,6 +587,7 @@ K = khả năng, Ả = ảnh hưởng (C cao, TB trung bình, T thấp).
 | AR-07 | Mất lịch sử Git mà khách dựa vào khi chấp nhận TR-18 | C | T | `audit_log` lưu bản trước và sau; Time Travel 7 ngày; bản xuất hằng tuần |
 | AR-08 | Tên miền chưa trỏ nameserver về Cloudflare thì không dùng được Workers Cache, Access theo đường dẫn và R2 qua tên miền riêng | TB | TB | Nêu điều kiện này với khách khi mua tên miền (mục 3). Trong lúc chờ, Reader nhập nội dung qua `workers.dev` có Access bảo vệ, không phải chuyển dữ liệu về sau (mục 8) |
 | AR-09 | Ảnh chụp từ điện thoại vài MB làm trang chậm nếu F-AD08 chưa được duyệt | C | TB | Đề nghị khách duyệt F-AD08 và giới hạn NFR-13 trước khi Reader bắt đầu nhập nội dung |
+| AR-10 | Kiểm tra VAL-13 chạy trước batch ghi: bỏ ảnh của công cụ cùng lúc với lưu một Reader đang bật chỉ có ảnh từ công cụ đó có thể để Reader đang hiển thị còn 0 ảnh bộ bài (review toàn nhánh 08/12/2026) | T | T | Đã chấp nhận: ít người sửa; trang sửa Reader báo mục còn thiếu ngay lần mở sau (DS-136). Xem lại nếu Q-A23 (F-AD13) đưa tới nhiều người sửa cùng lúc. Ghi ở database-design.md mục 6 |
 
 ## 12. Tác động tới tài liệu yêu cầu và CLAUDE.md
 

@@ -306,7 +306,7 @@ Index `idx_blessings_active` trên `(id) WHERE is_active = 1`: lấy danh sách 
 | Cột | Kiểu | Null | Mặc định | Ràng buộc | Loại | Ghi chú |
 |---|---|---|---|---|---|---|
 | key | TEXT | không | | PK, giá trị trong bảng dưới | KT | |
-| value | TEXT | có | | `value IS NULL OR loc_text(value)` | theo khoá | Markdown. NULL = chưa có nội dung, trang công khai ẩn phần đó (Q-M06). Ngoại lệ: `scope_disclaimer` NULL thì trang công khai hiện câu ranh giới mặc định trong i18n, không ẩn (theo quyết định của người bảo trì kỹ thuật (02/12/2026)) |
+| value | TEXT | có | | `value IS NULL OR loc_text(value)` | theo khoá | Markdown. NULL = chưa có nội dung, trang công khai ẩn phần đó (Q-M06). Ngoại lệ: `scope_disclaimer` NULL thì trang công khai hiện câu ranh giới mặc định trong i18n, không ẩn (theo quyết định của người bảo trì kỹ thuật (02/12/2026)); `tagline` NULL thì Trang chủ hiện câu mở đầu mặc định (GĐ, CMP-25); `energy_connection` NULL thì trang gói hiện câu dự phòng, Trang chủ và Quy trình ẩn (PG-19, bảng "Khi khoá trống") |
 | updated_at | TEXT | không | now | | KT | |
 
 Các khoá (ràng buộc `key IN (...)`). Mọi khoá được tạo sẵn bằng seed; không có API tạo hay xoá khoá.
@@ -415,10 +415,12 @@ SQLite không cho `CHECK` tham chiếu bảng khác hay đọc từng phần t�
 | Trường tiếng Việt bắt buộc, tiếng Anh tuỳ chọn | Schema zod và `CHECK` của D1 | VAL-19 |
 | Ghi có kiểm tra đụng độ theo `updated_at` | Khi sửa | KT |
 
+Giới hạn đã chấp nhận của VAL-13 (AR-10, review toàn nhánh 08/12/2026): kiểm tra chạy trước batch ghi, không nằm trong cùng giao dịch. Nếu một người bỏ ảnh của công cụ (`PUT /api/admin/tools/{id}`) đúng lúc người khác lưu một Reader đang bật chỉ có ảnh bộ bài từ công cụ đó, cả hai lần kiểm tra đều có thể qua và Reader đang hiển thị còn 0 ảnh bộ bài. Chấp nhận vì số người sửa ít và trang sửa Reader (danh sách "còn thiếu", DS-136) báo ngay lần mở sau. Xem lại nếu Q-A23 (F-AD13) đưa tới nhiều người sửa cùng lúc.
+
 ## 7. Index: nguyên tắc
 
 - Bảng nhỏ (dưới 1.000 dòng, trừ `audit_log`), nên index chỉ phục vụ: (1) các truy vấn danh sách công khai lọc theo `is_active`; (2) cột khoá ngoại ở bảng nối khi cột đó không đứng đầu khoá chính; (3) `audit_log`.
-- **Không** đánh index các cột trỏ tới `media` (`thumbnail_id`, `reader_deck_photos.media_id`...). Các cột này chỉ được đọc khi xoá media; quét toàn bảng vài trăm dòng tốn không đáng kể. Bớt index thì bớt dòng ghi.
+- **Không** đánh index các cột trỏ tới `media` (`thumbnail_id`, `reader_deck_photos.media_id`...). Các cột này chỉ được đọc khi liệt kê hoặc xoá media; quét toàn bảng vài trăm dòng tốn không đáng kể. Bớt index thì bớt dòng ghi.
 - Các index công khai là index một phần (`WHERE is_active = 1`), vì trang công khai chỉ đọc bản ghi đang bật.
 - **Nơi dùng của media** (`used_in` của `GET /api/admin/media`, D-08; theo quyết định của người bảo trì kỹ thuật (02/12/2026)): tính theo tập cho cả trang, không truy vấn từng file. Một câu lệnh `UNION ALL` không có tham số quét mọi cột trỏ tới `media` (`readers.thumbnail_id`, `readers.intro_audio_id`, `readers.connection_audio_id`, `reader_deck_photos.media_id`, `tool_photos.media_id`, `draw_guide_infographics.media_id`), mỗi dòng trả `media_id`, `entity_type`, `entity_id`, `label`; câu lệnh này nằm trong cùng batch đọc với danh sách media. Ba cột media của `readers` được trải thành dòng bằng `json_each(json_array(thumbnail_id, intro_audio_id, connection_audio_id))` trong một nhánh, nên câu lệnh chỉ có bốn nhánh: SQLite của D1/workerd cho tối đa 5 nhánh trong một câu lệnh ghép (`SQLITE_LIMIT_COMPOUND_SELECT`). Câu lệnh không lọc theo id: hàm thuần `toMediaUsages` lọc trong bộ nhớ theo id các file của trang, nên số câu lệnh và số tham số không phụ thuộc số file (theo quyết định của người bảo trì kỹ thuật (07/12/2026); K7). Quét không index vẫn rẻ vì các bảng nhỏ (nguyên tắc trên). `DELETE /api/admin/media/{id}` chạy đúng câu lệnh đó như một truy vấn đơn (không batch), rồi lọc bằng `toMediaUsages` cho đúng file cần xoá.
 

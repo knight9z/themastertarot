@@ -500,9 +500,9 @@ Tiêu chí chung, theo thứ tự ưu tiên:
 **Trạng thái:** Đề xuất.
 
 **Quyết định:**
-- Pull request: kiểm tra kiểu, lint, format, test.
-- Push vào `main`: chạy lại các bước trên, áp migration D1, `wrangler deploy`, smoke test.
-- Token API Cloudflare (quyền tối thiểu: Workers, D1, R2 của tài khoản) lưu trong GitHub Secrets.
+- Pull request và mọi push: job `check` (ShellCheck `npm run lint:sh`, schema Drizzle khớp migration `npm run db:check`, `astro check`, ESLint, Prettier, Vitest `unit` và `workers`, sao lưu rồi khôi phục trên D1/R2 local `npm run test:backup`, build rồi `npm run test:flows`); sau đó hai job chạy song song: `e2e` (Playwright, Chromium và WebKit) và `budgets` (ngân sách JS/CSS).
+- Push vào `main`: job `deploy` chạy khi ba job trên xanh **và** repository variable `DEPLOY_ENABLED = 'true'` (bật sau khi dựng môi trường; trước đó job bị bỏ qua, CI không đỏ). Thứ tự: kiểm `wrangler.jsonc` không còn giá trị giữ chỗ, build, áp migration D1, `wrangler deploy`, smoke test.
+- Hai API token Cloudflare quyền tối thiểu, lưu trong GitHub Secrets: `CLOUDFLARE_API_TOKEN` cho deploy và `CLOUDFLARE_BACKUP_API_TOKEN` riêng cho sao lưu theo lịch (TD-23). Tách để token chạy theo lịch không deploy được Worker. Quyền cụ thể, secret và variable: [runbook](../operations/runbook.md) mục 2.2, 3.2.
 
 **Lý do:** Một chỗ cho kiểm tra, deploy và sao lưu định kỳ (TD-23). Kiểm soát được thứ tự "migration trước, deploy sau".
 
@@ -516,7 +516,7 @@ Tiêu chí chung, theo thứ tự ưu tiên:
 
 **Quyết định:**
 - Dựa vào D1 Time Travel (khôi phục về bất kỳ phút nào trong 7 ngày, gói Free, không phí).
-- Thêm một job GitHub Actions hằng tuần: chạy `wrangler d1 export --remote`, đẩy file SQL vào bucket riêng tư `tmt-backups`, giữ 26 tuần bằng lifecycle rule.
+- Thêm một job GitHub Actions hằng tuần (`.github/workflows/backup.yml`, `scripts/backup.sh --remote`): chạy `wrangler d1 export --remote`, đẩy file SQL vào bucket riêng tư `tmt-backups`, đọc lại để kiểm, giữ 26 tuần bằng lifecycle rule. Job chỉ chạy khi repository variable `BACKUP_ENABLED = 'true'` và dùng token riêng `CLOUDFLARE_BACKUP_API_TOKEN` (quyền D1 và R2 tối thiểu), không dùng token deploy ([runbook](../operations/runbook.md) mục 3.1, 3.2).
 - Media không sao lưu riêng: key không ghi đè, chỉ xoá được file không còn dùng.
 
 **Lý do:** Time Travel không cần cấu hình nhưng chỉ giữ 7 ngày. Bản xuất hằng tuần che phần còn lại, ở dạng SQL đọc được, khôi phục được vào D1 mới hoặc SQLite bất kỳ.
