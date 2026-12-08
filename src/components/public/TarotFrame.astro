@@ -7,7 +7,8 @@ import type { ImageView } from '../../shared/views';
 
 interface Props extends Omit<HTMLAttributes<'div'>, 'class'> {
   image?: ImageView | null;
-  alt?: string;
+  /** Bắt buộc: ảnh mang nghĩa có alt (DS-97); ảnh trang trí hoặc đã có tên bên cạnh truyền `''`. */
+  alt: string;
   /** Id dòng chảy (`lineages.id`) để chọn hình tượng tạm; dòng chảy lạ dùng biểu tượng Tarot. */
   lineageId?: string;
   caption?: { name: string; lineage: string };
@@ -23,7 +24,7 @@ interface Props extends Omit<HTMLAttributes<'div'>, 'class'> {
 const ART = new Set(['greek', 'egyptian', 'chinese']);
 const {
   image = null,
-  alt = '',
+  alt,
   lineageId,
   caption,
   srSuffix,

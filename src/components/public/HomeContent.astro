@@ -72,6 +72,7 @@ const hasGuides = guides.length > 0 || energyConnectionHtml !== null;
           {spread.map((reader) => (
             <TarotFrame
               image={reader.thumbnail}
+              alt=""
               caption={{ name: reader.displayName, lineage: reader.lineageName }}
               srSuffix={t('package.readerChipHidden')}
               href={`${aboutPath}#${readerAnchor(reader.id)}`}

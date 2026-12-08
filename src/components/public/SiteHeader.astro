@@ -161,9 +161,13 @@ const items = PUBLIC_NAV.map((item) => ({
     border-bottom: 2px solid transparent;
   }
 
-  .nav-desktop a:hover,
-  .nav-desktop a[aria-current] {
+  .nav-desktop a:hover {
     border-bottom-color: var(--gold-500);
+  }
+
+  /* Mục hiện tại: gạch --gold-700 (>= 3:1 trên nền trắng, WCAG 1.4.11), khác gạch rê chuột. */
+  .nav-desktop a[aria-current] {
+    border-bottom-color: var(--gold-700);
   }
 
   @media (min-width: 1024px) {

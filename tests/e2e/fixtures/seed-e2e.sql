@@ -3,6 +3,7 @@
 -- và chỉ thêm phần còn thiếu để trang công khai có nội dung thật. Media trỏ https://media.test/...
 -- (MEDIA_BASE_URL của E2E); Playwright trả file mẫu trong tests/e2e/fixtures/media/ theo tiền tố.
 -- Mọi giá trị đa ngôn ngữ dựng bằng json_object('vi', ...). Không có chủ đề tình cảm (BR-01).
+-- Mô tả dài của Jane có link YouTube, của Lan Uyên có link video Facebook (video.spec.ts).
 
 -- Ảnh đại diện và audio giới thiệu của 3 Reader, một ảnh bộ bài của Mèo, audio hướng dẫn kết nối
 -- riêng của Jane.
@@ -43,7 +44,9 @@ WHERE id = 'meo';
 --> statement-breakpoint
 UPDATE readers SET
 	short_bio = json_object('vi', 'Lan Uyên kết hợp Tarot với bản đồ sao, gần gũi với bạn trẻ.'),
-	full_bio = json_object('vi', 'Lan Uyên theo dòng chảy Hy Lạp, kết hợp Tarot và chiêm tinh.'),
+	full_bio = json_object('vi', 'Lan Uyên theo dòng chảy Hy Lạp, kết hợp Tarot và chiêm tinh.
+
+https://www.facebook.com/themasterstarot/videos/1234567890'),
 	specialties = json_object('vi', json_array('Định hướng bản thân', 'Học tập')),
 	thumbnail_id = 'e2e-lan-uyen-thumb',
 	intro_audio_id = 'e2e-lan-uyen-intro',
@@ -52,7 +55,9 @@ WHERE id = 'lan-uyen';
 --> statement-breakpoint
 UPDATE readers SET
 	short_bio = json_object('vi', 'Jane dùng Tarot Rider cùng Isis Oracle, thẳng thắn và ấm áp.'),
-	full_bio = json_object('vi', 'Jane theo dòng chảy Ai Cập, đồng hành cùng leader và dân công sở.'),
+	full_bio = json_object('vi', 'Jane theo dòng chảy Ai Cập, đồng hành cùng leader và dân công sở.
+
+https://www.youtube.com/watch?v=e2eVideo123'),
 	specialties = json_object('vi', json_array('Công việc', 'Tài chính')),
 	thumbnail_id = 'e2e-jane-thumb',
 	intro_audio_id = 'e2e-jane-intro',

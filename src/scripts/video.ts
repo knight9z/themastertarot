@@ -39,11 +39,14 @@ function start(figure: HTMLElement): void {
   const set = (event: VideoEvent) => {
     const next = videoReducer(state, event);
     if (next === state) return;
+    // Focus đang ở nút phát (sắp ẩn khi lỗi): chuyển sang link dự phòng, không để rơi về <body>.
+    const hadFocus = figure.contains(document.activeElement);
     state = next;
     figure.dataset.state = next;
     if (next === 'loading') frame?.setAttribute('aria-busy', 'true');
     else frame?.removeAttribute('aria-busy');
     if (next !== 'loading') clearTimeout(timer);
+    if (next === 'error' && hadFocus) figure.querySelector<HTMLElement>('.video-link a')?.focus();
   };
 
   figure.querySelector('.video-play')?.addEventListener('click', () => {
