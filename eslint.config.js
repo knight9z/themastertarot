@@ -17,6 +17,8 @@ export default defineConfig(
     'docs/',
     '.superpowers/',
     '.claude/',
+    'test-results/',
+    'playwright-report/',
     'worker-configuration.d.ts',
   ]),
   tseslint.configs.recommended,

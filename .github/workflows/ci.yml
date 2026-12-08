@@ -30,3 +30,32 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run test:flows
+
+  e2e:
+    name: E2E trên trình duyệt (Playwright)
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run cf-typegen
+      # Trình duyệt tải về theo phiên bản Playwright trong package-lock.json; thư viện hệ thống
+      # (`--with-deps`) không nằm trong thư mục cache nên cài lại mỗi lần.
+      - name: Cache trình duyệt Playwright
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm run test:e2e
+      - name: Lưu trace khi test lỗi
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-test-results
+          path: test-results/
+          retention-days: 7

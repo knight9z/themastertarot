@@ -3,6 +3,8 @@ dist/
 .wrangler/
 .superpowers/
 .claude/
+test-results/
+playwright-report/
 package-lock.json
 worker-configuration.d.ts
 # Tài liệu viết tay, không định dạng tự động.

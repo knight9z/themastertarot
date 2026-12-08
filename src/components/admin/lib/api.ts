@@ -80,7 +80,10 @@ export async function adminFetch<T>(
   // Gọi như hàm thường (không qua `deps.`): `window.fetch` gọi với `this` khác sẽ ném lỗi.
   const doFetch = deps?.fetch ?? fetch;
   const headers: Record<string, string> = { Accept: 'application/json' };
-  const init: RequestInit = { method, headers, credentials: 'same-origin' };
+  // `manual`: API quản trị không bao giờ redirect. Redirect chỉ đến từ Cloudflare Access khi phiên đã
+  // hết hạn (302 về trang đăng nhập của team, khác origin, không CORS); theo redirect thì fetch ném lỗi
+  // và bị báo nhầm là mất mạng. Không theo thì nhận `opaqueredirect` → hết phiên.
+  const init: RequestInit = { method, headers, credentials: 'same-origin', redirect: 'manual' };
   if (body instanceof FormData) {
     // Trình duyệt tự đặt `multipart/form-data` kèm boundary.
     init.body = body;
@@ -94,6 +97,9 @@ export async function adminFetch<T>(
     res = await doFetch(path, init);
   } catch {
     return { ok: false, kind: 'network', error: null, requestId: null };
+  }
+  if (res.type === 'opaqueredirect') {
+    return { ok: false, kind: 'auth', error: null, requestId: null };
   }
   const requestId = res.headers.get('X-Request-Id');
 

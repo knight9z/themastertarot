@@ -175,6 +175,21 @@ describe('adminFetch: lỗi', () => {
     expect(r).toEqual({ ok: false, kind: 'network', error: null, requestId: null });
   });
 
+  it('không theo redirect: Access hết phiên trả 302 về trang đăng nhập khác origin', async () => {
+    const fetch = respond(200, {});
+    await adminFetch('PUT', '/x', {}, { fetch });
+    expect(fetch.mock.calls[0]?.[1]?.redirect).toBe('manual');
+  });
+
+  it('redirect (opaqueredirect, phiên Access hết hạn) → auth, không phải network', async () => {
+    // Response.redirect của Node không tạo được kiểu `opaqueredirect`: giả đúng các thuộc tính mà
+    // trình duyệt trả cho `redirect: 'manual'` (status 0, ok false, header rỗng).
+    const opaque = { type: 'opaqueredirect', status: 0, ok: false, headers: new Headers() };
+    const fetch = vi.fn(async () => opaque) as unknown as typeof globalThis.fetch;
+    const r = await adminFetch('PUT', '/x', {}, { fetch });
+    expect(r).toEqual({ ok: false, kind: 'auth', error: null, requestId: null });
+  });
+
   it('500 → server, requestId lấy từ header X-Request-Id', async () => {
     const r = await adminFetch(
       'PUT',
