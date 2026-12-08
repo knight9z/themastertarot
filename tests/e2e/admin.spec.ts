@@ -171,6 +171,16 @@ test('Chủ đề "Hẹn hò" không lưu được', async ({ page, request, bas
   await expect(list.getByText('Hẹn hò')).toHaveCount(0);
 });
 
+test('Skip link quản trị cao ≥ 44 px khi nhận focus (DS-70; L-03 của test-report.md)', async ({
+  page,
+}) => {
+  await openAdmin(page, '/admin');
+  await page.keyboard.press('Tab');
+  const skip = page.locator('.skip-link');
+  await expect(skip).toBeFocused();
+  expect((await skip.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+});
+
 test('/admin/catalog#cong-cu mở đúng tab Công cụ (T5.12)', async ({ page }) => {
   await openAdmin(page, '/admin/catalog#cong-cu');
   const tabs = page.getByRole('navigation', { name: 'Chọn danh mục' });

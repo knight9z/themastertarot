@@ -105,6 +105,10 @@ const items = PUBLIC_NAV.map((item) => ({
     letter-spacing: 0.004em;
     text-decoration: none;
     white-space: nowrap;
+    /* Vùng chạm ≥ 44 px (DS-70): 12 px + 19 px chữ + 12 px chỉ được 43 px. */
+    display: flex;
+    align-items: center;
+    min-height: 44px;
     padding-block: 12px;
     font-variation-settings: 'SOFT' 100;
   }

@@ -17,6 +17,9 @@ body.no-scroll {
 
 .skip-link {
   position: absolute;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px; /* DS-70 */
   left: var(--sp-4);
   top: -100px;
   z-index: 60;
@@ -213,6 +216,8 @@ body.no-scroll {
 .link--standalone {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  min-width: 44px;
   min-height: 44px;
 }
 

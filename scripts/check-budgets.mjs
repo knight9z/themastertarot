@@ -182,10 +182,18 @@ async function main() {
       resolve();
     }),
   );
+  // Nhóm tiến trình có thể đã thoát hết giữa lúc kiểm `exited` và lúc gửi tín hiệu: bỏ qua ESRCH.
+  const killGroup = (signal) => {
+    try {
+      process.kill(-server.pid, signal);
+    } catch (err) {
+      if (err?.code !== 'ESRCH') throw err;
+    }
+  };
   const stop = async () => {
     if (exited) return;
-    process.kill(-server.pid, 'SIGTERM');
-    const timeout = setTimeout(() => !exited && process.kill(-server.pid, 'SIGKILL'), 5000);
+    killGroup('SIGTERM');
+    const timeout = setTimeout(() => !exited && killGroup('SIGKILL'), 5000);
     await done;
     clearTimeout(timeout);
   };

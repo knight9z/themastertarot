@@ -33,9 +33,7 @@ describe('checkBudgets', () => {
       { js: 20480, css: 30720 },
     );
     expect(violations).toHaveLength(1);
-    expect(violations[0]).toContain('/');
-    expect(violations[0]).toContain('JS');
-    expect(violations[0]).toContain('21000');
+    expect(violations[0]).toBe('/: JS 21000 B sau nén vượt ngân sách 20480 B');
   });
 
   it('dưới ngưỡng và đúng bằng ngưỡng → mảng rỗng', () => {
@@ -91,6 +89,14 @@ describe('measureBudgets', () => {
     );
     expect(staticRow.jsGzip).toBe(asset('app.js') + asset('chunk.js'));
     expect(dynamicRow.jsGzip).toBe(gz(lazy));
+  });
+
+  it('chỉ có <link rel="modulepreload"> → file đó vẫn được tính là JS', () => {
+    const [row] = measureBudgets(
+      [{ page: '/', html: '<link rel="modulepreload" href="/_astro/chunk.js">' }],
+      clientDir,
+    );
+    expect(row).toEqual({ page: '/', jsGzip: asset('chunk.js'), cssGzip: 0 });
   });
 
   it('mỗi trang đo riêng: cùng một file vẫn được tính ở trang thứ hai', () => {

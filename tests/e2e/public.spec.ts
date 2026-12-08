@@ -1,5 +1,6 @@
 // E2E trang công khai trên khung hình điện thoại (T6.2): hành vi chỉ trình duyệt thật mới có (menu,
 // `<details>`, audio, localStorage). Dữ liệu: tests/e2e/fixtures/seed-e2e.sql.
+import type { Locator } from '@playwright/test';
 import { adminApi, expect, test, unique } from './support';
 
 const BOOKING_FORM_URL = 'https://forms.gle/e2e-booking';
@@ -158,4 +159,34 @@ test('Menu điện thoại: mở, Esc đóng, focus trở về nút Menu', async
   await expect(button).toHaveAttribute('aria-expanded', 'false');
   await expect(button).toBeFocused();
   await expect(page.locator('main#main')).not.toHaveAttribute('inert');
+});
+
+test('Vùng chạm ≥ 44 px (DS-70, DS-71): wordmark, skip link, link nhảy đầu trang hướng dẫn', async ({
+  page,
+}) => {
+  const size = async (locator: Locator) => {
+    const box = await locator.boundingBox();
+    if (!box) throw new Error('phần tử không có hộp');
+    return box;
+  };
+
+  await page.goto('/');
+  // L-01 của docs/implementation/test-report.md.
+  expect
+    .soft((await size(page.locator('.site-header .wordmark'))).height)
+    .toBeGreaterThanOrEqual(44);
+
+  // L-03: skip link hiện khi nhận focus bằng Tab đầu tiên.
+  await page.keyboard.press('Tab');
+  const skip = page.locator('.skip-link');
+  await expect(skip).toBeFocused();
+  expect.soft((await size(skip)).height).toBeGreaterThanOrEqual(44);
+
+  // L-02: link đứng riêng có chữ ngắn vẫn rộng ≥ 44 px.
+  await page.goto('/huong-dan-trai-bai');
+  const jump = await size(
+    page.locator('.page-intro-links').getByRole('link', { name: 'Tarot', exact: true }),
+  );
+  expect.soft(jump.width).toBeGreaterThanOrEqual(44);
+  expect.soft(jump.height).toBeGreaterThanOrEqual(44);
 });
