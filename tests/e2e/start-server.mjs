@@ -99,7 +99,10 @@ writeFileSync(
     .join('\n')}\n`,
 );
 
-const server = spawn('npx', ['astro', 'dev', '--port', port], {
+// `--ignore-lock` (Astro 7, D-21): chạy tiền cảnh, không ghi hay kiểm file khoá dev server. Không có
+// cờ này, `astro dev` tự chạy nền rồi thoát khi phát hiện đang chạy dưới AI agent (script dừng theo),
+// và từ chối khởi động khi người phát triển đang mở sẵn `npm run dev`.
+const server = spawn('npx', ['astro', 'dev', '--port', port, '--ignore-lock'], {
   cwd: root,
   env: { ...env, CLOUDFLARE_ENV: 'e2e' },
   stdio: ['ignore', 'ignore', 'pipe'],

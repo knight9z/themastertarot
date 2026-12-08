@@ -2,7 +2,7 @@ import preact from '@astrojs/preact';
 import { getViteConfig } from 'astro/config';
 
 // configFile: false để không nạp adapter Cloudflare khi render component trong Node;
-// vì vậy integration Preact được truyền trực tiếp ở đây.
+// vì vậy integration Preact và `compressHTML` (giống astro.config.mjs, D-21) được truyền trực tiếp ở đây.
 export default getViteConfig(
   {
     test: {
@@ -14,5 +14,5 @@ export default getViteConfig(
       execArgv: ['--disable-warning=DEP0040'],
     },
   },
-  { configFile: false, integrations: [preact()] },
+  { configFile: false, integrations: [preact()], compressHTML: true },
 );

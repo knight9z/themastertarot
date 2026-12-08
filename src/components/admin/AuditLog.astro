@@ -162,15 +162,20 @@ const capHint = ta('history.capHint', {
               </span>
               <span class="log-type">{ta(`history.type.${row.entityType}`)}</span>
             </p>
+            {/* Tên mục và nhãn "(đã xoá)" trong một mảng: nhãn đứng sát tên, cách bằng margin của
+                .log-gone. Astro 7 (compressHTML: true) đổi khoảng trắng giữa hai biểu thức riêng
+                thành một dấu cách (D-21). */}
             <p class="log-name">
-              {row.href ? (
-                <a class="link" href={row.href}>
-                  {row.entityLabel}
-                </a>
-              ) : (
-                row.entityLabel
-              )}
-              {row.gone && <span class="log-gone">{ta('history.gone')}</span>}
+              {[
+                row.href ? (
+                  <a class="link" href={row.href}>
+                    {row.entityLabel}
+                  </a>
+                ) : (
+                  row.entityLabel
+                ),
+                row.gone && <span class="log-gone">{ta('history.gone')}</span>,
+              ]}
             </p>
             <p class="log-who">
               {row.actorName

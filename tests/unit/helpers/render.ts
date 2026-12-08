@@ -1,4 +1,4 @@
-import { getContainerRenderer } from '@astrojs/preact';
+import { getContainerRenderer } from '@astrojs/preact/container-renderer';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { parse, type HTMLElement } from 'node-html-parser';

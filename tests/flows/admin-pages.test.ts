@@ -108,12 +108,14 @@ describe('404 trong khung: /admin/[...rest]', () => {
   });
 
   // Cùng các đường dẫn khi đã đăng nhập: phần lớn khớp `[...rest]` (404 trong khung), chứng tỏ
-  // route bắt mọi đường dẫn nhận chúng và chỉ render sau khi đã xác thực ở trên. `%67ate` và
-  // `gate/` khớp chính route trang chặn nhưng đường dẫn gốc khác: vẫn xác thực, rồi trang chặn
-  // không có `locals.gate` trả 404 chữ thường.
+  // route bắt mọi đường dẫn nhận chúng và chỉ render sau khi đã xác thực ở trên. `%67ate`,
+  // `%2567ate` và `gate/` khớp chính route trang chặn nhưng đường dẫn gốc khác: vẫn xác thực, rồi
+  // trang chặn không có `locals.gate` trả 404 chữ thường. Từ Astro 7 (astro#17111, D-21), router
+  // định tuyến theo đường dẫn đã giải mã hết, trùng `url.pathname` mà middleware đọc, nên
+  // `%2567ate` (giải mã hai lần thành `gate`) khớp route trang chặn thay vì `[...rest]` như Astro 6.
   it.each([
     ['/admin//gate', true],
-    ['/admin/%2567ate', true],
+    ['/admin/%2567ate', false],
     ['/admin/GATE', true],
     ['/admin/Gate', true],
     ['/admin/gate/x', true],
@@ -126,4 +128,25 @@ describe('404 trong khung: /admin/[...rest]', () => {
     expect(html).not.toContain('Phiên đăng nhập đã hết hạn');
     expect(html.includes('gate-card--inline')).toBe(inFrame);
   });
+
+  // Giải mã nhiều lần của Astro 7 (astro#17111): `%2567ate` tới route trang chặn, `%2572eaders`
+  // tới trang Reader. Cổng xác thực đọc cùng đường dẫn đã giải mã nên vẫn chặn trước khi render.
+  it.each([
+    ['/admin/%2567ate', 404],
+    ['/admin/%2572eaders', 200],
+  ])(
+    '%s: chưa đăng nhập → 401 trang chặn, không có nội dung quản trị; đăng nhập → %i',
+    async (path, authedStatus) => {
+      const anonymous = await fetchPage(path);
+      expect(anonymous.status).toBe(401);
+      const anonHtml = await anonymous.text();
+      expect(anonHtml).toContain('Phiên đăng nhập đã hết hạn');
+      expect(anonHtml).not.toContain('id="admin-nav"');
+      expect(anonHtml).not.toContain('gate-card--inline');
+
+      const res = await asUser(path, 'owner@example.vn');
+      expect(res.status).toBe(authedStatus);
+      expect(res.headers.get('Cache-Control')).toBe('no-store');
+    },
+  );
 });

@@ -27,4 +27,11 @@ export default defineConfig({
   // Nội dung Markdown render bằng markdown-it, không dùng Shiki của Astro; tắt để Astro không
   // cảnh báo Shiki (style inline) xung đột với CSP.
   markdown: { syntaxHighlight: false },
+  // Astro 7 đổi mặc định thành `'jsx'`: bỏ khoảng trắng giữa các phần tử inline theo quy tắc JSX,
+  // làm dính chữ (vd. tên Reader và dòng chảy trong thẻ thành "MèoTrung Hoa", sai cả tên đọc cho
+  // trình đọc màn hình). `true` giữ cách nén HTML của Astro 6 (D-21).
+  compressHTML: true,
+  // Chỉ ảnh hưởng `astro dev`. Thanh công cụ dev đọc `localStorage` không bọc try/catch; E2E chặn
+  // `localStorage` có chủ ý, và Vite 8 chuyển lỗi trình duyệt ra log máy chủ khi chạy dưới AI agent.
+  devToolbar: { enabled: false },
 });
