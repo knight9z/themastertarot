@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  parseVideoUrl,
   renderMarkdown,
   renderMarkdownInline,
   unwrapParagraphs,
@@ -36,6 +37,10 @@ describe('renderMarkdown', () => {
 
   it('giữ link https thường', () => {
     expect(renderMarkdown('[a](https://example.com)')).toContain('href="https://example.com"');
+  });
+
+  it('**đậm** thành <strong>', () => {
+    expect(renderMarkdown('**đậm**')).toBe('<p><strong>đậm</strong></p>\n');
   });
 
   it('hai dòng liền nhau có <br> (D-05)', () => {
@@ -90,6 +95,19 @@ describe('renderMarkdown', () => {
       expect(html).toContain('(mở ở tab mới)');
     });
 
+    it('ảnh poster YouTube có kích thước (480×360, đúng ảnh hqdefault)', () => {
+      expect(renderMarkdown(YT)).toMatch(
+        /<img class="video-poster" src="https:\/\/i\.ytimg\.com\/vi\/dQw4w9WgXcQ\/hqdefault\.jpg" width="480" height="360" /,
+      );
+    });
+
+    it('chế độ video của lần render trước không rò sang lần sau', () => {
+      expect(renderMarkdown(YT, { videoMode: 'placeholder' })).toContain('md-pv-video');
+      expect(renderMarkdown(YT)).toContain('<figure');
+      expect(renderMarkdown(YT, { videoMode: 'placeholder' })).not.toContain('<figure');
+      expect(renderMarkdownInline(YT)).not.toContain('<figure');
+    });
+
     it('videoMode placeholder chỉ có p.md-pv-video', () => {
       const html = renderMarkdown(YT, { videoMode: 'placeholder' }) as string;
       expect(html).toContain('<p class="md-pv-video">Website hiện khung video YouTube ở đây.</p>');
@@ -141,8 +159,33 @@ describe('renderMarkdown', () => {
   });
 });
 
+describe('parseVideoUrl', () => {
+  it('nhận link YouTube và Facebook thường', () => {
+    expect(parseVideoUrl(YT)).toEqual({ provider: 'youtube', id: 'dQw4w9WgXcQ', url: YT });
+    expect(parseVideoUrl('https://www.facebook.com/watch/?v=1')?.provider).toBe('facebook');
+  });
+
+  it('từ chối link có tên đăng nhập, mật khẩu hoặc cổng', () => {
+    for (const raw of [
+      'https://user@youtu.be/dQw4w9WgXcQ',
+      'https://user:pw@www.youtube.com/watch?v=dQw4w9WgXcQ',
+      'https://www.youtube.com:8443/watch?v=dQw4w9WgXcQ',
+      'https://a:b@www.facebook.com/watch/?v=1',
+      'https://www.facebook.com:444/reel/1',
+    ]) {
+      expect(parseVideoUrl(raw), raw).toBeNull();
+      expect(renderMarkdown(raw), raw).not.toContain('<figure');
+    }
+  });
+});
+
 describe('videoEmbedHtml', () => {
-  const labels = { play: 'Phát', error: 'Lỗi', link: 'Xem' };
+  const labels = { play: 'Phát', error: 'Lỗi', link: 'Xem', newTab: ' (tab mới)' };
+
+  it('nhãn "mở tab mới" lấy từ labels', () => {
+    const html = videoEmbedHtml({ provider: 'youtube', id: 'dQw4w9WgXcQ', url: YT }, labels);
+    expect(html).toContain('<span class="sr-only"> (tab mới)</span>');
+  });
 
   it('id không hợp lệ bị từ chối', () => {
     expect(() =>

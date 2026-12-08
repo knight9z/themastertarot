@@ -14,6 +14,8 @@ export interface VideoLabels {
   play: string;
   error: string;
   link: string;
+  /** Chữ cho trình đọc màn hình, có khoảng trắng đầu như `site.newTab`. */
+  newTab: string;
 }
 export interface RenderOptions {
   // `placeholder`: tab "Xem trước" của trang quản trị, không tải trình phát.
@@ -26,8 +28,6 @@ const FACEBOOK_HOSTS = new Set(['facebook.com', 'www.facebook.com', 'm.facebook.
 const FACEBOOK_VIDEO_PATH = /^\/(?:[^/]+\/videos\/|watch\/?$|reel\/|share\/[vr]\/)/;
 
 const { escapeHtml } = new MarkdownIt().utils;
-// Mỗi lần gọi `renderMarkdown` tạo bộ render riêng để chế độ video không rò sang lần khác.
-const baseOptions = { html: false, breaks: true, linkify: true } as const;
 
 export function parseVideoUrl(raw: string): VideoRef | null {
   let url: URL;
@@ -37,6 +37,8 @@ export function parseVideoUrl(raw: string): VideoRef | null {
     return null;
   }
   if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
+  // Link thật của YouTube, Facebook không có tên đăng nhập, mật khẩu hay cổng.
+  if (url.username || url.password || url.port) return null;
   let id: string | null = null;
   if (url.hostname === 'youtu.be') {
     id = url.pathname.slice(1);
@@ -62,7 +64,7 @@ export function videoEmbedHtml(video: VideoRef, labels: VideoLabels): string {
       : `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(video.url)}&show_text=false&autoplay=true`;
   const poster =
     video.provider === 'youtube'
-      ? `<img class="video-poster" src="https://i.ytimg.com/vi/${video.id}/hqdefault.jpg" alt="" loading="lazy" decoding="async">`
+      ? `<img class="video-poster" src="https://i.ytimg.com/vi/${video.id}/hqdefault.jpg" width="480" height="360" alt="" loading="lazy" decoding="async">`
       : '';
   return (
     `<figure class="video" data-state="idle" data-provider="${esc(video.provider)}" data-embed-src="${esc(embedSrc)}" data-title="${esc(t('video.frameTitle'))}">` +
@@ -73,15 +75,16 @@ export function videoEmbedHtml(video: VideoRef, labels: VideoLabels): string {
     `</div>` +
     `<figcaption class="video-link"><a class="link" href="${esc(video.url)}" target="_blank" rel="noopener">${esc(labels.link)} ` +
     `<svg class="icon" aria-hidden="true" focusable="false"><use href="#i-external"/></svg>` +
-    `<span class="sr-only">${esc(t('video.newTab'))}</span></a></figcaption>` +
+    `<span class="sr-only">${esc(labels.newTab)}</span></a></figcaption>` +
     `</figure>`
   );
 }
 
 function labelsFor(provider: VideoProvider): VideoLabels {
+  const common = { play: t('video.play'), newTab: t('site.newTab') };
   return provider === 'youtube'
-    ? { play: t('video.play'), error: t('video.error'), link: t('video.linkYoutube') }
-    : { play: t('video.play'), error: t('video.errorFacebook'), link: t('video.linkFacebook') };
+    ? { ...common, error: t('video.error'), link: t('video.linkYoutube') }
+    : { ...common, error: t('video.errorFacebook'), link: t('video.linkFacebook') };
 }
 
 // Dòng chỉ chứa một link: chữ trần (linkify) hoặc <autolink>. `[chữ](url)` giữ là link thường.
@@ -99,7 +102,7 @@ function loneUrl(inline: Token): string | null {
 }
 
 function createRenderer() {
-  const md = new MarkdownIt(baseOptions);
+  const md = new MarkdownIt({ html: false, breaks: true, linkify: true });
   // Chỉ http, https, mailto thành link (component-library: Xem trước). markdown-it đã chuẩn hoá
   // địa chỉ trước khi gọi hàm này nên thủ thuật entity hay khoảng trắng không lọt.
   md.validateLink = (url) => /^(?:https?:|mailto:)/i.test(url.trim());
@@ -112,7 +115,7 @@ function createRenderer() {
  */
 export function renderMarkdownInline(source: string | null): string | null {
   if (source === null || source.trim() === '') return null;
-  return createRenderer().renderInline(source);
+  return inlineRenderer.renderInline(source);
 }
 
 /**
@@ -127,9 +130,10 @@ export function unwrapParagraphs(html: string): string {
     .replace(/<\/p>$/, '');
 }
 
-export function renderMarkdown(source: string | null, opts: RenderOptions = {}): string | null {
-  if (source === null || source.trim() === '') return null;
-  const mode = opts.videoMode ?? 'embed';
+type VideoMode = NonNullable<RenderOptions['videoMode']>;
+
+/** Bộ render cho một chế độ video; dựng một lần mỗi chế độ (mục cuối file), không dựng lại mỗi lần gọi. */
+function createBlockRenderer(mode: VideoMode) {
   const md = createRenderer();
 
   md.core.ruler.push('masters_tarot', (state) => {
@@ -160,5 +164,17 @@ export function renderMarkdown(source: string | null, opts: RenderOptions = {}):
     }
   });
 
-  return md.render(source);
+  return md;
+}
+
+// Mỗi chế độ video một bộ render riêng, nên chế độ của lần gọi trước không rò sang lần sau.
+const inlineRenderer = createRenderer();
+const blockRenderers: Record<VideoMode, ReturnType<typeof createRenderer>> = {
+  embed: createBlockRenderer('embed'),
+  placeholder: createBlockRenderer('placeholder'),
+};
+
+export function renderMarkdown(source: string | null, opts: RenderOptions = {}): string | null {
+  if (source === null || source.trim() === '') return null;
+  return blockRenderers[opts.videoMode ?? 'embed'].render(source);
 }

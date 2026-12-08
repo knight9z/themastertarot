@@ -476,6 +476,7 @@ Cột "Dùng ở" ghi đường dẫn thật của trang. Mã trang và bản m�
 - **Trạng thái.** Đang tải, Lỗi, Thành công, Tắt: không áp dụng. Trống: `html = null` thì không render khối và ẩn cả tiêu đề phần.
 - **Responsive.** Rộng tối đa `--measure`. Marker danh sách `--gold-700`; `h3`, `h4` Fraunces 21 px.
 - **Truy cập.** Nội dung là HTML ngữ nghĩa từ Markdown; link trong nội dung dùng kiểu TextLink.
+- **Link tự nhận.** Link http(s) viết trần và địa chỉ email viết trần (vd. `abc@gmail.com`) tự thành link; email thành link `mailto:` (`linkify` của `markdown-it`, giữ `fuzzyEmail`; phán quyết của controller khi review toàn nhánh, 08/12/2026).
 - **Lớp CSS.** `.prose .prose--lead .policy`.
 - **ĐX.** Định dạng seed của `payment_summary` thành danh sách có nhãn (`- **Hạn thanh toán:** ...`, `- **Hoàn tiền:** ...`) để hiện như sổ quy định; câu quy định giữ nguyên văn Q-M08. Seed trong kế hoạch hiện là hai đoạn văn. Nếu không duyệt, `.policy` vẫn hiện Markdown thường đúng.
 
@@ -1015,7 +1016,7 @@ Cột "Dùng ở" ghi đường dẫn thật của trang. Mã trang và bản m�
 | Yêu cầu | F-G07, INT-09, CON-03, TD-26, Q-A18 |
 
 - **Cấu tạo.** `figure.video[data-state]` > `.video-frame` (16:9, nền `--lilac-100`, viền `--lilac-300`, bo `--r-panel`) chứa `.video-poster` (ảnh xem trước), `button.video-play` (tròn 64 px nền mực, icon `i-play`; cùng ngôn ngữ với nút của AudioPlayer), `.video-player` (chỗ chèn `<iframe>`), `.video-error[role="alert"]`; dưới khung `figcaption.video-link > a.link` "Xem video trên YouTube" (hoặc "trên Facebook") + icon `i-external` + chữ ẩn "(mở ở tab mới)", luôn hiện.
-- **Dữ liệu.** Trình render Markdown nhận dòng chỉ chứa một link `youtube.com/watch?v=`, `youtu.be/`, hoặc link video `facebook.com`; tên miền khác giữ nguyên là link thường (TD-26). Ảnh xem trước YouTube: `https://i.ytimg.com/vi/<id>/hqdefault.jpg`; Facebook không có ảnh xem trước ổn định thì để khung trống với nút phát. Trình phát: `https://www.youtube-nocookie.com/embed/<id>?autoplay=1`, `<iframe title="Video">`, chỉ chèn sau khi bấm.
+- **Dữ liệu.** Trình render Markdown nhận dòng chỉ chứa một link `youtube.com/watch?v=`, `youtu.be/`, hoặc link video `facebook.com`; tên miền khác, link có tên đăng nhập, mật khẩu hoặc cổng giữ nguyên là link thường (TD-26). `fb.watch` chưa nhận (TD-26). Ảnh xem trước YouTube: `https://i.ytimg.com/vi/<id>/hqdefault.jpg` (`width="480" height="360"`, đúng cỡ ảnh); Facebook không có ảnh xem trước ổn định thì để khung trống với nút phát. Trình phát: `https://www.youtube-nocookie.com/embed/<id>?autoplay=1`, `<iframe title="Video">`, chỉ chèn sau khi bấm.
 - **Trạng thái.** Chưa bấm (`idle`): ảnh xem trước + nút phát, chưa tải gì của YouTube ngoài ảnh. Đang tải (`loading`): vòng quay `--gold-600` quanh nút (giữ cả khi giảm chuyển động, DS-61), `aria-busy`. Đang phát (`ready`): iframe thay ảnh và nút. Lỗi (`error`): ảnh và nút ẩn, khung hiện "Chưa tải được video. Bạn vẫn xem được trên YouTube bằng link bên dưới."; còn link dự phòng. Trống, Tắt: không áp dụng (không có dòng link thì không có component).
 - **Responsive.** Rộng theo cột chữ, tối đa `--measure`; tỉ lệ 16:9 giữ nguyên ở mọi cỡ.
 - **Truy cập.** Nút phát `aria-label="Phát video trong trang"`, cao 64 px; link dự phòng cao 44 px; iframe có `title`. Không tự phát khi tải trang.
