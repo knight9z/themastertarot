@@ -131,6 +131,7 @@ Theo [test-report.md](test-report.md). Mọi dòng của bảng mục 2 phải "
 - [ ] Bước D: Lighthouse mobile trên bản build; đo lại LCP Trang chủ trên production (T7.4) và ghi số.
 - [ ] CPU render Trang chủ trên production dưới 10 ms (Workers Observability, trung vị và p99; dòng "Chưa kết luận" của bảng mục 2). Cần T7.4.
 - [ ] Trên điện thoại thật (Android và iPhone), trang quản trị chọn được ảnh từ thư viện ảnh và file ghi âm M4A để tải lên (tiêu chí của T5.9, chưa kiểm qua `npm run dev` trong mạng LAN).
+- [ ] Trên Safari iPhone và Chrome Android, với Access thật (sau T7.1a): khi phiên đăng nhập đã hết hạn, bấm Lưu hồ sơ và tải một ảnh lên đều báo "Phiên đăng nhập đã hết hạn", không báo mất mạng. E2E chỉ giả được 302 của Access trên Chromium; WebKit của Playwright không trả được mã redirect từ `route.fulfill`.
 - [ ] Nhật ký kiểm tay (mục 5 của test-report.md) có đủ các dòng.
 
 ## 6. Sao lưu

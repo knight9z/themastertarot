@@ -53,11 +53,29 @@ test.describe('CSP production (bản build)', () => {
   // và nút "Chép lại nội dung cũ" không bao giờ hiện. Kiểm trên bản build: nút hiện, bấm thì chép
   // đúng nội dung cũ và Snackbar báo.
   test('Nhật ký thay đổi: nút "Chép lại nội dung cũ" hiện và chép nội dung cũ', async ({
+    browserName,
     context,
     page,
   }) => {
     await context.setExtraHTTPHeaders({ 'Cf-Access-Jwt-Assertion': accessJwt() });
-    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    // Playwright chỉ cấp quyền clipboard cho Chromium; WebKit báo "Unknown permission". Trên WebKit
+    // ghi lại chữ được chép qua navigator.clipboard.writeText (hàm mà copyText gọi) để đọc lại.
+    if (browserName === 'chromium') {
+      await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    } else {
+      await context.addInitScript(() => {
+        const store = window as unknown as { __copied?: string };
+        Object.defineProperty(navigator, 'clipboard', {
+          configurable: true,
+          value: {
+            writeText: async (text: string) => {
+              store.__copied = text;
+            },
+            readText: async () => store.__copied ?? '',
+          },
+        });
+      });
+    }
     const errors = collectErrors(page);
 
     await page.goto('/admin/readers/meo');

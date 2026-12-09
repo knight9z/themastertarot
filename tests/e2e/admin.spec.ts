@@ -237,8 +237,13 @@ test('Cài đặt chung: link form http:// báo câu lỗi riêng, Mở thử t�
 });
 
 test('Hết phiên Access khi lưu: báo phiên đăng nhập hết hạn, không báo mất mạng', async ({
+  browserName,
   page,
 }) => {
+  // Playwright trên WebKit không cho route.fulfill trả mã redirect ("Cannot fulfill with redirect
+  // status"), nên chỉ chạy trên Chromium. Nhánh opaqueredirect của adminFetch có test unit; kiểm
+  // trên Safari thật với Access thật ở launch-checklist.md (hết phiên khi lưu).
+  test.skip(browserName !== 'chromium', 'WebKit của Playwright không giả được 302');
   // Cloudflare Access trả 302 về trang đăng nhập của team khi cookie phiên đã hết hạn. Trang đó
   // khác origin và không cho CORS, nên fetch theo redirect sẽ lỗi như mất mạng.
   const login = 'https://e2e-team.cloudflareaccess.com/cdn-cgi/access/login/localhost';
