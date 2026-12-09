@@ -24,7 +24,8 @@ export default defineConfig({
   workers: 1,
   forbidOnly: !!process.env.CI,
   retries: 0,
-  reporter: 'list',
+  // Trên CI thêm reporter `github`: test lỗi thành annotation của job, đọc được mà không cần tải log.
+  reporter: process.env.CI ? [['list'], ['github']] : 'list',
   timeout: 30_000,
   expect: { timeout: 10_000 },
   use: {
