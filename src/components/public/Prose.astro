@@ -1,0 +1,240 @@
+---
+// Nội dung Markdown do admin nhập (CMP-21), HTML đã render bằng `renderMarkdown` (HTML thô tắt,
+// TD-10). `html = null` thì không render gì; trang ẩn cả tiêu đề phần. Video nhúng trong nội dung
+// (CMP-51) có markup từ src/shared/markdown.ts; script và CSS của nó ở đây. Style dùng `is:global`
+// vì HTML chèn bằng `set:html` không mang thuộc tính scope của Astro.
+interface Props {
+  html: string | null;
+  variant?: 'default' | 'lead' | 'policy';
+  class?: string;
+}
+
+const { html, variant = 'default', class: className } = Astro.props;
+---
+
+{html !== null && (
+  <div
+    class:list={[
+      'prose',
+      { 'prose--lead': variant === 'lead', policy: variant === 'policy' },
+      className,
+    ]}
+    set:html={html}
+  />
+)}
+
+<script>
+  import { initVideos } from '../../scripts/video';
+  initVideos(document);
+</script>
+
+<style is:global>
+  .prose {
+    max-width: var(--measure);
+  }
+
+  .prose > * + * {
+    margin-top: var(--sp-4);
+  }
+
+  .prose ul {
+    list-style: disc;
+    padding-left: 1.25em;
+  }
+
+  .prose ol {
+    list-style: decimal;
+    padding-left: 1.4em;
+  }
+
+  .prose li + li {
+    margin-top: var(--sp-2);
+  }
+
+  .prose li::marker {
+    color: var(--gold-700);
+  }
+
+  .prose strong {
+    font-weight: 600;
+  }
+
+  .prose a {
+    font-weight: 500;
+    text-decoration-color: var(--gold-500);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 5px;
+  }
+
+  .prose a:hover {
+    text-decoration-color: var(--ink);
+  }
+
+  .prose h3,
+  .prose h4,
+  .prose h5 {
+    font-size: var(--fs-21);
+    font-weight: 440;
+    margin-top: var(--sp-6);
+  }
+
+  .prose--lead {
+    font-size: var(--fs-18);
+  }
+
+  /* Prose dạng quy định: "- **Nhãn:** câu" thành sổ kẻ hàng, chữ đậm đầu dòng là cột nhãn. */
+  .policy > p:first-child {
+    font-size: var(--fs-18);
+  }
+
+  .prose.policy ul {
+    list-style: none;
+    padding-left: 0;
+    border-bottom: 1px solid var(--lilac-300);
+  }
+
+  .prose.policy li {
+    position: relative;
+    margin: 0;
+    padding-block: var(--sp-4);
+    border-top: 1px solid var(--lilac-300);
+  }
+
+  .prose.policy li > strong:first-child {
+    display: block;
+    margin-bottom: 2px;
+    font-size: var(--fs-14);
+    font-weight: 500;
+    color: var(--ink-soft);
+  }
+
+  @media (min-width: 600px) {
+    .prose.policy li {
+      padding-left: 9.5rem;
+    }
+
+    .prose.policy li > strong:first-child {
+      position: absolute;
+      left: 0;
+      top: calc(var(--sp-4) + 2px);
+      width: 8.5rem;
+      margin: 0;
+      line-height: 1.65;
+    }
+  }
+
+  /* ---------- VideoEmbed (CMP-51): khung 16:9, bấm mới tải trình phát ---------- */
+  .video {
+    display: grid;
+    gap: var(--sp-2);
+    max-width: var(--measure);
+    margin: 0;
+  }
+
+  .prose > .video {
+    margin-top: var(--sp-5);
+  }
+
+  .video-frame {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    background: var(--lilac-100);
+    border: 1px solid var(--lilac-300);
+    border-radius: var(--r-panel);
+  }
+
+  /* Ảnh xem trước 480×360 của YouTube: phủ kín khung 16:9, cắt giữa, không làm khung đổi tỉ lệ. */
+  .video-poster {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .video-play {
+    position: relative;
+    z-index: 1;
+    width: 64px;
+    height: 64px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 50%;
+    background: var(--ink);
+    color: var(--paper);
+    cursor: pointer;
+  }
+
+  .video-play .icon {
+    width: 26px;
+    height: 26px;
+    margin-left: 3px;
+  }
+
+  .video[data-state='loading'] .video-play::after {
+    content: '';
+    position: absolute;
+    inset: -5px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    border-top-color: var(--gold-600);
+    animation: spin 0.8s linear infinite;
+  }
+
+  .video-player {
+    position: absolute;
+    inset: 0;
+    display: none;
+    background: var(--ink);
+  }
+
+  .video-player iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+
+  .video-error {
+    display: none;
+    padding: var(--sp-5);
+    text-align: center;
+    font-size: var(--fs-14);
+    line-height: 1.45;
+  }
+
+  .video[data-state='ready'] .video-poster,
+  .video[data-state='ready'] .video-play,
+  .video[data-state='error'] .video-poster,
+  .video[data-state='error'] .video-play {
+    display: none;
+  }
+
+  .video[data-state='ready'] .video-player {
+    display: block;
+  }
+
+  .video[data-state='error'] .video-error {
+    display: grid;
+  }
+
+  .video-link {
+    font-size: var(--fs-14);
+  }
+
+  .video-link .link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+  }
+
+  .video-link .icon {
+    width: 16px;
+    height: 16px;
+    color: var(--gold-700);
+  }
+</style>

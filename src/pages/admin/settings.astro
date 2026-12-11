@@ -1,0 +1,34 @@
+---
+// Cài đặt chung (PG-22, F-AD10): chỉ chủ dự án. Quyền kiểm bằng can() (không so `role`, TD-12):
+// không được thì thẻ chặn `owner_only` trong khung, status 200, không đọc site_settings, không có
+// form, island hay giá trị cài đặt nào trong HTML (API vẫn trả 403, T4.13). Được thì island
+// SettingsForm chỉ nhận bản ghi; "Lưu lần cuối" render ở đầu trang.
+import AccessGate from '../../components/admin/AccessGate.astro';
+import AdminPageHead from '../../components/admin/AdminPageHead.astro';
+import SettingsForm from '../../components/admin/SettingsForm';
+import { ta } from '../../i18n/t';
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { loadSettingsPage } from '../../server/admin/settings';
+import { pageUser } from '../../server/admin/user';
+import { getDb } from '../../server/db/client';
+import { can } from '../../server/modules/auth/can';
+
+const user = pageUser(Astro.locals);
+// `Cache-Control: no-store` do middleware đặt cho mọi đường dẫn quản trị.
+const view = can(user, 'update', 'site_settings') ? await loadSettingsPage(getDb()) : null;
+---
+
+<AdminLayout title={ta('settings.title')} user={user} current="settings">
+  {view ? (
+    <>
+      <AdminPageHead
+        title={ta('settings.title')}
+        lead={ta('settings.lead')}
+        lastSaved={view.lastSaved}
+      />
+      <SettingsForm client:load initial={{ record: view.record }} />
+    </>
+  ) : (
+    <AccessGate kind="owner_only" />
+  )}
+</AdminLayout>

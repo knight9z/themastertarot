@@ -1,0 +1,17 @@
+---
+// 404 trong khung quản trị (PG-24): mọi đường dẫn `/admin/*` không có trang. Người dùng đã qua cổng
+// xác thực (middleware) nên giữ khung và menu. Route này không bao giờ được coi là trang chặn:
+// middleware chỉ bỏ qua xác thực khi route khớp đúng `/admin/gate` (T3.5).
+import AccessGate from '../../components/admin/AccessGate.astro';
+import { ta } from '../../i18n/t';
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { pageUser } from '../../server/admin/user';
+
+const user = pageUser(Astro.locals);
+// `Cache-Control: no-store` do middleware đặt cho mọi đường dẫn quản trị.
+Astro.response.status = 404;
+---
+
+<AdminLayout title={ta('gate.404.title')} user={user} current={null}>
+  <AccessGate kind={404} />
+</AdminLayout>

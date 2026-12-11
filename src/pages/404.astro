@@ -1,0 +1,31 @@
+---
+// Trang 404 công khai (PG-08, CMP-47): mọi đường dẫn không có, và trang gói không có hoặc đang tắt
+// (`/dich-vu/[id]` chuyển sang đây bằng Astro.rewrite). Đường dẫn gốc dưới `/dich-vu/` thì dùng
+// biến thể gói; đường dẫn chỉ dùng để chọn biến thể, không bao giờ in ra trang. Link liên hệ đọc
+// từ cài đặt chung; D1 lỗi thì vẫn trả 404, không có link liên hệ.
+import ErrorPage from '../components/public/ErrorPage.astro';
+import { localizedPath } from '../i18n/routes';
+import { getDb } from '../server/db/client';
+import { log } from '../server/lib/logger';
+import { loadBasicPage } from '../server/pages/basic';
+import type { SiteLinks } from '../shared/views';
+
+const kind = Astro.originPathname.startsWith(`${localizedPath('services', 'vi')}/`)
+  ? 'package'
+  : 'not_found';
+
+let links: SiteLinks | null = null;
+try {
+  links = (await loadBasicPage(getDb())).links;
+} catch (err) {
+  log('error', 'not_found_links_failed', {
+    request_id: Astro.locals.requestId,
+    method: Astro.request.method,
+    path: new URL(Astro.request.url).pathname,
+    error: err instanceof Error ? err.message : String(err),
+    stack: err instanceof Error ? err.stack : undefined,
+  });
+}
+---
+
+<ErrorPage kind={kind} links={links} />

@@ -1,0 +1,29 @@
+---
+// Chủ đề (PG-16): BoundaryNote cố định (không xem về tình cảm, link sửa câu ranh giới
+// `scope_disclaimer`), danh sách chủ đề sửa tại chỗ (island TopicList, phần chủ đề của CatalogList).
+// Dữ liệu đọc ở frontmatter bằng loadTopicsPage; danh sách không bao giờ có chủ đề tình cảm. Tài
+// khoản Reader thấy lời nhắc Q-A21 (chỉ nhắc, không chặn).
+import AdminPageHead from '../../components/admin/AdminPageHead.astro';
+import BoundaryNote from '../../components/admin/BoundaryNote.astro';
+import { TopicList } from '../../components/admin/CatalogList';
+import FormNotice from '../../components/admin/FormNotice';
+import { ta } from '../../i18n/t';
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { loadTopicsPage } from '../../server/admin/catalog';
+import { pageUser } from '../../server/admin/user';
+import { getDb } from '../../server/db/client';
+
+const user = pageUser(Astro.locals);
+const view = await loadTopicsPage(getDb(), user);
+---
+
+<AdminLayout title={ta('topics.title')} user={user} current="topics">
+  <AdminPageHead title={ta('topics.title')} lead={ta('topics.lead')} />
+  <BoundaryNote />
+  {view.agreementNote && (
+    <FormNotice tone="info" class="page-note">
+      <p>{ta('topics.agreementNote')}</p>
+    </FormNotice>
+  )}
+  <TopicList client:load topics={view.topics} />
+</AdminLayout>

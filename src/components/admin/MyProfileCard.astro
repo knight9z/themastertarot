@@ -1,0 +1,41 @@
+---
+// Lối tắt "Hồ sơ của tôi" ở `/admin` (CMP-76): ảnh, tên, trạng thái hiển thị, lần lưu cuối, nút sửa
+// hồ sơ và link xem trên website (tab mới).
+import { localizedPath } from '../../i18n/routes';
+import { ta } from '../../i18n/t';
+import type { MyProfileView } from '../../shared/admin-views';
+import { adminReaderHref, readerAnchor } from '../../shared/routes';
+
+interface Props {
+  profile: MyProfileView;
+}
+
+const { profile } = Astro.props;
+const publicHref = `${localizedPath('about', 'vi')}#${readerAnchor(profile.id)}`;
+---
+
+<section class="panel mine" aria-labelledby="mine-title">
+  <div class="mine-thumb">
+    {profile.thumbnailUrl && (
+      <img src={profile.thumbnailUrl} alt="" width="88" height="138" loading="lazy" />
+    )}
+  </div>
+  <div class="mine-body">
+    <h2 class="mine-kicker" id="mine-title">
+      {ta('nav.profile')}
+    </h2>
+    <p class="mine-name">{profile.displayName}</p>
+    <p class="state-pill" data-on={String(profile.isActive)}>
+      {ta(profile.isActive ? 'home.mine.shown' : 'home.mine.hidden')}
+    </p>
+    {profile.lastSaved && <p class="meta">{ta('admin.lastSaved', profile.lastSaved)}</p>}
+  </div>
+  <div class="mine-actions">
+    <a class="btn btn-ink btn-sm" href={adminReaderHref(profile.id)}>
+      {ta('home.mine.edit')}
+    </a>
+    <a class="link" href={publicHref} target="_blank" rel="noopener">
+      {ta('home.mine.view')} <span class="sr-only">{ta('admin.newTab')}</span>
+    </a>
+  </div>
+</section>

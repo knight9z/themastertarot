@@ -1,0 +1,236 @@
+---
+// Thân trang gói (CMP-33, PG-04): phần mở đầu (biến thể PageIntro: Breadcrumb, tên gói, "Thuộc
+// nhóm" khi nhóm có hơn một gói, "Sắp ra mắt", tóm tắt, link `#reader-goi`) cạnh PackageKeyFacts;
+// thân gồm "Bạn nhận được gì", "Về gói này", chủ đề và ranh giới (F-G11); `#reader-goi` mỗi Reader
+// một PackageReaderBlock có nút Đặt lịch (F-S03); PackageNext. Không có Reader (EX-10): ComingSoon,
+// EmptyState thay danh sách, không có nút Đặt lịch, ẩn link nhảy và PackageNext.
+import { t } from '../../i18n/t';
+import { localizedPath } from '../../i18n/routes';
+import type { PackagePageView } from '../../shared/views';
+import Breadcrumb from './Breadcrumb.astro';
+import ComingSoon from './ComingSoon.astro';
+import Deliverables from './Deliverables.astro';
+import EmptyState from './EmptyState.astro';
+import PackageKeyFacts from './PackageKeyFacts.astro';
+import PackageReaderBlock from './PackageReaderBlock.astro';
+import PageIntro from './PageIntro.astro';
+import Prose from './Prose.astro';
+import TopicList from './TopicList.astro';
+
+interface Props {
+  view: PackagePageView;
+}
+
+const { view } = Astro.props;
+const { readers, links } = view;
+const count = readers.length;
+const servicesPath = localizedPath('services', 'vi');
+const jumpLinks =
+  count === 0
+    ? []
+    : [
+        {
+          label: count === 1 ? t('package.readersJumpOne') : t('package.readersJump', { count }),
+          href: '#reader-goi',
+        },
+      ];
+const readersLead =
+  count === 1
+    ? t('package.readersLeadOne', { name: readers[0]!.displayName })
+    : t('package.readersLead', { count });
+---
+
+<PageIntro title={view.name} lead={view.summary ?? undefined} links={jumpLinks}>
+  <Breadcrumb
+    slot="before"
+    items={[{ label: t('site.nav.packages'), href: servicesPath }, { label: view.name }]}
+  />
+  <Fragment slot="meta">
+    {view.categoryPackageCount > 1 && (
+      <p class="pkg-group-line">{t('package.groupLine', { name: view.categoryName })}</p>
+    )}
+    {count === 0 && (
+      <p class="pkg-soon">
+        <ComingSoon />
+      </p>
+    )}
+  </Fragment>
+  <PackageKeyFacts
+    slot="aside"
+    priceVnd={view.priceVnd}
+    messengerUrl={links.messengerUrl}
+    maxQuestions={view.maxQuestions}
+    turnaroundMin={view.turnaroundMin}
+    turnaroundMax={view.turnaroundMax}
+  />
+</PageIntro>
+
+<section class="section" aria-label={t('package.detailsLabel')}>
+  <div class="wrap pkg-body">
+    <Deliverables deliverables={view.deliverables} followUpScope={view.followUpScope} />
+    <section class="pkg-about" aria-labelledby="about-title">
+      <h2 id="about-title" class="h3">
+        {t('package.aboutTitle')}
+      </h2>
+      <Prose html={view.descriptionHtml} />
+    </section>
+    <TopicList
+      class="pkg-topics"
+      topics={view.topics}
+      scopeDisclaimerHtml={view.scopeDisclaimerHtml}
+    />
+  </div>
+</section>
+
+<section id="reader-goi" class="section band" aria-labelledby="readers-title">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 id="readers-title" class="h2">
+        {t('package.readersTitle')}
+      </h2>
+      {count > 0 && <p>{readersLead}</p>}
+    </div>
+    {count > 0 ? (
+      <>
+        <ul class="preader-list gilt-list" data-count={count} style={`--n: ${count}`}>
+          {readers.map((reader, i) => (
+            <li>
+              <PackageReaderBlock
+                reader={reader}
+                bookingFormUrl={links.bookingFormUrl}
+                packageName={view.name}
+                lazy={i > 0}
+              />
+            </li>
+          ))}
+        </ul>
+        <div class="pkg-next">
+          {view.energyConnectionHtml !== null ? (
+            <Prose html={view.energyConnectionHtml} />
+          ) : (
+            <p>{t('package.energyConnectionFallback')}</p>
+          )}
+          <p class="pkg-next-links">
+            <a class="link link--standalone" href={localizedPath('drawGuide', 'vi')}>
+              {t('package.guideLink')}
+            </a>
+            <a class="link link--standalone" href={localizedPath('process', 'vi')}>
+              {t('package.processLink')}
+            </a>
+          </p>
+        </div>
+      </>
+    ) : (
+      <EmptyState
+        title={t('package.empty.title')}
+        messageWithMessenger={t('package.empty.withMessenger')}
+        messageWithoutMessenger={t('package.empty.withoutMessenger')}
+        messengerUrl={links.messengerUrl}
+        fallbackLink={{ label: t('package.empty.packagesLink'), href: servicesPath }}
+        wide
+      />
+    )}
+  </div>
+</section>
+
+<style>
+  .pkg-group-line {
+    margin-top: var(--sp-3);
+    max-width: var(--measure);
+    font-size: var(--fs-14);
+    line-height: 1.5;
+    color: var(--ink-soft);
+  }
+
+  .pkg-soon {
+    margin-top: var(--sp-4);
+  }
+
+  /* Thân: nhận được gì, mô tả, chủ đề; từ 1024 px mô tả và chủ đề trái, nhận được gì phải. */
+  .pkg-body {
+    display: grid;
+    gap: var(--sp-8);
+    grid-template-areas: 'receive' 'about' 'topics';
+  }
+
+  .pkg-body > :global(.pkg-receive) {
+    grid-area: receive;
+  }
+
+  .pkg-about {
+    grid-area: about;
+    display: grid;
+    gap: var(--sp-4);
+    align-content: start;
+  }
+
+  .pkg-topics {
+    grid-area: topics;
+    max-width: var(--measure);
+  }
+
+  .preader-list {
+    --gilt-gap: var(--sp-7);
+  }
+
+  .pkg-next {
+    display: grid;
+    gap: var(--sp-3);
+    max-width: var(--measure);
+    margin-top: var(--sp-8);
+    padding-top: var(--sp-5);
+    border-top: 1px solid var(--lilac-300);
+  }
+
+  .pkg-next-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-3) var(--sp-6);
+  }
+
+  @media (min-width: 1024px) {
+    .pkg-body {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      grid-template-areas: 'about receive' 'topics receive';
+      column-gap: var(--sp-9);
+      row-gap: var(--sp-8);
+    }
+
+    .pkg-body > :global(.pkg-receive) {
+      align-self: start;
+    }
+
+    .preader-list[data-count='1'] {
+      max-width: 52rem;
+    }
+
+    /* Nhiều Reader: mỗi Reader một cột như các lá bài cạnh nhau, các phần thẳng hàng nhờ subgrid;
+       mọi cột có hai đường mạ vàng phía trên, kể cả cột đầu. */
+    .preader-list:not([data-count='1']) {
+      display: grid;
+      grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
+      column-gap: var(--sp-7);
+      row-gap: var(--sp-5);
+    }
+
+    .preader-list:not([data-count='1']) > li {
+      position: relative;
+      display: grid;
+      grid-row: span 5;
+      grid-template-rows: subgrid;
+      margin: 0;
+      padding-top: var(--sp-6);
+      border-top: 1px solid var(--gold-500);
+    }
+
+    .preader-list:not([data-count='1']) > li::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 3px;
+      height: 1px;
+      background: var(--gold-300);
+    }
+  }
+</style>

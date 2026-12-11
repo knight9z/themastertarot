@@ -1,0 +1,44 @@
+---
+// Thêm gói (PG-14, chế độ thêm mới): form trống có ô "Đường dẫn trang gói", không có khối Xoá. Mở từ
+// "Thêm gói vào nhóm này" (`?category=<id>`) thì chọn sẵn nhóm, chỉ khi là nhóm có thật (loader kiểm,
+// giá trị lạ bị bỏ qua). Tạo xong island chuyển sang /admin/packages/{id}?created=1. Slug `new` được
+// giữ chỗ cho trang này (D-20).
+import AdminPageHead from '../../../components/admin/AdminPageHead.astro';
+import FormNotice from '../../../components/admin/FormNotice';
+import PackageForm from '../../../components/admin/PackageForm';
+import { getConfig } from '../../../config/env';
+import { ta } from '../../../i18n/t';
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { loadPackageCreatePage } from '../../../server/admin/packages';
+import { pageUser } from '../../../server/admin/user';
+import { getDb } from '../../../server/db/client';
+import { ADMIN_PACKAGES_HREF } from '../../../shared/routes';
+
+const user = pageUser(Astro.locals);
+const view = await loadPackageCreatePage(
+  getDb(),
+  getConfig(),
+  user,
+  Astro.url.searchParams.get('category'),
+);
+---
+
+<AdminLayout title={ta('package.new.title')} user={user} current="packages">
+  <AdminPageHead
+    title={ta('package.new.title')}
+    back={{ label: ta('package.back'), href: ADMIN_PACKAGES_HREF }}
+  />
+  {view.agreementNote && (
+    <FormNotice tone="info" class="page-note">
+      <p>{ta('packages.agreementNote')}</p>
+    </FormNotice>
+  )}
+  <PackageForm
+    client:load
+    initial={null}
+    categories={view.categories}
+    readers={view.readers}
+    mode="create"
+    defaultCategoryId={view.defaultCategoryId}
+  />
+</AdminLayout>

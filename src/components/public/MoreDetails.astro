@@ -1,0 +1,107 @@
+---
+// Nút mở rộng "Chi tiết" / "Thu gọn" bằng `<details>` (CMP-24, DS-125). Không có JS vẫn mở được;
+// script src/scripts/details-anchor.ts mở `<details>` khi URL có anchor trùng id (D-18).
+import { t } from '../../i18n/t';
+import Icon from './Icon.astro';
+
+interface Props {
+  /** Tên (vd. tên Reader) cho chữ ẩn, để các nút trên cùng trang không trùng tên. */
+  subject: string;
+  open?: boolean;
+  id?: string;
+}
+
+const { subject, open = false, id } = Astro.props;
+// Chữ và chữ ẩn viết liền (prettier-ignore) để tên truy cập là "Chi tiết về Mèo", không thừa dấu cách.
+const detailsHidden = t('reader.detailsHidden', { name: subject });
+const collapseHidden = t('reader.collapseHidden', { name: subject });
+---
+
+<details class="more" open={open} id={id}>
+  <summary>
+    <!-- prettier-ignore -->
+    <span class="more-closed">{t('reader.details')}<span class="sr-only">{detailsHidden}</span></span>
+    <!-- prettier-ignore -->
+    <span class="more-open">{t('reader.collapse')}<span class="sr-only">{collapseHidden}</span></span>
+    <Icon name="i-chevron-down" size={20} />
+  </summary>
+  <div class="more-body">
+    <slot />
+  </div>
+</details>
+
+<script>
+  import { initDetailsAnchor } from '../../scripts/details-anchor';
+  initDetailsAnchor(document, window);
+</script>
+
+<style>
+  .more {
+    border-block: 1px solid var(--lilac-300);
+  }
+
+  summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-4);
+    min-height: 52px;
+    cursor: pointer;
+    list-style: none;
+    font-weight: 600;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  summary:hover .more-closed,
+  summary:hover .more-open {
+    text-decoration: underline;
+    text-decoration-color: var(--gold-500);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 5px;
+  }
+
+  summary .icon {
+    color: var(--gold-700);
+    transition: transform 0.2s ease;
+  }
+
+  .more[open] summary .icon {
+    transform: rotate(180deg);
+  }
+
+  .more-open,
+  .more[open] .more-closed {
+    display: none;
+  }
+
+  .more[open] .more-open {
+    display: inline;
+  }
+
+  .more-body {
+    display: grid;
+    gap: var(--sp-7);
+    padding-block: var(--sp-4) var(--sp-7);
+  }
+
+  /* Khối con trong thân do component cha render: `.sub-block` > `h4.sub-title` + nội dung. */
+  .more-body :global(.sub-block) {
+    display: grid;
+    gap: var(--sp-3);
+  }
+
+  .more-body :global(.sub-title) {
+    font-size: var(--fs-21);
+    font-weight: 440;
+    line-height: 1.25;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .more[open] .more-body {
+      animation: reveal 0.3s ease-out;
+    }
+  }
+</style>

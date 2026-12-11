@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF">
+<title>Gói dịch vụ (bản mẫu) | The Masters Tarot</title>
+<meta name="description" content="Bản mẫu giao diện trang Gói dịch vụ The Masters Tarot: các nhóm gói, giá, Reader nhận gói, chủ đề được xem. Không phải code ứng dụng.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;1,400&family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..600,0..100;1,9..144,300..600,0..100&display=swap">
+<link rel="stylesheet" href="assets/public.css">
+<style>
+/* =========================================================
+   Trang Gói dịch vụ (/dich-vu): chỉ bố cục riêng của trang.
+   Thành phần (PackageCard .pkg--entry, PriceTag, ComingSoon, PackageFacts, ReaderChips) nằm trong public.css.
+   ========================================================= */
+
+/* ---------- Bố cục: chủ đề (cột trái, dính khi cuộn) | các gói ---------- */
+.catalog-layout { display: grid; gap: var(--sp-8); }
+.catalog-aside { display: grid; gap: var(--sp-5); align-content: start; }
+.catalog-aside .meta { margin-top: calc(var(--sp-2) * -1); }
+.catalog-main { display: grid; gap: var(--sp-5); align-content: start; min-width: 0; }
+@media (min-width: 1024px) {
+  .catalog-layout { grid-template-columns: 4fr 8fr; gap: var(--sp-9); }
+  .catalog-aside { position: sticky; top: calc(var(--header-h) + var(--sp-6)); }
+  .catalog-aside .topic-list { grid-template-columns: 1fr; } /* cột hẹp: một chủ đề một dòng, không gãy chữ */
+}
+
+/* ---------- Khác biệt giữa các Reader (F-S05) và cách nhận kết quả ---------- */
+.after-layout { display: grid; gap: var(--sp-8); }
+.after-col { display: grid; gap: var(--sp-5); align-content: start; }
+.after-col > p { max-width: var(--measure); }
+@media (min-width: 600px) { .after-col > .btn { justify-self: start; } }
+@media (min-width: 1024px) { .after-layout { grid-template-columns: 5fr 6fr; gap: var(--sp-9); } }
+</style>
+</head>
+<body>
+
+<!-- Bộ icon và ảnh dòng chảy tạm (SVG nội tuyến) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <pattern id="meander" width="10" height="10" patternUnits="userSpaceOnUse">
+      <path d="M0 9.5H10M8.5 9.5V.5H1.5V6.5H5.5V3.5" fill="none" stroke="#8A6A1F" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5a.8.8 0 0 0-1.2.7z" fill="currentColor"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6.5" y="5" width="3.8" height="14" rx="1" fill="currentColor"/><rect x="13.7" y="5" width="3.8" height="14" rx="1" fill="currentColor"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 5.5l6.5 6.5L9 18.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M5.5 9l6.5 6.5L18.5 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20 11.5a8 8 0 0 1-11.7 7.1L4 20l1.4-4.2A8 8 0 1 1 20 11.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8.5 12.5l2.4-2.3 2.2 1.8 2.4-2.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-page" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 9h8M8 13h8M8 17h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4.5 7l7.5 6 7.5-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4.5h5.5V10M19.5 4.5L11 13M17.5 13.5v4a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-boundary" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6 6l12 12" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 11v5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="7.8" r="1.1" fill="currentColor"/></symbol>
+
+  <!-- Ảnh tạm theo dòng chảy. Reader sẽ thay bằng ảnh thật trên trang quản trị. -->
+  <symbol id="art-greek" viewBox="0 0 100 120">
+    <rect x="6" y="8" width="88" height="10" fill="url(#meander)"/>
+    <rect x="6" y="102" width="88" height="10" fill="url(#meander)"/>
+    <g fill="none" stroke="#8A6A1F" stroke-width="1.2">
+      <circle cx="50" cy="60" r="30"/>
+      <circle cx="50" cy="60" r="21"/>
+      <path d="M71 60H80M68.19 70.5L75.98 75M60.5 78.19L65 85.98M50 81V90M39.5 78.19L35 85.98M31.81 70.5L24.02 75M29 60H20M31.81 49.5L24.02 45M39.5 41.81L35 34.02M50 39V30M60.5 41.81L65 34.02M68.19 49.5L75.98 45"/>
+    </g>
+    <circle cx="50" cy="60" r="5" fill="#C9A24B" stroke="#8A6A1F" stroke-width="1"/>
+  </symbol>
+  <symbol id="art-egyptian" viewBox="0 0 100 120">
+    <g fill="none" stroke="#8A6A1F" stroke-width="1.6" stroke-linecap="round">
+      <ellipse cx="50" cy="22" rx="4.6" ry="6"/>
+      <path d="M50 28V44M43 31H57"/>
+    </g>
+    <g fill="none" stroke="#8A6A1F" stroke-width="2.6" stroke-linecap="round">
+      <path d="M38 54H8M38 60H11M38 66H15M38 72H20M38 78H26"/>
+      <path d="M62 54H92M62 60H89M62 66H85M62 72H80M62 78H74"/>
+    </g>
+    <circle cx="50" cy="64" r="11" fill="#C9A24B" stroke="#8A6A1F" stroke-width="1.2"/>
+    <path d="M26 100l4-3 4 3 4-3 4 3 4-3 4 3 4-3 4 3 4-3 4 3 4-3 4 3" fill="none" stroke="#8A6A1F" stroke-width="1.4" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="art-chinese" viewBox="0 0 100 120">
+    <circle cx="50" cy="61" r="44" fill="none" stroke="#C9A24B" stroke-width="1"/>
+    <g fill="#8A6A1F">
+      <rect x="25" y="30" width="21" height="6" rx="1"/><rect x="54" y="30" width="21" height="6" rx="1"/>
+      <rect x="25" y="42" width="21" height="6" rx="1"/><rect x="54" y="42" width="21" height="6" rx="1"/>
+      <rect x="25" y="54" width="21" height="6" rx="1"/><rect x="54" y="54" width="21" height="6" rx="1"/>
+      <rect x="25" y="70" width="50" height="6" rx="1"/>
+      <rect x="25" y="82" width="50" height="6" rx="1"/>
+      <rect x="25" y="94" width="50" height="6" rx="1"/>
+    </g>
+  </symbol>
+</svg>
+
+<a class="skip-link" href="#main">Bỏ qua tới nội dung chính</a>
+
+<header class="site-header">
+  <div class="wrap header-row">
+    <a class="wordmark" href="/" aria-label="The Masters Tarot, Trang chủ">The Masters Tarot</a>
+    <nav class="nav-desktop" aria-label="Điều hướng chính">
+      <ul>
+        <li><a href="/ve-chung-toi">Về chúng tôi</a></li>
+        <li><a aria-current="page" href="/dich-vu">Gói dịch vụ</a></li>
+        <li><a href="/quy-trinh">Cách đăng ký</a></li>
+        <li><a href="/huong-dan-trai-bai">Hướng dẫn trải bài</a></li>
+        <li><a href="/thong-diep-vu-tru">Thông điệp vũ trụ</a></li>
+      </ul>
+    </nav>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav-sheet">
+      <span class="menu-label">Menu</span>
+      <svg class="icon i-menu" aria-hidden="true"><use href="#i-menu"/></svg>
+      <svg class="icon i-close" aria-hidden="true"><use href="#i-close"/></svg>
+    </button>
+  </div>
+</header>
+
+<nav id="nav-sheet" class="nav-sheet" aria-label="Điều hướng chính" hidden>
+  <ul>
+    <li><a class="nav-item" href="/ve-chung-toi">Về chúng tôi <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></li>
+    <li><a class="nav-item" aria-current="page" href="/dich-vu">Gói dịch vụ <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></li>
+    <li><a class="nav-item" href="/quy-trinh">Cách đăng ký <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></li>
+    <li><a class="nav-item" href="/huong-dan-trai-bai">Hướng dẫn trải bài <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></li>
+    <li><a class="nav-item" href="/thong-diep-vu-tru">Thông điệp vũ trụ <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></li>
+  </ul>
+  <div class="nav-sheet-foot">
+    <p class="meta">Còn câu hỏi trước khi đặt lịch?</p>
+    <a class="btn btn-outline btn-block" href="https://m.me/" target="_blank" rel="noopener" data-route="m.me/&lt;fanpage&gt; (link Messenger trong cài đặt chung)">
+      <svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg> Nhắn qua Messenger<span class="sr-only"> (mở ở tab mới)</span>
+    </a>
+  </div>
+</nav>
+
+<main id="main">
+
+  <!-- PageIntro -->
+  <section class="page-intro" aria-labelledby="page-title">
+    <div class="wrap">
+      <h1 id="page-title" class="page-title">Gói dịch vụ</h1>
+      <p class="page-lead">Mọi gói đều trải bài online từ xa. Bấm vào một gói để đọc mô tả đầy đủ, những gì bạn nhận được và các Reader nhận gói đó.</p>
+      <p class="page-intro-links"><a class="link" href="#chu-de">Chủ đề bạn có thể hỏi</a><a class="link" href="#nhan-ket-qua">Cách nhận kết quả</a></p>
+    </div>
+  </section>
+
+  <!-- Danh mục gói (F-S01) và chủ đề (F-G11). Dữ liệu: categories, packages đang bật,
+       offerings đang bật của Reader đang bật, topics (lọc isRomanceTopic), site_content.scope_disclaimer. -->
+  <section id="goi" class="section band" aria-label="Chủ đề và các gói">
+    <div class="wrap catalog-layout">
+
+      <!-- Chủ đề: dùng cho mọi gói (Q-A16). Điện thoại: đứng trước danh sách gói, như thứ tự trong brief. -->
+      <aside id="chu-de" class="catalog-aside topics" aria-labelledby="topics-title">
+        <h2 id="topics-title" class="h3">Chủ đề bạn có thể hỏi</h2>
+        <p class="meta">Áp dụng cho mọi gói.</p>
+        <ul class="topic-list">
+          <li>Phát triển bản thân</li>
+          <li>Công việc</li>
+          <li>Kinh doanh</li>
+          <li>Gia đình</li>
+          <li>Các mối quan hệ</li>
+          <li>Tài chính</li>
+        </ul>
+        <!-- site_content.scope_disclaimer (Markdown). NULL thì vẫn hiện câu mặc định trong i18n, không bao giờ ẩn ranh giới này (quyết định 02/12/2026). -->
+        <div class="boundary" role="note">
+          <svg class="icon" aria-hidden="true"><use href="#i-boundary"/></svg>
+          <div>
+            <p><strong>Không xem về tình cảm.</strong></p>
+            <p>Chúng mình xem về quan hệ gia đình, bạn bè, đồng nghiệp. Không xem về người yêu và hẹn hò.</p>
+          </div>
+        </div>
+      </aside>
+
+      <div class="catalog-main">
+        <h2 id="pkg-title" class="h3">Các gói</h2>
+
+        <div class="pkg-groups" data-groups>
+          <!-- Nhóm 1. Tên nhóm (categories.name) chỉ hiện khi nhóm có từ hai gói trở lên, như Trang chủ. -->
+          <div class="pkg-group" data-group>
+            <p id="cat-1" class="pkg-group-title" data-group-title>Câu hỏi cho các vấn đề hiện tại hoặc dự báo tình hình trong tương lai</p>
+            <ul aria-labelledby="cat-1">
+              <li data-pkg="tarot-basic">
+                <article class="pkg pkg--entry" aria-labelledby="pkg-tarot-basic">
+                  <h3 id="pkg-tarot-basic" class="pkg-name"><a class="pkg-link" href="/dich-vu/tarot-basic">Tarot basic</a></h3>
+                  <div class="price-slot">
+                    <span class="pkg-price" data-price>99.000đ</span>
+                    <a class="link pkg-contact" href="https://m.me/" target="_blank" rel="noopener" aria-label="Liên hệ qua Messenger để hỏi giá gói Tarot basic (mở ở tab mới)" data-route="m.me/&lt;fanpage&gt; (link Messenger trong cài đặt chung)" data-contact hidden>Liên hệ <svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg></a>
+                    <span class="pkg-price" data-empty data-contact-text hidden>Liên hệ</span>
+                    <span class="pkg-unit" data-unit>Tối đa 3 câu hỏi</span>
+                    <span class="soon" data-soon hidden>Sắp ra mắt</span>
+                  </div>
+                  <p class="pkg-desc">1–3 câu hỏi đơn giản và ngắn.</p>
+                  <dl class="pkg-facts">
+                    <div><dt>Bạn nhận được</dt><dd><ul class="inline-list"><li>File ghi âm MP3</li><li>ảnh trải bài</li></ul></dd></div>
+                    <div class="facts-readers"><dt>Reader nhận gói</dt><dd>
+                      <ul class="rchips" data-readers>
+                        <li><a class="rchip" href="/ve-chung-toi#reader-meo"><span class="rchip-card" aria-hidden="true"><span class="rchip-art" data-ph><svg viewBox="0 0 100 120"><use href="#art-chinese"/></svg></span></span><span class="rchip-name">Mèo</span><span class="sr-only">, xem hồ sơ</span></a></li>
+                        <li><a class="rchip" href="/ve-chung-toi#reader-lan-uyen"><span class="rchip-card" aria-hidden="true"><span class="rchip-art" data-ph><svg viewBox="0 0 100 120"><use href="#art-greek"/></svg></span></span><span class="rchip-name">Lan Uyên</span><span class="sr-only">, xem hồ sơ</span></a></li>
+                        <li><a class="rchip" href="/ve-chung-toi#reader-jane"><span class="rchip-card" aria-hidden="true"><span class="rchip-art" data-ph><svg viewBox="0 0 100 120"><use href="#art-egyptian"/></svg></span></span><span class="rchip-name">Jane</span><span class="sr-only">, xem hồ sơ</span></a></li>
+                      </ul>
+                      <p class="pkg-noreader" data-noreader hidden>Chưa có Reader nhận gói này.</p>
+                    </dd></div>
+                  </dl>
+                  <svg class="chev" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+                </article>
+              </li>
+
+              <li data-pkg="ban-do-sao-co-ban">
+                <article class="pkg pkg--entry" aria-labelledby="pkg-ban-do-sao-co-ban">
+                  <h3 id="pkg-ban-do-sao-co-ban" class="pkg-name"><a class="pkg-link" href="/dich-vu/ban-do-sao-co-ban">Bản đồ sao cơ bản</a></h3>
+                  <div class="price-slot">
+                    <a class="link pkg-contact" href="https://m.me/" target="_blank" rel="noopener" aria-label="Liên hệ qua Messenger để hỏi giá gói Bản đồ sao cơ bản (mở ở tab mới)" data-route="m.me/&lt;fanpage&gt; (link Messenger trong cài đặt chung)" data-contact>Liên hệ <svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg></a>
+                    <span class="pkg-price" data-empty data-contact-text hidden>Liên hệ</span>
+                    <span class="soon" data-soon hidden>Sắp ra mắt</span>
+                  </div>
+                  <p class="pkg-desc" data-ph>Mô tả gói đang được cập nhật.</p>
+                  <dl class="pkg-facts">
+                    <div><dt>Bạn nhận được</dt><dd data-ph>Đang cập nhật</dd></div>
+                    <div class="facts-readers"><dt>Reader nhận gói</dt><dd>
+                      <ul class="rchips" data-readers>
+                        <li><a class="rchip" href="/ve-chung-toi#reader-lan-uyen"><span class="rchip-card" aria-hidden="true"><span class="rchip-art" data-ph><svg viewBox="0 0 100 120"><use href="#art-greek"/></svg></span></span><span class="rchip-name">Lan Uyên</span><span class="sr-only">, xem hồ sơ</span></a></li>
+                      </ul>
+                      <p class="pkg-noreader" data-noreader hidden>Chưa có Reader nhận gói này.</p>
+                    </dd></div>
+                  </dl>
+                  <svg class="chev" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+                </article>
+              </li>
+
+              <li data-pkg="tarot-chuyen-sau">
+                <article class="pkg pkg--entry" aria-labelledby="pkg-tarot-chuyen-sau">
+                  <h3 id="pkg-tarot-chuyen-sau" class="pkg-name"><a class="pkg-link" href="/dich-vu/tarot-chuyen-sau">Tarot chuyên sâu</a></h3>
+                  <div class="price-slot">
+                    <a class="link pkg-contact" href="https://m.me/" target="_blank" rel="noopener" aria-label="Liên hệ qua Messenger để hỏi giá gói Tarot chuyên sâu (mở ở tab mới)" data-route="m.me/&lt;fanpage&gt; (link Messenger trong cài đặt chung)" data-contact>Liên hệ <svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg></a>
+                    <span class="pkg-price" data-empty data-contact-text hidden>Liên hệ</span>
+                    <span class="soon" data-soon hidden>Sắp ra mắt</span>
+                  </div>
+                  <p class="pkg-desc" data-ph>Mô tả gói đang được cập nhật.</p>
+                  <dl class="pkg-facts">
+                    <div><dt>Bạn nhận được</dt><dd data-ph>Đang cập nhật</dd></div>
+                    <div class="facts-readers"><dt>Reader nhận gói</dt><dd>
+                      <ul class="rchips" data-readers>
+                        <li><a class="rchip" href="/ve-chung-toi#reader-meo"><span class="rchip-card" aria-hidden="true"><span class="rchip-art" data-ph><svg viewBox="0 0 100 120"><use href="#art-chinese"/></svg></span></span><span class="rchip-name">Mèo</span><span class="sr-only">, xem hồ sơ</span></a></li>
+                        <li><a class="rchip" href="/ve-chung-toi#reader-lan-uyen"><span class="rchip-card" aria-hidden="true"><span class="rchip-art" data-ph><svg viewBox="0 0 100 120"><use href="#art-greek"/></svg></span></span><span class="rchip-name">Lan Uyên</span><span class="sr-only">, xem hồ sơ</span></a></li>
+                        <li><a class="rchip" href="/ve-chung-toi#reader-jane"><span class="rchip-card" aria-hidden="true"><span class="rchip-art" data-ph><svg viewBox="0 0 100 120"><use href="#art-egyptian"/></svg></span></span><span class="rchip-name">Jane</span><span class="sr-only">, xem hồ sơ</span></a></li>
+                      </ul>
+                      <p class="pkg-noreader" data-noreader hidden>Chưa có Reader nhận gói này.</p>
+                    </dd></div>
+                  </dl>
+                  <svg class="chev" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+                </article>
+              </li>
+            </ul>
+          </div>
+
+          <!-- Nhóm 2: một gói, nên không hiện tên nhóm. -->
+          <div class="pkg-group" data-group>
+            <p id="cat-2" class="pkg-group-title" data-group-title hidden>Gọi tên vòng lặp tâm thức và hỗ trợ tháo gỡ, bẻ khoá vòng lặp</p>
+            <ul aria-labelledby="cat-2">
+              <li data-pkg="goi-ten-vong-lap-tam-thuc">
+                <article class="pkg pkg--entry" aria-labelledby="pkg-goi-ten-vong-lap-tam-thuc">
+                  <h3 id="pkg-goi-ten-vong-lap-tam-thuc" class="pkg-name"><a class="pkg-link" href="/dich-vu/goi-ten-vong-lap-tam-thuc">Gọi tên vòng lặp tâm thức</a></h3>
+                  <div class="price-slot">
+                    <a class="link pkg-contact" href="https://m.me/" target="_blank" rel="noopener" aria-label="Liên hệ qua Messenger để hỏi giá gói Gọi tên vòng lặp tâm thức (mở ở tab mới)" data-route="m.me/&lt;fanpage&gt; (link Messenger trong cài đặt chung)" data-contact>Liên hệ <svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg></a>
+                    <span class="pkg-price" data-empty data-contact-text hidden>Liên hệ</span>
+                    <span class="soon" data-soon hidden>Sắp ra mắt</span>
+                  </div>
+                  <p class="pkg-desc">Gọi tên vòng lặp tâm thức và hỗ trợ tháo gỡ, bẻ khoá vòng lặp.</p>
+                  <dl class="pkg-facts">
+                    <div><dt>Bạn nhận được</dt><dd data-ph>Đang cập nhật</dd></div>
+                    <div class="facts-readers"><dt>Reader nhận gói</dt><dd>
+                      <ul class="rchips" data-readers>
+                        <li><a class="rchip" href="/ve-chung-toi#reader-meo"><span class="rchip-card" aria-hidden="true"><span class="rchip-art" data-ph><svg viewBox="0 0 100 120"><use href="#art-chinese"/></svg></span></span><span class="rchip-name">Mèo</span><span class="sr-only">, xem hồ sơ</span></a></li>
+                        <li><a class="rchip" href="/ve-chung-toi#reader-lan-uyen"><span class="rchip-card" aria-hidden="true"><span class="rchip-art" data-ph><svg viewBox="0 0 100 120"><use href="#art-greek"/></svg></span></span><span class="rchip-name">Lan Uyên</span><span class="sr-only">, xem hồ sơ</span></a></li>
+                        <li><a class="rchip" href="/ve-chung-toi#reader-jane"><span class="rchip-card" aria-hidden="true"><span class="rchip-art" data-ph><svg viewBox="0 0 100 120"><use href="#art-egyptian"/></svg></span></span><span class="rchip-name">Jane</span><span class="sr-only">, xem hồ sơ</span></a></li>
+                      </ul>
+                      <p class="pkg-noreader" data-noreader hidden>Chưa có Reader nhận gói này.</p>
+                    </dd></div>
+                  </dl>
+                  <svg class="chev" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+                </article>
+              </li>
+            </ul>
+          </div>
+
+          <!-- Nhóm 3: một gói, nên không hiện tên nhóm. -->
+          <div class="pkg-group" data-group>
+            <p id="cat-3" class="pkg-group-title" data-group-title hidden>Giải mã sứ mệnh và bài học linh hồn</p>
+            <ul aria-labelledby="cat-3">
+              <li data-pkg="giai-ma-su-menh">
+                <article class="pkg pkg--entry" aria-labelledby="pkg-giai-ma-su-menh">
+                  <h3 id="pkg-giai-ma-su-menh" class="pkg-name"><a class="pkg-link" href="/dich-vu/giai-ma-su-menh">Giải mã sứ mệnh và bài học linh hồn</a></h3>
+                  <div class="price-slot">
+                    <a class="link pkg-contact" href="https://m.me/" target="_blank" rel="noopener" aria-label="Liên hệ qua Messenger để hỏi giá gói Giải mã sứ mệnh và bài học linh hồn (mở ở tab mới)" data-route="m.me/&lt;fanpage&gt; (link Messenger trong cài đặt chung)" data-contact>Liên hệ <svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg></a>
+                    <span class="pkg-price" data-empty data-contact-text hidden>Liên hệ</span>
+                    <span class="soon" data-soon hidden>Sắp ra mắt</span>
+                  </div>
+                  <p class="pkg-desc" data-ph>Mô tả gói đang được cập nhật.</p>
+                  <dl class="pkg-facts">
+                    <div><dt>Bạn nhận được</dt><dd data-ph>Đang cập nhật</dd></div>
+                    <div class="facts-readers"><dt>Reader nhận gói</dt><dd>
+                      <ul class="rchips" data-readers>
+                        <li><a class="rchip" href="/ve-chung-toi#reader-meo"><span class="rchip-card" aria-hidden="true"><span class="rchip-art" data-ph><svg viewBox="0 0 100 120"><use href="#art-chinese"/></svg></span></span><span class="rchip-name">Mèo</span><span class="sr-only">, xem hồ sơ</span></a></li>
+                        <li><a class="rchip" href="/ve-chung-toi#reader-lan-uyen"><span class="rchip-card" aria-hidden="true"><span class="rchip-art" data-ph><svg viewBox="0 0 100 120"><use href="#art-greek"/></svg></span></span><span class="rchip-name">Lan Uyên</span><span class="sr-only">, xem hồ sơ</span></a></li>
+                        <li><a class="rchip" href="/ve-chung-toi#reader-jane"><span class="rchip-card" aria-hidden="true"><span class="rchip-art" data-ph><svg viewBox="0 0 100 120"><use href="#art-egyptian"/></svg></span></span><span class="rchip-name">Jane</span><span class="sr-only">, xem hồ sơ</span></a></li>
+                      </ul>
+                      <p class="pkg-noreader" data-noreader hidden>Chưa có Reader nhận gói này.</p>
+                    </dd></div>
+                  </dl>
+                  <svg class="chev" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+                </article>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Trạng thái trống: không có gói nào đang bật (is_active = 1). -->
+        <div class="empty empty--wide" data-catalog-empty hidden>
+          <strong>Các gói đang được cập nhật.</strong>
+          <p data-msg="on">Danh sách gói sẽ hiện ở đây ngay khi nhóm hoàn tất mô tả. Trong lúc chờ, bạn có thể nhắn cho chúng mình để được tư vấn.</p>
+          <p data-msg="off" hidden>Danh sách gói sẽ hiện ở đây ngay khi nhóm hoàn tất mô tả. Trong lúc chờ, bạn có thể đọc trước các bước đăng ký.</p>
+          <p data-msg="off" hidden><a class="link" href="/quy-trinh">Xem cách đăng ký</a></p>
+          <p data-msg="on"><a class="btn btn-outline btn-sm" href="https://m.me/" target="_blank" rel="noopener" data-route="m.me/&lt;fanpage&gt; (link Messenger trong cài đặt chung)" data-msg-btn><svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg> Nhắn qua Messenger<span class="sr-only"> (mở ở tab mới)</span></a></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Khác biệt đến từ Reader (F-S05, cách trình bày GĐ) và cách nhận kết quả (F-P03, F-P05).
+       Nút đặt lịch ở trang không gắn Reader dẫn tới danh sách Reader (Q-M22). -->
+  <section id="nhan-ket-qua" class="section" aria-label="Chọn Reader và nhận kết quả">
+    <div class="wrap after-layout">
+      <div class="after-col">
+        <h2 class="value-title">Cùng một gói, mỗi Reader một cách đọc</h2>
+        <p>Điều làm các lựa chọn khác nhau là Reader đọc bài cho bạn: công cụ, dòng chảy năng lượng Hy Lạp, Ai Cập hay Trung Hoa, kinh nghiệm của từng người, và nhóm người mà mỗi Reader hợp nhất.</p>
+        <a class="btn btn-gold btn-block" href="/ve-chung-toi#reader">Chọn Reader và đặt lịch</a>
+      </div>
+      <div class="after-col">
+        <h2 class="value-title">Nhận kết quả và thanh toán</h2>
+        <!-- Cùng hai khoá với Trang chủ và trang Cách đăng ký (Q-M08): site_content.result_delivery, payment_summary.
+             Khoá NULL thì bỏ phần đó; cả hai NULL thì bỏ cả cột này. -->
+        <div class="terms">
+          <div class="prose" data-content="result_delivery">
+            <p>Nhóm thực hiện trải bài online từ xa và gửi trả kết quả là <strong>file audio hoặc PDF (tuỳ từng gói) kèm ảnh trải bài</strong> qua email, để bạn có thể nghe lại bất kỳ lúc nào. Thời gian gửi trả kết quả là <strong>3–5 ngày kể từ ngày bạn hoàn thành thanh toán</strong>.</p>
+          </div>
+          <div class="prose policy" data-content="payment_summary">
+            <p>Thanh toán bằng chuyển khoản ngân hàng theo hướng dẫn gửi qua email.</p>
+            <ul>
+              <li><strong>Hạn thanh toán:</strong> Đăng ký sẽ bị huỷ nếu <strong>sau 3 ngày chưa thanh toán</strong>.</li>
+              <li><strong>Hoàn tiền:</strong> <strong>Không hoàn tiền</strong> khi Reader đã bắt đầu trải bài.</li>
+            </ul>
+          </div>
+        </div>
+        <p class="after-links"><a class="link" href="/quy-trinh">Xem các bước đăng ký</a></p>
+      </div>
+    </div>
+  </section>
+
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div class="footer-brand">
+      <p class="wordmark wordmark--lg">The Masters Tarot</p>
+      <p class="meta">Trải bài Tarot và bản đồ sao từ xa.</p>
+    </div>
+    <div class="footer-ask">
+      <p>Chưa tìm thấy câu trả lời bạn cần?</p>
+      <a class="btn btn-outline" href="https://m.me/" target="_blank" rel="noopener" data-route="m.me/&lt;fanpage&gt; (link Messenger trong cài đặt chung)">
+        <svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg> Nhắn qua Messenger<span class="sr-only"> (mở ở tab mới)</span>
+      </a>
+    </div>
+    <nav class="footer-nav" aria-label="Chân trang">
+      <ul>
+        <li><a href="/ve-chung-toi">Về chúng tôi</a></li>
+        <li><a aria-current="page" href="/dich-vu">Gói dịch vụ</a></li>
+        <li><a href="/quy-trinh">Cách đăng ký</a></li>
+        <li><a href="/huong-dan-trai-bai">Hướng dẫn trải bài</a></li>
+        <li><a href="/thong-diep-vu-tru">Thông điệp vũ trụ</a></li>
+      </ul>
+    </nav>
+    <ul class="footer-contact">
+      <li><a href="https://facebook.com/" target="_blank" rel="noopener" data-route="link fanpage trong cài đặt chung"><svg class="icon" aria-hidden="true"><use href="#i-page"/></svg> Fanpage<span class="sr-only"> (mở ở tab mới)</span></a></li>
+      <li><a href="mailto:" data-route="mailto: email chung trong cài đặt chung" data-ph><svg class="icon" aria-hidden="true"><use href="#i-mail"/></svg> Email chung (đang cập nhật)</a></li>
+    </ul>
+    <p class="footer-fine meta">© 2026 The Masters Tarot</p>
+  </div>
+</footer>
+
+<div class="toast" role="status" aria-live="polite"></div>
+
+<!-- Công cụ duyệt bản mẫu: không thuộc thiết kế -->
+<div class="proto">
+  <button class="proto-toggle" type="button" aria-expanded="false" aria-controls="proto-panel">Bản mẫu</button>
+  <div id="proto-panel" class="proto-panel" hidden>
+    <p><strong>Bản mẫu Gói dịch vụ.</strong> Mô tả và kết quả của các gói trừ Tarot basic, ảnh Reader là nội dung tạm (chờ file mô tả gói, Q-M01, Q-M02). Bấm một gói chỉ mở bản mẫu trang gói.</p>
+    <label><input type="checkbox" id="pp-ph"> Đánh dấu nội dung tạm <span class="proto-swatch"></span></label>
+    <fieldset>
+      <legend>Gói đang bật</legend>
+      <label><input type="radio" name="pp-pkgs" value="all" checked> Đủ 5 gói</label>
+      <label><input type="radio" name="pp-pkgs" value="basic"> Chỉ Tarot basic</label>
+      <label><input type="radio" name="pp-pkgs" value="none"> Không có gói nào</label>
+    </fieldset>
+    <fieldset>
+      <legend>Trường hợp ngoại lệ</legend>
+      <label><input type="checkbox" id="pp-soon"> Tarot chuyên sâu chưa có Reader nhận (EX-10)</label>
+      <label><input type="checkbox" id="pp-noprice"> Tarot basic chưa có giá (EX-11)</label>
+      <label><input type="checkbox" id="pp-nomsg"> Cài đặt chung chưa có link Messenger</label>
+    </fieldset>
+    <p>"Chỉ Tarot basic" gần với dữ liệu lúc ra mắt: gói chỉ bật được khi đủ mô tả và kết quả. Nhóm không còn gói nào đang bật thì bị bỏ.</p>
+  </div>
+</div>
+
+<script src="assets/public.js"></script>
+<script>
+/* Bản mẫu: các trạng thái riêng của trang Gói dịch vụ.
+   Bản thật render phía server; các quy tắc dưới đây là quy tắc hiển thị:
+   - Nhóm không có gói nào đang bật: bỏ nhóm. Không có gói nào: trạng thái trống.
+   - Tên nhóm chỉ hiện khi nhóm có từ hai gói trở lên (như Trang chủ).
+   - Gói không có Reader nào đang nhận: "Sắp ra mắt" thay cho giá, dòng Reader thành một câu (EX-10).
+   - Gói chưa có giá: "Liên hệ" là link Messenger; chưa có link Messenger thì "Liên hệ" là chữ thường (EX-11).
+   - "Tối đa N câu hỏi" hiện khi max_questions có giá trị, không phụ thuộc giá (VAL-22). */
+(() => {
+  const { $, $$ } = window.Proto;
+  const groupsEl = $('[data-groups]');
+  const emptyEl = $('[data-catalog-empty]');
+  const pkg = (id) => $(`[data-pkg="${id}"]`);
+
+  const state = { pkgs: 'all', soon: false, noprice: false, nomsg: false };
+
+  const setPrice = (li, { hasPrice, soon }) => {
+    const priceEl = $('[data-price]', li);
+    const unitEl = $('[data-unit]', li);
+    const contact = $('[data-contact]', li);
+    const contactText = $('[data-contact-text]', li);
+    if (priceEl) priceEl.hidden = soon || !hasPrice;
+    /* "Tối đa N câu hỏi" chỉ phụ thuộc max_questions (VAL-22), không ẩn theo giá hay "Sắp ra mắt" */
+    if (unitEl) unitEl.hidden = false;
+    contact.hidden = soon || hasPrice || state.nomsg;
+    contactText.hidden = soon || hasPrice || !state.nomsg;
+    $('[data-soon]', li).hidden = !soon;
+    $('[data-readers]', li).hidden = soon;
+    $('[data-noreader]', li).hidden = !soon;
+  };
+
+  const render = () => {
+    const visible = { 'tarot-basic': true, 'ban-do-sao-co-ban': true, 'tarot-chuyen-sau': true, 'goi-ten-vong-lap-tam-thuc': true, 'giai-ma-su-menh': true };
+    if (state.pkgs !== 'all') Object.keys(visible).forEach((k) => { visible[k] = state.pkgs === 'basic' && k === 'tarot-basic'; });
+    Object.entries(visible).forEach(([id, on]) => { pkg(id).hidden = !on; });
+
+    $$('[data-pkg]').forEach((li) => {
+      const id = li.dataset.pkg;
+      setPrice(li, {
+        hasPrice: id === 'tarot-basic' && !state.noprice,
+        soon: id === 'tarot-chuyen-sau' && state.soon,
+      });
+    });
+
+    let any = false;
+    $$('[data-group]').forEach((g) => {
+      const n = $$('[data-pkg]', g).filter((li) => !li.hidden).length;
+      g.hidden = n === 0;
+      $('[data-group-title]', g).hidden = n < 2;
+      any = any || n > 0;
+    });
+    groupsEl.hidden = !any;
+    emptyEl.hidden = any;
+
+    /* Link Messenger NULL: ẩn mọi nút Messenger (database-design.md, site_settings.messenger_url) */
+    $$('a[href^="https://m.me/"]').forEach((a) => {
+      if (a.hasAttribute('data-contact')) return;
+      const box = a.closest('.nav-sheet-foot, .footer-ask, p');
+      (box || a).hidden = state.nomsg;
+    });
+    $$('[data-msg="on"]').forEach((el) => { el.hidden = state.nomsg; });
+    $$('[data-msg="off"]').forEach((el) => { el.hidden = !state.nomsg; });
+  };
+
+  $$('input[name="pp-pkgs"]').forEach((r) => r.addEventListener('change', () => { state.pkgs = r.value; render(); }));
+  [['#pp-soon', 'soon'], ['#pp-noprice', 'noprice'], ['#pp-nomsg', 'nomsg']].forEach(([sel, key]) => {
+    $(sel).addEventListener('change', (e) => { state[key] = e.target.checked; render(); });
+  });
+  render();
+})();
+</script>
+</body>
+</html>

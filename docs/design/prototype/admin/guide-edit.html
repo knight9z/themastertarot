@@ -1,0 +1,671 @@
+<!doctype html>
+<!-- Bản mẫu /admin/guides/[method] (bản mẫu: guide-edit.html?method=tarot | ban-do-sao | kinh-dich). Sinh từ admin/_template.html; khung (thanh trên, menu, snackbar, bảng Bản mẫu) giữ giống mọi trang quản trị. -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF">
+<meta name="robots" content="noindex">
+<title>Sửa hướng dẫn trải bài (bản mẫu) (bản mẫu) | Quản trị The Masters Tarot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;1,400&family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..600,0..100;1,9..144,300..600,0..100&display=swap">
+<link rel="stylesheet" href="../assets/admin.css">
+<style>
+/* ---- Riêng /admin/guides/[method] ---- */
+.author-note { display: flex; gap: var(--sp-2); align-items: flex-start; font-size: var(--fs-14); line-height: 1.5; }
+.author-note .icon { width: 20px; height: 20px; color: var(--gold-700); margin-top: 1px; }
+.format-tip { display: grid; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); border: 1px dashed var(--lilac-300); border-radius: var(--r-field); font-size: var(--fs-14); line-height: 1.5; }
+.format-tip code { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: var(--fs-14); background: var(--lilac-50); padding: 1px 6px; border-radius: var(--r-mini); overflow-wrap: anywhere; }
+.format-tip ul { display: grid; gap: 2px; }
+.photo-block .photo-row .photo-img { aspect-ratio: 3 / 4; }
+</style>
+</head>
+<body class="has-savebar">
+
+<!-- Bộ icon (SVG nội tuyến). Ảnh tạm theo dòng chảy dùng làm ảnh xem trước của file đã tải lên. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <pattern id="meander" width="10" height="10" patternUnits="userSpaceOnUse">
+      <path d="M0 9.5H10M8.5 9.5V.5H1.5V6.5H5.5V3.5" fill="none" stroke="#8A6A1F" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 5.5l6.5 6.5L9 18.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="M15 5.5L8.5 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M5.5 9l6.5 6.5L18.5 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4.8 19.5c1.1-3.6 3.8-5.4 7.2-5.4s6.1 1.8 7.2 5.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3.8 12.6V4.8a1 1 0 0 1 1-1h7.8l7.6 7.6a1 1 0 0 1 0 1.4l-6.8 6.8a1 1 0 0 1-1.4 0z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="8.3" cy="8.3" r="1.5" fill="currentColor"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 4l8.5 4.5L12 13 3.5 8.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M3.5 12.5L12 17l8.5-4.5M3.5 16.5L12 21l8.5-4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 7h11M9 12h11M9 17h11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="5" cy="7" r="1.2" fill="currentColor"/><circle cx="5" cy="12" r="1.2" fill="currentColor"/><circle cx="5" cy="17" r="1.2" fill="currentColor"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.5c-1.8-1.4-4.6-2-8-1.8v13c3.4-.2 6.2.4 8 1.8 1.8-1.4 4.6-2 8-1.8v-13c-3.4-.2-6.2.4-8 1.8zM12 6.5v13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-page" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 9h8M8 13h8M8 17h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-quote" viewBox="0 0 24 24"><path d="M5 6.5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-8l-4 3v-3H5a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 10.5h8M8 13.5h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="9" cy="10" r="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M4 17l5-4.5 3.5 3 3-2.5 4.5 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 17.5V6l10-2v11.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="6.5" cy="17.5" r="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="16.5" cy="15.5" r="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4L18 18M6 18l1.6-1.6M16.4 7.6L18 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3L4.5 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.5 4.5V9H9M12 8v4.3l2.8 1.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 4.5H6a1.5 1.5 0 0 0-1.5 1.5v12A1.5 1.5 0 0 0 6 19.5h4M14.5 8l4 4-4 4M18.5 12H9.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4.5h5.5V10M19.5 4.5L11 13M17.5 13.5v4a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 12.3l2.7 2.7L16.2 9.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2.4"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 7.5v5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="16.3" r="1.1" fill="currentColor"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 11v5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="7.8" r="1.1" fill="currentColor"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.8h5V7M6.5 7l.8 12.2a1 1 0 0 0 1 .8h7.4a1 1 0 0 0 1-.8L17.5 7M10 11v5.5M14 11v5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15.5V4.5M7.5 9L12 4.5 16.5 9M4.5 15v3a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5v-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5a.8.8 0 0 0-1.2.7z" fill="currentColor"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6.5" y="5" width="3.8" height="14" rx="1" fill="currentColor"/><rect x="13.7" y="5" width="3.8" height="14" rx="1" fill="currentColor"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3L19.5 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M19.5 4.5V9H15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.8 12S6 5.8 12 5.8 21.2 12 21.2 12 18 18.2 12 18.2 2.8 12 2.8 12z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4.5 10.8L12 4.5l7.5 6.3V19a1 1 0 0 1-1 1h-4v-5.5h-5V20h-4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4.5 19.5l1-4.2L15.8 5a1.8 1.8 0 0 1 2.5 0l.7.7a1.8 1.8 0 0 1 0 2.5L8.7 18.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M13.5 7.3l3.2 3.2" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-reorder" viewBox="0 0 24 24"><path d="M8 19V5M4.5 8.5L8 5l3.5 3.5M16 5v14M12.5 15.5L16 19l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-boundary" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6 6l12 12" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+
+  <symbol id="art-greek" viewBox="0 0 100 120">
+    <rect x="6" y="8" width="88" height="10" fill="url(#meander)"/>
+    <rect x="6" y="102" width="88" height="10" fill="url(#meander)"/>
+    <g fill="none" stroke="#8A6A1F" stroke-width="1.2">
+      <circle cx="50" cy="60" r="30"/>
+      <circle cx="50" cy="60" r="21"/>
+      <path d="M71 60H80M68.19 70.5L75.98 75M60.5 78.19L65 85.98M50 81V90M39.5 78.19L35 85.98M31.81 70.5L24.02 75M29 60H20M31.81 49.5L24.02 45M39.5 41.81L35 34.02M50 39V30M60.5 41.81L65 34.02M68.19 49.5L75.98 45"/>
+    </g>
+    <circle cx="50" cy="60" r="5" fill="#C9A24B" stroke="#8A6A1F" stroke-width="1"/>
+  </symbol>
+  <symbol id="art-egyptian" viewBox="0 0 100 120">
+    <g fill="none" stroke="#8A6A1F" stroke-width="1.6" stroke-linecap="round">
+      <ellipse cx="50" cy="22" rx="4.6" ry="6"/>
+      <path d="M50 28V44M43 31H57"/>
+    </g>
+    <g fill="none" stroke="#8A6A1F" stroke-width="2.6" stroke-linecap="round">
+      <path d="M38 54H8M38 60H11M38 66H15M38 72H20M38 78H26"/>
+      <path d="M62 54H92M62 60H89M62 66H85M62 72H80M62 78H74"/>
+    </g>
+    <circle cx="50" cy="64" r="11" fill="#C9A24B" stroke="#8A6A1F" stroke-width="1.2"/>
+    <path d="M26 100l4-3 4 3 4-3 4 3 4-3 4 3 4-3 4 3 4-3 4 3 4-3 4 3" fill="none" stroke="#8A6A1F" stroke-width="1.4" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="art-chinese" viewBox="0 0 100 120">
+    <circle cx="50" cy="61" r="44" fill="none" stroke="#C9A24B" stroke-width="1"/>
+    <g fill="#8A6A1F">
+      <rect x="25" y="30" width="21" height="6" rx="1"/><rect x="54" y="30" width="21" height="6" rx="1"/>
+      <rect x="25" y="42" width="21" height="6" rx="1"/><rect x="54" y="42" width="21" height="6" rx="1"/>
+      <rect x="25" y="54" width="21" height="6" rx="1"/><rect x="54" y="54" width="21" height="6" rx="1"/>
+      <rect x="25" y="70" width="50" height="6" rx="1"/>
+      <rect x="25" y="82" width="50" height="6" rx="1"/>
+      <rect x="25" y="94" width="50" height="6" rx="1"/>
+    </g>
+  </symbol>
+</svg>
+
+<a class="skip-link" href="#main">Bỏ qua tới nội dung chính</a>
+
+<header class="admin-bar">
+  <div class="admin-bar-row">
+    <a class="brand" href="index.html" aria-label="The Masters Tarot, trang đầu quản trị">
+      <span class="wordmark">The Masters Tarot</span>
+      <span class="brand-tag">Quản trị</span>
+    </a>
+    <p class="bar-user"><span class="user-email" data-ph>chu-du-an@example.com</span><span class="user-role">Chủ dự án</span></p>
+    <a class="btn btn-ghost btn-sm bar-logout" href="/cdn-cgi/access/logout" data-route="/cdn-cgi/access/logout (đăng xuất của Cloudflare Access)">
+      <svg class="icon" aria-hidden="true"><use href="#i-logout"/></svg> Đăng xuất
+    </a>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="admin-nav">
+      <span class="menu-label">Menu</span>
+      <svg class="icon i-menu" aria-hidden="true"><use href="#i-menu"/></svg>
+      <svg class="icon i-close" aria-hidden="true"><use href="#i-close"/></svg>
+    </button>
+  </div>
+</header>
+
+<div class="admin-shell">
+  <nav id="admin-nav" class="admin-nav" aria-label="Các mục quản trị">
+    <ul class="nav-list">
+      <li><a class="nav-link" href="index.html"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg> Trang đầu</a></li>
+      <li data-reader-only hidden><a class="nav-link" href="reader-edit.html?id=meo"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg> Hồ sơ của tôi</a></li>
+    </ul>
+    <div>
+      <p class="nav-group-title">Reader và gói</p>
+      <ul class="nav-list">
+        <li><a class="nav-link" href="readers.html"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg> Reader</a></li>
+        <li><a class="nav-link" href="packages.html"><svg class="icon" aria-hidden="true"><use href="#i-tag"/></svg> Gói dịch vụ</a></li>
+        <li><a class="nav-link" href="catalog.html"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg> Danh mục</a></li>
+      </ul>
+    </div>
+    <div>
+      <p class="nav-group-title">Nội dung trang</p>
+      <ul class="nav-list">
+        <li><a class="nav-link" href="topics.html"><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg> Chủ đề</a></li>
+        <li><a class="nav-link" href="guides.html" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg> Hướng dẫn trải bài</a></li>
+        <li><a class="nav-link" href="content.html"><svg class="icon" aria-hidden="true"><use href="#i-page"/></svg> Nội dung chung</a></li>
+        <li><a class="nav-link" href="blessings.html"><svg class="icon" aria-hidden="true"><use href="#i-quote"/></svg> Thông điệp vũ trụ</a></li>
+      </ul>
+    </div>
+    <div>
+      <p class="nav-group-title">Tệp và hệ thống</p>
+      <ul class="nav-list">
+        <li><a class="nav-link" href="media.html"><svg class="icon" aria-hidden="true"><use href="#i-image"/></svg> Thư viện ảnh và audio</a></li>
+        <li data-owner-only><a class="nav-link" href="settings.html"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg> Cài đặt chung</a></li>
+        <li><a class="nav-link" href="history.html"><svg class="icon" aria-hidden="true"><use href="#i-history"/></svg> Nhật ký thay đổi</a></li>
+      </ul>
+    </div>
+    <div class="nav-foot">
+      <p class="nav-user"><span class="user-email" data-ph>chu-du-an@example.com</span><span class="user-role">Chủ dự án</span></p>
+      <a class="nav-link" href="../home.html" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg> Xem website <span class="sr-only">(mở tab mới)</span></a>
+      <a class="nav-link" href="/cdn-cgi/access/logout" data-route="/cdn-cgi/access/logout (đăng xuất của Cloudflare Access)"><svg class="icon" aria-hidden="true"><use href="#i-logout"/></svg> Đăng xuất</a>
+    </div>
+  </nav>
+
+  <main id="main" class="admin-main">
+<div class="page">
+      <div class="page-head">
+        <a class="back" href="guides.html"><svg class="icon" aria-hidden="true"><use href="#i-chevron-left"/></svg> Hướng dẫn trải bài</a>
+        <h1 class="page-title" id="page-title">Hướng dẫn Tarot</h1>
+        <p class="author-note" id="author-note"><svg class="icon" aria-hidden="true"><use href="#i-pencil"/></svg><span id="author-note-text"></span></p>
+        <p class="meta" id="page-meta" data-ph>Lưu lần cuối 30/11/2026, 16:20 bởi chu-du-an@example.com</p>
+      </div>
+
+      <p class="sr-only" role="status" id="load-status"></p>
+      <div class="skel-page" id="skeleton" aria-hidden="true" hidden>
+        <div class="skel-panel"><span class="skel skel-title"></span><span class="skel skel-input"></span><span class="skel skel-label"></span><span class="skel skel-input"></span></div>
+        <div class="skel-panel"><span class="skel skel-title"></span><span class="skel skel-area"></span></div>
+        <div class="skel-panel"><span class="skel skel-title"></span><span class="skel skel-area"></span></div>
+      </div>
+
+      <div class="notice notice--error" id="not-found" hidden>
+        <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>
+        <div class="notice-body">
+          <p class="notice-title">Không tìm thấy hướng dẫn này</p>
+          <p>Website chỉ có ba hướng dẫn: Tarot, Bản đồ sao và Kinh Dịch. Quay lại danh sách để chọn.</p>
+          <div class="notice-actions"><a class="btn btn-ink btn-sm" href="guides.html">Về danh sách hướng dẫn</a></div>
+        </div>
+      </div>
+
+      <div class="notice notice--info page-note" id="reader-note" data-reader-only hidden>
+        <svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>
+        <div class="notice-body"><p>Theo thoả thuận của nhóm, hướng dẫn trải bài do chủ dự án sửa.</p></div>
+      </div>
+
+      <div class="notice notice--info page-note" id="empty-guide" hidden>
+        <svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>
+        <div class="notice-body">
+          <p class="notice-title">Hướng dẫn này chưa có nội dung</p>
+          <p id="empty-guide-text">Trang Hướng dẫn trải bài đang ẩn mục này. Viết ít nhất một phần bên dưới rồi bấm Lưu để hướng dẫn hiện lên.</p>
+        </div>
+      </div>
+
+      <form id="guide-form" novalidate>
+        <div class="notices" id="notices"></div>
+        <fieldset id="form-body" class="stack-panels">
+          <legend class="sr-only">Nội dung hướng dẫn</legend>
+
+          <!-- 1. Thông tin chung: title, author -->
+          <section class="panel" aria-labelledby="sec-info">
+            <div class="panel-head"><h2 class="panel-title" id="sec-info">Thông tin chung</h2></div>
+            <div class="stack">
+              <dl class="where">
+                <div class="where-row"><dt>Hiện ở</dt><dd><a class="link" id="where-link" href="../huong-dan-trai-bai.html#tarot" target="_blank" rel="noopener">Hướng dẫn trải bài, mục <span class="where-name">Tarot</span><span class="sr-only"> (mở tab mới)</span></a></dd></div>
+                <div class="where-row"><dt>Trên website</dt><dd><span class="state-pill" id="guide-state" data-on="true">Đang hiện</span></dd></div>
+              </dl>
+              <div class="field">
+                <label class="label" for="f-title">Tiêu đề</label>
+                <input class="input" id="f-title" name="title" type="text" autocomplete="off" data-max="120" aria-describedby="f-title-err f-title-hint">
+                <p class="field-error" id="f-title-err" hidden><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg><span></span></p>
+                <div class="field-foot"><p class="hint" id="f-title-hint">Tên mục trên trang hướng dẫn, vd. Tarot.</p><span class="counter" data-counter-for="f-title" aria-hidden="true"></span></div>
+                <details class="en-more">
+                  <summary>Thêm bản tiếng Anh <span class="label opt">(không bắt buộc)</span><svg class="icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
+                  <div class="en-body">
+                    <label class="label" for="f-title-en">Tiêu đề, tiếng Anh</label>
+                    <input class="input" id="f-title-en" name="title_en" type="text" lang="en" autocomplete="off" data-max="120">
+                    <div class="field-foot"><p class="hint">Để trống thì bản tiếng Anh của website dùng bản tiếng Việt.</p><span class="counter" data-counter-for="f-title-en" aria-hidden="true"></span></div>
+                  </div>
+                </details>
+              </div>
+              <div class="field">
+                <label class="label" for="f-author">Người viết <span class="opt">(không bắt buộc)</span></label>
+                <input class="input" id="f-author" name="author" type="text" autocomplete="off" data-max="120" aria-describedby="f-author-err f-author-hint">
+                <p class="field-error" id="f-author-err" hidden><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg><span></span></p>
+                <div class="field-foot"><p class="hint" id="f-author-hint">Tên người viết hướng dẫn, dùng tên Reader như trên website, vd. Mèo.</p><span class="counter" data-counter-for="f-author" aria-hidden="true"></span></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 2. Phần mở đầu: body -->
+
+            <section class="panel" aria-labelledby="sec-body">
+              <div class="panel-head">
+                <h2 class="panel-title" id="sec-body">Phần mở đầu</h2>
+                <p class="panel-desc">Hiện ở đầu mục, trước hai cách bốc bài.</p>
+              </div>
+              <div class="field" data-guide-field>
+                <label class="label" for="f-body">Phần mở đầu <span class="opt">(không bắt buộc)</span></label>
+                
+<div class="md">
+  <div class="md-toolbar" role="toolbar" aria-label="Định dạng phần mở đầu" aria-controls="f-body">
+    <button type="button" class="md-btn" data-md="bold" aria-label="In đậm">B</button>
+    <button type="button" class="md-btn" data-md="italic" aria-label="In nghiêng"><em>I</em></button>
+    <button type="button" class="md-btn" data-md="heading" aria-label="Tiêu đề nhỏ">H</button>
+    <button type="button" class="md-btn" data-md="list" aria-label="Danh sách gạch đầu dòng"><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg></button>
+    <button type="button" class="md-btn" data-md="link" aria-label="Chèn link"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></button>
+  </div>
+  <textarea class="textarea" id="f-body" name="body" rows="8" data-max="20000" aria-describedby="f-body-err f-body-hint"></textarea>
+</div>
+                <p class="field-error" id="f-body-err" hidden><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg><span></span></p>
+                <div class="field-foot"><p class="hint" id="f-body-hint">Để trống thì mục này không có phần mở đầu. Muốn chèn video: dán link YouTube hoặc Facebook trên một dòng riêng, website sẽ hiện thành khung video.</p><span class="counter" data-counter-for="f-body" aria-hidden="true"></span></div>
+                
+                
+                  <details class="en-more">
+                    <summary>Thêm bản tiếng Anh <span class="label opt">(không bắt buộc)</span><svg class="icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
+                    <div class="en-body">
+                      <label class="label" for="f-body-en">Phần mở đầu, tiếng Anh</label>
+                      
+<div class="md">
+  <div class="md-toolbar" role="toolbar" aria-label="Định dạng phần mở đầu tiếng anh" aria-controls="f-body-en">
+    <button type="button" class="md-btn" data-md="bold" aria-label="In đậm">B</button>
+    <button type="button" class="md-btn" data-md="italic" aria-label="In nghiêng"><em>I</em></button>
+    <button type="button" class="md-btn" data-md="heading" aria-label="Tiêu đề nhỏ">H</button>
+    <button type="button" class="md-btn" data-md="list" aria-label="Danh sách gạch đầu dòng"><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg></button>
+    <button type="button" class="md-btn" data-md="link" aria-label="Chèn link"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></button>
+  </div>
+  <textarea class="textarea" id="f-body-en" name="f-body_en" rows="5" data-max="20000" lang="en" aria-describedby="f-body-en-err"></textarea>
+</div>
+                      <p class="field-error" id="f-body-en-err" hidden><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg><span></span></p>
+                      <div class="field-foot"><p class="hint">Để trống thì bản tiếng Anh của website dùng bản tiếng Việt.</p><span class="counter" data-counter-for="f-body-en" aria-hidden="true"></span></div>
+                    </div>
+                  </details>
+              </div>
+            </section>
+
+          <!-- 3. Cách 1: option_reader_draws -->
+
+            <section class="panel" aria-labelledby="sec-opt1">
+              <div class="panel-head">
+                <h2 class="panel-title" id="sec-opt1">Cách 1: Reader rút bài cho bạn</h2>
+                <p class="panel-desc">Tiêu đề này cố định trên website. Viết phần giải thích bên dưới.</p>
+              </div>
+              <div class="field" data-guide-field>
+                <label class="label" for="f-opt1">Nội dung cách 1 <span class="opt">(không bắt buộc)</span></label>
+                
+<div class="md">
+  <div class="md-toolbar" role="toolbar" aria-label="Định dạng nội dung cách 1" aria-controls="f-opt1">
+    <button type="button" class="md-btn" data-md="bold" aria-label="In đậm">B</button>
+    <button type="button" class="md-btn" data-md="italic" aria-label="In nghiêng"><em>I</em></button>
+    <button type="button" class="md-btn" data-md="heading" aria-label="Tiêu đề nhỏ">H</button>
+    <button type="button" class="md-btn" data-md="list" aria-label="Danh sách gạch đầu dòng"><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg></button>
+    <button type="button" class="md-btn" data-md="link" aria-label="Chèn link"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></button>
+  </div>
+  <textarea class="textarea" id="f-opt1" name="option_reader_draws" rows="8" data-max="20000" aria-describedby="f-opt1-err f-opt1-hint"></textarea>
+</div>
+                <p class="field-error" id="f-opt1-err" hidden><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg><span></span></p>
+                <div class="field-foot"><p class="hint" id="f-opt1-hint">Để trống thì website ẩn cách này.</p><span class="counter" data-counter-for="f-opt1" aria-hidden="true"></span></div>
+                
+                
+                  <details class="en-more">
+                    <summary>Thêm bản tiếng Anh <span class="label opt">(không bắt buộc)</span><svg class="icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
+                    <div class="en-body">
+                      <label class="label" for="f-opt1-en">Nội dung cách 1, tiếng Anh</label>
+                      
+<div class="md">
+  <div class="md-toolbar" role="toolbar" aria-label="Định dạng nội dung cách 1 tiếng anh" aria-controls="f-opt1-en">
+    <button type="button" class="md-btn" data-md="bold" aria-label="In đậm">B</button>
+    <button type="button" class="md-btn" data-md="italic" aria-label="In nghiêng"><em>I</em></button>
+    <button type="button" class="md-btn" data-md="heading" aria-label="Tiêu đề nhỏ">H</button>
+    <button type="button" class="md-btn" data-md="list" aria-label="Danh sách gạch đầu dòng"><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg></button>
+    <button type="button" class="md-btn" data-md="link" aria-label="Chèn link"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></button>
+  </div>
+  <textarea class="textarea" id="f-opt1-en" name="f-opt1_en" rows="5" data-max="20000" lang="en" aria-describedby="f-opt1-en-err"></textarea>
+</div>
+                      <p class="field-error" id="f-opt1-en-err" hidden><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg><span></span></p>
+                      <div class="field-foot"><p class="hint">Để trống thì bản tiếng Anh của website dùng bản tiếng Việt.</p><span class="counter" data-counter-for="f-opt1-en" aria-hidden="true"></span></div>
+                    </div>
+                  </details>
+              </div>
+            </section>
+
+          <!-- 4. Cách 2: option_self_draw -->
+
+            <section class="panel" aria-labelledby="sec-opt2">
+              <div class="panel-head">
+                <h2 class="panel-title" id="sec-opt2">Cách 2: Bạn tự bốc bài</h2>
+                <p class="panel-desc">Tiêu đề này cố định trên website. Viết phần giải thích bên dưới.</p>
+              </div>
+              <div class="field" data-guide-field>
+                <label class="label" for="f-opt2">Nội dung cách 2 <span class="opt">(không bắt buộc)</span></label>
+                
+<div class="md">
+  <div class="md-toolbar" role="toolbar" aria-label="Định dạng nội dung cách 2" aria-controls="f-opt2">
+    <button type="button" class="md-btn" data-md="bold" aria-label="In đậm">B</button>
+    <button type="button" class="md-btn" data-md="italic" aria-label="In nghiêng"><em>I</em></button>
+    <button type="button" class="md-btn" data-md="heading" aria-label="Tiêu đề nhỏ">H</button>
+    <button type="button" class="md-btn" data-md="list" aria-label="Danh sách gạch đầu dòng"><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg></button>
+    <button type="button" class="md-btn" data-md="link" aria-label="Chèn link"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></button>
+  </div>
+  <textarea class="textarea" id="f-opt2" name="option_self_draw" rows="8" data-max="20000" aria-describedby="f-opt2-err f-opt2-hint"></textarea>
+</div>
+                <p class="field-error" id="f-opt2-err" hidden><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg><span></span></p>
+                <div class="field-foot"><p class="hint" id="f-opt2-hint">Để trống thì website ẩn cách này.</p><span class="counter" data-counter-for="f-opt2" aria-hidden="true"></span></div>
+                
+                <div class="format-tip" id="tarot-tip" hidden>
+                  <p><strong>Số lá theo chủ đề.</strong> Mỗi chủ đề một dòng gạch đầu dòng theo mẫu dưới đây; website vẽ số lá thành các lá bài nhỏ cạnh tên chủ đề.</p>
+                  <ul><li><code>- Công việc – tài chính: 4 số</code></li></ul>
+                  <p>Chủ đề Kinh doanh và Gia đình chưa có số lá. Khi nhóm chốt, thêm một dòng theo cùng mẫu.</p>
+                </div>
+                
+                  <details class="en-more">
+                    <summary>Thêm bản tiếng Anh <span class="label opt">(không bắt buộc)</span><svg class="icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
+                    <div class="en-body">
+                      <label class="label" for="f-opt2-en">Nội dung cách 2, tiếng Anh</label>
+                      
+<div class="md">
+  <div class="md-toolbar" role="toolbar" aria-label="Định dạng nội dung cách 2 tiếng anh" aria-controls="f-opt2-en">
+    <button type="button" class="md-btn" data-md="bold" aria-label="In đậm">B</button>
+    <button type="button" class="md-btn" data-md="italic" aria-label="In nghiêng"><em>I</em></button>
+    <button type="button" class="md-btn" data-md="heading" aria-label="Tiêu đề nhỏ">H</button>
+    <button type="button" class="md-btn" data-md="list" aria-label="Danh sách gạch đầu dòng"><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg></button>
+    <button type="button" class="md-btn" data-md="link" aria-label="Chèn link"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></button>
+  </div>
+  <textarea class="textarea" id="f-opt2-en" name="f-opt2_en" rows="5" data-max="20000" lang="en" aria-describedby="f-opt2-en-err"></textarea>
+</div>
+                      <p class="field-error" id="f-opt2-en-err" hidden><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg><span></span></p>
+                      <div class="field-foot"><p class="hint">Để trống thì bản tiếng Anh của website dùng bản tiếng Việt.</p><span class="counter" data-counter-for="f-opt2-en" aria-hidden="true"></span></div>
+                    </div>
+                  </details>
+              </div>
+            </section>
+
+          <!-- 5. Infographic: infographic_ids -->
+          <section class="panel" aria-labelledby="sec-info-img">
+            <div class="panel-head">
+              <h2 class="panel-title" id="sec-info-img">Ảnh infographic</h2>
+              <p class="panel-desc">Ảnh hướng dẫn thiết kế sẵn, hiện trong mục này theo thứ tự bên dưới.</p>
+            </div>
+            
+<fieldset class="field photo-block" id="infographics" tabindex="-1">
+  <legend class="sr-only">Ảnh infographic <span class="opt">(không bắt buộc)</span></legend>
+  <p class="hint">Ảnh dọc đọc dễ hơn trên điện thoại. JPG, PNG hoặc WebP, tối đa 20 MB mỗi ảnh.</p>
+  <div class="photo-list"></div>
+  <p class="list-empty">Chưa có ảnh infographic.</p>
+  <p class="field-error photo-err" id="infographics-err" hidden><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg><span></span></p>
+  <div class="list-foot">
+    <button type="button" class="btn btn-outline btn-sm" data-photo-add><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg> Thêm ảnh infographic</button>
+    <span class="counter photo-count"></span>
+  </div>
+</fieldset>
+          </section>
+        </fieldset>
+
+        <div class="savebar">
+          <div class="save-state">
+            <p class="save-status" id="save-status" role="status">Chưa có thay đổi</p>
+            <a class="link save-link" id="save-link" href="../huong-dan-trai-bai.html#tarot" target="_blank" rel="noopener" hidden>Xem trên website<span class="sr-only"> (mở tab mới)</span></a>
+          </div>
+          <button type="submit" class="btn btn-gold" id="btn-save" disabled>Lưu</button>
+        </div>
+      </form>
+    </div>
+  </main>
+</div>
+
+<template id="tpl-saved">
+  <div class="notice notice--success" tabindex="-1">
+    <svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>
+    <div class="notice-body">
+      <p class="notice-title">Đã lưu. Nội dung đã lên website.</p>
+      <div class="notice-actions"><a class="link view-link" href="../huong-dan-trai-bai.html#tarot" target="_blank" rel="noopener">Xem trên website<span class="sr-only"> (mở tab mới)</span></a></div>
+    </div>
+  </div>
+</template>
+<template id="tpl-saved-empty">
+  <div class="notice notice--success" tabindex="-1">
+    <svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>
+    <div class="notice-body">
+      <p class="notice-title">Đã lưu. Hướng dẫn chưa có nội dung nên website ẩn mục này.</p>
+      <p>Viết ít nhất một phần rồi bấm Lưu khi bạn muốn hướng dẫn hiện lên.</p>
+    </div>
+  </div>
+</template>
+<template id="tpl-invalid">
+  <div class="notice notice--error" tabindex="-1">
+    <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>
+    <div class="notice-body">
+      <p class="notice-title">Chưa lưu được. Có <span class="n"></span> chỗ cần sửa:</p>
+      <ul class="errors"></ul>
+    </div>
+  </div>
+</template>
+<template id="tpl-conflict">
+  <div class="notice notice--warn" tabindex="-1">
+    <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>
+    <div class="notice-body">
+      <p class="notice-title">Hướng dẫn này vừa được lưu ở nơi khác</p>
+      <p>Trong lúc bạn sửa, một người khác (hoặc chính bạn ở tab khác) đã lưu bản mới hơn. Để không ghi đè lên bản đó, thay đổi của bạn chưa được lưu.</p>
+      <p>Hãy sao chép phần bạn đã sửa ở dưới, bấm Tải lại bản mới nhất, rồi sửa lại.</p>
+      <details class="copy-box" open>
+        <summary>Phần bạn đã sửa</summary>
+        <div class="copy-list stack-sm"></div>
+      </details>
+      <div class="notice-actions">
+        <button type="button" class="btn btn-ink btn-sm" data-reload><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg> Tải lại bản mới nhất</button>
+        <button type="button" class="btn btn-outline btn-sm" data-copy><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg> Sao chép phần đã sửa</button>
+      </div>
+    </div>
+  </div>
+</template>
+<template id="tpl-network">
+  <div class="notice notice--error" tabindex="-1">
+    <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>
+    <div class="notice-body">
+      <p class="notice-title">Chưa lưu được vì mất kết nối mạng</p>
+      <p>Nội dung bạn nhập vẫn còn nguyên trên trang. Kiểm tra wifi hoặc 4G rồi bấm Lưu lần nữa.</p>
+      <div class="notice-actions"><button type="button" class="btn btn-outline btn-sm" data-retry>Lưu lại</button></div>
+    </div>
+  </div>
+</template>
+<template id="tpl-server">
+  <div class="notice notice--error" tabindex="-1">
+    <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>
+    <div class="notice-body">
+      <p class="notice-title">Chưa lưu được do lỗi hệ thống</p>
+      <p>Nội dung bạn nhập vẫn còn trên trang. Thử lưu lại sau ít phút. Nếu vẫn lỗi, gửi mã này cho người bảo trì kỹ thuật: <strong data-ph>req-7f3a9c2e</strong>.</p>
+      <div class="notice-actions"><button type="button" class="btn btn-outline btn-sm" data-retry>Lưu lại</button></div>
+    </div>
+  </div>
+</template>
+<template id="tpl-session">
+  <div class="notice notice--error" tabindex="-1">
+    <svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg>
+    <div class="notice-body">
+      <p class="notice-title">Phiên đăng nhập đã hết hạn nên chưa lưu được</p>
+      <p>Nội dung bạn nhập vẫn còn trên trang này. Mở trang đăng nhập ở tab mới, nhập mã gửi về email, rồi quay lại tab này bấm Lưu.</p>
+      <div class="notice-actions"><a class="btn btn-outline btn-sm" href="/admin" target="_blank" rel="noopener" data-route="/admin ở tab mới (Cloudflare Access hiện trang nhập email và mã OTP)">Đăng nhập lại ở tab mới</a></div>
+    </div>
+  </div>
+</template>
+
+<div class="toast" role="status" aria-live="polite"></div>
+
+<!-- Công cụ duyệt bản mẫu: không thuộc thiết kế -->
+<div class="proto">
+  <button class="proto-toggle" type="button" aria-expanded="false" aria-controls="proto-panel">Bản mẫu</button>
+  <div id="proto-panel" class="proto-panel" hidden>
+    <p><strong>Bản mẫu /admin/guides/[method].</strong> Nội dung Tarot lấy từ brief (quy tắc 78 lá, số lá theo chủ đề); hướng dẫn Bản đồ sao và Kinh Dịch chưa có (Q-M05). Tên file infographic là tạm.</p>
+    <label><input type="checkbox" id="pp-ph"> Đánh dấu nội dung tạm <span class="proto-swatch"></span></label>
+    <fieldset>
+      <legend>Vai trò người đăng nhập</legend>
+      <label><input type="radio" name="pp-role" value="owner" checked> Chủ dự án (owner)</label>
+      <label><input type="radio" name="pp-role" value="reader"> Reader (Mèo)</label>
+    </fieldset>
+    <fieldset>
+      <legend>Hướng dẫn</legend>
+      <a href="guide-edit.html?method=tarot">Tarot</a>
+      <a href="guide-edit.html?method=ban-do-sao">Bản đồ sao</a>
+      <a href="guide-edit.html?method=kinh-dich">Kinh Dịch</a>
+      <a href="guide-edit.html?method=xem-tuong">Sai (404)</a>
+    </fieldset>
+    <fieldset>
+      <legend>Trạng thái form</legend>
+      <label><input type="radio" name="pp-form" value="loading"> Đang tải</label>
+      <label><input type="radio" name="pp-form" value="pristine" checked> Chưa sửa</label>
+      <label><input type="radio" name="pp-form" value="dirty"> Có thay đổi</label>
+      <label><input type="radio" name="pp-form" value="saving"> Đang lưu</label>
+      <label><input type="radio" name="pp-form" value="saved"> Đã lưu</label>
+      <label><input type="radio" name="pp-form" value="invalid"> Lỗi dữ liệu</label>
+      <label><input type="radio" name="pp-form" value="conflict"> 409 đụng độ</label>
+      <label><input type="radio" name="pp-form" value="network"> Mất mạng</label>
+      <label><input type="radio" name="pp-form" value="server"> Lỗi máy chủ</label>
+      <label><input type="radio" name="pp-form" value="session"> Hết phiên</label>
+      <label><input type="radio" name="pp-form" value="notfound"> 404</label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Khi bấm Lưu</legend>
+      <label><input type="radio" name="pp-save" value="ok" checked> Thành công</label>
+      <label><input type="radio" name="pp-save" value="conflict"> 409 đụng độ</label>
+      <label><input type="radio" name="pp-save" value="network"> Mất mạng</label>
+      <label><input type="radio" name="pp-save" value="server"> Lỗi máy chủ</label>
+      <label><input type="radio" name="pp-save" value="session"> Hết phiên</label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Kết quả tải ảnh lên</legend>
+      <label><input type="radio" name="pp-upload" value="ok" checked> Thành công</label>
+      <label><input type="radio" name="pp-upload" value="type"> Sai loại file</label>
+      <label><input type="radio" name="pp-upload" value="size"> Quá 20 MB</label>
+      <label><input type="radio" name="pp-upload" value="network"> Mất mạng giữa chừng</label>
+    </fieldset>
+    <fieldset>
+      <legend>Thử nhanh</legend>
+      <button type="button" id="pp-upload-now">Thêm ảnh infographic</button>
+    </fieldset>
+    <label><input type="checkbox" id="pp-en" checked> Trường tiếng Anh (F-AD11, P2)</label>
+  </div>
+</div>
+
+<script src="../assets/admin.js"></script>
+<script>
+/* /admin/guides/[method]: PUT /api/admin/draw-guides/{tarot|astrology|i_ching}.
+   Đúng ba hướng dẫn, tạo sẵn bằng seed; không tạo hay xoá. Phần Markdown để trống (null) thì website ẩn phần đó. */
+(() => {
+  const { $, $$, params, initCounters, getRole } = window.Admin;
+  const SELF_TAROT = 'Bộ bài có 78 lá tương ứng với các con số từ 0 đến 77. Bạn chọn con số bất kỳ nào xuất hiện trong đầu, lá bài bạn chọn sẽ tương ứng với con số đó.\n\n- Công việc – tài chính: 4 số\n- Mối quan hệ: 5 số\n- Phát triển bản thân: 7 số\n\nKhông chọn hai con số trùng nhau cho cùng một chủ đề xem.';
+  /* method trong đường dẫn quản trị dùng anchor công khai; API dùng tarot | astrology | i_ching */
+  const GUIDES = {
+    tarot: { api: 'tarot', title: 'Tarot', author: '', note: 'Quy tắc bốc bài và số lá theo chủ đề lấy từ brief.', art: 'greek',
+      body: '', opt1: 'Reader rút bài khi trải bài cho bạn. Hãy báo lựa chọn này trong form đăng ký hoặc khi trao đổi với Reader qua email.', opt2: SELF_TAROT,
+      infos: [{ name: 'huong-dan-boc-bai-tarot.png', meta: 'PNG, 1080 × 1440, 640 KB' }], saved: '30/11/2026, 16:20', by: 'chu-du-an@example.com' },
+    'ban-do-sao': { api: 'astrology', title: 'Bản đồ sao', author: '', note: 'Theo phân công của nhóm, UP viết hướng dẫn này.', art: 'greek',
+      body: '', opt1: '', opt2: '', infos: [], saved: '30/11/2026, 15:30', by: 'chu-du-an@example.com',
+      empty: 'Trang Hướng dẫn trải bài đang ghi “Hướng dẫn cho bản đồ sao đang được viết” và nhắc Reader sẽ trao đổi về thông tin ngày sinh qua email. Viết ít nhất một phần bên dưới rồi bấm Lưu để hướng dẫn hiện lên.' },
+    'kinh-dich': { api: 'i_ching', title: 'Kinh Dịch', author: 'Mèo', note: 'Theo phân công của nhóm, Mèo viết hướng dẫn này.', art: 'chinese',
+      body: '', opt1: '', opt2: '', infos: [], saved: '30/11/2026, 15:30', by: 'chu-du-an@example.com',
+      empty: 'Trang Hướng dẫn trải bài đang ghi “Hướng dẫn Kinh Dịch đang được viết” và nhắc Reader sẽ trao đổi về cách bốc bài qua email. Viết ít nhất một phần bên dưới rồi bấm Lưu để hướng dẫn hiện lên.' },
+  };
+  const method = params.get('method') || 'tarot';
+  const g = GUIDES[method];
+  const form = $('#guide-form');
+  if (!g) {
+    form.hidden = true; $('#not-found').hidden = false; $('#reader-note').remove(); $('#author-note').hidden = true;
+    $('#page-title').textContent = 'Không tìm thấy hướng dẫn'; $('#page-meta').hidden = true;
+    $('input[name="pp-form"][value="notfound"]').checked = true;
+    return;
+  }
+  const f = { title: $('#f-title'), titleEn: $('#f-title-en'), author: $('#f-author'), body: $('#f-body'), opt1: $('#f-opt1'), opt2: $('#f-opt2'),
+    bodyEn: $('#f-body-en'), opt1En: $('#f-opt1-en'), opt2En: $('#f-opt2-en') };
+  const view = '../huong-dan-trai-bai.html#' + method;
+  document.title = 'Hướng dẫn ' + g.title + ' (bản mẫu) | Quản trị The Masters Tarot';
+  $('#page-title').textContent = 'Hướng dẫn ' + g.title;
+  $('#author-note-text').textContent = g.note;
+  $('#page-meta').textContent = 'Lưu lần cuối ' + g.saved + ' bởi ' + g.by;
+  $('#where-link').href = view; $('.where-name').textContent = g.title;
+  $('#save-link').href = view;
+  $('#tarot-tip').hidden = method !== 'tarot';
+  if (method === 'kinh-dich') { $('#f-author-hint').textContent = 'Tên người viết hướng dẫn, dùng tên Reader như trên website.'; }
+  /* Reader viết hướng dẫn theo phân công (Mèo, Kinh Dịch) thì không cần lời nhắc Q-A21 */
+  const roleNote = () => { $('#reader-note').hidden = getRole() !== 'reader' || method === 'kinh-dich'; };
+  document.addEventListener('admin:role', roleNote);
+  if (method === 'tarot') ['#f-opt1', '#f-opt2'].forEach((s) => $(s).closest('.field').removeAttribute('data-ph'));
+  else $$('[data-guide-field]').forEach((el) => el.setAttribute('data-ph', ''));
+
+  const art = () => '<svg viewBox="0 0 100 120" aria-hidden="true"><use href="#art-' + g.art + '"/></svg>';
+  const pr = PhotoRows({ root: $('#infographics'), items: g.infos, art, newName: (n) => 'infographic-' + method + '-' + n + '.jpg' });
+  let photoSnap = pr.get();
+  const hasContent = () => [f.body, f.opt1, f.opt2].some((t) => t.value.trim()) || pr.items().length > 0;
+  let savedHas = false;
+  const renderState = () => {
+    const on = hasContent();
+    const st = $('#guide-state');
+    st.dataset.on = String(on);
+    st.textContent = on === savedHas ? (on ? 'Đang hiện' : 'Chưa có nội dung, website ẩn mục này') : (on ? 'Sẽ hiện sau khi bấm Lưu' : 'Sẽ bị ẩn sau khi bấm Lưu');
+    $('#empty-guide').hidden = savedHas;
+  };
+  if (g.empty) $('#empty-guide-text').textContent = g.empty;
+
+  const fill = () => {
+    f.title.value = g.title; f.titleEn.value = ''; f.author.value = g.author;
+    f.body.value = g.body; f.opt1.value = g.opt1; f.opt2.value = g.opt2;
+    f.bodyEn.value = ''; f.opt1En.value = ''; f.opt2En.value = '';
+    pr.set(g.infos); photoSnap = pr.get();
+    savedHas = hasContent(); renderState();
+  };
+  const L = (id) => ({ 'f-title': 'Tiêu đề', 'f-author': 'Người viết', 'f-body': 'Phần mở đầu', 'f-opt1': 'Cách 1', 'f-opt2': 'Cách 2' }[id]);
+  function validate() {
+    const errs = [];
+    const len = (el) => [...el.value].length;
+    if (!f.title.value.trim()) errs.push(['#f-title', 'Tiêu đề', 'Không được để trống.']);
+    else if (len(f.title) > 120) errs.push(['#f-title', 'Tiêu đề', 'Dài ' + len(f.title) + ' ký tự, tối đa 120.']);
+    if (len(f.author) > 120) errs.push(['#f-author', 'Người viết', 'Dài quá 120 ký tự.']);
+    [f.body, f.opt1, f.opt2].forEach((el) => { if (len(el) > 20000) errs.push(['#' + el.id, L(el.id), 'Dài ' + new Intl.NumberFormat('vi-VN').format(len(el)) + ' ký tự, tối đa 20.000. Hãy rút gọn.']); });
+    return errs;
+  }
+  const ef = EntityForm({
+    form, body: $('#form-body'), notices: $('#notices'),
+    fields: [['Tiêu đề', () => f.title.value], ['Tiêu đề, tiếng Anh', () => f.titleEn.value], ['Người viết', () => f.author.value],
+      ['Phần mở đầu', () => f.body.value], ['Cách 1: Reader rút bài cho bạn', () => f.opt1.value], ['Cách 2: Bạn tự bốc bài', () => f.opt2.value],
+      ['Phần mở đầu, tiếng Anh', () => f.bodyEn.value], ['Cách 1, tiếng Anh', () => f.opt1En.value], ['Cách 2, tiếng Anh', () => f.opt2En.value]],
+    extraDirty: () => pr.get() !== photoSnap,
+    validate,
+    isEmpty: () => !hasContent(),
+    fill,
+    onSaved: () => {
+      g.title = f.title.value; g.author = f.author.value; g.body = f.body.value; g.opt1 = f.opt1.value; g.opt2 = f.opt2.value;
+      g.infos = pr.items().map((p) => ({ name: p.name, meta: p.meta })); pr.set(g.infos); photoSnap = pr.get();
+      savedHas = hasContent(); renderState();
+      const v = $('#notices .view-link'); if (v) v.href = view;
+    },
+  });
+  form.addEventListener('input', renderState);
+  fill(); initCounters(form); ef.reset(); roleNote();
+
+  /* ---------- Bảng Bản mẫu ---------- */
+  const jump = (v) => {
+    pr.stop();
+    $('#not-found').hidden = true; form.hidden = false;
+    if (v === 'loading') { ef.setLoading(true); return; }
+    if (v === 'notfound') { form.hidden = true; $('#not-found').hidden = false; $('#empty-guide').hidden = true; $('#page-title').textContent = 'Không tìm thấy hướng dẫn'; $('#page-meta').hidden = true; $('#author-note').hidden = true; return; }
+    ef.setLoading(false);
+    $('#page-title').textContent = 'Hướng dẫn ' + g.title; $('#page-meta').hidden = false; $('#author-note').hidden = false;
+    fill(); ef.reset();
+    if (v === 'pristine') return;
+    if (method === 'tarot') f.opt1.value += '\n\nCâu này vừa được thêm khi sửa.';
+    else f.opt1.value = 'Reader rút bài cho bạn khi trải bài. Nội dung tạm, chờ người viết gửi.';
+    initCounters(form); renderState(); ef.markDirty();
+    if (v === 'dirty') return;
+    if (v === 'saving') { ef.setView('saving'); return; }
+    if (v === 'saved') { ef.finishOk(); return; }
+    if (v === 'invalid') { f.title.value = ''; f.author.value = 'Người viết có tên rất dài '.repeat(6).trim(); initCounters(form); ef.showErrors(validate()); return; }
+    ef.fail(v);
+  };
+  $$('input[name="pp-form"]').forEach((r) => r.addEventListener('change', () => jump(r.value)));
+  $('#pp-upload-now').addEventListener('click', () => { $('#infographics').scrollIntoView({ block: 'center' }); pr.add(); });
+  $('#pp-en').addEventListener('change', (e) => $$('.en-more').forEach((d) => { d.hidden = !e.target.checked; }));
+})();
+</script>
+</body>
+</html>

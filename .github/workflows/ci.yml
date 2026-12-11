@@ -1,0 +1,144 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: ['**']
+
+permissions:
+  contents: read
+
+# Push mới huỷ lần chạy cũ của cùng nhánh, trừ `main`: huỷ cả lần chạy sẽ huỷ luôn job `deploy` đang
+# chạy dở (concurrency của job không chặn được việc huỷ ở mức workflow). Trên `main` lần chạy mới chờ lần
+# đang chạy xong (GitHub giữ một lần chờ: lần chờ cũ hơn được thay bằng lần mới, chứa commit mới hơn).
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  check:
+    name: Kiểm tra và test
+    runs-on: ubuntu-latest
+    # Giới hạn để wrangler hay workerd treo không ăn hết 360 phút mặc định của GitHub.
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run cf-typegen
+      # ShellCheck cho scripts/*.sh (smoke.sh chạy trong job `deploy`, backup.sh trong backup.yml);
+      # ShellCheck có sẵn trên ubuntu-latest.
+      - run: npm run lint:sh
+      # schema.ts khớp migrations/: drizzle-kit generate không sinh file nào.
+      - run: npm run db:check
+      - run: npm run check
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm test
+      # Sao lưu rồi khôi phục D1 bằng wrangler trên D1/R2 local, thư mục tạm (T7.3); không `--remote`.
+      - run: npm run test:backup
+      # test:flows tự build trước khi chạy.
+      - run: npm run test:flows
+
+  e2e:
+    name: E2E trên trình duyệt (Playwright)
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run cf-typegen
+      # Trình duyệt tải về theo phiên bản Playwright trong package-lock.json; thư viện hệ thống
+      # (`--with-deps`) không nằm trong thư mục cache nên cài lại mỗi lần.
+      - name: Cache trình duyệt Playwright
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm run test:e2e
+      - name: Lưu trace khi test lỗi
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-test-results
+          path: test-results/
+          retention-days: 7
+
+  # Ngân sách JS ≤ 20 KB, CSS ≤ 30 KB sau nén mỗi trang công khai (T6.3, design-system.md mục 16.2).
+  # Job riêng: máy chủ bản build của E2E do Playwright bật và tắt trong `npm run test:e2e`, không dùng
+  # lại được sau bước đó; chạy song song với e2e. `npm run check:budgets` dùng
+  # tests/e2e/start-build-server.mjs: D1 local, migrate, nạp seed-e2e.sql, build, `wrangler dev`, chờ
+  # /api/health 200, tải 7 trang công khai; trang khác 200 hoặc vượt ngân sách thì thoát mã 1.
+  # Chỉ chạy local: không secret, không deploy, không `--remote`.
+  budgets:
+    name: Ngân sách JS/CSS trang công khai
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run cf-typegen
+      - run: npm run check:budgets
+
+  # Triển khai tự động (T7.2, TD-22; system-architecture.md mục 8). Chỉ khi push vào `main`, mọi job kiểm
+  # tra xanh và repository variable DEPLOY_ENABLED = 'true' (bật sau khi dựng môi trường T7.1a; trước đó
+  # job bị bỏ qua, không đỏ). Thứ tự: build, áp migration D1 (luôn trước deploy), `wrangler deploy`,
+  # smoke test. Hỏng thì quay lui theo docs/operations/runbook.md mục "Deploy và quay lui".
+  deploy:
+    name: Deploy production
+    needs: [check, e2e, budgets]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    # Không bao giờ huỷ giữa chừng một lần deploy; lần sau chờ lần trước xong.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # wrangler.jsonc còn id D1 giả, MEDIA_BASE_URL hay ACCESS_* mẫu thì dừng (runbook mục 2.3 bước 1).
+      - name: Kiểm wrangler.jsonc không còn giá trị giữ chỗ
+        run: node scripts/check-deploy-config.mjs
+      # Build trước bước đụng tới Cloudflare: build lỗi thì chưa có gì thay đổi trên production.
+      - run: npm run build
+      # `-c wrangler.jsonc`: ghim cấu hình gốc. Build ghi .wrangler/deploy/config.json trỏ sang
+      # dist/server/wrangler.json; wrangler 4.171 chỉ cho `deploy` (và preview, versions) theo đó,
+      # `-c` giữ lệnh d1 đúng cấu hình nếu bản sau mở rộng chuyển hướng.
+      - name: Áp migration D1 (remote)
+        run: npx wrangler d1 migrations apply DB --remote -c wrangler.jsonc
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Deploy Worker
+        run: npx wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      # URL qua biến môi trường, không chèn thẳng vào lệnh shell.
+      - name: Smoke test (/ và /api/health)
+        run: scripts/smoke.sh "$PRODUCTION_URL"
+        env:
+          PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}

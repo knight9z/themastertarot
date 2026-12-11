@@ -1,0 +1,20 @@
+---
+// Trang chặn quản trị (T3.5, F32): middleware đặt `locals.gate` rồi `next('/admin/gate')`.
+// Mở trực tiếp (không có `locals.gate`) thì 404. Không AdminLayout, không đọc D1.
+import AccessGate from '../../components/admin/AccessGate.astro';
+import { te } from '../../i18n/t';
+
+const gate = Astro.locals.gate;
+if (!gate) {
+  // 404 có body: Response 404 body rỗng khiến Astro render lại route /404 và chạy middleware
+  // lần nữa với route khác (lần đó sẽ xác thực và hiện trang chặn 401 dưới status 404).
+  return new Response(te('NOT_FOUND'), {
+    status: 404,
+    headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
+  });
+}
+Astro.response.status = gate.kind;
+Astro.response.headers.set('Cache-Control', 'no-store');
+---
+
+<AccessGate kind={gate.kind} email={gate.email} requestId={gate.requestId} />

@@ -1,0 +1,21 @@
+---
+// Trang Hướng dẫn trải bài (PG-06): một batch D1 qua loadGuidesPage, render bằng GuidesContent.
+import GuidesContent from '../components/public/GuidesContent.astro';
+import { getConfig } from '../config/env';
+import { localizedPath } from '../i18n/routes';
+import { t } from '../i18n/t';
+import PublicLayout from '../layouts/PublicLayout.astro';
+import { getDb } from '../server/db/client';
+import { loadGuidesPage } from '../server/pages/guides';
+
+const view = await loadGuidesPage(getDb(), getConfig(), 'vi');
+---
+
+<PublicLayout
+  title={t('guide.title')}
+  description={t('guide.description')}
+  links={view.links}
+  current={localizedPath('drawGuide', 'vi')}
+>
+  <GuidesContent view={view} />
+</PublicLayout>

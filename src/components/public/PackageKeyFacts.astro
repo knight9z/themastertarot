@@ -1,0 +1,74 @@
+---
+// Ba thông tin chính ở đầu trang gói (CMP-34): Giá (PriceTag cỡ trang, EX-11), Số câu hỏi (bỏ
+// dòng khi `max_questions` NULL, VAL-22), Nhận kết quả (`turnaround_days_min`–`max`, Q-A09).
+import { t } from '../../i18n/t';
+import PriceTag from './PriceTag.astro';
+
+interface Props {
+  priceVnd: number | null;
+  messengerUrl: string | null;
+  maxQuestions: number | null;
+  turnaroundMin: number;
+  turnaroundMax: number;
+}
+
+const { priceVnd, messengerUrl, maxQuestions, turnaroundMin, turnaroundMax } = Astro.props;
+const turnaround =
+  turnaroundMin === turnaroundMax
+    ? t('package.turnaroundExact', { days: turnaroundMin })
+    : t('package.turnaround', { min: turnaroundMin, max: turnaroundMax });
+---
+
+<dl class="pkg-key" aria-label={t('package.keyFacts')}>
+  <div>
+    <dt>{t('package.price')}</dt>
+    <dd>
+      <PriceTag priceVnd={priceVnd} messengerUrl={messengerUrl} size="page" />
+    </dd>
+  </div>
+  {maxQuestions !== null && (
+    <div>
+      <dt>{t('package.questions')}</dt>
+      <dd>{t('package.maxQuestions', { count: maxQuestions })}</dd>
+    </div>
+  )}
+  <div>
+    <dt>{t('package.turnaroundLabel')}</dt>
+    <dd>{turnaround}</dd>
+  </div>
+</dl>
+
+<style>
+  .pkg-key {
+    display: grid;
+    margin: 0;
+    border-top: 1px solid var(--gold-500);
+  }
+
+  .pkg-key > div {
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    gap: var(--sp-4);
+    align-items: baseline;
+    padding-block: var(--sp-3);
+    border-bottom: 1px solid var(--lilac-200);
+  }
+
+  .pkg-key dt {
+    font-size: var(--fs-14);
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--ink-soft);
+  }
+
+  .pkg-key dd {
+    margin: 0;
+    line-height: 1.5;
+  }
+
+  @media (min-width: 600px) {
+    .pkg-key > div {
+      grid-template-columns: 9.5rem minmax(0, 1fr);
+    }
+  }
+</style>

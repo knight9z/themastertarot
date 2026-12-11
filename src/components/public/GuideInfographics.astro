@@ -1,0 +1,107 @@
+---
+// Ảnh hướng dẫn bốc bài của một phương pháp (CMP-50, F-D04): ảnh có chữ nên không cắt
+// (`object-fit: contain`); bấm mở ảnh gốc ở tab mới, không lightbox, không JS. Nền lilac giữ chỗ
+// khi ảnh chưa về. Không có ảnh thì không render cả khối. Bảng `media` không có cột alt: alt tự
+// sinh theo phương pháp và thứ tự ảnh.
+import { t } from '../../i18n/t';
+import type { ImageView } from '../../shared/views';
+import Icon from './Icon.astro';
+
+interface Props {
+  images: ImageView[];
+  /** Tên phương pháp cho alt (vd. "Tarot"). */
+  methodLabel: string;
+}
+
+const { images, methodLabel } = Astro.props;
+---
+
+{images.length > 0 && (
+  <div class="ginfo-block">
+    <h3 class="sub-title">{t('guide.infographicsTitle')}</h3>
+    <p class="meta">{t('guide.infographicsHint')}</p>
+    <ul class="ginfo-list">
+      {images.map((image, i) => (
+        <li>
+          <a class="ginfo" href={image.url} target="_blank" rel="noopener">
+            <img
+              src={image.url}
+              alt={t('guide.infographicAlt', { method: methodLabel, n: i + 1 })}
+              width={image.width ?? undefined}
+              height={image.height ?? undefined}
+              loading="lazy"
+              decoding="async"
+            />
+            <span class="deck-photo-open" aria-hidden="true">
+              <Icon name="i-external" size={16} />
+            </span>
+            <span class="sr-only">{t('site.newTab')}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+)}
+
+<style>
+  .ginfo-block {
+    display: grid;
+    gap: var(--sp-3);
+  }
+
+  .sub-title {
+    font-size: var(--fs-21);
+    font-weight: 440;
+    line-height: 1.25;
+  }
+
+  .ginfo-list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-4);
+    max-width: 24rem;
+    margin-top: var(--sp-2);
+  }
+
+  .ginfo {
+    position: relative;
+    display: block;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    background: var(--lilac-100);
+    border: 1px solid var(--lilac-200);
+    border-radius: var(--r-panel);
+  }
+
+  .ginfo:hover {
+    border-color: var(--gold-500);
+  }
+
+  .ginfo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .deck-photo-open {
+    position: absolute;
+    right: 6px;
+    bottom: 6px;
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--paper);
+    color: var(--ink);
+    box-shadow: var(--shadow-chip);
+  }
+
+  @media (min-width: 600px) {
+    .ginfo-list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      max-width: 34rem;
+    }
+  }
+</style>

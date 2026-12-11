@@ -1,0 +1,24 @@
+---
+// Nhãn "Sắp ra mắt" cho gói chưa có Reader nào đang nhận (CMP-31, EX-10). Một kiểu cho cả dòng
+// gói và trang gói; component cha chỉ render khi gói không có offering đang bật.
+import { t } from '../../i18n/t';
+---
+
+<span class="soon">{t('package.comingSoon')}</span>
+
+<style>
+  .soon {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-2);
+    justify-self: start;
+    padding: 2px var(--sp-3);
+    background: var(--paper);
+    border: 1px solid var(--gold-500);
+    border-radius: var(--r-pill);
+    font-size: var(--fs-14);
+    font-weight: 600;
+    line-height: 1.5;
+    white-space: nowrap;
+  }
+</style>

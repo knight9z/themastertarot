@@ -1,0 +1,105 @@
+---
+// Thân trang Về chúng tôi (PG-02): PageIntro, sứ mệnh và triết lý trên dải lilac (CMP-28), danh
+// sách Reader `#reader` (CMP-27). Phần nội dung NULL thì ẩn cả tiêu đề; không có Reader nào thì giữ
+// tiêu đề "Các Reader" và hiện EmptyState, không có nút Đặt lịch (CMP-87, DS-80).
+import { t } from '../../i18n/t';
+import { localizedPath } from '../../i18n/routes';
+import type { AboutPageView } from '../../shared/views';
+import EmptyState from './EmptyState.astro';
+import PageIntro from './PageIntro.astro';
+import Prose from './Prose.astro';
+import ReaderCard from './ReaderCard.astro';
+
+interface Props {
+  view: AboutPageView;
+}
+
+const { view } = Astro.props;
+const { missionHtml, philosophyHtml, readers, links } = view;
+---
+
+<PageIntro
+  title={t('about.title')}
+  lead={t('about.lead')}
+  links={[{ label: t('about.readersLink'), href: '#reader' }]}
+/>
+
+{(missionHtml !== null || philosophyHtml !== null) && (
+  <section class="section band about-values" aria-label={t('about.valuesLabel')}>
+    <div class="wrap">
+      {missionHtml !== null && (
+        <div class="value">
+          <h2 class="value-title">{t('about.mission')}</h2>
+          <Prose html={missionHtml} variant="lead" />
+        </div>
+      )}
+      {philosophyHtml !== null && (
+        <div class="value value--rule">
+          <h2 class="value-title">{t('about.philosophy')}</h2>
+          <Prose html={philosophyHtml} />
+        </div>
+      )}
+    </div>
+  </section>
+)}
+
+<section id="reader" class="section" aria-labelledby="readers-title">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 id="readers-title" class="h2">
+        {t('about.readersTitle')}
+      </h2>
+      {readers.length > 0 && <p>{t('about.readersHint')}</p>}
+    </div>
+    {readers.length > 0 ? (
+      <ul class="rcard-list gilt-list">
+        {readers.map((reader, i) => (
+          <li>
+            <ReaderCard reader={reader} bookingFormUrl={links.bookingFormUrl} lazy={i > 0} />
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <EmptyState
+        title={t('about.empty.title')}
+        messageWithMessenger={t('about.empty.withMessenger')}
+        messageWithoutMessenger={t('about.empty.withoutMessenger')}
+        messengerUrl={links.messengerUrl}
+        fallbackLink={{
+          label: t('about.empty.packagesLink'),
+          href: localizedPath('services', 'vi'),
+        }}
+        wide
+      />
+    )}
+  </div>
+</section>
+
+<style>
+  .about-values .wrap {
+    display: grid;
+    gap: var(--sp-8);
+  }
+
+  .value {
+    display: grid;
+    gap: var(--sp-4);
+    align-content: start;
+  }
+
+  .value--rule :global(.prose) {
+    padding-left: var(--sp-5);
+    border-left: 2px solid var(--gold-500);
+  }
+
+  @media (min-width: 1024px) {
+    .about-values .wrap {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--sp-9);
+    }
+
+    .rcard-list > li + li {
+      margin-top: var(--sp-9);
+    }
+  }
+</style>

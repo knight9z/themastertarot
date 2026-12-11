@@ -1,0 +1,87 @@
+---
+// Năm bước đăng ký nguyên văn (CMP-38, F-P01, F-H04, BR-17), dùng ở `/quy-trinh` và Trang chủ.
+// `steps` là kết quả `parseSteps` (D-07): mỗi bước một MiniCard số (`aria-hidden`) và chữ ẩn
+// "Bước n:" (tiền tố "Bước N:" của nội dung đã bỏ nên không lặp); đoạn sau danh sách thành
+// `.steps-after`. Nội dung không mở đầu bằng danh sách thì hiện cả khối như văn xuôi (`html`).
+// Cả hai NULL thì không render.
+import { t } from '../../i18n/t';
+import type { ProcessStepsView } from '../../shared/views';
+import MiniCard from './MiniCard.astro';
+import Prose from './Prose.astro';
+
+interface Props {
+  steps: ProcessStepsView | null;
+  /** `site_content.process_steps` dạng văn xuôi, khi không tách được bước. */
+  html: string | null;
+}
+
+const { steps, html } = Astro.props;
+---
+
+{steps ? (
+  <div class="process-steps">
+    <ol class="steps">
+      {steps.stepsHtml.map((stepHtml, i) => (
+        <li class="step">
+          <MiniCard value={i + 1} class="step-no" />
+          <p class="step-text">
+            <span class="sr-only">{t('process.stepHidden', { n: i + 1 })}</span>
+            <Fragment set:html={stepHtml} />
+          </p>
+        </li>
+      ))}
+    </ol>
+    {steps.afterHtml !== null && <div class="steps-after" set:html={steps.afterHtml} />}
+  </div>
+) : (
+  <Prose html={html} />
+)}
+
+<style>
+  .steps {
+    display: grid;
+  }
+
+  /* Sợi chỉ vàng nối thẻ số này với thẻ số sau. */
+  .step {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(34px, auto) minmax(0, 1fr);
+    gap: var(--sp-4);
+    padding-bottom: var(--sp-5);
+  }
+
+  .step::before {
+    content: '';
+    position: absolute;
+    left: 16.5px;
+    top: 62px;
+    bottom: 6px;
+    width: 1px;
+    background: var(--gold-500);
+  }
+
+  .step:last-child {
+    padding-bottom: 0;
+  }
+
+  .step:last-child::before {
+    display: none;
+  }
+
+  .step-text {
+    padding-top: 13px;
+    font-size: var(--fs-18);
+    line-height: 1.5;
+  }
+
+  .steps-after {
+    margin-top: var(--sp-6);
+    padding-left: 50px;
+    color: var(--ink-soft);
+  }
+
+  .steps-after :global(p + p) {
+    margin-top: var(--sp-3);
+  }
+</style>

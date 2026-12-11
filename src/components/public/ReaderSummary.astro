@@ -1,0 +1,118 @@
+---
+// Reader rút gọn ở Trang chủ (CMP-26, F-H02, DS-121): lá bài, tên, dòng chảy, công cụ, audio
+// giới thiệu, link "Xem hồ sơ và đặt lịch" tới `/ve-chung-toi#reader-<id>`. Không có nút Đặt lịch,
+// không nhận link form (Q-M22). Lá bài là link trùng đích nên ẩn khỏi bàn phím và trình đọc màn
+// hình. Audio trùng file hướng dẫn kết nối thì một trình phát nhãn gộp như thẻ Reader (DS-128).
+import { t } from '../../i18n/t';
+import { localizedPath } from '../../i18n/routes';
+import { readerAnchor } from '../../shared/routes';
+import type { ReaderView } from '../../shared/views';
+import AudioPlayer from './AudioPlayer.astro';
+import FactList from './FactList.astro';
+import TarotFrame from './TarotFrame.astro';
+
+interface Props {
+  reader: ReaderView;
+}
+
+const { reader } = Astro.props;
+const name = reader.displayName;
+const profileHref = `${localizedPath('about', 'vi')}#${readerAnchor(reader.id)}`;
+const lineage = [reader.lineageName, reader.lineageFigure].filter((part) => part !== '').join(', ');
+---
+
+<div class="reader">
+  <TarotFrame
+    class="reader-art"
+    image={reader.thumbnail}
+    alt=""
+    href={profileHref}
+    tabindex="-1"
+    aria-hidden="true"
+    lazy
+  />
+  <div class="reader-body">
+    <h3 class="reader-name">{name}</h3>
+    <FactList
+      variant="kv"
+      rows={[
+        { label: t('reader.lineageLabel'), value: lineage },
+        { label: t('reader.tools'), value: reader.tools },
+      ]}
+    />
+    {reader.introIsConnection ? (
+      <AudioPlayer
+        src={reader.introAudio.url}
+        label={t('reader.introAndConnectionAudio')}
+        kind="both"
+        readerName={name}
+      />
+    ) : (
+      <AudioPlayer
+        src={reader.introAudio.url}
+        label={t('reader.introAudio')}
+        kind="intro"
+        readerName={name}
+      />
+    )}
+    <a
+      class="link link--standalone reader-more"
+      href={profileHref}
+      aria-label={t('reader.profileLinkAria', { name })}
+    >
+      {t('reader.profileLink')}
+    </a>
+  </div>
+</div>
+
+<style>
+  /* Điện thoại: lá 92 px bên trái, chữ bên phải; từ 600 px lá 120 px; từ 1024 px lá 140 px trên. */
+  .reader {
+    display: grid;
+    grid-template-columns: 92px minmax(0, 1fr);
+    gap: var(--sp-5);
+    align-items: start;
+  }
+
+  .reader-art {
+    width: 92px;
+    box-shadow: var(--shadow-lying);
+  }
+
+  .reader-body {
+    display: grid;
+    gap: var(--sp-3);
+    min-width: 0;
+  }
+
+  .reader-name {
+    font-size: var(--fs-30);
+    font-weight: 400;
+  }
+
+  .reader-more {
+    justify-self: start;
+  }
+
+  @media (min-width: 600px) {
+    .reader {
+      grid-template-columns: 120px minmax(0, 1fr);
+      gap: var(--sp-6);
+    }
+
+    .reader-art {
+      width: 120px;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .reader {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--sp-5);
+    }
+
+    .reader-art {
+      width: 140px;
+    }
+  }
+</style>

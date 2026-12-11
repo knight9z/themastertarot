@@ -1,0 +1,503 @@
+<!doctype html>
+<!-- Bản mẫu /admin/catalog. Sinh từ admin/_template.html; khung (thanh trên, menu, snackbar, bảng Bản mẫu) giữ giống mọi trang quản trị. -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF">
+<meta name="robots" content="noindex">
+<title>Danh mục (bản mẫu) (bản mẫu) | Quản trị The Masters Tarot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;1,400&family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..600,0..100;1,9..144,300..600,0..100&display=swap">
+<link rel="stylesheet" href="../assets/admin.css">
+<style>
+/* ---- Riêng /admin/catalog ---- */
+/* Chọn danh mục: SegmentedFilter dạng link, mỗi lần một danh sách (mỗi màn hình một việc) */
+.cat-seg { margin-bottom: var(--sp-4); }
+.cat-sec:focus { outline: none; }
+.cat-sec > .notice { margin-bottom: var(--sp-4); }
+</style>
+</head>
+<body>
+
+<!-- Bộ icon (SVG nội tuyến). Ảnh tạm theo dòng chảy dùng làm ảnh xem trước của file đã tải lên. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <pattern id="meander" width="10" height="10" patternUnits="userSpaceOnUse">
+      <path d="M0 9.5H10M8.5 9.5V.5H1.5V6.5H5.5V3.5" fill="none" stroke="#8A6A1F" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 5.5l6.5 6.5L9 18.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="M15 5.5L8.5 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M5.5 9l6.5 6.5L18.5 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4.8 19.5c1.1-3.6 3.8-5.4 7.2-5.4s6.1 1.8 7.2 5.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3.8 12.6V4.8a1 1 0 0 1 1-1h7.8l7.6 7.6a1 1 0 0 1 0 1.4l-6.8 6.8a1 1 0 0 1-1.4 0z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="8.3" cy="8.3" r="1.5" fill="currentColor"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 4l8.5 4.5L12 13 3.5 8.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M3.5 12.5L12 17l8.5-4.5M3.5 16.5L12 21l8.5-4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 7h11M9 12h11M9 17h11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="5" cy="7" r="1.2" fill="currentColor"/><circle cx="5" cy="12" r="1.2" fill="currentColor"/><circle cx="5" cy="17" r="1.2" fill="currentColor"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.5c-1.8-1.4-4.6-2-8-1.8v13c3.4-.2 6.2.4 8 1.8 1.8-1.4 4.6-2 8-1.8v-13c-3.4-.2-6.2.4-8 1.8zM12 6.5v13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-page" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 9h8M8 13h8M8 17h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-quote" viewBox="0 0 24 24"><path d="M5 6.5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-8l-4 3v-3H5a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 10.5h8M8 13.5h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="9" cy="10" r="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M4 17l5-4.5 3.5 3 3-2.5 4.5 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 17.5V6l10-2v11.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="6.5" cy="17.5" r="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="16.5" cy="15.5" r="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4L18 18M6 18l1.6-1.6M16.4 7.6L18 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3L4.5 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.5 4.5V9H9M12 8v4.3l2.8 1.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 4.5H6a1.5 1.5 0 0 0-1.5 1.5v12A1.5 1.5 0 0 0 6 19.5h4M14.5 8l4 4-4 4M18.5 12H9.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4.5h5.5V10M19.5 4.5L11 13M17.5 13.5v4a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 12.3l2.7 2.7L16.2 9.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2.4"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 7.5v5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="16.3" r="1.1" fill="currentColor"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 11v5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="7.8" r="1.1" fill="currentColor"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.8h5V7M6.5 7l.8 12.2a1 1 0 0 0 1 .8h7.4a1 1 0 0 0 1-.8L17.5 7M10 11v5.5M14 11v5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15.5V4.5M7.5 9L12 4.5 16.5 9M4.5 15v3a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5v-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5a.8.8 0 0 0-1.2.7z" fill="currentColor"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6.5" y="5" width="3.8" height="14" rx="1" fill="currentColor"/><rect x="13.7" y="5" width="3.8" height="14" rx="1" fill="currentColor"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3L19.5 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M19.5 4.5V9H15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.8 12S6 5.8 12 5.8 21.2 12 21.2 12 18 18.2 12 18.2 2.8 12 2.8 12z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4.5 10.8L12 4.5l7.5 6.3V19a1 1 0 0 1-1 1h-4v-5.5h-5V20h-4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4.5 19.5l1-4.2L15.8 5a1.8 1.8 0 0 1 2.5 0l.7.7a1.8 1.8 0 0 1 0 2.5L8.7 18.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M13.5 7.3l3.2 3.2" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-reorder" viewBox="0 0 24 24"><path d="M8 19V5M4.5 8.5L8 5l3.5 3.5M16 5v14M12.5 15.5L16 19l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-boundary" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6 6l12 12" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+
+  <symbol id="art-greek" viewBox="0 0 100 120">
+    <rect x="6" y="8" width="88" height="10" fill="url(#meander)"/>
+    <rect x="6" y="102" width="88" height="10" fill="url(#meander)"/>
+    <g fill="none" stroke="#8A6A1F" stroke-width="1.2">
+      <circle cx="50" cy="60" r="30"/>
+      <circle cx="50" cy="60" r="21"/>
+      <path d="M71 60H80M68.19 70.5L75.98 75M60.5 78.19L65 85.98M50 81V90M39.5 78.19L35 85.98M31.81 70.5L24.02 75M29 60H20M31.81 49.5L24.02 45M39.5 41.81L35 34.02M50 39V30M60.5 41.81L65 34.02M68.19 49.5L75.98 45"/>
+    </g>
+    <circle cx="50" cy="60" r="5" fill="#C9A24B" stroke="#8A6A1F" stroke-width="1"/>
+  </symbol>
+  <symbol id="art-egyptian" viewBox="0 0 100 120">
+    <g fill="none" stroke="#8A6A1F" stroke-width="1.6" stroke-linecap="round">
+      <ellipse cx="50" cy="22" rx="4.6" ry="6"/>
+      <path d="M50 28V44M43 31H57"/>
+    </g>
+    <g fill="none" stroke="#8A6A1F" stroke-width="2.6" stroke-linecap="round">
+      <path d="M38 54H8M38 60H11M38 66H15M38 72H20M38 78H26"/>
+      <path d="M62 54H92M62 60H89M62 66H85M62 72H80M62 78H74"/>
+    </g>
+    <circle cx="50" cy="64" r="11" fill="#C9A24B" stroke="#8A6A1F" stroke-width="1.2"/>
+    <path d="M26 100l4-3 4 3 4-3 4 3 4-3 4 3 4-3 4 3 4-3 4 3 4-3 4 3" fill="none" stroke="#8A6A1F" stroke-width="1.4" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="art-chinese" viewBox="0 0 100 120">
+    <circle cx="50" cy="61" r="44" fill="none" stroke="#C9A24B" stroke-width="1"/>
+    <g fill="#8A6A1F">
+      <rect x="25" y="30" width="21" height="6" rx="1"/><rect x="54" y="30" width="21" height="6" rx="1"/>
+      <rect x="25" y="42" width="21" height="6" rx="1"/><rect x="54" y="42" width="21" height="6" rx="1"/>
+      <rect x="25" y="54" width="21" height="6" rx="1"/><rect x="54" y="54" width="21" height="6" rx="1"/>
+      <rect x="25" y="70" width="50" height="6" rx="1"/>
+      <rect x="25" y="82" width="50" height="6" rx="1"/>
+      <rect x="25" y="94" width="50" height="6" rx="1"/>
+    </g>
+  </symbol>
+</svg>
+
+<a class="skip-link" href="#main">Bỏ qua tới nội dung chính</a>
+
+<header class="admin-bar">
+  <div class="admin-bar-row">
+    <a class="brand" href="index.html" aria-label="The Masters Tarot, trang đầu quản trị">
+      <span class="wordmark">The Masters Tarot</span>
+      <span class="brand-tag">Quản trị</span>
+    </a>
+    <p class="bar-user"><span class="user-email" data-ph>chu-du-an@example.com</span><span class="user-role">Chủ dự án</span></p>
+    <a class="btn btn-ghost btn-sm bar-logout" href="/cdn-cgi/access/logout" data-route="/cdn-cgi/access/logout (đăng xuất của Cloudflare Access)">
+      <svg class="icon" aria-hidden="true"><use href="#i-logout"/></svg> Đăng xuất
+    </a>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="admin-nav">
+      <span class="menu-label">Menu</span>
+      <svg class="icon i-menu" aria-hidden="true"><use href="#i-menu"/></svg>
+      <svg class="icon i-close" aria-hidden="true"><use href="#i-close"/></svg>
+    </button>
+  </div>
+</header>
+
+<div class="admin-shell">
+  <nav id="admin-nav" class="admin-nav" aria-label="Các mục quản trị">
+    <ul class="nav-list">
+      <li><a class="nav-link" href="index.html"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg> Trang đầu</a></li>
+      <li data-reader-only hidden><a class="nav-link" href="reader-edit.html?id=meo"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg> Hồ sơ của tôi</a></li>
+    </ul>
+    <div>
+      <p class="nav-group-title">Reader và gói</p>
+      <ul class="nav-list">
+        <li><a class="nav-link" href="readers.html"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg> Reader</a></li>
+        <li><a class="nav-link" href="packages.html"><svg class="icon" aria-hidden="true"><use href="#i-tag"/></svg> Gói dịch vụ</a></li>
+        <li><a class="nav-link" href="catalog.html" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg> Danh mục</a></li>
+      </ul>
+    </div>
+    <div>
+      <p class="nav-group-title">Nội dung trang</p>
+      <ul class="nav-list">
+        <li><a class="nav-link" href="topics.html"><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg> Chủ đề</a></li>
+        <li><a class="nav-link" href="guides.html"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg> Hướng dẫn trải bài</a></li>
+        <li><a class="nav-link" href="content.html"><svg class="icon" aria-hidden="true"><use href="#i-page"/></svg> Nội dung chung</a></li>
+        <li><a class="nav-link" href="blessings.html"><svg class="icon" aria-hidden="true"><use href="#i-quote"/></svg> Thông điệp vũ trụ</a></li>
+      </ul>
+    </div>
+    <div>
+      <p class="nav-group-title">Tệp và hệ thống</p>
+      <ul class="nav-list">
+        <li><a class="nav-link" href="media.html"><svg class="icon" aria-hidden="true"><use href="#i-image"/></svg> Thư viện ảnh và audio</a></li>
+        <li data-owner-only><a class="nav-link" href="settings.html"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg> Cài đặt chung</a></li>
+        <li><a class="nav-link" href="history.html"><svg class="icon" aria-hidden="true"><use href="#i-history"/></svg> Nhật ký thay đổi</a></li>
+      </ul>
+    </div>
+    <div class="nav-foot">
+      <p class="nav-user"><span class="user-email" data-ph>chu-du-an@example.com</span><span class="user-role">Chủ dự án</span></p>
+      <a class="nav-link" href="../home.html" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg> Xem website <span class="sr-only">(mở tab mới)</span></a>
+      <a class="nav-link" href="/cdn-cgi/access/logout" data-route="/cdn-cgi/access/logout (đăng xuất của Cloudflare Access)"><svg class="icon" aria-hidden="true"><use href="#i-logout"/></svg> Đăng xuất</a>
+    </div>
+  </nav>
+
+  <main id="main" class="admin-main">
+<div class="page">
+      <div class="page-head">
+        <h1 class="page-title">Danh mục</h1>
+        <p class="page-lead">Các danh sách dùng chung cho hồ sơ Reader và gói. Mỗi dòng lưu riêng: bấm Sửa, đổi chữ, bấm Lưu là lên website ngay.</p>
+      </div>
+
+      <p class="sr-only" role="status" id="load-status"></p>
+
+      <div class="notice notice--error load-error" id="load-error" role="alert" hidden>
+        <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>
+        <div class="notice-body">
+          <p class="notice-title">Chưa tải được danh mục</p>
+          <p>Kiểm tra wifi hoặc 4G rồi tải lại. Nếu vẫn lỗi, gửi mã này cho người bảo trì kỹ thuật: <strong data-ph>req-2b81d4c0</strong>.</p>
+          <div class="notice-actions"><button type="button" class="btn btn-outline btn-sm" id="btn-reload"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg> Tải lại</button></div>
+        </div>
+      </div>
+
+      <div id="skeleton" class="skel-page" aria-hidden="true" hidden>
+        <div class="skel skel-input" style="height:54px"></div>
+        <div class="skel-panel"><span class="skel skel-title"></span><span class="skel skel-label" style="width:80%"></span>
+        <div class="cl-skel" aria-hidden="true"><div class="skel-row"><span class="skel skel-label" style="width:60%"></span><span class="skel skel-input" style="height:44px"></span></div><div class="skel-row"><span class="skel skel-label" style="width:60%"></span><span class="skel skel-input" style="height:44px"></span></div><div class="skel-row"><span class="skel skel-label" style="width:60%"></span><span class="skel skel-input" style="height:44px"></span></div></div></div>
+      </div>
+
+      <div id="catalog">
+        <nav class="seg cat-seg" aria-label="Chọn danh mục">
+          <a href="#dong-chay" data-tab="dong-chay">Dòng chảy</a>
+          <a href="#cong-cu" data-tab="cong-cu">Công cụ</a>
+          <a href="#nhom-dich-vu" data-tab="nhom-dich-vu">Nhóm dịch vụ</a>
+        </nav>
+
+        <section class="panel cat-sec" id="s-dong-chay" aria-labelledby="h-dong-chay" tabindex="-1">
+          <div class="panel-head">
+            <h2 class="panel-title" id="h-dong-chay">Dòng chảy</h2>
+            <p class="panel-desc">Dòng huyền học của Reader. Tên và nhân vật hiện trên thẻ Reader và trên trang gói, vd. “Trung Hoa, Đạo Trương Quả Lão”. Mỗi Reader chọn dòng chảy trong hồ sơ của mình.</p>
+          </div>
+          
+          <div class="notices cl-notices"></div>
+          <ul class="cl-rows" aria-labelledby="h-dong-chay"></ul>
+          <p class="list-empty cl-empty" hidden>Chưa có dòng chảy nào. Reader cần chọn một dòng chảy thì hồ sơ mới lưu được.</p>
+          <div class="cl-foot">
+            <button type="button" class="btn btn-outline btn-sm" data-cl-add><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg> Thêm dòng chảy</button>
+            <span class="counter cl-count"></span>
+          </div>
+        </section>
+
+        <section class="panel cat-sec" id="s-cong-cu" aria-labelledby="h-cong-cu" tabindex="-1">
+          <div class="panel-head">
+            <h2 class="panel-title" id="h-cong-cu">Công cụ</h2>
+            <p class="panel-desc">Bộ bài và công cụ Reader dùng. Ảnh của công cụ hiện trong phần chi tiết của mọi Reader dùng công cụ đó, nên một bộ bài dùng chung chỉ cần tải ảnh một lần.</p>
+          </div>
+          
+          <div class="notices cl-notices"></div>
+          <ul class="cl-rows" aria-labelledby="h-cong-cu"></ul>
+          <p class="list-empty cl-empty" hidden>Chưa có công cụ nào. Thêm công cụ để Reader chọn trong hồ sơ.</p>
+          <div class="cl-foot">
+            <button type="button" class="btn btn-outline btn-sm" data-cl-add><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg> Thêm công cụ</button>
+            <span class="counter cl-count"></span>
+          </div>
+        </section>
+
+        <section class="panel cat-sec" id="s-nhom-dich-vu" aria-labelledby="h-nhom-dich-vu" tabindex="-1">
+          <div class="panel-head">
+            <h2 class="panel-title" id="h-nhom-dich-vu">Nhóm dịch vụ</h2>
+            <p class="panel-desc">Nhóm để xếp các gói ở trang Gói dịch vụ. Mỗi gói thuộc một nhóm, chọn trong trang sửa gói.</p>
+          </div>
+          <div class="notice notice--info" data-reader-only hidden>
+            <svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>
+            <div class="notice-body"><p>Theo thoả thuận của nhóm, nhóm dịch vụ và gói do chủ dự án sửa.</p></div>
+          </div>
+          <div class="notices cl-notices"></div>
+          <ul class="cl-rows" aria-labelledby="h-nhom-dich-vu"></ul>
+          <p class="list-empty cl-empty" hidden>Chưa có nhóm dịch vụ nào. Cần ít nhất một nhóm để tạo gói.</p>
+          <div class="cl-foot">
+            <button type="button" class="btn btn-outline btn-sm" data-cl-add><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg> Thêm nhóm dịch vụ</button>
+            <span class="counter cl-count"></span>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Hộp xác nhận xoá (mục không còn được dùng) -->
+<dialog class="dlg" id="dlg-del" aria-labelledby="dlg-del-title">
+  <div class="dlg-body">
+    <h2 class="dlg-title" id="dlg-del-title">Xoá?</h2>
+    <ul class="dlg-list"></ul>
+    <p>Không hoàn tác được trên trang này. Nhật ký thay đổi vẫn giữ bản trước khi xoá.</p>
+    <div class="dlg-actions">
+      <button type="button" class="btn btn-outline" data-close-dialog="cancel">Giữ lại</button>
+      <button type="button" class="btn btn-danger-solid" data-close-dialog="confirm"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg> Xoá</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Chưa xoá được vì còn được dùng (409 IN_USE): giải thích và chỉ cách gỡ -->
+<dialog class="dlg" id="dlg-inuse" aria-labelledby="dlg-inuse-title">
+  <div class="dlg-body">
+    <h2 class="dlg-title" id="dlg-inuse-title">Chưa xoá được</h2>
+    <p class="inuse-lead"></p>
+    <ul class="dlg-list"></ul>
+    <p class="inuse-how"></p>
+    <div class="dlg-actions">
+      <button type="button" class="btn btn-ink" data-close-dialog="ok">Đã hiểu</button>
+    </div>
+  </div>
+</dialog>
+
+<div class="toast" role="status" aria-live="polite"></div>
+
+<!-- Công cụ duyệt bản mẫu: không thuộc thiết kế -->
+<div class="proto">
+  <button class="proto-toggle" type="button" aria-expanded="false" aria-controls="proto-panel">Bản mẫu</button>
+  <div id="proto-panel" class="proto-panel" hidden>
+    <p><strong>Bản mẫu /admin/catalog.</strong> Tên file ảnh, loại công cụ và giờ lưu là nội dung tạm. Bấm Sửa ở một dòng, đổi chữ rồi Lưu; kết quả lưu, xoá và sắp xếp chạy theo lựa chọn bên dưới.</p>
+    <label><input type="checkbox" id="pp-ph"> Đánh dấu nội dung tạm <span class="proto-swatch"></span></label>
+    <fieldset>
+      <legend>Vai trò người đăng nhập</legend>
+      <label><input type="radio" name="pp-role" value="owner" checked> Chủ dự án (owner)</label>
+      <label><input type="radio" name="pp-role" value="reader"> Reader (Mèo)</label>
+    </fieldset>
+    <fieldset>
+      <legend>Trạng thái trang</legend>
+      <label><input type="radio" name="pp-page" value="ready" checked> Có dữ liệu</label>
+      <label><input type="radio" name="pp-page" value="loading"> Đang tải</label>
+      <label><input type="radio" name="pp-page" value="empty"> Danh sách trống</label>
+      <label><input type="radio" name="pp-page" value="error"> Lỗi tải trang</label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Khi bấm Lưu</legend>
+      <label><input type="radio" name="pp-save" value="ok" checked> Thành công</label>
+      <label><input type="radio" name="pp-save" value="conflict"> 409 đụng độ</label>
+      <label><input type="radio" name="pp-save" value="network"> Mất mạng</label>
+      <label><input type="radio" name="pp-save" value="server"> Lỗi máy chủ</label>
+      <label><input type="radio" name="pp-save" value="session"> Hết phiên</label>
+      <label><input type="radio" name="pp-save" value="min_items"> Thiếu ảnh bộ bài (VAL-13, công cụ)</label>
+    </fieldset>
+    <label><input type="checkbox" id="pp-inuse"> Khi xác nhận xoá: máy chủ báo vừa có nơi dùng (409 IN_USE)</label>
+
+    <fieldset>
+      <legend>Kết quả tải ảnh lên</legend>
+      <label><input type="radio" name="pp-upload" value="ok" checked> Thành công</label>
+      <label><input type="radio" name="pp-upload" value="type"> Sai loại file</label>
+      <label><input type="radio" name="pp-upload" value="size"> Quá 20 MB</label>
+      <label><input type="radio" name="pp-upload" value="network"> Mất mạng giữa chừng</label>
+    </fieldset>
+    <fieldset>
+      <legend>Thử nhanh</legend>
+      <button type="button" id="pp-edit">Sửa Trung Hoa</button>
+      <button type="button" id="pp-invalid">Lỗi dữ liệu</button>
+      <button type="button" id="pp-del-used">Xoá Trung Hoa (đang dùng)</button>
+      <button type="button" id="pp-del-free">Xoá mục chưa dùng</button>
+      <button type="button" id="pp-tool">Sửa Tarot Rider (ảnh)</button>
+    </fieldset>
+  </div>
+</div>
+
+<script src="../assets/admin.js"></script>
+<script>
+/* /admin/catalog: dòng chảy (lineages), công cụ (tools + tool_photos), nhóm dịch vụ (categories).
+   Dữ liệu dưới đây mô phỏng GET từ D1; "used" là nơi đang dùng (để chặn xoá, 409 IN_USE). */
+(() => {
+  const { $, $$, showToast, getRole } = window.Admin;
+  const { esc } = CatalogList;
+  const ic = CatalogList.ic || ((id) => '<svg class="icon" aria-hidden="true"><use href="#' + id + '"/></svg>');
+  const R = { meo: { label: 'Mèo', href: 'reader-edit.html?id=meo' }, 'lan-uyen': { label: 'Lan Uyên', href: 'reader-edit.html?id=lan-uyen' }, jane: { label: 'Jane', href: 'reader-edit.html?id=jane' } };
+  /* Ảnh riêng của từng Reader và công cụ đang dùng: để kiểm tra VAL-13 khi bớt ảnh của công cụ */
+  const OWN_PHOTOS = { meo: 0, 'lan-uyen': 2, jane: 0 };
+  const READER_TOOLS = { meo: ['tarot-kinh-dich', 'buddha'], 'lan-uyen': ['tarot', 'chiem-tinh'], jane: ['tarot-rider', 'isis-oracle'] };
+  const TYPES = [['tarot_deck', 'Bộ bài Tarot'], ['oracle_deck', 'Bộ bài Oracle'], ['i_ching', 'Kinh Dịch'], ['astrology', 'Chiêm tinh, bản đồ sao'], ['other', 'Khác']];
+  const typeLabel = (t) => (TYPES.find(([v]) => v === t) || [, 'Khác'])[1];
+  const ph = (name, meta) => ({ name, meta });
+  const SEED = () => ({
+    lineages: [
+      { id: 'chinese', name: 'Trung Hoa', figure: 'Đạo Trương Quả Lão', used: [R.meo] },
+      { id: 'greek', name: 'Hy Lạp', figure: 'nữ thần Athena', used: [R['lan-uyen']] },
+      { id: 'egyptian', name: 'Ai Cập', figure: 'nữ thần Isis', used: [R.jane] },
+    ],
+    tools: [
+      { id: 'tarot-kinh-dich', name: 'Tarot Kinh Dịch', type: 'tarot_deck', art: 'chinese', used: [R.meo], photos: [ph('tarot-kinh-dich-1.webp', 'WebP, 1200 × 1500, 248 KB'), ph('tarot-kinh-dich-2.webp', 'WebP, 1200 × 1500, 231 KB')] },
+      { id: 'buddha', name: 'Bộ Buddha', type: 'oracle_deck', art: 'chinese', used: [R.meo], photos: [ph('bo-buddha.webp', 'WebP, 1200 × 1500, 266 KB')] },
+      { id: 'tarot', name: 'Tarot', type: 'tarot_deck', art: 'greek', used: [R['lan-uyen']], photos: [] },
+      { id: 'chiem-tinh', name: 'Chiêm tinh, bản đồ sao', type: 'astrology', art: 'greek', used: [R['lan-uyen']], photos: [] },
+      { id: 'tarot-rider', name: 'Tarot Rider', type: 'tarot_deck', art: 'egyptian', used: [R.jane], photos: [ph('tarot-rider.webp', 'WebP, 1200 × 1500, 254 KB')] },
+      { id: 'isis-oracle', name: 'Isis Oracle', type: 'oracle_deck', art: 'egyptian', used: [R.jane], photos: [ph('isis-oracle.webp', 'WebP, 1200 × 1500, 240 KB')] },
+    ],
+    categories: [
+      { id: 'hien-tai-va-tuong-lai', name: 'Câu hỏi cho các vấn đề hiện tại hoặc dự báo tình hình trong tương lai', used: [
+        { label: 'Tarot basic', href: 'package-edit.html?id=tarot-basic' }, { label: 'Bản đồ sao cơ bản', href: 'package-edit.html?id=ban-do-sao-co-ban' }, { label: 'Tarot chuyên sâu', href: 'package-edit.html?id=tarot-chuyen-sau' }] },
+      { id: 'vong-lap-tam-thuc', name: 'Gọi tên vòng lặp tâm thức và hỗ trợ tháo gỡ, bẻ khoá vòng lặp', used: [{ label: 'Gọi tên vòng lặp tâm thức', href: 'package-edit.html?id=goi-ten-vong-lap-tam-thuc' }] },
+      { id: 'su-menh-linh-hon', name: 'Giải mã sứ mệnh và bài học linh hồn', used: [{ label: 'Giải mã sứ mệnh và bài học linh hồn', href: 'package-edit.html?id=giai-ma-su-menh' }] },
+    ],
+  });
+  let data = SEED();
+  const names = (used) => used.map((u) => esc(u.label)).join(', ');
+  const art = (a) => '<svg viewBox="0 0 100 120" aria-hidden="true"><use href="#art-' + (a || 'greek') + '"/></svg>';
+
+  /* ---------- Tabs ---------- */
+  const TABS = ['dong-chay', 'cong-cu', 'nhom-dich-vu'];
+  const showTab = (t, focus) => {
+    if (!TABS.includes(t)) t = TABS[0];
+    TABS.forEach((x) => { $('#s-' + x).hidden = x !== t; });
+    $$('.seg a').forEach((a) => { if (a.dataset.tab === t) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+    if (focus) $('#s-' + t).focus();
+  };
+  $('.seg').addEventListener('click', (e) => {
+    const a = e.target.closest('a[data-tab]');
+    if (!a) return;
+    e.preventDefault();
+    history.replaceState(null, '', '#' + a.dataset.tab);
+    showTab(a.dataset.tab);
+  });
+  addEventListener('hashchange', () => showTab(location.hash.slice(1)));
+
+  /* ---------- Dòng chảy ---------- */
+  const lineages = CatalogList.mount({
+    root: $('#s-dong-chay'), what: 'dòng chảy', items: data.lineages,
+    reveal: () => showTab('dong-chay'),
+    fields: [
+      { key: 'name', label: 'Tên dòng chảy', max: 120, required: true, en: true, hint: 'Vd. Hy Lạp.' },
+      { key: 'figure', label: 'Nhân vật', max: 120, required: true, en: true, hint: 'Vị thần hoặc nhân vật của dòng chảy, vd. nữ thần Athena. Website hiện tên dòng chảy, rồi tới nhân vật.' },
+    ],
+    main: (it) => '<p class="cl-name">' + esc(it.name) + '</p><p class="cl-sub">' + esc(it.figure) + '</p><p class="cl-use">' + (it.used.length ? 'Dùng trong hồ sơ: ' + names(it.used) : 'Chưa có Reader nào chọn') + '</p>',
+    viewHref: () => '../ve-chung-toi.html#reader',
+    delConsequences: () => ['Dòng chảy này biến mất khỏi danh sách chọn trong hồ sơ Reader.'],
+    inUseLead: () => 'Dòng chảy này đang được chọn trong hồ sơ của:',
+    inUseHow: () => 'Mở từng hồ sơ, chọn dòng chảy khác rồi bấm Lưu, sau đó quay lại đây để xoá. Nếu chỉ muốn đổi tên, bấm Sửa thay vì xoá.',
+    raceUser: () => R.jane,
+    latest: (it) => { it.figure = it.figure; },
+  });
+
+  /* ---------- Công cụ (kèm ảnh bộ bài) ---------- */
+  let pr = null;
+  const photoTotal = (readerId, toolId, newCount) => OWN_PHOTOS[readerId] + READER_TOOLS[readerId].reduce((s, t) => {
+    if (t === toolId) return s + newCount;
+    const tool = tools.items.find((x) => x.id === t);
+    return s + (tool ? tool.photos.length : 0);
+  }, 0);
+  const toolsCfg = {
+    root: $('#s-cong-cu'), what: 'công cụ', items: data.tools,
+    reveal: () => showTab('cong-cu'),
+    newItem: () => ({ art: 'greek', photos: [] }),
+    fields: [
+      { key: 'name', label: 'Tên công cụ', max: 120, required: true, en: true, hint: 'Tên bộ bài hoặc công cụ, vd. Isis Oracle. Hiện ở mục Công cụ trên thẻ Reader.' },
+      { key: 'type', label: 'Loại', type: 'select', required: true, def: 'tarot_deck', options: TYPES, hint: 'Chọn loại gần đúng nhất; không chắc thì chọn Khác.' },
+    ],
+    thumb: (it) => it.photos.length
+      ? '<div class="cl-thumb" data-ph>' + art(it.art) + '</div>'
+      : '<div class="cl-thumb cl-thumb--empty">' + ic('i-image') + '</div>',
+    main: (it) => '<p class="cl-name">' + esc(it.name) + '</p><p class="cl-sub">' + typeLabel(it.type) + ', ' + (it.photos.length ? it.photos.length + ' ảnh bộ bài' : 'chưa có ảnh') + '</p><p class="cl-use">' + (it.used.length ? 'Dùng trong hồ sơ: ' + names(it.used) : 'Chưa có Reader nào chọn') + '</p>',
+    viewHref: (it) => '../ve-chung-toi.html#reader' + (it.used[0] ? '-' + ({ 'Mèo': 'meo', 'Lan Uyên': 'lan-uyen', 'Jane': 'jane' })[it.used[0].label] : ''),
+    delConsequences: () => ['Công cụ biến mất khỏi danh sách chọn trong hồ sơ Reader.', 'Ảnh của công cụ vẫn còn trong Thư viện ảnh và audio.'],
+    inUseLead: () => 'Công cụ này đang được chọn trong hồ sơ của:',
+    inUseHow: () => 'Mở từng hồ sơ, bỏ chọn công cụ này ở mục Công cụ rồi bấm Lưu, sau đó quay lại đây để xoá. Nếu chỉ muốn đổi tên hoặc ảnh, bấm Sửa thay vì xoá.',
+    raceUser: () => R['lan-uyen'],
+    extraEdit: {
+      html: (it, id) => "\n<fieldset class=\"field photo-block\" id=\"__ID__-photos\" tabindex=\"-1\">\n  <legend class=\"label\">Ảnh bộ bài <span class=\"opt\">(không bắt buộc)</span></legend>\n  <p class=\"hint\">__HINT__</p>\n  <div class=\"photo-list\"></div>\n  <p class=\"list-empty\">Chưa có ảnh. Reader dùng công cụ này cần có ảnh riêng thì mới hiện trên website.</p>\n  <p class=\"field-error photo-err\" id=\"__ID__-photos-err\" hidden><svg class=\"icon\" aria-hidden=\"true\"><use href=\"#i-alert\"/></svg><span></span></p>\n  <div class=\"list-foot\">\n    <button type=\"button\" class=\"btn btn-outline btn-sm\" data-photo-add><svg class=\"icon\" aria-hidden=\"true\"><use href=\"#i-plus\"/></svg> Thêm ảnh</button>\n    <span class=\"counter photo-count\"></span>\n  </div>\n</fieldset>"
+        .replace(/__ID__/g, id)
+        .replace('__HINT__', (it.used && it.used.length ? 'Hiện trong phần chi tiết của ' + names(it.used) + ' và mọi Reader chọn công cụ này sau này. ' : 'Hiện trong phần chi tiết của mọi Reader chọn công cụ này. ') + 'Thứ tự ở đây là thứ tự trên website. JPG, PNG hoặc WebP, tối đa 20 MB mỗi ảnh.'),
+      mount: (ed) => {
+        pr = PhotoRows({ root: $('#' + ed.id + '-photos'), items: (ed.item.photos || []).map((p) => Object.assign({}, p)), art: () => art(ed.item.art), newName: (n) => (CatalogList.slugify(ed.item.name || 'cong-cu') || 'cong-cu') + '-' + n + '.jpg' });
+        ed.cleanup = () => pr.stop();
+      },
+      values: () => ({ _photos: pr ? pr.get() : '' }),
+      apply: (ed, target) => { target.photos = pr.items().map((p) => ({ name: p.name, meta: p.meta })); },
+      /* VAL-13: Reader đang hiện phải còn ít nhất một ảnh bộ bài (ảnh công cụ + ảnh riêng) */
+      validate: (ed) => {
+        if (ed.isNew) return [];
+        const n = pr.items().length;
+        const hit = (ed.item.used || []).find((u) => { const rid = Object.keys(R).find((k) => R[k] === u); return rid && photoTotal(rid, ed.item.id, n) === 0; });
+        return hit ? [[$('#' + ed.id + '-photos-err'), 'Ảnh bộ bài', hit.label + ' đang hiện trên website và chỉ có ảnh bộ bài từ công cụ này. Giữ lại ít nhất một ảnh, hoặc nhờ ' + hit.label + ' thêm ảnh riêng trong hồ sơ trước.']] : [];
+      },
+      serverMinItems: (ed) => {
+        const who = (ed.item.used && ed.item.used[0]) ? ed.item.used[0].label : 'Một Reader';
+        const e = $('#' + ed.id + '-photos-err');
+        $('span', e).textContent = 'Chưa lưu được: ' + who + ' đang hiện trên website và sẽ không còn ảnh bộ bài nào. Giữ lại ít nhất một ảnh, hoặc nhờ ' + who + ' thêm ảnh riêng trong hồ sơ trước.';
+        e.hidden = false;
+        $('[data-photo-add]', ed.li).focus();
+      },
+    },
+  };
+  const tools = CatalogList.mount(toolsCfg);
+
+  /* ---------- Nhóm dịch vụ ---------- */
+  const categories = CatalogList.mount({
+    root: $('#s-nhom-dich-vu'), what: 'nhóm dịch vụ', items: data.categories,
+    reveal: () => showTab('nhom-dich-vu'),
+    fields: [{ key: 'name', label: 'Tên nhóm', max: 120, required: true, en: true, hint: 'Hiện làm tiêu đề nhóm gói ở trang Gói dịch vụ.' }],
+    main: (it) => '<p class="cl-name">' + esc(it.name) + '</p><p class="cl-use">' + (it.used.length ? it.used.length + ' gói: ' + names(it.used) : 'Chưa có gói nào') + '</p>',
+    viewHref: () => '../dich-vu.html',
+    delConsequences: () => ['Nhóm biến mất khỏi danh sách chọn nhóm trong trang sửa gói.'],
+    inUseLead: (it) => 'Nhóm này đang có ' + it.used.length + ' gói:',
+    inUseHow: () => 'Mở từng gói, chuyển sang nhóm khác hoặc xoá gói, rồi quay lại đây để xoá nhóm. Nếu chỉ muốn đổi tên, bấm Sửa thay vì xoá.',
+    raceUser: () => ({ label: 'Một gói mới', href: 'packages.html' }),
+  });
+  const LISTS = [lineages, tools, categories];
+
+  /* ---------- Trạng thái trang (Bản mẫu) ---------- */
+  const setPage = (v) => {
+    LISTS.forEach((l) => l.closeEdit());
+    $('#skeleton').hidden = v !== 'loading';
+    $('#catalog').hidden = v === 'loading' || v === 'error';
+    $('#load-error').hidden = v !== 'error';
+    $('#load-status').textContent = v === 'loading' ? 'Đang tải danh mục' : '';
+    if (v === 'empty') { lineages.setItems([]); tools.setItems([]); categories.setItems([]); }
+    if (v === 'ready') { data = SEED(); lineages.setItems(data.lineages); tools.setItems(data.tools); categories.setItems(data.categories); }
+  };
+  $$('input[name="pp-page"]').forEach((r) => r.addEventListener('change', () => setPage(r.value)));
+  $('#btn-reload').addEventListener('click', () => {
+    setPage('loading');
+    setTimeout(() => { $('input[name="pp-page"][value="ready"]').checked = true; setPage('ready'); }, 900);
+  });
+
+  /* ---------- Thử nhanh ---------- */
+  const ready = () => { if (!$('input[name="pp-page"][value="ready"]').checked) { $('input[name="pp-page"][value="ready"]').checked = true; setPage('ready'); } };
+  $('#pp-edit').addEventListener('click', () => { ready(); showTab('dong-chay'); lineages.openEdit(lineages.items[0], false); });
+  $('#pp-invalid').addEventListener('click', () => {
+    ready(); showTab('dong-chay');
+    const ed = lineages.openEdit(lineages.items[0], false);
+    const [n, f] = $$('input.input:not([lang])', ed.li);
+    n.value = ''; f.value = (f.value + ' ').repeat(9).trim();
+    n.dispatchEvent(new Event('input', { bubbles: true }));
+    window.Admin.initCounters(ed.li);
+    lineages.save();
+  });
+  $('#pp-del-used').addEventListener('click', () => { ready(); showTab('dong-chay'); lineages.del(lineages.items[0]); });
+  $('#pp-del-free').addEventListener('click', () => {
+    ready(); showTab('dong-chay');
+    if (!lineages.items.some((x) => x.id === 'thu-nghiem')) { lineages.items.push({ id: 'thu-nghiem', name: 'Dòng chảy thử nghiệm', figure: 'Nhân vật tạm', used: [] }); lineages.render(); }
+    lineages.del(lineages.items.find((x) => x.id === 'thu-nghiem'));
+  });
+  $('#pp-tool').addEventListener('click', () => { ready(); showTab('cong-cu'); tools.openEdit(tools.items.find((x) => x.id === 'tarot-rider'), false); });
+
+  showTab(location.hash.slice(1));
+})();
+</script>
+</body>
+</html>

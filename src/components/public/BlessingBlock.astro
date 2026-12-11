@@ -1,0 +1,340 @@
+---
+// Thông điệp vũ trụ của ngày (CMP-46, F-H05, F-U01, BR-15). HTML không chứa thông điệp: script
+// `src/scripts/blessing.ts` gọi `GET /api/blessing/today` rồi đặt `data-state`, `data-length`.
+// `home` (PG-01 khối 2): `#thong-diep`, `data-blessing="hide-empty"`, h2; danh sách trống thì ẩn
+// cả khối (EX-13). `page` (PG-07 khối 1): h1 + câu dẫn, lá 7:12 có số La Mã của ngày; trống hiện
+// lá trống (DS-133). Ở cả hai: đang tải là khung xương, lỗi hiện nút Thử lại, không có JavaScript
+// thì lá dừng ở "Đang mở…" + noscript (chân lá ẩn khi đang tải). Câu chữ không nói thông điệp
+// chung hay riêng từng người (Q-A22).
+import { t } from '../../i18n/t';
+
+interface Props {
+  variant: 'home' | 'page';
+}
+
+const { variant } = Astro.props;
+const page = variant === 'page';
+const titleId = page ? 'page-title' : 'blessing-title';
+---
+
+<section
+  id={page ? undefined : 'thong-diep'}
+  class:list={['blessing', 'band', page ? 'bless-page' : 'section']}
+  data-blessing={page ? '' : 'hide-empty'}
+  aria-labelledby={titleId}
+>
+  <div class="wrap">
+    {page ? (
+      <div class="bless-intro">
+        <h1 id={titleId} class="page-title">
+          {t('blessing.title')}
+        </h1>
+        <p class="page-lead">{t('blessing.lead')}</p>
+      </div>
+    ) : (
+      <h2 id={titleId} class="h2">
+        {t('blessing.title')}
+      </h2>
+    )}
+    <figure
+      class:list={['bcard', { 'bcard--page': page }]}
+      data-state="loading"
+      aria-live="polite"
+      aria-busy="true"
+      tabindex="-1"
+    >
+      {page && <p class="bcard-no" aria-hidden="true" />}
+      <div class="bcard-main">
+        <blockquote class="bcard-text"></blockquote>
+        <div class="bcard-skel" aria-hidden="true">
+          <span></span>
+          <span></span>
+          <span></span>
+        </div>
+        <p class="bcard-status meta">{t('blessing.loading')}</p>
+        <noscript>
+          <p class="meta">{t('blessing.noscript')}</p>
+        </noscript>
+        <div class="bcard-error">
+          <p>{t('blessing.error')}</p>
+          <button class="btn btn-outline btn-sm bcard-retry" type="button">
+            {t('blessing.retry')}
+          </button>
+        </div>
+        <div class="bcard-empty">
+          <p class="bcard-empty-title">{t('blessing.emptyTitle')}</p>
+          <p class="meta">{t('blessing.emptyNote')}</p>
+        </div>
+      </div>
+      <figcaption class="bcard-foot meta">
+        {t('blessing.dateLabel')} <span class="bcard-date"></span>
+      </figcaption>
+    </figure>
+    <p class:list={['meta', page ? 'bless-note' : 'measure']}>
+      {t(page ? 'blessing.pageNote' : 'blessing.homeNote')}
+    </p>
+  </div>
+</section>
+
+<script>
+  import { initBlessingBlock } from '../../scripts/blessing';
+  for (const section of document.querySelectorAll<HTMLElement>('[data-blessing]')) {
+    void initBlessingBlock(section);
+  }
+</script>
+
+<style>
+  .blessing .wrap {
+    display: grid;
+    justify-items: center;
+    gap: var(--sp-6);
+    text-align: center;
+  }
+
+  /* ---------- Lá thông điệp ---------- */
+  .bcard {
+    position: relative;
+    width: 100%;
+    max-width: 30rem;
+    min-height: 17rem;
+    display: grid;
+    grid-template-rows: 1fr auto;
+    gap: var(--sp-5);
+    margin: 0;
+    padding: var(--sp-7) var(--sp-5) var(--sp-5);
+    background: var(--paper);
+    border: 1px solid var(--gold-500);
+    border-radius: var(--r-card);
+    box-shadow: var(--shadow-lying);
+  }
+
+  .bcard::before {
+    content: '';
+    position: absolute;
+    inset: 5px;
+    pointer-events: none;
+    border: 1px solid var(--gold-300);
+    border-radius: calc(var(--r-card) - 4px);
+  }
+
+  .bcard-main {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: var(--sp-4);
+  }
+
+  .bcard-text {
+    margin: 0;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-weight: 340;
+    font-size: clamp(1.3125rem, 1.05rem + 1.1vw, 1.75rem);
+    line-height: 1.42;
+  }
+
+  .bcard-foot {
+    padding-top: var(--sp-3);
+    border-top: 1px solid var(--gold-300);
+  }
+
+  /* Ngày do script điền khi có kết quả: không để "Thông điệp ngày" trống lúc tải, khi lỗi (không có
+     ngày của API) hay không có JS. */
+  .bcard[data-state='loading'] .bcard-foot,
+  .bcard[data-state='error'] .bcard-foot,
+  .bcard[data-state='error'] .bcard-no {
+    display: none;
+  }
+
+  .bcard-skel {
+    display: none;
+    width: 100%;
+    max-width: 20rem;
+    gap: 10px;
+    justify-items: center;
+  }
+
+  .bcard-skel span {
+    display: block;
+    height: 14px;
+    width: 100%;
+    border-radius: 7px;
+    background: var(--lilac-100);
+  }
+
+  .bcard-skel span:nth-child(2) {
+    width: 88%;
+  }
+
+  .bcard-skel span:nth-child(3) {
+    width: 60%;
+  }
+
+  .bcard-status,
+  .bcard-error,
+  .bcard-empty {
+    display: none;
+  }
+
+  .bcard-error,
+  .bcard-empty {
+    gap: var(--sp-4);
+    justify-items: center;
+  }
+
+  .bcard-error p,
+  .bcard-empty {
+    max-width: 16rem;
+  }
+
+  .bcard-empty {
+    gap: var(--sp-3);
+  }
+
+  .bcard-empty-title {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: var(--fs-21);
+    font-weight: 340;
+    line-height: 1.4;
+  }
+
+  .bcard:not([data-state='ready']) .bcard-text {
+    display: none;
+  }
+
+  .bcard[data-state='loading'] .bcard-skel {
+    display: grid;
+  }
+
+  .bcard[data-state='loading'] .bcard-status {
+    display: block;
+  }
+
+  .bcard[data-state='error'] .bcard-error,
+  .bcard[data-state='empty'] .bcard-empty {
+    display: grid;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .bcard[data-state='loading'] .bcard-skel span {
+      animation: bcard-pulse 1.4s ease-in-out infinite;
+    }
+
+    .bcard[data-state='ready'] .bcard-text {
+      animation: reveal 0.6s ease-out;
+    }
+
+    @keyframes bcard-pulse {
+      50% {
+        opacity: 0.45;
+      }
+    }
+  }
+
+  /* ---------- Trang riêng (PG-07): lá 7:12 giữa dải lilac, số La Mã của ngày ---------- */
+  .bless-page {
+    padding-block: var(--sp-6) var(--sp-8);
+  }
+
+  .bless-intro {
+    display: grid;
+    justify-items: center;
+  }
+
+  .bless-intro .page-lead {
+    max-width: 26rem;
+  }
+
+  .bcard--page {
+    width: min(100%, 19rem);
+    max-width: none;
+    min-height: auto;
+    aspect-ratio: 7 / 12;
+    grid-template-rows: auto 1fr auto;
+    gap: var(--sp-4);
+    padding: var(--sp-5) var(--sp-5) var(--sp-4);
+    box-shadow: var(--shadow-lifted);
+  }
+
+  .bcard--page::before {
+    inset: 6px;
+  }
+
+  .bcard--page .bcard-text {
+    font-size: clamp(1.375rem, 1.2rem + 0.8vw, 1.75rem);
+    line-height: 1.4;
+  }
+
+  /* Ngưỡng do script đặt qua data-length (≤ 160, ≤ 420, tới 1.000 ký tự). */
+  .bcard--page[data-length='medium'] .bcard-text {
+    font-size: var(--fs-21);
+  }
+
+  .bcard--page[data-length='long'] {
+    width: min(100%, 34rem);
+    aspect-ratio: auto;
+  }
+
+  .bcard--page[data-length='long'] .bcard-text {
+    font-size: var(--fs-18);
+    font-style: normal;
+    font-weight: 380;
+    line-height: 1.6;
+    text-align: left;
+  }
+
+  /* Số của lá: chỉ trang trí, ngày đầy đủ ở chân lá. */
+  .bcard-no {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--sp-3);
+    min-height: 24px;
+    padding-top: var(--sp-2);
+    font-family: var(--font-display);
+    font-size: var(--fs-18);
+    font-weight: 460;
+    line-height: 1;
+    letter-spacing: 0.06em;
+    color: var(--gold-700);
+  }
+
+  .bcard-no::before,
+  .bcard-no::after {
+    content: '';
+    width: 28px;
+    height: 1px;
+    background: var(--gold-500);
+  }
+
+  .bcard[data-state='empty'] .bcard-no {
+    color: var(--ink-soft);
+  }
+
+  .bcard[data-state='empty'] .bcard-no::before,
+  .bcard[data-state='empty'] .bcard-no::after {
+    background: var(--gold-300);
+  }
+
+  .bless-note {
+    max-width: 26rem;
+    line-height: 1.6;
+  }
+
+  @media (min-width: 768px) {
+    .bless-page {
+      padding-block: var(--sp-7) var(--sp-9);
+    }
+
+    .bcard--page {
+      width: 21rem;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .bcard--page {
+      width: 22rem;
+    }
+  }
+</style>

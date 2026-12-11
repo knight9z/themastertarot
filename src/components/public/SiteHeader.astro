@@ -1,0 +1,233 @@
+---
+// Đầu trang dính (CMP-11, page-specifications.md mục 2.1, 2.2): wordmark về `/`, menu ngang
+// 5 mục từ 1024 px, dưới 1024 px là nút Menu mở sheet toàn màn hình (script src/scripts/nav.ts).
+import { t } from '../../i18n/t';
+import { navCurrent, PUBLIC_NAV } from '../../shared/routes';
+import Icon from './Icon.astro';
+
+interface Props {
+  current?: string;
+  messengerUrl: string | null;
+}
+
+const { current, messengerUrl } = Astro.props;
+const items = PUBLIC_NAV.map((item) => ({
+  href: item.href,
+  label: t(item.label),
+  current: navCurrent(item.href, current),
+}));
+---
+
+<header class="site-header">
+  <div class="wrap header-row">
+    <a class="wordmark" href="/" aria-label={t('site.wordmarkHome')}>
+      {t('site.wordmark')}
+    </a>
+    <nav class="nav-desktop" aria-label={t('site.nav.label')}>
+      <ul>
+        {items.map((item) => (
+          <li>
+            <a href={item.href} aria-current={item.current}>
+              {item.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+    <button
+      class="menu-btn"
+      type="button"
+      aria-expanded="false"
+      aria-controls="nav-sheet"
+      data-label-open={t('site.menu.open')}
+      data-label-close={t('site.menu.close')}
+    >
+      <span class="menu-label">{t('site.menu.open')}</span>
+      <Icon name="i-menu" class="i-menu" />
+      <Icon name="i-close" class="i-close" />
+    </button>
+  </div>
+</header>
+
+<nav id="nav-sheet" class="nav-sheet" aria-label={t('site.nav.label')} hidden>
+  <ul>
+    {items.map((item) => (
+      <li>
+        <a class="nav-item" href={item.href} aria-current={item.current}>
+          {item.label}
+          <Icon name="i-chevron-right" size={20} />
+        </a>
+      </li>
+    ))}
+  </ul>
+  {messengerUrl && (
+    <div class="nav-sheet-foot">
+      <p class="meta">{t('site.menu.ask')}</p>
+      <a class="btn btn-outline btn-block" href={messengerUrl} target="_blank" rel="noopener">
+        <Icon name="i-chat" />
+        {t('site.messengerCta')}
+        <span class="sr-only">{t('site.newTab')}</span>
+      </a>
+    </div>
+  )}
+</nav>
+
+<script>
+  import { initNav } from '../../scripts/nav';
+  initNav(document);
+</script>
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    /* Ngoại lệ duy nhất cho độ trong: nền trắng 95% có làm mờ nền. */
+    background: rgb(255 255 255 / 95%);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--lilac-100);
+  }
+
+  .header-row {
+    height: var(--header-h);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-4);
+  }
+
+  .wordmark {
+    font-family: var(--font-display);
+    font-size: 1.1875rem;
+    font-weight: 520;
+    line-height: 1;
+    letter-spacing: 0.004em;
+    text-decoration: none;
+    white-space: nowrap;
+    /* Vùng chạm ≥ 44 px (DS-70): 12 px + 19 px chữ + 12 px chỉ được 43 px. */
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding-block: 12px;
+    font-variation-settings: 'SOFT' 100;
+  }
+
+  .menu-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-2);
+    min-height: 44px;
+    padding: 0 var(--sp-3) 0 var(--sp-4);
+    background: var(--paper);
+    border: 1px solid var(--lilac-300);
+    border-radius: var(--r-pill);
+    font-size: var(--fs-14);
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .menu-btn .icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  .menu-btn .i-close,
+  .menu-btn[aria-expanded='true'] .i-menu {
+    display: none;
+  }
+
+  .menu-btn[aria-expanded='true'] .i-close {
+    display: block;
+  }
+
+  .nav-desktop {
+    display: none;
+  }
+
+  .nav-desktop ul {
+    display: flex;
+    gap: var(--sp-5);
+  }
+
+  /* Cao 44 px (DS-72). */
+  .nav-desktop a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: var(--fs-14);
+    font-weight: 500;
+    text-decoration: none;
+    border-bottom: 2px solid transparent;
+  }
+
+  .nav-desktop a:hover {
+    border-bottom-color: var(--gold-500);
+  }
+
+  /* Mục hiện tại: gạch --gold-700 (>= 3:1 trên nền trắng, WCAG 1.4.11), khác gạch rê chuột. */
+  .nav-desktop a[aria-current] {
+    border-bottom-color: var(--gold-700);
+  }
+
+  @media (min-width: 1024px) {
+    .nav-desktop {
+      display: block;
+    }
+
+    .menu-btn {
+      display: none;
+    }
+  }
+
+  .nav-sheet {
+    position: fixed;
+    inset: var(--header-h) 0 0 0;
+    z-index: 19;
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-6);
+    padding: var(--sp-5) var(--gutter) var(--sp-8);
+    background: var(--paper);
+    overflow-y: auto;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .nav-sheet:not([hidden]) {
+      animation: sheet-in 0.18s ease-out;
+    }
+  }
+
+  @keyframes sheet-in {
+    from {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 60px;
+    border-bottom: 1px solid var(--lilac-100);
+    font-family: var(--font-display);
+    font-size: var(--fs-24);
+    font-weight: 400;
+    text-decoration: none;
+  }
+
+  .nav-item .icon {
+    color: var(--gold-700);
+  }
+
+  .nav-item[aria-current] {
+    box-shadow: inset 3px 0 0 var(--gold-500);
+    padding-left: var(--sp-4);
+  }
+
+  .nav-sheet-foot {
+    display: grid;
+    gap: var(--sp-3);
+  }
+</style>

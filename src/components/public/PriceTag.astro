@@ -1,0 +1,166 @@
+---
+// Giá gói, hoặc "Liên hệ" khi chưa có giá (CMP-30, EX-11). Chưa có giá mà có link Messenger thì
+// "Liên hệ" là link Messenger; không có cả hai thì là chữ thường, không có <a> (Review Focus 1).
+// `size = 'row'` (mặc định, F53): ô giá của dòng gói, kèm đơn vị "Tối đa N câu hỏi" chỉ phụ thuộc
+// `maxQuestions` (VAL-22). Slot mặc định thay chỗ giá (ComingSoon khi gói chưa có Reader, EX-10),
+// đơn vị vẫn giữ. `size = 'page'`: giá chữ lớn của trang gói; số câu hỏi là dòng riêng của
+// PackageKeyFacts nên ở đây không hiện.
+import { t } from '../../i18n/t';
+import { formatVnd } from '../../shared/format';
+import Icon from './Icon.astro';
+
+interface Props {
+  priceVnd: number | null;
+  messengerUrl: string | null;
+  maxQuestions?: number | null;
+  size?: 'row' | 'page';
+  /** Tên gói cho tên truy cập của link "Liên hệ" ở dòng gói (CMP-29): nhiều gói chưa có giá thì
+      các link không trùng tên. */
+  packageName?: string;
+}
+
+const { priceVnd, messengerUrl, maxQuestions = null, size = 'row', packageName } = Astro.props;
+const contactLabel = packageName ? t('package.priceContactAria', { name: packageName }) : undefined;
+const replaced = Astro.slots.has('default');
+---
+
+{size === 'page' ? (
+  priceVnd !== null ? (
+    <span class="price-tag">{formatVnd(priceVnd)}</span>
+  ) : messengerUrl ? (
+    <a class="price-contact" href={messengerUrl} target="_blank" rel="noopener">
+      <span class="price-tag price-tag--contact">{t('package.priceContact')}</span>
+      <span class="price-contact-hint">
+        <Icon name="i-chat" size={20} />
+        {t('package.priceContactHint')}
+      </span>
+      <span class="sr-only">{t('site.newTab')}</span>
+    </a>
+  ) : (
+    <span class="price-tag price-tag--contact price-tag--plain">{t('package.priceContact')}</span>
+  )
+) : (
+  <span class="price-slot">
+    {replaced ? (
+      <slot />
+    ) : priceVnd !== null ? (
+      <span class="pkg-price">{formatVnd(priceVnd)}</span>
+    ) : messengerUrl ? (
+      <a
+        class="link pkg-contact"
+        href={messengerUrl}
+        target="_blank"
+        rel="noopener"
+        aria-label={contactLabel}
+      >
+        <Icon name="i-chat" size={16} />
+        {t('package.priceContact')}
+        {!contactLabel && <span class="sr-only">{t('site.newTab')}</span>}
+      </a>
+    ) : (
+      <span class="pkg-price" data-empty>
+        {t('package.priceContact')}
+      </span>
+    )}
+    {maxQuestions !== null && (
+      <span class="pkg-unit">{t('package.maxQuestions', { count: maxQuestions })}</span>
+    )}
+  </span>
+)}
+
+<style>
+  .price-slot {
+    display: grid;
+    justify-items: end;
+    gap: 2px;
+    text-align: right;
+  }
+
+  .pkg-price {
+    font-weight: 600;
+    line-height: 1.35;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pkg-price[data-empty] {
+    font-weight: 500;
+    color: var(--ink-soft);
+  }
+
+  .pkg-unit {
+    font-size: var(--fs-12);
+    line-height: 1.35;
+    color: var(--ink-soft);
+  }
+
+  .price-slot :global(.soon) {
+    justify-self: end;
+  }
+
+  /* Nằm trên lớp phủ link của dòng gói; vùng chạm 44 px không làm dòng cao thêm. */
+  .pkg-contact {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    margin-block: -10px;
+    color: var(--ink);
+  }
+
+  .pkg-contact .icon {
+    color: var(--gold-700);
+  }
+
+  /* Trang gói: số tiền chữ Fraunces 30 px, số đều cột. */
+  .price-tag {
+    /* Không ngắt giữa số dù body có overflow-wrap: anywhere. */
+    white-space: nowrap;
+    font-family: var(--font-display);
+    font-size: var(--fs-30);
+    font-weight: 420;
+    line-height: 1.1;
+    font-variant-numeric: lining-nums tabular-nums;
+    letter-spacing: -0.005em;
+  }
+
+  .price-tag--contact {
+    font-weight: 400;
+  }
+
+  .price-tag--plain {
+    color: var(--ink-soft);
+  }
+
+  .price-contact {
+    display: inline-grid;
+    gap: 2px;
+    min-height: 44px;
+    text-decoration: none;
+  }
+
+  .price-contact .price-tag {
+    text-decoration: underline;
+    text-decoration-color: var(--gold-500);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 6px;
+  }
+
+  .price-contact:hover .price-tag {
+    text-decoration-color: var(--ink);
+  }
+
+  .price-contact-hint {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-1);
+    font-size: var(--fs-14);
+    color: var(--ink-soft);
+  }
+
+  .price-contact-hint .icon {
+    color: var(--gold-700);
+  }
+</style>

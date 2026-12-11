@@ -1,0 +1,51 @@
+---
+// Danh sách mục cố định (CMP-71): mỗi mục một link ≥ 72 px mở màn hình sửa riêng ("mỗi màn hình một
+// việc"), dùng ở `/admin/guides` (ba hướng dẫn) và `/admin/content` (các khoá nội dung chung). Mỗi
+// dòng: tên (kèm thẻ, vd. "Nguyên văn"), dòng phụ, StatusPill ("Đang hiện" / "Đang trống, website
+// ẩn …"). Có `title` thì là một nhóm `section.blk-group` có h2 (Nội dung chung theo trang hiện
+// chính), danh sách nối nhãn bằng h2; không thì danh sách mang nhãn `label`. Chữ dựng sẵn ở loader.
+import type { BlockListItemView } from '../../shared/admin-views';
+
+interface Props {
+  items: BlockListItemView[];
+  /** Tiêu đề nhóm (h2). */
+  title?: string;
+  /** Id của nhóm, để h2 có id riêng khi trang có nhiều nhóm. */
+  id?: string;
+  /** Nhãn của danh sách khi không có `title`. */
+  label?: string;
+}
+
+const { items, title, id = 'blk', label } = Astro.props;
+const headingId = title ? `${id}-title` : undefined;
+const Wrapper = title ? 'section' : 'div';
+---
+
+<Wrapper class={title ? 'blk-group' : undefined} aria-labelledby={headingId}>
+  {title && (
+    <h2 class="sec-group-title" id={headingId}>
+      {title}
+    </h2>
+  )}
+  <ul class="sec-list" aria-label={title ? undefined : label} aria-labelledby={headingId}>
+    {items.map((item) => (
+      <li>
+        <a class="blk-link" href={item.href}>
+          <span class="blk-text">
+            <span class="blk-title">
+              {item.title}
+              {item.tag && <span class="tag">{item.tag}</span>}
+            </span>
+            <span class="blk-where">{item.where}</span>
+            <span class="state-pill" data-on={String(item.state.on)}>
+              {item.state.text}
+            </span>
+          </span>
+          <svg class="icon" aria-hidden="true">
+            <use href="#i-chevron-right" />
+          </svg>
+        </a>
+      </li>
+    ))}
+  </ul>
+</Wrapper>

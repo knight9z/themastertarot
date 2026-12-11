@@ -1,0 +1,22 @@
+---
+// Trang chủ (PG-01): một batch D1 qua loadHomePage, render bằng HomeContent. Title không có tiền
+// tố tên trang (PublicLayout giữ nguyên khi title là tên site).
+import HomeContent from '../components/public/HomeContent.astro';
+import { getConfig } from '../config/env';
+import { localizedPath } from '../i18n/routes';
+import { t } from '../i18n/t';
+import PublicLayout from '../layouts/PublicLayout.astro';
+import { getDb } from '../server/db/client';
+import { loadHomePage } from '../server/pages/home';
+
+const view = await loadHomePage(getDb(), getConfig(), 'vi');
+---
+
+<PublicLayout
+  title={t('site.wordmark')}
+  description={t('home.description')}
+  links={view.links}
+  current={localizedPath('home', 'vi')}
+>
+  <HomeContent view={view} />
+</PublicLayout>

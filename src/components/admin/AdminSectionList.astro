@@ -1,0 +1,46 @@
+---
+// Danh sách các mục quản trị ở `/admin` (CMP-19): ba nhóm như menu, mỗi dòng một link ≥ 72 px kèm
+// một dòng mô tả. `groups` đã lọc theo `can()` (loadAdminHome): mục cài đặt chung chỉ có khi được
+// sửa, kèm thẻ "Chỉ chủ dự án".
+import { ta } from '../../i18n/t';
+import type { AdminSectionGroup } from '../../shared/admin-sections';
+
+interface Props {
+  groups: AdminSectionGroup[];
+}
+
+const { groups } = Astro.props;
+---
+
+<div class="sections">
+  {groups.map((group, i) => (
+    <section class="sec-group" aria-labelledby={`sec-group-${i}`}>
+      <h2 class="sec-group-title" id={`sec-group-${i}`}>
+        {ta(group.title)}
+      </h2>
+      <ul class="sec-list">
+        {group.items.map((item) => (
+          <li>
+            <a class="sec-link" href={item.href}>
+              <span class="sec-icon">
+                <svg class="icon" aria-hidden="true">
+                  <use href={`#${item.icon}`} />
+                </svg>
+              </span>
+              <span class="sec-text">
+                <span class="sec-title">
+                  {ta(item.label)}
+                  {item.ownerOnly && <span class="tag">{ta('admin.ownerOnly')}</span>}
+                </span>
+                <span class="sec-desc">{ta(item.desc)}</span>
+              </span>
+              <svg class="icon" aria-hidden="true">
+                <use href="#i-chevron-right" />
+              </svg>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+</div>

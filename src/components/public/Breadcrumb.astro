@@ -1,0 +1,70 @@
+---
+// Đường quay về mục cha (CMP-13): "Gói dịch vụ > <tên gói>". Mục cuối không có link,
+// `aria-current="page"`.
+import { t } from '../../i18n/t';
+import Icon from './Icon.astro';
+
+interface Props {
+  items: { label: string; href?: string }[];
+}
+
+const { items } = Astro.props;
+---
+
+<nav class="crumbs" aria-label={t('site.breadcrumbLabel')}>
+  <ol>
+    {items.map((item, i) =>
+      i < items.length - 1 && item.href ? (
+        <li>
+          <a href={item.href}>{item.label}</a>
+          <Icon name="i-chevron-right" size={16} />
+        </li>
+      ) : (
+        <li>
+          <span aria-current="page">{item.label}</span>
+        </li>
+      ),
+    )}
+  </ol>
+</nav>
+
+<style>
+  .crumbs ol {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--sp-1);
+    font-size: var(--fs-14);
+    line-height: 1.4;
+  }
+
+  .crumbs li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-1);
+    min-width: 0;
+  }
+
+  .crumbs a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-weight: 500;
+    text-decoration: underline;
+    text-decoration-color: var(--gold-500);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 5px;
+  }
+
+  .crumbs a:hover {
+    text-decoration-color: var(--ink);
+  }
+
+  .crumbs .icon {
+    color: var(--gold-700);
+  }
+
+  .crumbs [aria-current] {
+    color: var(--ink-soft);
+  }
+</style>

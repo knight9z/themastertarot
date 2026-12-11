@@ -1,0 +1,83 @@
+---
+// Một mục nội dung chung gắn với một bước (CMP-40, F-P03 đến F-P05) ở `/quy-trinh`: thẻ số nhỏ
+// (`aria-hidden`) và dòng chữ "Bước n, ..." cho biết mục thuộc bước nào. Không truyền `step` khi
+// `process_steps` NULL: bỏ thẻ số và dòng đó, chỉ còn tiêu đề. Nền giấy hoặc `.band` do trang tính
+// theo các mục đang hiện. Từ 1024 px lưới 5fr/7fr.
+import MiniCard from './MiniCard.astro';
+
+interface Props {
+  id: string;
+  title: string;
+  step?: { n: number; label: string };
+  band?: boolean;
+}
+
+const { id, title, step, band = false } = Astro.props;
+const titleId = `${id}-title`;
+---
+
+<section id={id} class:list={['section', { band }]} aria-labelledby={titleId}>
+  <div class="wrap chapter">
+    <div class="chapter-head">
+      {step && <MiniCard value={step.n} class="chapter-mark" />}
+      <div class="chapter-titles">
+        <h2 id={titleId} class="h2">
+          {title}
+        </h2>
+        {step && <p class="chapter-step">{step.label}</p>}
+      </div>
+    </div>
+    <div class="chapter-body">
+      <slot />
+    </div>
+  </div>
+</section>
+
+<style>
+  .chapter {
+    display: grid;
+    gap: var(--sp-6);
+  }
+
+  .chapter-head {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--sp-4);
+  }
+
+  .chapter-titles {
+    display: grid;
+    gap: var(--sp-2);
+    padding-top: 2px;
+    min-width: 0;
+  }
+
+  .chapter-step {
+    font-size: var(--fs-14);
+    color: var(--ink-soft);
+  }
+
+  .chapter-body {
+    display: grid;
+    gap: var(--sp-6);
+    align-content: start;
+    min-width: 0;
+  }
+
+  /* Sổ quy định, ghi chú và hàng link cùng mép phải với đoạn văn. */
+  .chapter-body > :global(*) {
+    max-width: var(--measure);
+  }
+
+  @media (min-width: 1024px) {
+    .chapter {
+      grid-template-columns: 5fr 7fr;
+      gap: var(--sp-9);
+    }
+
+    /* Cột tiêu đề hẹp: hạ cỡ h2 một bậc để tiêu đề không vỡ thành ba dòng. */
+    .chapter .h2 {
+      font-size: var(--fs-36);
+    }
+  }
+</style>

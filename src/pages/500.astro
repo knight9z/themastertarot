@@ -1,0 +1,7 @@
+---
+// Trang 500 công khai (PG-08, CMP-47): không đọc D1 để vẫn hiện được khi D1 lỗi, nên không có link
+// liên hệ (D-09). Mã sự cố là request id của middleware, trùng header `X-Request-Id`.
+import ErrorPage from '../components/public/ErrorPage.astro';
+---
+
+<ErrorPage kind="server" links={null} requestId={Astro.locals.requestId} />

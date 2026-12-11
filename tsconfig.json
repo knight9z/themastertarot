@@ -1,0 +1,19 @@
+{
+  "extends": "astro/tsconfigs/strict",
+  "include": [".astro/types.d.ts", "**/*"],
+  "exclude": [
+    "dist",
+    "docs",
+    ".superpowers",
+    ".claude",
+    ".wrangler",
+    "guide-out",
+    "test-results",
+    "playwright-report"
+  ],
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "jsxImportSource": "preact",
+    "types": ["./worker-configuration.d.ts", "@cloudflare/vitest-plugin/types"]
+  }
+}

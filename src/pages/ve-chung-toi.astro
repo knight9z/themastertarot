@@ -1,0 +1,21 @@
+---
+// Trang Về chúng tôi (PG-02): một batch D1 qua loadAboutPage, render bằng AboutContent.
+import AboutContent from '../components/public/AboutContent.astro';
+import { getConfig } from '../config/env';
+import { t } from '../i18n/t';
+import { localizedPath } from '../i18n/routes';
+import PublicLayout from '../layouts/PublicLayout.astro';
+import { getDb } from '../server/db/client';
+import { loadAboutPage } from '../server/pages/about';
+
+const view = await loadAboutPage(getDb(), getConfig(), 'vi');
+---
+
+<PublicLayout
+  title={t('about.title')}
+  description={t('about.description')}
+  links={view.links}
+  current={localizedPath('about', 'vi')}
+>
+  <AboutContent view={view} />
+</PublicLayout>

@@ -1,0 +1,120 @@
+---
+// Chủ đề áp dụng cho mọi gói và ranh giới không xem tình cảm (CMP-37, F-G11, BR-01). `topics` đã
+// lọc lại bằng `isRomanceTopic` ở loader (VAL-15). `scopeDisclaimerHtml` NULL thì hiện câu mặc
+// định trong i18n: ranh giới không bao giờ mất (ngoại lệ của "khoá NULL thì ẩn"). Không chủ đề
+// nào thì bỏ danh sách, vẫn giữ ranh giới. Không nói gì về quan hệ vợ chồng (Q-A01).
+import { t } from '../../i18n/t';
+import Icon from './Icon.astro';
+
+interface Props {
+  topics: string[];
+  scopeDisclaimerHtml: string | null;
+  /** Dòng phụ dưới tiêu đề (vd. "Áp dụng cho mọi gói." ở `/dich-vu`). */
+  note?: string;
+  /** Id của tiêu đề (đích của `aria-labelledby`). */
+  headingId?: string;
+  /** Cấp tiêu đề: `h3` khi nằm trong khối có `h2` riêng (khối Gói dịch vụ ở Trang chủ). */
+  level?: 2 | 3;
+  /** `aside` khi là cột bên của danh mục gói (PG-03). */
+  as?: 'section' | 'aside';
+  id?: string;
+  class?: string;
+}
+
+const {
+  topics,
+  scopeDisclaimerHtml,
+  note,
+  headingId = 'topics-title',
+  level = 2,
+  as: Tag = 'section',
+  id,
+  class: className,
+  ...rest
+} = Astro.props;
+const Heading = level === 3 ? 'h3' : 'h2';
+---
+
+<Tag id={id} class:list={['topics', className]} aria-labelledby={headingId} {...rest}>
+  <Heading id={headingId} class="h3">
+    {t('topics.title')}
+  </Heading>
+  {note && <p class="meta topics-note">{note}</p>}
+  {topics.length > 0 && (
+    <ul class="topic-list">
+      {topics.map((topic) => (
+        <li>{topic}</li>
+      ))}
+    </ul>
+  )}
+  <div class="boundary" role="note">
+    <Icon name="i-boundary" />
+    {scopeDisclaimerHtml !== null ? (
+      <div class="boundary-text" set:html={scopeDisclaimerHtml} />
+    ) : (
+      <div class="boundary-text">
+        <p>
+          <strong>{t('topics.boundaryLead')}</strong>
+        </p>
+        <p>{t('topics.boundaryDefault')}</p>
+      </div>
+    )}
+  </div>
+</Tag>
+
+<style>
+  .topics {
+    display: grid;
+    gap: var(--sp-5);
+    align-content: start;
+  }
+
+  .topics-note {
+    margin-top: calc(var(--sp-2) * -1);
+  }
+
+  .topic-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sp-3) var(--sp-4);
+  }
+
+  .topic-list li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    line-height: 1.35;
+  }
+
+  .topic-list li::before {
+    content: '';
+    flex: none;
+    width: 7px;
+    height: 7px;
+    background: var(--gold-500);
+    transform: rotate(45deg);
+  }
+
+  .boundary {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--sp-3);
+    padding: var(--sp-4);
+    background: var(--paper);
+    border: 1px solid var(--lilac-300);
+    border-radius: var(--r-panel);
+  }
+
+  .boundary .icon {
+    margin-top: 1px;
+  }
+
+  /* Nội dung admin (Markdown) không mang thuộc tính scope của Astro. */
+  .boundary-text :global(p + p) {
+    margin-top: var(--sp-1);
+  }
+
+  .boundary-text :global(strong) {
+    font-weight: 600;
+  }
+</style>

@@ -1,0 +1,22 @@
+---
+// Thư viện ảnh và audio (PG-21): tải nhiều file lên một lúc, xem file đang dùng ở đâu và ai tải lên,
+// xoá file không còn dùng (D-08, D-17). Trang đọc `?kind=image|audio` phía server (giá trị lạ → tất
+// cả) và render trang 1 bằng loadMediaPage; đổi bộ lọc và "Xem thêm" do island MediaLibrary đọc qua
+// `GET /api/admin/media`. Island chỉ nhận dữ liệu file (email duy nhất là người tải lên của từng file).
+import AdminPageHead from '../../components/admin/AdminPageHead.astro';
+import MediaLibrary from '../../components/admin/MediaLibrary';
+import { getConfig } from '../../config/env';
+import { ta } from '../../i18n/t';
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { loadMediaPage, parseMediaQuery } from '../../server/admin/media';
+import { pageUser } from '../../server/admin/user';
+import { getDb } from '../../server/db/client';
+
+const user = pageUser(Astro.locals);
+const view = await loadMediaPage(getDb(), getConfig(), parseMediaQuery(Astro.url.searchParams));
+---
+
+<AdminLayout title={ta('library.title')} user={user} current="media" wide>
+  <AdminPageHead title={ta('library.title')} lead={ta('library.lead')} />
+  <MediaLibrary client:load initial={view.initial} kind={view.kind} />
+</AdminLayout>

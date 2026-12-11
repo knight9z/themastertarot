@@ -1,6 +1,6 @@
 # Danh sách tính năng
 
-**Nguồn:** [website-spec.md](../website-spec.md) · **Trạng thái:** v0.4 · cập nhật 30/11/2026 theo câu trả lời vòng 2 của khách hàng · các mục GĐ, ĐX và câu hỏi mở vẫn chờ khách hàng
+**Nguồn:** [website-spec.md](../website-spec.md) · **Trạng thái:** v0.5 · cập nhật 30/11/2026 theo câu trả lời vòng 2 của khách hàng và kiến trúc đã duyệt ([docs/architecture/](../architecture/)) · các mục GĐ, ĐX và câu hỏi mở vẫn chờ khách hàng
 Nhãn XN / GĐ / ĐX: xem [requirements-analysis.md](requirements-analysis.md#cách-đọc-bộ-tài-liệu). `Q-xx` → [open-questions.md](open-questions.md).
 
 Mục 2–10 chỉ gồm tính năng **XN** và **GĐ**. Tính năng **ĐX** nằm riêng ở mục 11 và không thuộc phạm vi xây dựng cho đến khi khách hàng duyệt.
@@ -134,16 +134,22 @@ Khách có Google Form riêng và tự thiết lập form, email thông báo, la
 ## 9. Admin (quản lý nội dung)
 
 Mỗi Reader tự quản lý nội dung hồ sơ của mình trên trang quản trị (XN, Q-A05, CON-17). Khách chốt cách quản trị (XN, Q-A21, 30/11/2026):
-- Dùng trang quản trị miễn phí, không chặn quyền theo Reader. Trang quản trị miễn phí dựa trên Git không phân quyền theo từng hồ sơ; khách đã chấp nhận rủi ro này (TR-18) và các điều kiện của phương án A ([requirements-analysis.md](requirements-analysis.md) mục 6).
-- Mỗi Reader tự tạo một tài khoản GitHub miễn phí và chỉ sửa phần của mình theo thoả thuận. Mỗi lần sửa mất vài phút mới hiện lên website.
-- Chủ dự án sửa phần chung: gói, giá, các trang chung, thông điệp vũ trụ (Q-A21). Cài đặt chung (link Google Form chung, fanpage, Messenger) do người bảo trì kỹ thuật sửa trong cấu hình; cho chủ dự án tự sửa trên trang quản trị là ĐX (F-AD10).
+- Trang quản trị miễn phí, không chặn quyền theo Reader.
+- Mỗi Reader chỉ sửa phần của mình theo thoả thuận; chủ dự án sửa phần chung (gói, giá, các trang chung, thông điệp vũ trụ).
+- Rủi ro sửa nhầm: TR-18, khách đã chấp nhận.
 
-Công cụ cụ thể (trang quản trị, nơi đặt website) chưa chọn, để tới bước chọn tech stack. Người bảo trì kỹ thuật là Việt Anh (XN, Q-M19, 30/11/2026).
+Từ v0.5, nền tảng là phương án F ([requirements-analysis.md](requirements-analysis.md) mục 6; thiết kế ở [docs/architecture/](../architecture/)). Người bảo trì kỹ thuật chọn phương án này ngày 30/11/2026, thay cho phương án A:
+- Trang quản trị riêng của website, dùng tốt trên điện thoại. Người sửa đăng nhập bằng email và mã OTP, không cần tài khoản GitHub. Người bảo trì cấp quyền bằng email.
+- Sửa xong hiện lên website ngay.
+- Chủ dự án sửa cài đặt chung (link Google Form chung, fanpage, Messenger, email liên hệ) trên trang quản trị (F-AD10, mục 11). Đây là phần duy nhất có chặn quyền: chỉ chủ dự án sửa được.
+- Mọi thay đổi được ghi vào nhật ký: ai sửa, lúc nào, bản trước và sau.
+
+Người bảo trì kỹ thuật là Việt Anh (XN, Q-M19, 30/11/2026).
 
 | ID | Tính năng | Chi tiết | Loại | Ưu tiên | Nguồn |
 |---|---|---|---|---|---|
-| F-AD01 | Đăng nhập admin | Cần đăng nhập để người ngoài không sửa được nội dung. Các Reader đăng nhập để tự sửa hồ sơ của mình (Q-A05). Mỗi Reader tự tạo một tài khoản GitHub miễn phí và được chủ kho nội dung cấp quyền sửa (ai cấp quyền: chưa rõ); không chặn Reader sửa hồ sơ của Reader khác, mỗi Reader chỉ sửa phần của mình theo thoả thuận (XN, Q-A21, 30/11/2026; TR-18) | XN (Q-A05, Q-A21, 30/11/2026) | M | §III.7 |
-| F-AD02 | Quản lý Reader | Mỗi Reader tự sửa hồ sơ của mình (XN, Q-A05, CON-17); không chặn quyền theo Reader (XN, Q-A21). Thay ảnh, mô tả, file audio (XN); hai file audio là giới thiệu và hướng dẫn kết nối, có thể tải cùng một file (Q-A14). Sửa ảnh bộ bài, sở trường, công cụ, đối tượng phù hợp (GĐ). Dịch vụ riêng: Chưa làm (Q-A13). Reader không có link đặt lịch riêng (`booking_url`, VAL-24: Bỏ, Q-M22) và không cần mã Reader (VAL-12: Bỏ, Q-M22); link Google Form chung nằm ở `booking_form_url` trong cài đặt chung, người bảo trì sửa trong cấu hình (trang cài đặt cho admin: F-AD10, ĐX). Thêm hoặc bớt Reader không cần sửa code (CON-14) | XN (Q-A05, Q-A21, 30/11/2026) | M | §III.7 |
+| F-AD01 | Đăng nhập admin | Cần đăng nhập để người ngoài không sửa được nội dung. Các Reader đăng nhập để tự sửa hồ sơ của mình (Q-A05). Đăng nhập bằng email và mã OTP gửi về email; không có mật khẩu, không cần tài khoản GitHub. Người bảo trì kỹ thuật cấp quyền bằng cách thêm email (phương án F, v0.5). Không chặn Reader sửa hồ sơ của Reader khác, mỗi Reader chỉ sửa phần của mình theo thoả thuận (XN, Q-A21, 30/11/2026; TR-18) | XN (Q-A05, Q-A21, 30/11/2026) · cách đăng nhập theo phương án F (v0.5) | M | §III.7 |
+| F-AD02 | Quản lý Reader | Mỗi Reader tự sửa hồ sơ của mình (XN, Q-A05, CON-17); không chặn quyền theo Reader (XN, Q-A21). Thay ảnh, mô tả, file audio (XN); hai file audio là giới thiệu và hướng dẫn kết nối, có thể tải cùng một file (Q-A14). Sửa ảnh bộ bài, sở trường, công cụ, đối tượng phù hợp (GĐ). Dịch vụ riêng: Chưa làm (Q-A13). Reader không có link đặt lịch riêng (`booking_url`, VAL-24: Bỏ, Q-M22) và không cần mã Reader (VAL-12: Bỏ, Q-M22); link Google Form chung nằm ở `booking_form_url` trong cài đặt chung, chủ dự án sửa trên trang quản trị (F-AD10). Audio nhận MP3 và M4A (VAL-16). Thêm hoặc bớt Reader không cần sửa code (CON-14) | XN (Q-A05, Q-A21, 30/11/2026) | M | §III.7 |
 | F-AD03 | Quản lý gói và giá | Cập nhật giá (XN). Sửa mô tả gói và Reader nào nhận gói nào (GĐ). Người sửa là chủ dự án (XN, Q-A21, 30/11/2026) | XN | M | §III.7 |
 | F-AD05 | Quản lý nội dung trang | Sửa nội dung mô tả: mục tiêu, triết lý, nguyên tắc trải bài, các bước quy trình, đoạn chọn Reader bằng trực giác, danh sách chủ đề (Q-A16). Người sửa là chủ dự án (XN, Q-A21, 30/11/2026) | XN | M | §III.7 |
 | F-AD06 | Quản lý hướng dẫn trải bài và infographic | Thay nội dung hướng dẫn và ảnh infographic. Người sửa là chủ dự án, vì trang hướng dẫn là trang chung (XN, Q-A21, 30/11/2026). Mèo viết phần Kinh Dịch, UP viết phần bản đồ sao (Q-M05) | XN (Q-A21, 30/11/2026) | M | §III.7, §IV.4 |
@@ -163,7 +169,7 @@ Khách tự vận hành qua Gmail và email (CON-13, Q-A04, Q-C08). Các dòng d
 
 ## 11. Đề xuất ngoài brief (ĐX)
 
-Brief không yêu cầu các mục dưới đây. Chỉ đưa vào phạm vi khi khách hàng duyệt từng mục. Mục ghi **ĐX · Bỏ** là đề xuất khách đã loại hoặc không còn áp dụng; giữ lại để truy vết.
+Brief không yêu cầu các mục dưới đây. Chỉ đưa vào phạm vi khi khách hàng duyệt từng mục. Mục ghi **ĐX · Bỏ** là đề xuất khách đã loại hoặc không còn áp dụng; giữ lại để truy vết. Ngoại lệ: F-AD10 được làm theo quyết định của người bảo trì kỹ thuật (30/11/2026, phương án F), khi khách chưa duyệt trực tiếp.
 
 | ID | Đề xuất | Lý do đề xuất | Liên quan |
 |---|---|---|---|
@@ -177,10 +183,12 @@ Brief không yêu cầu các mục dưới đây. Chỉ đưa vào phạm vi khi
 | F-B08 | **ĐX · Bỏ (Q-M04).** Email tự động gửi Querent xác nhận đã nhận yêu cầu, nêu các bước tiếp theo | Querent biết yêu cầu đã tới. Ngoài phạm vi website (Q-M04) | INT-06 |
 | F-B09 | **ĐX · Bỏ (Q-M04).** Form mang nhận diện thương hiệu: ảnh đầu trang, màu chủ đạo | Thống nhất với website. Ngoài phạm vi website (Q-M04) | CON-04 |
 | F-AD04 | **ĐX · Bỏ (Q-A16).** Admin sửa danh sách chủ đề và số lá Tarot của từng chủ đề | Brief không yêu cầu admin sửa chủ đề. Khách chốt chủ đề chỉ là nội dung: danh sách chủ đề sửa như nội dung chung (F-AD05); số lá theo chủ đề là nội dung hướng dẫn (F-D03, F-AD06), không cần trường riêng | Q-C04, Q-A16 |
-| F-AD08 | Upload media có giới hạn dung lượng và loại file, ảnh tự nén | Tránh file quá lớn làm chậm trang (TR-10) | NFR-13 |
-| F-AD09 | Xem trước khi xuất bản | Kiểm tra trước khi lên web | — |
-| F-AD10 | Trang cài đặt: URL Google Form chung (`booking_form_url`), URL fanpage, URL m.me, email liên hệ. Entry ID điền sẵn: Bỏ (Q-M22, F-B02) | Đổi link không cần lập trình viên. Link form chung chỉ lưu một chỗ trong cài đặt chung (Q-M22, 30/11/2026). Chưa duyệt thì người bảo trì kỹ thuật (Việt Anh, Q-M19) sửa các link này trong cấu hình | INT-03, Q-M22, Q-A21 |
+| F-AD08 | Upload media có giới hạn dung lượng và loại file, ảnh tự nén | Tránh file quá lớn làm chậm trang (TR-10). Nên chốt trước khi Reader bắt đầu nhập nội dung, để Reader không phải upload lại | NFR-13, Q-M24 |
+| F-AD09 | Xem trước khi xuất bản | Kiểm tra trước khi lên web. Với phương án F, bấm lưu là lên web ngay | — |
+| F-AD10 | **ĐX · làm theo quyết định của người bảo trì kỹ thuật (30/11/2026).** Trang cài đặt: URL Google Form chung (`booking_form_url`), URL fanpage, URL m.me, email liên hệ. Chỉ chủ dự án sửa được. Entry ID điền sẵn: Bỏ (Q-M22, F-B02) | Đổi link không cần lập trình viên, không phải deploy lại. Link form chung chỉ lưu một chỗ trong cài đặt chung (Q-M22, 30/11/2026). Khách chưa duyệt trực tiếp; khi khách xác nhận thì đổi nhãn thành XN | INT-03, Q-M22, Q-A21, TD-17 |
 | F-AD12 | Tạm dừng nhận đăng ký của một Reader | Đội ngũ có thể thay đổi ("hiện tại có 3 reader") | UF-09, Q-M11, CON-14 |
+| F-AD13 | Chặn quyền theo Reader: tài khoản của Reader chỉ sửa được hồ sơ của chính mình; gói, giá và nội dung chung chỉ chủ dự án sửa | Giảm rủi ro sửa nhầm (TR-18). Ở Q-A21 khách chọn không chặn khi phương án A không làm được; với phương án F việc này tốn ít công. Hỏi lại khách: Q-A23 | Q-A21, Q-A23, TR-18, TD-12 |
+| F-AD14 | Mô tả ảnh (alt) cho media: thêm ô "Mô tả ảnh" trong thư viện media, lưu ở cột `media.alt_text` (đa ngôn ngữ); để trống thì dùng alt tự sinh từ ngữ cảnh như hiện nay. Ghi thành đề xuất theo quyết định của người bảo trì kỹ thuật (02/12/2026); không làm khi chưa được duyệt | Khả năng tiếp cận (NFR-04): infographic hướng dẫn trải bài có chữ, alt tự sinh không thay được nội dung ảnh cho người dùng trình đọc màn hình | NFR-04, F-D04, DS-97 |
 | F-O02 | **ĐX · Bỏ (Q-M04).** Mẫu email: xác nhận, hướng dẫn thanh toán, gửi kết quả, từ chối câu hỏi ngoài phạm vi | Trả lời nhanh và thống nhất. Ngoài phạm vi website (Q-M04) | UF-07 |
 
 Các đề xuất khác nằm ở tài liệu tương ứng: chỉ số thành công và chỉ tiêu NFR ([requirements-analysis.md](requirements-analysis.md)), INT-12, INT-13, logic hiển thị ([user-flows.md](user-flows.md) mục 5). INT-06, mã đăng ký và tên các trạng thái của vòng đời đăng ký (UF-07) gắn với form và vận hành, nay ngoài phạm vi website (Q-M04).

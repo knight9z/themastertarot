@@ -1,0 +1,63 @@
+---
+// Thân trang Hướng dẫn trải bài (PG-06): PageIntro (câu dẫn theo brief §IV.4.3.1; link nhảy tới
+// các mục đang hiện, còn dưới 2 mục thì bỏ hàng link), `h2` ẩn rồi một GuideSection cho mỗi hướng
+// dẫn đã viết theo thứ tự Tarot, Bản đồ sao, Kinh Dịch. Hướng dẫn chưa viết không có trong view
+// nên không render (database-design 5.11, DS-134). Không có hướng dẫn nào thì EmptyState. Khối
+// "Trước và sau khi bốc bài" (CMP-45) là ĐX chưa duyệt: không làm, trang một cột rộng tối đa 48rem.
+import { t } from '../../i18n/t';
+import { localizedPath } from '../../i18n/routes';
+import type { GuidesPageView } from '../../shared/views';
+import EmptyState from './EmptyState.astro';
+import GuideSection from './GuideSection.astro';
+import PageIntro from './PageIntro.astro';
+
+interface Props {
+  view: GuidesPageView;
+}
+
+const { view } = Astro.props;
+const { guides, links } = view;
+const jumpLinks =
+  guides.length >= 2 ? guides.map((g) => ({ label: g.title, href: `#${g.anchor}` })) : [];
+---
+
+<PageIntro title={t('guide.title')} lead={t('guide.lead')} links={jumpLinks} />
+
+<section class="section guide" aria-labelledby="methods-title">
+  <div class="wrap">
+    <div class="guide-main">
+      <h2 id="methods-title" class="sr-only">
+        {t('guide.methodsTitle')}
+      </h2>
+      {guides.length > 0 ? (
+        <div class="xp-list">
+          {guides.map((guide) => (
+            <GuideSection guide={guide} />
+          ))}
+        </div>
+      ) : (
+        <EmptyState
+          title={t('guide.empty.title')}
+          messageWithMessenger={t('guide.empty.withMessenger')}
+          messageWithoutMessenger={t('guide.empty.withoutMessenger')}
+          messengerUrl={links.messengerUrl}
+          fallbackLink={{
+            label: t('guide.empty.processLink'),
+            href: localizedPath('process', 'vi'),
+          }}
+          wide
+        />
+      )}
+    </div>
+  </div>
+</section>
+
+<style>
+  .guide {
+    padding-top: var(--sp-7);
+  }
+
+  .guide-main {
+    max-width: 48rem;
+  }
+</style>

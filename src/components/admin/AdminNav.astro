@@ -1,0 +1,76 @@
+---
+// Menu quản trị (CMP-17): một `nav#admin-nav` duy nhất, link render phía server nên dùng được khi
+// chưa có JS. Sheet dưới 1024 px (nút Menu là island AdminNavMenu), cột trái từ 1024 px.
+// "Hồ sơ của tôi" chỉ khi tài khoản gắn Reader; `groups` đã lọc theo `can()` ở AdminLayout (F-AD10).
+import { localizedPath } from '../../i18n/routes';
+import { ta, type AdminKey } from '../../i18n/t';
+import type { AdminNavKey, AdminSectionGroup } from '../../shared/admin-sections';
+import type { AdminUser } from '../../shared/api-types';
+import { ADMIN_HOME_HREF, LOGOUT_HREF, adminReaderHref } from '../../shared/routes';
+
+interface Props {
+  user: AdminUser;
+  groups: AdminSectionGroup[];
+  current: AdminNavKey | null;
+}
+
+const { user, groups, current } = Astro.props;
+
+type NavItem = { key: AdminNavKey; href: string; icon: string; label: AdminKey };
+const top: NavItem[] = [{ key: 'home', href: ADMIN_HOME_HREF, icon: 'i-home', label: 'nav.home' }];
+if (user.readerId) {
+  top.push({
+    key: 'profile',
+    href: adminReaderHref(user.readerId),
+    icon: 'i-user',
+    label: 'nav.profile',
+  });
+}
+// Danh sách đầu (không tiêu đề) rồi ba nhóm, cùng một khuôn link.
+const lists: { title: AdminKey | null; items: readonly NavItem[] }[] = [
+  { title: null, items: top },
+  ...groups,
+];
+---
+
+<nav id="admin-nav" class="admin-nav" aria-label={ta('nav.label')}>
+  {lists.map((list) => (
+    <div>
+      {list.title && <p class="nav-group-title">{ta(list.title)}</p>}
+      <ul class="nav-list">
+        {list.items.map((item) => (
+          <li>
+            <a
+              class="nav-link"
+              href={item.href}
+              aria-current={item.key === current ? 'page' : undefined}
+            >
+              <svg class="icon" aria-hidden="true">
+                <use href={`#${item.icon}`} />
+              </svg>
+              {ta(item.label)}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  ))}
+  <div class="nav-foot">
+    <p class="nav-user">
+      <span class="user-email">{user.email}</span>
+      <span class="user-role">{ta(`admin.role.${user.role}`)}</span>
+    </p>
+    <a class="nav-link" href={localizedPath('home', 'vi')} target="_blank" rel="noopener">
+      <svg class="icon" aria-hidden="true">
+        <use href="#i-eye"></use>
+      </svg>
+      {ta('admin.viewSite')} <span class="sr-only">{ta('admin.newTab')}</span>
+    </a>
+    <a class="nav-link" href={LOGOUT_HREF}>
+      <svg class="icon" aria-hidden="true">
+        <use href="#i-logout"></use>
+      </svg>
+      {ta('admin.logout')}
+    </a>
+  </div>
+</nav>

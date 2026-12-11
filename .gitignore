@@ -1,0 +1,24 @@
+.claude/worktrees/
+.superpowers/
+
+# Phụ thuộc và bản build
+node_modules/
+dist/
+.astro/
+.wrangler/
+
+# Kết quả và báo cáo của Playwright (`npm run test:e2e`)
+test-results/
+playwright-report/
+
+# Bản hướng dẫn gửi Reader (`npm run docs:guide`)
+guide-out/
+
+# Sinh bởi `npm run cf-typegen`
+worker-configuration.d.ts
+
+# Biến môi trường và secret: chỉ commit file mẫu
+.dev.vars*
+!.dev.vars.example
+.env*
+!.env.example

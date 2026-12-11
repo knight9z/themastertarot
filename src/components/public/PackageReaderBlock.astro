@@ -1,0 +1,183 @@
+---
+// Một Reader nhận gói trên trang gói (CMP-36, F-S03, F-P04): ảnh lá bài, tên, dòng chảy, link
+// "Xem hồ sơ đầy đủ"; audio giới thiệu và audio kết nối hiện thẳng trong khối (cùng file thì một
+// trình phát nhãn gộp, Q-A14); thông tin nhanh Công cụ, Sở trường, Phù hợp với (DS-127); nút Đặt
+// lịch mở Google Form chung, không có dòng phụ (DS-126). Không có mô tả dài, ảnh bộ bài, Chi tiết.
+import { t } from '../../i18n/t';
+import { localizedPath } from '../../i18n/routes';
+import { readerAnchor } from '../../shared/routes';
+import type { ReaderView } from '../../shared/views';
+import AudioPlayer from './AudioPlayer.astro';
+import BookingButton from './BookingButton.astro';
+import FactList from './FactList.astro';
+import TarotFrame from './TarotFrame.astro';
+
+interface Props {
+  reader: ReaderView;
+  /** `site_settings.booking_form_url`. */
+  bookingFormUrl: string;
+  packageName: string;
+  /** Khối không ở đầu danh sách thì ảnh tải lười. */
+  lazy?: boolean;
+}
+
+const { reader, bookingFormUrl, packageName, lazy = false } = Astro.props;
+const name = reader.displayName;
+const articleId = `goi-${readerAnchor(reader.id)}`;
+const nameId = `${articleId}-name`;
+const facts = [
+  { label: t('reader.tools'), value: reader.tools },
+  { label: t('reader.specialties'), value: reader.specialties },
+  { label: t('reader.suitedAudience'), value: reader.suitedAudience },
+];
+---
+
+<article id={articleId} class="preader" aria-labelledby={nameId}>
+  <TarotFrame
+    class="preader-art"
+    image={reader.thumbnail}
+    alt={t('reader.thumbnailAlt', { name })}
+    lazy={lazy}
+  />
+  <div class="preader-head">
+    <h3 id={nameId} class="preader-name">
+      {name}
+    </h3>
+    <p class="rcard-lineage">
+      <span class="rcard-lineage-name">{t('reader.lineage', { name: reader.lineageName })}</span>
+      {reader.lineageFigure && <span class="rcard-figure">{reader.lineageFigure}</span>}
+    </p>
+    <p class="preader-profile">
+      <a class="link" href={`${localizedPath('about', 'vi')}#${readerAnchor(reader.id)}`}>
+        {t('package.viewProfile')}
+        <span class="sr-only">{t('package.viewProfileHidden', { name })}</span>
+      </a>
+    </p>
+  </div>
+  <div class="preader-voice">
+    {reader.introIsConnection ? (
+      <AudioPlayer
+        src={reader.introAudio.url}
+        label={t('reader.introAndConnectionAudio')}
+        kind="both"
+        readerName={name}
+      />
+    ) : (
+      <AudioPlayer
+        src={reader.introAudio.url}
+        label={t('reader.introAudio')}
+        kind="intro"
+        readerName={name}
+      />
+    )}
+    {reader.connectionAudio && (
+      <AudioPlayer
+        src={reader.connectionAudio.url}
+        label={t('reader.connectionAudio')}
+        kind="connect"
+        readerName={name}
+      />
+    )}
+  </div>
+  <FactList class="preader-facts" rows={facts} />
+  <BookingButton href={bookingFormUrl} readerName={name} packageName={packageName} />
+</article>
+
+<style>
+  /* Điện thoại: lá bài 92 px bên trái tên; audio, thông tin nhanh, nút xếp dọc. */
+  .preader {
+    --art-w: 92px;
+    display: grid;
+    grid-template-columns: var(--art-w) minmax(0, 1fr);
+    grid-template-areas: 'art head' 'voice voice' 'facts facts' 'book book';
+    gap: var(--sp-5) var(--sp-4);
+  }
+
+  .preader-art {
+    grid-area: art;
+    width: var(--art-w);
+    align-self: start;
+    box-shadow: var(--shadow-lying);
+  }
+
+  .preader-head {
+    grid-area: head;
+    display: grid;
+    gap: var(--sp-2);
+    align-content: start;
+  }
+
+  .preader-name {
+    font-size: var(--fs-30);
+    font-weight: 400;
+  }
+
+  .preader-profile a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .preader-voice {
+    grid-area: voice;
+    display: grid;
+    gap: var(--sp-3);
+    align-content: start;
+  }
+
+  .preader-voice :global(.audio) {
+    width: 100%;
+  }
+
+  .preader-facts {
+    grid-area: facts;
+    align-self: start;
+  }
+
+  .preader :global(.booking) {
+    grid-area: book;
+    align-self: start;
+  }
+
+  /* Từ 600 px: lá bài thành cột trái. */
+  @media (min-width: 600px) {
+    .preader {
+      --art-w: 136px;
+      grid-template-areas: 'art head' 'art voice' 'art facts' 'art book';
+      grid-template-rows: auto auto auto 1fr;
+      column-gap: var(--sp-6);
+    }
+
+    .preader .preader-facts > :global(div) {
+      grid-template-columns: 7.5rem 1fr;
+      align-items: baseline;
+    }
+  }
+
+  @media (min-width: 768px) {
+    .preader {
+      --art-w: 160px;
+    }
+  }
+
+  /* Từ 1024 px: một Reader giữ bố cục ngang, lá lớn hơn; nhiều Reader thì mỗi Reader một cột
+     (PackageDetail đặt lưới và subgrid trên danh sách). */
+  @media (min-width: 1024px) {
+    :global(.preader-list[data-count='1']) .preader {
+      --art-w: 176px;
+    }
+
+    :global(.preader-list:not([data-count='1'])) .preader {
+      --art-w: 132px;
+      grid-row: span 5;
+      grid-template-rows: subgrid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: 'art' 'head' 'voice' 'facts' 'book';
+    }
+
+    :global(.preader-list:not([data-count='1'])) .preader .preader-facts > :global(div) {
+      grid-template-columns: none;
+      gap: 2px;
+    }
+  }
+</style>

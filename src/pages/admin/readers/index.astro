@@ -1,0 +1,54 @@
+---
+// Danh sách Reader (PG-11): dữ liệu đọc ở frontmatter bằng loadReaderListPage (T5.7), danh sách và
+// chế độ đổi thứ tự là island ReorderMode. Chưa có Reader thì khối trống, ẩn thanh thao tác.
+import AdminEmptyState from '../../../components/admin/AdminEmptyState';
+import AdminPageHead from '../../../components/admin/AdminPageHead.astro';
+import CatalogHint from '../../../components/admin/CatalogHint';
+import ReorderMode from '../../../components/admin/ReorderMode';
+import { getConfig } from '../../../config/env';
+import { ta } from '../../../i18n/t';
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { loadReaderListPage } from '../../../server/admin/readers';
+import { pageUser } from '../../../server/admin/user';
+import { getDb } from '../../../server/db/client';
+import {
+  ADMIN_CATALOG_HREF,
+  ADMIN_READER_NEW_HREF,
+  READER_LIST_HREF,
+} from '../../../shared/routes';
+
+const user = pageUser(Astro.locals);
+const view = await loadReaderListPage(getDb(), getConfig(), user);
+---
+
+<AdminLayout title={ta('readers.title')} user={user} current="readers">
+  <AdminPageHead title={ta('readers.title')} lead={ta('readers.lead')} />
+  {view.items.length === 0 ? (
+    <AdminEmptyState
+      variant="blank"
+      icon="i-user"
+      title={ta('readers.empty.title')}
+      text={ta('readers.empty.text')}
+      action={{ href: ADMIN_READER_NEW_HREF, label: ta('readers.add') }}
+    />
+  ) : (
+    <>
+      <ReorderMode
+        client:load
+        collection="readers"
+        items={view.items}
+        addHref={ADMIN_READER_NEW_HREF}
+        viewHref={READER_LIST_HREF}
+      />
+      <div class="page-foot">
+        <a class="btn btn-outline btn-sm" href={READER_LIST_HREF} target="_blank" rel="noopener">
+          <svg class="icon" aria-hidden="true">
+            <use href="#i-eye" />
+          </svg>
+          {ta('form.viewSite')} <span class="sr-only">{ta('admin.newTab')}</span>
+        </a>
+        <CatalogHint text={ta('readers.catalogHint')} href={ADMIN_CATALOG_HREF} />
+      </div>
+    </>
+  )}
+</AdminLayout>

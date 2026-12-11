@@ -1,0 +1,60 @@
+---
+// Nội dung trang đầu quản trị (PG-10), theo thứ tự: lời chào và câu nhắc, thẻ "Hồ sơ của tôi" (hoặc
+// thông báo chưa gắn hồ sơ), lời nhắc thoả thuận Q-A21, danh sách mục, nút "Xem website".
+// Dữ liệu dựng sẵn ở frontmatter của trang bằng loadAdminHome.
+import { localizedPath } from '../../i18n/routes';
+import { ta } from '../../i18n/t';
+import type { AdminHomeView } from '../../shared/admin-views';
+import { ADMIN_READERS_HREF } from '../../shared/routes';
+import AdminPageHead from './AdminPageHead.astro';
+import AdminSectionList from './AdminSectionList.astro';
+import FormNotice from './FormNotice';
+import MyProfileCard from './MyProfileCard.astro';
+
+interface Props {
+  view: AdminHomeView;
+}
+
+const { view } = Astro.props;
+const greeting = view.greetingName
+  ? ta('home.greeting', { name: view.greetingName })
+  : ta('home.greetingDefault');
+const hasPanels = view.myProfile || view.unlinked || view.agreementNote;
+---
+
+<AdminPageHead title={greeting} lead={ta('home.lead')} />
+
+{hasPanels && (
+  <div class="stack-panels">
+    {view.myProfile && <MyProfileCard profile={view.myProfile} />}
+    {view.unlinked && (
+      <FormNotice tone="info" title={ta('home.unlinked.title')}>
+        <p>{ta('home.unlinked.body')}</p>
+        <a slot="actions" class="link" href={ADMIN_READERS_HREF}>
+          {ta('home.unlinked.readers')}
+        </a>
+      </FormNotice>
+    )}
+    {view.agreementNote && (
+      <FormNotice tone="info">
+        <p>{ta('home.agreement')}</p>
+      </FormNotice>
+    )}
+  </div>
+)}
+
+<AdminSectionList groups={view.sections} />
+
+<div class="page-foot">
+  <a
+    class="btn btn-outline btn-sm"
+    href={localizedPath('home', 'vi')}
+    target="_blank"
+    rel="noopener"
+  >
+    <svg class="icon" aria-hidden="true">
+      <use href="#i-eye"></use>
+    </svg>
+    {ta('admin.viewSite')} <span class="sr-only">{ta('admin.newTab')}</span>
+  </a>
+</div>

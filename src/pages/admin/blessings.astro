@@ -1,0 +1,28 @@
+---
+// Thông điệp vũ trụ (PG-20): thêm từng thông điệp hoặc nhiều thông điệp một lúc, sửa, bật/tắt, xoá;
+// luôn còn ít nhất một thông điệp đang bật (VAL-17). Trang đọc `?filter=all|active|inactive&page=N`
+// phía server (giá trị lạ về mặc định, số trang có trần) và lấy N × 30 thông điệp mới nhất bằng
+// loadBlessingsPage; bộ lọc và "Xem thêm" là link, không có API đọc mới. Island BlessingList chỉ nhận
+// dữ liệu thông điệp, số đếm và cờ lời nhắc Q-A21 (không có email).
+import AdminPageHead from '../../components/admin/AdminPageHead.astro';
+import BlessingList from '../../components/admin/BlessingList';
+import { ta } from '../../i18n/t';
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { loadBlessingsPage, parseBlessingsQuery } from '../../server/admin/blessings';
+import { pageUser } from '../../server/admin/user';
+import { getDb } from '../../server/db/client';
+
+const user = pageUser(Astro.locals);
+const view = await loadBlessingsPage(getDb(), user, parseBlessingsQuery(Astro.url.searchParams));
+---
+
+<AdminLayout title={ta('blessings.title')} user={user} current="blessings">
+  <AdminPageHead title={ta('blessings.title')} lead={ta('blessings.lead')} />
+  <BlessingList
+    client:load
+    initial={view.initial}
+    filter={view.filter}
+    nextId={view.nextId}
+    agreementNote={view.agreementNote}
+  />
+</AdminLayout>

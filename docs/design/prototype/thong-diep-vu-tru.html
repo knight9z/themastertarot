@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF">
+<title>Thông điệp vũ trụ (bản mẫu) | The Masters Tarot</title>
+<meta name="description" content="Bản mẫu giao diện trang Thông điệp vũ trụ của The Masters Tarot. Không phải code ứng dụng.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;1,400&family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..600,0..100;1,9..144,300..600,0..100&display=swap">
+<link rel="stylesheet" href="assets/public.css">
+<style>
+/* ---------- Trang Thông điệp vũ trụ (riêng trang) ----------
+   BlessingBlock biến thể trang: lá bài 7:12 đứng giữa trang, số La Mã của ngày ở đầu lá
+   (như số của lá bài), ngày ở chân lá. Không thêm hiệu ứng lớn: chỉ dùng hiệu ứng hiện chữ sẵn có. */
+.bless-page { padding-block: var(--sp-6) var(--sp-8); }
+.bless-page .wrap { display: grid; justify-items: center; gap: var(--sp-6); text-align: center; }
+.bless-intro { display: grid; justify-items: center; }
+.bless-intro .page-lead { max-width: 26rem; }
+
+.bcard--page {
+  width: min(100%, 19rem); max-width: none; min-height: auto; aspect-ratio: 7 / 12;
+  grid-template-rows: auto 1fr auto; gap: var(--sp-4);
+  padding: var(--sp-5) var(--sp-5) var(--sp-4);
+  box-shadow: var(--shadow-lifted);
+}
+.bcard--page::before { inset: 6px; }
+.bcard--page .bcard-text { font-size: clamp(1.375rem, 1.2rem + .8vw, 1.75rem); line-height: 1.4; }
+/* Thông điệp dài (tới 1.000 ký tự, api-specification §3.8): lá bài nới rộng, bỏ tỉ lệ cố định,
+   chữ nhỏ lại và canh trái để dễ đọc. Ngưỡng do script đặt qua data-length. */
+.bcard--page[data-length="medium"] .bcard-text { font-size: var(--fs-21); }
+.bcard--page[data-length="long"] { width: min(100%, 34rem); aspect-ratio: auto; }
+.bcard--page[data-length="long"] .bcard-text { font-size: var(--fs-18); font-style: normal; font-weight: 380; line-height: 1.6; text-align: left; }
+
+/* Số của lá: số La Mã của ngày trong tháng, kẻ vàng hai bên. Chỉ trang trí, ngày đầy đủ ở chân lá. */
+.bcard-no {
+  display: flex; align-items: center; justify-content: center; gap: var(--sp-3);
+  min-height: 24px; padding-top: var(--sp-2);
+  font-family: var(--font-display); font-size: var(--fs-18); font-weight: 460; line-height: 1;
+  letter-spacing: .06em; color: var(--gold-700);
+}
+.bcard-no::before, .bcard-no::after { content: ""; width: 28px; height: 1px; background: var(--gold-500); }
+
+/* Trạng thái trống (EX-13 trên trang riêng, .bcard-empty trong public.css): số của lá nhạt màu */
+.bcard[data-state="empty"] .bcard-no { color: var(--ink-soft); }
+.bcard[data-state="empty"] .bcard-no::before, .bcard[data-state="empty"] .bcard-no::after { background: var(--gold-300); }
+
+.bless-note { max-width: 26rem; font-size: var(--fs-14); line-height: 1.6; color: var(--ink-soft); }
+
+/* Khối đi tiếp: lời dẫn | NextLinks (public.css) */
+.next-layout { display: grid; gap: var(--sp-6); }
+.next-head { display: grid; gap: var(--sp-4); max-width: var(--measure); }
+
+@media (min-width: 768px) {
+  .bless-page { padding-block: var(--sp-7) var(--sp-9); }
+  .bcard--page { width: 21rem; }
+}
+@media (min-width: 1024px) {
+  .bcard--page { width: 22rem; }
+  .next-layout { grid-template-columns: 5fr 7fr; gap: var(--sp-9); align-items: start; }
+}
+</style>
+</head>
+<body>
+
+<!-- Bộ icon và ảnh dòng chảy tạm (SVG nội tuyến) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <pattern id="meander" width="10" height="10" patternUnits="userSpaceOnUse">
+      <path d="M0 9.5H10M8.5 9.5V.5H1.5V6.5H5.5V3.5" fill="none" stroke="#8A6A1F" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5a.8.8 0 0 0-1.2.7z" fill="currentColor"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6.5" y="5" width="3.8" height="14" rx="1" fill="currentColor"/><rect x="13.7" y="5" width="3.8" height="14" rx="1" fill="currentColor"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 5.5l6.5 6.5L9 18.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M5.5 9l6.5 6.5L18.5 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20 11.5a8 8 0 0 1-11.7 7.1L4 20l1.4-4.2A8 8 0 1 1 20 11.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8.5 12.5l2.4-2.3 2.2 1.8 2.4-2.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-page" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 9h8M8 13h8M8 17h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4.5 7l7.5 6 7.5-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4.5h5.5V10M19.5 4.5L11 13M17.5 13.5v4a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-boundary" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6 6l12 12" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 11v5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="7.8" r="1.1" fill="currentColor"/></symbol>
+
+  <!-- Ảnh tạm theo dòng chảy. Reader sẽ thay bằng ảnh thật trên trang quản trị. -->
+  <symbol id="art-greek" viewBox="0 0 100 120">
+    <rect x="6" y="8" width="88" height="10" fill="url(#meander)"/>
+    <rect x="6" y="102" width="88" height="10" fill="url(#meander)"/>
+    <g fill="none" stroke="#8A6A1F" stroke-width="1.2">
+      <circle cx="50" cy="60" r="30"/>
+      <circle cx="50" cy="60" r="21"/>
+      <path d="M71 60H80M68.19 70.5L75.98 75M60.5 78.19L65 85.98M50 81V90M39.5 78.19L35 85.98M31.81 70.5L24.02 75M29 60H20M31.81 49.5L24.02 45M39.5 41.81L35 34.02M50 39V30M60.5 41.81L65 34.02M68.19 49.5L75.98 45"/>
+    </g>
+    <circle cx="50" cy="60" r="5" fill="#C9A24B" stroke="#8A6A1F" stroke-width="1"/>
+  </symbol>
+  <symbol id="art-egyptian" viewBox="0 0 100 120">
+    <g fill="none" stroke="#8A6A1F" stroke-width="1.6" stroke-linecap="round">
+      <ellipse cx="50" cy="22" rx="4.6" ry="6"/>
+      <path d="M50 28V44M43 31H57"/>
+    </g>
+    <g fill="none" stroke="#8A6A1F" stroke-width="2.6" stroke-linecap="round">
+      <path d="M38 54H8M38 60H11M38 66H15M38 72H20M38 78H26"/>
+      <path d="M62 54H92M62 60H89M62 66H85M62 72H80M62 78H74"/>
+    </g>
+    <circle cx="50" cy="64" r="11" fill="#C9A24B" stroke="#8A6A1F" stroke-width="1.2"/>
+    <path d="M26 100l4-3 4 3 4-3 4 3 4-3 4 3 4-3 4 3 4-3 4 3 4-3 4 3" fill="none" stroke="#8A6A1F" stroke-width="1.4" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="art-chinese" viewBox="0 0 100 120">
+    <circle cx="50" cy="61" r="44" fill="none" stroke="#C9A24B" stroke-width="1"/>
+    <g fill="#8A6A1F">
+      <rect x="25" y="30" width="21" height="6" rx="1"/><rect x="54" y="30" width="21" height="6" rx="1"/>
+      <rect x="25" y="42" width="21" height="6" rx="1"/><rect x="54" y="42" width="21" height="6" rx="1"/>
+      <rect x="25" y="54" width="21" height="6" rx="1"/><rect x="54" y="54" width="21" height="6" rx="1"/>
+      <rect x="25" y="70" width="50" height="6" rx="1"/>
+      <rect x="25" y="82" width="50" height="6" rx="1"/>
+      <rect x="25" y="94" width="50" height="6" rx="1"/>
+    </g>
+  </symbol>
+</svg>
+
+<a class="skip-link" href="#main">Bỏ qua tới nội dung chính</a>
+
+<header class="site-header">
+  <div class="wrap header-row">
+    <a class="wordmark" href="/" aria-label="The Masters Tarot, Trang chủ">The Masters Tarot</a>
+    <nav class="nav-desktop" aria-label="Điều hướng chính">
+      <ul>
+        <li><a href="/ve-chung-toi">Về chúng tôi</a></li>
+        <li><a href="/dich-vu">Gói dịch vụ</a></li>
+        <li><a href="/quy-trinh">Cách đăng ký</a></li>
+        <li><a href="/huong-dan-trai-bai">Hướng dẫn trải bài</a></li>
+        <li><a href="/thong-diep-vu-tru" aria-current="page">Thông điệp vũ trụ</a></li>
+      </ul>
+    </nav>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav-sheet">
+      <span class="menu-label">Menu</span>
+      <svg class="icon i-menu" aria-hidden="true"><use href="#i-menu"/></svg>
+      <svg class="icon i-close" aria-hidden="true"><use href="#i-close"/></svg>
+    </button>
+  </div>
+</header>
+
+<nav id="nav-sheet" class="nav-sheet" aria-label="Điều hướng chính" hidden>
+  <ul>
+    <li><a class="nav-item" href="/ve-chung-toi">Về chúng tôi <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></li>
+    <li><a class="nav-item" href="/dich-vu">Gói dịch vụ <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></li>
+    <li><a class="nav-item" href="/quy-trinh">Cách đăng ký <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></li>
+    <li><a class="nav-item" href="/huong-dan-trai-bai">Hướng dẫn trải bài <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></li>
+    <li><a class="nav-item" href="/thong-diep-vu-tru" aria-current="page">Thông điệp vũ trụ <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></li>
+  </ul>
+  <div class="nav-sheet-foot">
+    <p class="meta">Còn câu hỏi trước khi đặt lịch?</p>
+    <a class="btn btn-outline btn-block" href="https://m.me/" target="_blank" rel="noopener" data-route="m.me/&lt;fanpage&gt; (link Messenger trong cài đặt chung)">
+      <svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg> Nhắn qua Messenger<span class="sr-only"> (mở ở tab mới)</span>
+    </a>
+  </div>
+</nav>
+
+<main id="main">
+
+  <!-- Thông điệp vũ trụ (F-U01, BR-15). Lá bài là trọng tâm của trang.
+       Bản thật: script gọi GET /api/blessing/today rồi điền chữ vào .bcard-text.
+       Không nói mọi người cùng một thông điệp hay mỗi người một thông điệp (Q-A22 còn mở).
+       Danh sách trống (blessing = null): trang này hiện trạng thái trống, không ẩn khối như Trang chủ (EX-13). -->
+  <section class="bless-page band" data-blessing aria-labelledby="page-title">
+    <div class="wrap">
+      <div class="bless-intro">
+        <h1 id="page-title" class="page-title">Thông điệp vũ trụ</h1>
+        <p class="page-lead">Một lời nhắn nhỏ cho ngày hôm nay, do các Reader của The Masters Tarot viết.</p>
+      </div>
+
+      <figure class="bcard bcard--page" data-state="loading" aria-live="polite">
+        <p class="bcard-no" aria-hidden="true"></p>
+        <div class="bcard-main">
+          <blockquote class="bcard-text" data-ph></blockquote>
+          <div class="bcard-skel" aria-hidden="true"><span></span><span></span><span></span></div>
+          <p class="bcard-status meta">Đang mở thông điệp hôm nay</p>
+          <noscript><p class="meta">Bật JavaScript trên trình duyệt để xem thông điệp hôm nay.</p></noscript>
+          <div class="bcard-error">
+            <p>Chưa tải được thông điệp hôm nay. Kiểm tra kết nối mạng rồi thử lại.</p>
+            <button class="btn btn-outline btn-sm bcard-retry" type="button">Thử lại</button>
+          </div>
+          <div class="bcard-empty">
+            <p class="bcard-empty-title">Hôm nay chưa có thông điệp mới.</p>
+            <p class="meta">Các Reader đang chuẩn bị những thông điệp tiếp theo. Bạn quay lại sau nhé.</p>
+          </div>
+        </div>
+        <figcaption class="bcard-foot meta">Thông điệp ngày <span class="bcard-date"></span></figcaption>
+      </figure>
+
+      <p class="bless-note">Mỗi ngày một thông điệp. Thông điệp giữ nguyên suốt cả ngày, kể cả khi bạn mở lại trang. Thông điệp mới có từ 0 giờ ngày hôm sau, theo giờ Việt Nam.</p>
+    </div>
+  </section>
+
+  <!-- NextLinks: đi tiếp sang gói và Reader -->
+  <section class="section bless-next" aria-labelledby="next-title">
+    <div class="wrap next-layout">
+      <div class="next-head">
+        <h2 id="next-title" class="h2">Khi bạn muốn hỏi kỹ hơn</h2>
+        <p>Thông điệp mỗi ngày không dựa trên câu hỏi của bạn. Để được trải bài cho câu chuyện của riêng mình, hãy xem các gói và chọn một Reader.</p>
+      </div>
+      <ul class="next-list">
+        <li>
+          <a class="next-row" href="/dich-vu">
+            <span class="next-title">Các gói trải bài</span>
+            <span class="next-desc">Gói, chủ đề được xem và kết quả bạn nhận.</span>
+            <svg class="icon chev" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+          </a>
+        </li>
+        <li>
+          <a class="next-row" href="/ve-chung-toi#reader">
+            <span class="next-title">Các Reader</span>
+            <span class="next-desc">Nghe giọng và đọc hồ sơ từng Reader trước khi chọn.</span>
+            <svg class="icon chev" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+          </a>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div class="footer-brand">
+      <p class="wordmark wordmark--lg">The Masters Tarot</p>
+      <p class="meta">Trải bài Tarot và bản đồ sao từ xa.</p>
+    </div>
+    <div class="footer-ask">
+      <p>Chưa tìm thấy câu trả lời bạn cần?</p>
+      <a class="btn btn-outline" href="https://m.me/" target="_blank" rel="noopener" data-route="m.me/&lt;fanpage&gt; (link Messenger trong cài đặt chung)">
+        <svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg> Nhắn qua Messenger<span class="sr-only"> (mở ở tab mới)</span>
+      </a>
+    </div>
+    <nav class="footer-nav" aria-label="Chân trang">
+      <ul>
+        <li><a href="/ve-chung-toi">Về chúng tôi</a></li>
+        <li><a href="/dich-vu">Gói dịch vụ</a></li>
+        <li><a href="/quy-trinh">Cách đăng ký</a></li>
+        <li><a href="/huong-dan-trai-bai">Hướng dẫn trải bài</a></li>
+        <li><a href="/thong-diep-vu-tru" aria-current="page">Thông điệp vũ trụ</a></li>
+      </ul>
+    </nav>
+    <ul class="footer-contact">
+      <li><a href="https://facebook.com/" target="_blank" rel="noopener" data-route="link fanpage trong cài đặt chung"><svg class="icon" aria-hidden="true"><use href="#i-page"/></svg> Fanpage<span class="sr-only"> (mở ở tab mới)</span></a></li>
+      <li><a href="mailto:" data-route="mailto: email chung trong cài đặt chung" data-ph><svg class="icon" aria-hidden="true"><use href="#i-mail"/></svg> Email chung (đang cập nhật)</a></li>
+    </ul>
+    <p class="footer-fine meta">© 2026 The Masters Tarot</p>
+  </div>
+</footer>
+
+<div class="toast" role="status" aria-live="polite"></div>
+
+<!-- Công cụ duyệt bản mẫu: không thuộc thiết kế -->
+<div class="proto">
+  <button class="proto-toggle" type="button" aria-expanded="false" aria-controls="proto-panel">Bản mẫu</button>
+  <div id="proto-panel" class="proto-panel" hidden>
+    <p><strong>Bản mẫu Thông điệp vũ trụ.</strong> Chữ thông điệp là nội dung tạm, lấy từ danh sách mẫu; cùng một ngày luôn ra cùng một thông điệp. Danh sách trống thì trang này hiện trạng thái trống (Trang chủ thì ẩn cả khối).</p>
+    <label><input type="checkbox" id="pp-ph"> Đánh dấu nội dung tạm <span class="proto-swatch"></span></label>
+    <fieldset>
+      <legend>Thông điệp vũ trụ</legend>
+      <label><input type="radio" name="pp-bless" value="ready" checked> Có</label>
+      <label><input type="radio" name="pp-bless" value="loading"> Đang tải</label>
+      <label><input type="radio" name="pp-bless" value="error"> Lỗi</label>
+      <label><input type="radio" name="pp-bless" value="empty"> Trống</label>
+    </fieldset>
+    <fieldset>
+      <legend>Độ dài thông điệp</legend>
+      <label><input type="radio" name="pp-len" value="sample" checked> Như mẫu</label>
+      <label><input type="radio" name="pp-len" value="medium"> Vừa (khoảng 300 ký tự)</label>
+      <label><input type="radio" name="pp-len" value="long"> Dài (gần 1.000 ký tự)</label>
+    </fieldset>
+    <p>Lỗi: bấm "Thử lại" trên lá bài để tải lại.</p>
+  </div>
+</div>
+
+<script src="assets/public.js"></script>
+<script>
+/* Trang Thông điệp vũ trụ: số La Mã của ngày, cỡ chữ theo độ dài thông điệp.
+   Bản thật: hai việc đầu nằm trong BlessingBlock; phần "Độ dài" chỉ để duyệt bản mẫu. */
+(() => {
+  const { $, $$, today, pick, BLESSINGS, renderBlessing, setBlessingSource } = window.Proto;
+  const card = $('.bcard--page');
+
+  const roman = (n) => [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']]
+    .reduce((s, [v, r]) => { while (n >= v) { s += r; n -= v; } return s; }, '');
+  $('.bcard-no', card).textContent = roman(Number(today.split('/')[0]));
+
+  const SAMPLES = {
+    medium: 'Có những ngày mọi thứ dường như chậm lại. Đừng vội xem đó là bế tắc. Hạt giống vẫn đang lớn dưới lớp đất, chỉ là bạn chưa thấy mầm. Hôm nay, hãy chăm cho những việc nhỏ: một bữa ăn tử tế, một giấc ngủ đủ, một lời hỏi thăm người thân. Những điều nhỏ ấy là đất tốt cho điều lớn sắp tới.',
+    long: 'Có những ngày bạn thấy mình đứng giữa nhiều ngả đường, ngả nào cũng có lý do để đi và cũng có lý do để dừng. Hôm nay, bạn không cần chọn ngay. Hãy cho mình một khoảng lặng: tắt bớt tiếng ồn bên ngoài, ngồi yên vài phút và thở chậm lại. Hỏi bản thân: điều gì khiến mình thấy nhẹ nhõm khi nghĩ tới, và điều gì khiến lồng ngực mình thắt lại? Câu trả lời thường không đến như một tiếng chuông lớn, mà như một cảm giác rất khẽ, rất quen. Đừng so con đường của mình với người khác; mỗi người mang một bài học riêng và đi theo một nhịp riêng. Nếu hôm qua bạn đã vấp, hãy xem đó là lời nhắc chứ không phải lời phán xét. Bạn vẫn đang học, vẫn đang lớn lên, và điều đó đáng được trân trọng. Hãy viết ra một việc nhỏ bạn có thể làm ngay hôm nay để tiến gần hơn tới điều mình mong muốn, rồi làm nó với tất cả sự chân thành. Những bước nhỏ, đều đặn và tử tế, sẽ đưa bạn đi xa hơn bạn nghĩ.',
+  };
+  let lenMode = 'sample';
+
+  /* Ngưỡng cỡ chữ (data-length) do public.js đặt khi điền chữ; ở đây chỉ đổi chữ mẫu để thử độ dài */
+  setBlessingSource(() => (lenMode === 'sample' ? pick(BLESSINGS, today) : SAMPLES[lenMode]));
+
+  $$('input[name="pp-len"]').forEach((r) => r.addEventListener('change', () => {
+    lenMode = r.value;
+    const ready = $('input[name="pp-bless"][value="ready"]');
+    if (ready) ready.checked = true;
+    renderBlessing('ready');
+  }));
+})();
+</script>
+</body>
+</html>

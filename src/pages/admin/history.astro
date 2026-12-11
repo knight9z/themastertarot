@@ -1,0 +1,23 @@
+---
+// Nhật ký thay đổi (PG-23, TR-18): ai sửa gì, lúc nào, trước và sau; chỉ để xem, không có nút khôi
+// phục (ĐX). Trang đọc `?entity_type=…&actor_email=…&action=…&page=N` phía server (giá trị lạ → không
+// lọc, số trang có trần) và lấy N × 30 dòng mới nhất bằng loadHistoryPage; bộ lọc và "Xem thêm" là
+// link, không có API đọc. Reader xem được (Q-A21); giá trị của Cài đặt chung chỉ tới chủ dự án.
+import AdminPageHead from '../../components/admin/AdminPageHead.astro';
+import AuditLog from '../../components/admin/AuditLog.astro';
+import { ta } from '../../i18n/t';
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { loadHistoryPage, parseHistoryQuery } from '../../server/admin/history';
+import { pageUser } from '../../server/admin/user';
+import { getDb } from '../../server/db/client';
+
+const user = pageUser(Astro.locals);
+const view = await loadHistoryPage(getDb(), user, parseHistoryQuery(Astro.url.searchParams));
+---
+
+<AdminLayout title={ta('history.title')} user={user} current="history" wide>
+  <AdminPageHead title={ta('history.title')} lead={ta('history.lead')}>
+    <p class="meta">{ta('history.timezone')}</p>
+  </AdminPageHead>
+  <AuditLog view={view} />
+</AdminLayout>

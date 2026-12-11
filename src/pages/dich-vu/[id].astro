@@ -1,0 +1,25 @@
+---
+// Trang gói (PG-04, Q-C07): một batch D1 qua loadPackagePage. Gói không có hoặc đang tắt thì
+// loader trả `null` và route chuyển sang trang 404 chung (biến thể gói do T5.6 làm, F57).
+import PackageDetail from '../../components/public/PackageDetail.astro';
+import { getConfig } from '../../config/env';
+import { t } from '../../i18n/t';
+import PublicLayout from '../../layouts/PublicLayout.astro';
+import { getDb } from '../../server/db/client';
+import { loadPackagePage } from '../../server/pages/packages';
+import { metaDescription } from '../../shared/format';
+import { packageHref } from '../../shared/routes';
+
+const { id = '' } = Astro.params;
+const view = await loadPackagePage(getDb(), getConfig(), id, 'vi');
+if (!view) return Astro.rewrite('/404');
+---
+
+<PublicLayout
+  title={view.name}
+  description={view.summary ? metaDescription(view.summary) : t('services.description')}
+  links={view.links}
+  current={packageHref(view.id)}
+>
+  <PackageDetail view={view} />
+</PublicLayout>

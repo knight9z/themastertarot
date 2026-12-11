@@ -1,0 +1,322 @@
+---
+// Nhật ký thay đổi chỉ xem (CMP-79, PG-23), render phía server: bộ lọc GET (Nội dung, Người làm, Thao
+// tác), nhóm theo ngày giờ Việt Nam, mỗi dòng giờ, thao tác (có chữ), loại, tên mục (link, hoặc
+// "(đã xoá)"), người làm, "Xem thay đổi" Trước/Sau từng trường; cuối là LoadMore chế độ `href`, và ở
+// trần số trang là "Xem các thay đổi cũ hơn" (khung mới từ dòng cuối, kèm dòng "Đang xem các thay đổi từ
+// … trở về trước"). Tên đọc được của summary, ô Trước/Sau và nút chép có tên mục và ngày giờ của dòng,
+// để hai lần sửa cùng một mục không trùng tên. Bộ lọc áp dụng khi bấm Lọc (không tự tải lại khi đổi lựa
+// chọn, WCAG 3.2.2). Không có nút khôi phục (ĐX): ô Trước có nút "Chép lại nội dung cũ" (script nhỏ cuối
+// file, Astro đóng gói, CSP cho phép theo `script-src 'self'`).
+import { ta } from '../../i18n/t';
+import type { HistoryPageView, HistoryRowView } from '../../shared/admin-views';
+import { AUDIT_ACTIONS, ENTITY_TYPES } from '../../shared/enums';
+import { vnDateTimeDisplay } from '../../shared/dates';
+import { formatInteger } from '../../shared/format';
+import { LIMITS } from '../../shared/limits';
+import { ADMIN_HISTORY_HREF, historyAnchor } from '../../shared/routes';
+import AdminEmptyState from './AdminEmptyState';
+import LoadMore from './LoadMore';
+
+interface Props {
+  view: HistoryPageView;
+}
+
+const { view } = Astro.props;
+const { filters } = view;
+const filtered = !!(filters.entityType || filters.actorEmail || filters.action);
+const countText = view.window
+  ? ta('history.countOlder', { n: formatInteger(view.total), since: view.window.since })
+  : ta(filtered ? 'history.countFiltered' : 'history.count', { n: formatInteger(view.total) });
+const moreCount = ta('history.moreCount', {
+  shown: formatInteger(view.shown),
+  total: formatInteger(view.total),
+});
+
+/** Tên mục và ngày giờ (giờ Việt Nam) của dòng, cho tên đọc được của summary, ô Trước/Sau, nút chép. */
+const whoWhen = (row: HistoryRowView) => ({
+  name: row.entityLabel,
+  at: vnDateTimeDisplay(new Date(row.iso)),
+});
+
+const summaryOf = (row: HistoryRowView) =>
+  row.action === 'update'
+    ? ta('history.more.update', { n: row.changes.length })
+    : ta(`history.more.${row.action}`);
+const capHint = ta('history.capHint', {
+  max: formatInteger(LIMITS.historyMaxPages * LIMITS.historyPage),
+});
+---
+
+{view.hasAny ? (
+  <form
+    class="panel filters"
+    method="get"
+    action={ADMIN_HISTORY_HREF}
+    role="search"
+    aria-label={ta('history.filter.label')}
+  >
+    <div class="filter-grid">
+      <div class="field">
+        <label class="label" for="q-type">
+          {ta('history.filter.type')}
+        </label>
+        <div class="select-wrap">
+          <select class="select" id="q-type" name="entity_type">
+            <option value="">{ta('history.filter.typeAll')}</option>
+            {ENTITY_TYPES.map((type) => (
+              <option value={type} selected={filters.entityType === type}>
+                {ta(`history.type.${type}`)}
+              </option>
+            ))}
+          </select>
+          <svg class="icon" aria-hidden="true">
+            <use href="#i-chevron-down" />
+          </svg>
+        </div>
+      </div>
+      <div class="field">
+        <label class="label" for="q-who">
+          {ta('history.filter.actor')}
+        </label>
+        <div class="select-wrap">
+          <select class="select" id="q-who" name="actor_email">
+            <option value="">{ta('history.filter.actorAll')}</option>
+            {view.actors.map((actor) => (
+              <option value={actor.email} selected={filters.actorEmail === actor.email}>
+                {actor.label}
+              </option>
+            ))}
+          </select>
+          <svg class="icon" aria-hidden="true">
+            <use href="#i-chevron-down" />
+          </svg>
+        </div>
+      </div>
+      <div class="field">
+        <label class="label" for="q-act">
+          {ta('history.filter.action')}
+        </label>
+        <div class="select-wrap">
+          <select class="select" id="q-act" name="action">
+            <option value="">{ta('history.filter.actionAll')}</option>
+            {AUDIT_ACTIONS.map((action) => (
+              <option value={action} selected={filters.action === action}>
+                {ta(`history.action.${action}`)}
+              </option>
+            ))}
+          </select>
+          <svg class="icon" aria-hidden="true">
+            <use href="#i-chevron-down" />
+          </svg>
+        </div>
+      </div>
+    </div>
+    <div class="filter-foot">
+      <p class="meta" role="status">
+        {countText}
+      </p>
+      {filtered && (
+        <a class="btn btn-ghost btn-sm" href={ADMIN_HISTORY_HREF}>
+          {ta('history.filter.clear')}
+        </a>
+      )}
+      <button type="submit" class="btn btn-outline btn-sm">
+        {ta('history.filter.submit')}
+      </button>
+    </div>
+  </form>
+) : (
+  <AdminEmptyState
+    variant="blank"
+    icon="i-history"
+    title={ta('history.empty.title')}
+    text={ta('history.empty.text')}
+  />
+)}
+
+{view.window && (
+  <p class="log-window">
+    {ta('history.window', { since: view.window.since })}{' '}
+    <a class="link" href={view.window.newestHref}>
+      {ta('history.window.newest')}
+    </a>
+  </p>
+)}
+
+{view.hasAny && view.total === 0 && (
+  <AdminEmptyState
+    variant="filtered"
+    title={ta('history.emptyFiltered.title')}
+    text={ta('history.emptyFiltered.text')}
+    showAllHref={ADMIN_HISTORY_HREF}
+    showAllLabel={ta('history.filter.clear')}
+  />
+)}
+
+{view.days.map((day, dayIndex) => (
+  <section class="day" aria-labelledby={`day-${dayIndex}`}>
+    <h2 class="day-title" id={`day-${dayIndex}`}>
+      {day.label}
+    </h2>
+    <ol class="log-list">
+      {day.items.map((row) => (
+        <li class="log" id={historyAnchor(row.id)} tabindex="-1">
+          <p class="log-time">
+            <time datetime={row.iso}>{row.time}</time>
+          </p>
+          <div class="log-body">
+            <p class="log-head">
+              <span class="tag log-act" data-action={row.action}>
+                {ta(`history.action.${row.action}`)}
+              </span>
+              <span class="log-type">{ta(`history.type.${row.entityType}`)}</span>
+            </p>
+            {/* Tên mục và nhãn "(đã xoá)" trong một mảng: nhãn đứng sát tên, cách bằng margin của
+                .log-gone. Astro 7 (compressHTML: true) đổi khoảng trắng giữa hai biểu thức riêng
+                thành một dấu cách (D-21). */}
+            <p class="log-name">
+              {[
+                row.href ? (
+                  <a class="link" href={row.href}>
+                    {row.entityLabel}
+                  </a>
+                ) : (
+                  row.entityLabel
+                ),
+                row.gone && <span class="log-gone">{ta('history.gone')}</span>,
+              ]}
+            </p>
+            <p class="log-who">
+              {row.actorName
+                ? ta('history.by', { name: row.actorName, email: row.actorEmail })
+                : ta('history.byEmail', { email: row.actorEmail })}
+            </p>
+            {row.ownerOnly ? (
+              <p class="hint log-private">{ta('history.ownerOnly')}</p>
+            ) : (
+              row.changes.length > 0 && (
+                <details class="log-more">
+                  <summary>
+                    {summaryOf(row)}
+                    <span class="sr-only">{ta('history.more.of', whoWhen(row))}</span>
+                    <svg class="icon" aria-hidden="true">
+                      <use href="#i-chevron-down" />
+                    </svg>
+                  </summary>
+                  <dl class="diff">
+                    {row.changes.map((change) => (
+                      <div class="diff-row">
+                        <dt>{change.label}</dt>
+                        <dd class:list={[{ 'diff-one': row.action !== 'update' }]}>
+                          {row.action !== 'create' && (
+                            <div class="diff-side">
+                              <div
+                                class="diff-val diff-val--before"
+                                role="region"
+                                tabindex="0"
+                                aria-label={ta('history.diff.regionBefore', {
+                                  field: change.label,
+                                  ...whoWhen(row),
+                                })}
+                              >
+                                <span class="diff-k">{ta('history.diff.before')}</span>
+                                {change.before === null ? (
+                                  <span class="diff-empty">{ta('history.diff.empty')}</span>
+                                ) : (
+                                  <span class="diff-text">{change.before}</span>
+                                )}
+                              </div>
+                              {change.before !== null && (
+                                <button
+                                  type="button"
+                                  class="btn btn-ghost btn-sm diff-copy"
+                                  aria-label={ta('history.diff.copyOf', {
+                                    field: change.label,
+                                    ...whoWhen(row),
+                                  })}
+                                  data-copy-before
+                                  data-copied={ta('history.diff.copied', { field: change.label })}
+                                  data-copy-failed={ta('history.diff.copyFailed')}
+                                  hidden
+                                >
+                                  <svg class="icon" aria-hidden="true">
+                                    <use href="#i-copy" />
+                                  </svg>
+                                  {ta('history.diff.copy')}
+                                </button>
+                              )}
+                            </div>
+                          )}
+                          {row.action !== 'delete' && (
+                            <div class="diff-side">
+                              <div
+                                class="diff-val diff-val--after"
+                                role="region"
+                                tabindex="0"
+                                aria-label={ta('history.diff.regionAfter', {
+                                  field: change.label,
+                                  ...whoWhen(row),
+                                })}
+                              >
+                                <span class="diff-k">{ta('history.diff.after')}</span>
+                                {change.after === null ? (
+                                  <span class="diff-empty">{ta('history.diff.empty')}</span>
+                                ) : (
+                                  <span class="diff-text">{change.after}</span>
+                                )}
+                              </div>
+                            </div>
+                          )}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </details>
+              )
+            )}
+          </div>
+        </li>
+      ))}
+    </ol>
+  </section>
+))}
+
+{view.moreHref !== null ? (
+  <LoadMore shown={view.shown} total={view.total} href={view.moreHref} countText={moreCount} />
+) : (
+  view.shown < view.total && (
+    <div class="more-row">
+      <p class="meta">{moreCount}</p>
+      {view.olderHref && (
+        <>
+          <p class="hint">{capHint}</p>
+          <a class="btn btn-outline btn-sm" href={view.olderHref}>
+            {ta('history.older')}
+          </a>
+        </>
+      )}
+    </div>
+  )
+)}
+
+<script>
+  // "Chép lại nội dung cũ": chỉ hiện khi có JS. Không có Clipboard API hoặc trình duyệt từ chối thì báo
+  // qua Snackbar (vùng status của trang) để người dùng chọn chữ trong ô Trước rồi chép tay. JS thuần,
+  // không generic TypeScript: thư mục admin đi qua bộ biến đổi JSX của Preact
+  // (tests/unit/admin-astro-scripts.test.ts).
+  import { copyText } from './lib/clipboard';
+  import { showSnackbar } from './lib/snackbar';
+
+  for (const button of document.querySelectorAll('[data-copy-before]')) {
+    if (button instanceof HTMLButtonElement) button.hidden = false;
+  }
+  document.addEventListener('click', (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    const button = target?.closest('[data-copy-before]');
+    if (!(button instanceof HTMLButtonElement)) return;
+    const text = button.parentElement?.querySelector('.diff-text')?.textContent ?? '';
+    void copyText(text).then((ok) =>
+      showSnackbar((ok ? button.dataset.copied : button.dataset.copyFailed) ?? ''),
+    );
+  });
+</script>

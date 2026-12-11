@@ -1,0 +1,94 @@
+---
+// Reader nhận gói trên dòng gói (CMP-32): lá bài thu nhỏ 26 px + tên, dẫn tới hồ sơ Reader.
+// Ảnh thu nhỏ `aria-hidden` vì tên đã có; danh sách rỗng thì component cha thay bằng một câu.
+// Link nằm trên lớp phủ của link tên gói (`z-index: 1`), không lồng `<a>`.
+import { t } from '../../i18n/t';
+import { localizedPath } from '../../i18n/routes';
+import { readerAnchor } from '../../shared/routes';
+import type { PackageReaderChipView } from '../../shared/views';
+
+interface Props {
+  readers: PackageReaderChipView[];
+}
+
+const { readers } = Astro.props;
+const aboutPath = localizedPath('about', 'vi');
+---
+
+<ul class="rchips">
+  {readers.map((reader) => (
+    <li>
+      <a class="rchip" href={`${aboutPath}#${readerAnchor(reader.id)}`}>
+        <span class="rchip-card" aria-hidden="true">
+          <span class="rchip-art">
+            <img
+              src={reader.thumbnail.url}
+              alt=""
+              width={reader.thumbnail.width ?? undefined}
+              height={reader.thumbnail.height ?? undefined}
+              loading="lazy"
+              decoding="async"
+            />
+          </span>
+        </span>
+        <span class="rchip-name">{reader.displayName}</span>
+        <span class="sr-only">{t('package.readerChipHidden')}</span>
+      </a>
+    </li>
+  ))}
+</ul>
+
+<style>
+  .rchips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--sp-5);
+  }
+
+  .rchip {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-2);
+    min-height: 48px;
+    text-decoration: none;
+  }
+
+  .rchip-card {
+    flex: none;
+    width: 26px;
+    aspect-ratio: 7 / 12;
+    padding: 2px;
+    background: var(--paper);
+    border: 1px solid var(--gold-500);
+    border-radius: var(--r-mini);
+  }
+
+  .rchip-art {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 2px;
+    background: var(--lilac-200);
+  }
+
+  .rchip-art img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .rchip-name {
+    font-weight: 500;
+    line-height: 1.3;
+  }
+
+  .rchip:hover .rchip-name {
+    text-decoration: underline;
+    text-decoration-color: var(--gold-500);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+</style>

@@ -1,0 +1,64 @@
+---
+// Sửa hồ sơ Reader (PG-12): dữ liệu ban đầu đọc ở frontmatter bằng loadReaderEditPage; island
+// ReaderForm chỉ nhận bản ghi (không gọi API khi mở form), "Lưu lần cuối" render ở đầu trang (không
+// gửi email người lưu xuống trình duyệt). Không có hồ sơ → 404 trong khung (AccessGate).
+// `?created=1`: vừa tạo xong ở /admin/readers/new, báo "Đã tạo hồ sơ". Không chặn quyền theo
+// Reader (Q-A21): tài khoản Reader mở hồ sơ người khác chỉ thấy lời nhắc.
+import AccessGate from '../../../components/admin/AccessGate.astro';
+import AdminPageHead from '../../../components/admin/AdminPageHead.astro';
+import FormNotice from '../../../components/admin/FormNotice';
+import ReaderForm from '../../../components/admin/ReaderForm';
+import { getConfig } from '../../../config/env';
+import { ta } from '../../../i18n/t';
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { loadReaderEditPage } from '../../../server/admin/readers';
+import { pageUser } from '../../../server/admin/user';
+import { getDb } from '../../../server/db/client';
+import { ADMIN_READERS_HREF } from '../../../shared/routes';
+
+const user = pageUser(Astro.locals);
+const view = await loadReaderEditPage(getDb(), getConfig(), user, Astro.params.id ?? '');
+const reader = view?.reader?.record;
+// `Cache-Control: no-store` do middleware đặt cho mọi đường dẫn quản trị.
+if (!reader) Astro.response.status = 404;
+const created = Astro.url.searchParams.has('created');
+---
+
+{view && reader ? (
+  <AdminLayout
+    title={ta('reader.title', { name: reader.display_name })}
+    user={user}
+    current={view.mine ? 'profile' : 'readers'}
+  >
+    <AdminPageHead
+      title={ta('reader.title', { name: reader.display_name })}
+      back={{ label: ta('reader.back'), href: ADMIN_READERS_HREF }}
+      lastSaved={view.lastSaved}
+    />
+    {created && (
+      <FormNotice
+        tone="success"
+        class="page-note"
+        title={ta('reader.created.title', { name: reader.display_name })}
+      >
+        {!reader.is_active && <p>{ta('reader.created.body')}</p>}
+      </FormNotice>
+    )}
+    {view.agreementNote && (
+      <FormNotice tone="info" class="page-note">
+        <p>{ta('reader.othersNote', { name: reader.display_name })}</p>
+      </FormNotice>
+    )}
+    <ReaderForm
+      client:load
+      initial={reader}
+      lineages={view.lineages}
+      tools={view.tools}
+      mode="edit"
+    />
+  </AdminLayout>
+) : (
+  <AdminLayout title={ta('gate.404.title')} user={user} current="readers">
+    <AccessGate kind={404} />
+  </AdminLayout>
+)}

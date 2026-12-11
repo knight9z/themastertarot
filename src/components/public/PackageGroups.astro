@@ -1,0 +1,62 @@
+---
+// Các nhóm gói theo `categories.sort_order` (CMP-29, phần "Nhóm"): mỗi nhóm kẻ vàng phía trên,
+// tên nhóm rồi danh sách PackageCard. Nhóm chỉ có một gói thì ẩn tên bằng `.sr-only`, tên vẫn
+// trong DOM làm nhãn cho `<ul aria-labelledby>` (DS-124). Loader đã bỏ nhóm không có gói đang
+// bật. Dùng ở `/dich-vu` (bản đầy đủ) và Trang chủ (bản gọn).
+import type { CategoryView } from '../../shared/views';
+import PackageCard from './PackageCard.astro';
+
+interface Props {
+  categories: CategoryView[];
+  messengerUrl: string | null;
+  variant: 'compact' | 'entry';
+}
+
+const { categories, messengerUrl, variant } = Astro.props;
+---
+
+<div class="pkg-groups">
+  {categories.map((category) => {
+    const titleId = `cat-${category.id}`;
+    return (
+      <div class="pkg-group">
+        <p
+          id={titleId}
+          class:list={['pkg-group-title', { 'sr-only': category.packages.length < 2 }]}
+        >
+          {category.name}
+        </p>
+        <ul aria-labelledby={titleId}>
+          {category.packages.map((pkg) => (
+            <li>
+              <PackageCard pkg={pkg} messengerUrl={messengerUrl} variant={variant} />
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  })}
+</div>
+
+<style>
+  .pkg-groups {
+    display: grid;
+    gap: var(--sp-7);
+  }
+
+  .pkg-group {
+    border-top: 1px solid var(--gold-500);
+  }
+
+  .pkg-group-title {
+    padding-top: var(--sp-3);
+    font-size: var(--fs-14);
+    font-weight: 500;
+    line-height: 1.45;
+    color: var(--ink-soft);
+  }
+
+  .pkg-group li:last-child :global(.pkg) {
+    border-bottom: 0;
+  }
+</style>

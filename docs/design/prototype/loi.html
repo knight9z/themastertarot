@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF">
+<title>Không tìm thấy trang (bản mẫu) | The Masters Tarot</title>
+<meta name="description" content="Bản mẫu giao diện trang Không tìm thấy trang của The Masters Tarot. Không phải code ứng dụng.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;1,400&family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..600,0..100;1,9..144,300..600,0..100&display=swap">
+<link rel="stylesheet" href="assets/public.css">
+<style>
+/* ---------- Trang lỗi 404 / 500 (riêng trang) ----------
+   Một lá bài úp (CardBack, public.css) thay cho minh hoạ: trang chưa lật ra được. Không hiệu ứng.
+   Đường đi tiếp dùng NextLinks (public.css). */
+.err { padding-block: var(--sp-7) var(--section-y); }
+.err-grid {
+  display: grid; grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "card" "copy" "next"; gap: var(--sp-6);
+}
+.err-card { grid-area: card; width: 84px; box-shadow: var(--shadow-lying); transform: rotate(-4deg); margin-left: var(--sp-1); }
+.err-copy { grid-area: copy; display: grid; gap: var(--sp-4); align-content: start; }
+.err-copy .page-lead { margin-top: 0; }
+.err-code { font-variant-numeric: tabular-nums; }
+.err-title { font-size: clamp(var(--fs-30), 1.4rem + 2.6vw, var(--fs-48)); }
+.err-next { grid-area: next; max-width: var(--measure); }
+.err-retry { display: grid; gap: var(--sp-3); margin-top: var(--sp-2); }
+.err-retry .meta { max-width: 28rem; }
+.err-ref { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: var(--fs-14); color: var(--ink); background: var(--lilac-100); padding: 1px 6px; border-radius: var(--r-mini); }
+@media (min-width: 600px) { .err-retry { justify-items: start; } }
+
+@media (min-width: 768px) {
+  .err { padding-block: var(--sp-8) var(--section-y); }
+  .err-grid { grid-template-columns: 136px minmax(0, 1fr); grid-template-areas: "card copy" "card next"; column-gap: var(--sp-7); row-gap: var(--sp-7); }
+  .err-card { width: 128px; margin: var(--sp-2) 0 0 var(--sp-1); }
+}
+@media (min-width: 1024px) {
+  .err-grid { grid-template-columns: 200px minmax(0, 36rem) minmax(0, 1fr); grid-template-areas: "card copy ." "card next ."; column-gap: var(--sp-8); }
+  .err-card { width: 184px; }
+}
+</style>
+<meta name="robots" content="noindex">
+</head>
+<body>
+
+<!-- Bộ icon và ảnh dòng chảy tạm (SVG nội tuyến) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <pattern id="meander" width="10" height="10" patternUnits="userSpaceOnUse">
+      <path d="M0 9.5H10M8.5 9.5V.5H1.5V6.5H5.5V3.5" fill="none" stroke="#8A6A1F" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5a.8.8 0 0 0-1.2.7z" fill="currentColor"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6.5" y="5" width="3.8" height="14" rx="1" fill="currentColor"/><rect x="13.7" y="5" width="3.8" height="14" rx="1" fill="currentColor"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 5.5l6.5 6.5L9 18.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M5.5 9l6.5 6.5L18.5 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20 11.5a8 8 0 0 1-11.7 7.1L4 20l1.4-4.2A8 8 0 1 1 20 11.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8.5 12.5l2.4-2.3 2.2 1.8 2.4-2.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-page" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 9h8M8 13h8M8 17h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4.5 7l7.5 6 7.5-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4.5h5.5V10M19.5 4.5L11 13M17.5 13.5v4a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-boundary" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6 6l12 12" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 11v5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="7.8" r="1.1" fill="currentColor"/></symbol>
+
+  <!-- Ảnh tạm theo dòng chảy. Reader sẽ thay bằng ảnh thật trên trang quản trị. -->
+  <symbol id="art-greek" viewBox="0 0 100 120">
+    <rect x="6" y="8" width="88" height="10" fill="url(#meander)"/>
+    <rect x="6" y="102" width="88" height="10" fill="url(#meander)"/>
+    <g fill="none" stroke="#8A6A1F" stroke-width="1.2">
+      <circle cx="50" cy="60" r="30"/>
+      <circle cx="50" cy="60" r="21"/>
+      <path d="M71 60H80M68.19 70.5L75.98 75M60.5 78.19L65 85.98M50 81V90M39.5 78.19L35 85.98M31.81 70.5L24.02 75M29 60H20M31.81 49.5L24.02 45M39.5 41.81L35 34.02M50 39V30M60.5 41.81L65 34.02M68.19 49.5L75.98 45"/>
+    </g>
+    <circle cx="50" cy="60" r="5" fill="#C9A24B" stroke="#8A6A1F" stroke-width="1"/>
+  </symbol>
+  <symbol id="art-egyptian" viewBox="0 0 100 120">
+    <g fill="none" stroke="#8A6A1F" stroke-width="1.6" stroke-linecap="round">
+      <ellipse cx="50" cy="22" rx="4.6" ry="6"/>
+      <path d="M50 28V44M43 31H57"/>
+    </g>
+    <g fill="none" stroke="#8A6A1F" stroke-width="2.6" stroke-linecap="round">
+      <path d="M38 54H8M38 60H11M38 66H15M38 72H20M38 78H26"/>
+      <path d="M62 54H92M62 60H89M62 66H85M62 72H80M62 78H74"/>
+    </g>
+    <circle cx="50" cy="64" r="11" fill="#C9A24B" stroke="#8A6A1F" stroke-width="1.2"/>
+    <path d="M26 100l4-3 4 3 4-3 4 3 4-3 4 3 4-3 4 3 4-3 4 3 4-3 4 3" fill="none" stroke="#8A6A1F" stroke-width="1.4" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="art-chinese" viewBox="0 0 100 120">
+    <circle cx="50" cy="61" r="44" fill="none" stroke="#C9A24B" stroke-width="1"/>
+    <g fill="#8A6A1F">
+      <rect x="25" y="30" width="21" height="6" rx="1"/><rect x="54" y="30" width="21" height="6" rx="1"/>
+      <rect x="25" y="42" width="21" height="6" rx="1"/><rect x="54" y="42" width="21" height="6" rx="1"/>
+      <rect x="25" y="54" width="21" height="6" rx="1"/><rect x="54" y="54" width="21" height="6" rx="1"/>
+      <rect x="25" y="70" width="50" height="6" rx="1"/>
+      <rect x="25" y="82" width="50" height="6" rx="1"/>
+      <rect x="25" y="94" width="50" height="6" rx="1"/>
+    </g>
+  </symbol>
+</svg>
+
+<a class="skip-link" href="#main">Bỏ qua tới nội dung chính</a>
+
+<header class="site-header">
+  <div class="wrap header-row">
+    <a class="wordmark" href="/" aria-label="The Masters Tarot, Trang chủ">The Masters Tarot</a>
+    <nav class="nav-desktop" aria-label="Điều hướng chính">
+      <ul>
+        <li><a href="/ve-chung-toi">Về chúng tôi</a></li>
+        <li><a href="/dich-vu">Gói dịch vụ</a></li>
+        <li><a href="/quy-trinh">Cách đăng ký</a></li>
+        <li><a href="/huong-dan-trai-bai">Hướng dẫn trải bài</a></li>
+        <li><a href="/thong-diep-vu-tru">Thông điệp vũ trụ</a></li>
+      </ul>
+    </nav>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav-sheet">
+      <span class="menu-label">Menu</span>
+      <svg class="icon i-menu" aria-hidden="true"><use href="#i-menu"/></svg>
+      <svg class="icon i-close" aria-hidden="true"><use href="#i-close"/></svg>
+    </button>
+  </div>
+</header>
+
+<nav id="nav-sheet" class="nav-sheet" aria-label="Điều hướng chính" hidden>
+  <ul>
+    <li><a class="nav-item" href="/ve-chung-toi">Về chúng tôi <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></li>
+    <li><a class="nav-item" href="/dich-vu">Gói dịch vụ <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></li>
+    <li><a class="nav-item" href="/quy-trinh">Cách đăng ký <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></li>
+    <li><a class="nav-item" href="/huong-dan-trai-bai">Hướng dẫn trải bài <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></li>
+    <li><a class="nav-item" href="/thong-diep-vu-tru">Thông điệp vũ trụ <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></li>
+  </ul>
+  <div class="nav-sheet-foot">
+    <p class="meta">Còn câu hỏi trước khi đặt lịch?</p>
+    <a class="btn btn-outline btn-block" href="https://m.me/" target="_blank" rel="noopener" data-route="m.me/&lt;fanpage&gt; (link Messenger trong cài đặt chung)">
+      <svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg> Nhắn qua Messenger<span class="sr-only"> (mở ở tab mới)</span>
+    </a>
+  </div>
+</nav>
+
+<main id="main">
+
+  <!-- ErrorPage: một khung cho 404 và 500 (src/pages/404.astro, 500.astro).
+       Bản mẫu đọc ?ma=404 | ?ma=500, và &loai=goi khi đường dẫn bị lỗi nằm dưới /dich-vu/ (gói không tồn tại hoặc đã tắt).
+       Mọi chuỗi ở đây là chuỗi giao diện (src/i18n/*.json), không phải nội dung admin.
+       Không đổ lỗi cho người xem: không viết "bạn nhập sai", "địa chỉ không hợp lệ". -->
+  <section class="err" data-err="404" aria-labelledby="page-title">
+    <div class="wrap err-grid">
+      <div class="tcard tcard--art-only err-card" aria-hidden="true">
+        <span class="tcard-art cback"><span class="cback-face"></span></span>
+      </div>
+
+      <div class="err-copy">
+        <p class="err-code meta" data-err-code>Mã lỗi 404</p>
+        <h1 id="page-title" class="page-title err-title" data-err-title>Không tìm thấy trang này</h1>
+        <p class="page-lead" data-err-lead>Đường dẫn có thể đã cũ hoặc trang đã được chuyển sang chỗ khác. Bạn có thể đi tiếp từ một trong các trang bên dưới.</p>
+
+        <!-- Chỉ có ở 500 -->
+        <div class="err-retry" data-only="500" hidden>
+          <button class="btn btn-outline btn-block" type="button" data-reload>Tải lại trang</button>
+          <p class="meta" data-ref>Nếu vẫn chưa được, nhắn cho chúng mình qua Messenger kèm mã sự cố <code class="err-ref">7f3a9c21</code>.</p>
+        </div>
+      </div>
+
+      <!-- NextLinks: đường đi tiếp. Thứ tự đổi theo trường hợp (gói: Gói dịch vụ lên đầu). -->
+      <nav class="err-next" aria-label="Đi tiếp">
+        <ul class="next-list" data-next>
+          <li data-next="home">
+            <a class="next-row" href="/">
+              <span class="next-title">Trang chủ</span>
+              <span class="next-desc">Bắt đầu lại từ trang đầu.</span>
+              <svg class="icon chev" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+            </a>
+          </li>
+          <li data-next="packages">
+            <a class="next-row" href="/dich-vu">
+              <span class="next-title">Gói dịch vụ</span>
+              <span class="next-desc">Các gói trải bài đang nhận đăng ký.</span>
+              <svg class="icon chev" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+            </a>
+          </li>
+          <li data-next="messenger">
+            <a class="next-row" href="https://m.me/" target="_blank" rel="noopener" data-route="m.me/&lt;fanpage&gt; (link Messenger trong cài đặt chung)">
+              <span class="next-title">Nhắn qua Messenger</span>
+              <span class="next-desc">Hỏi nhóm trực tiếp qua fanpage, mở ở tab mới.</span>
+              <svg class="icon chev" aria-hidden="true"><use href="#i-external"/></svg>
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div class="footer-brand">
+      <p class="wordmark wordmark--lg">The Masters Tarot</p>
+      <p class="meta">Trải bài Tarot và bản đồ sao từ xa.</p>
+    </div>
+    <div class="footer-ask">
+      <p>Chưa tìm thấy câu trả lời bạn cần?</p>
+      <a class="btn btn-outline" href="https://m.me/" target="_blank" rel="noopener" data-route="m.me/&lt;fanpage&gt; (link Messenger trong cài đặt chung)">
+        <svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg> Nhắn qua Messenger<span class="sr-only"> (mở ở tab mới)</span>
+      </a>
+    </div>
+    <nav class="footer-nav" aria-label="Chân trang">
+      <ul>
+        <li><a href="/ve-chung-toi">Về chúng tôi</a></li>
+        <li><a href="/dich-vu">Gói dịch vụ</a></li>
+        <li><a href="/quy-trinh">Cách đăng ký</a></li>
+        <li><a href="/huong-dan-trai-bai">Hướng dẫn trải bài</a></li>
+        <li><a href="/thong-diep-vu-tru">Thông điệp vũ trụ</a></li>
+      </ul>
+    </nav>
+    <ul class="footer-contact">
+      <li><a href="https://facebook.com/" target="_blank" rel="noopener" data-route="link fanpage trong cài đặt chung"><svg class="icon" aria-hidden="true"><use href="#i-page"/></svg> Fanpage<span class="sr-only"> (mở ở tab mới)</span></a></li>
+      <li><a href="mailto:" data-route="mailto: email chung trong cài đặt chung" data-ph><svg class="icon" aria-hidden="true"><use href="#i-mail"/></svg> Email chung (đang cập nhật)</a></li>
+    </ul>
+    <p class="footer-fine meta">© 2026 The Masters Tarot</p>
+  </div>
+</footer>
+
+<div class="toast" role="status" aria-live="polite"></div>
+
+<!-- Công cụ duyệt bản mẫu: không thuộc thiết kế -->
+<div class="proto">
+  <button class="proto-toggle" type="button" aria-expanded="false" aria-controls="proto-panel">Bản mẫu</button>
+  <div id="proto-panel" class="proto-panel" hidden>
+    <p><strong>Bản mẫu Trang lỗi.</strong> Một khung cho 404 và 500. Mở bằng ?ma=404, ?ma=404&amp;loai=goi hoặc ?ma=500; các lựa chọn dưới đây đổi luôn địa chỉ. Mã sự cố ở 500 là ví dụ.</p>
+    <label><input type="checkbox" id="pp-ph"> Đánh dấu nội dung tạm <span class="proto-swatch"></span></label>
+    <fieldset>
+      <legend>Trường hợp</legend>
+      <label><input type="radio" name="pp-err" value="404"> 404 trang</label>
+      <label><input type="radio" name="pp-err" value="404-goi"> 404 gói đã ngừng</label>
+      <label><input type="radio" name="pp-err" value="500"> 500 lỗi máy chủ</label>
+    </fieldset>
+    <fieldset>
+      <legend>Cài đặt chung (khi 500)</legend>
+      <label><input type="checkbox" id="pp-nosettings"> Không đọc được: ẩn link Messenger</label>
+    </fieldset>
+  </div>
+</div>
+
+<script src="assets/public.js"></script>
+<script>
+/* Trang lỗi: chọn nội dung theo ?ma= và &loai=. Bản thật: 404.astro và 500.astro render sẵn,
+   không cần script; trường hợp "gói" do server biết từ đường dẫn /dich-vu/<id>. */
+(() => {
+  const { $, $$, showToast } = window.Proto;
+  const COPY = {
+    '404': {
+      code: 'Mã lỗi 404',
+      title: 'Không tìm thấy trang này',
+      lead: 'Đường dẫn có thể đã cũ hoặc trang đã được chuyển sang chỗ khác. Bạn có thể đi tiếp từ một trong các trang bên dưới.',
+      order: ['home', 'packages', 'messenger'],
+    },
+    '404-goi': {
+      code: 'Mã lỗi 404',
+      title: 'Gói này hiện không có trên website',
+      lead: 'Gói bạn tìm có thể đã ngừng nhận đăng ký hoặc đã đổi tên. Các gói đang mở đều có trong trang Gói dịch vụ.',
+      order: ['packages', 'messenger', 'home'],
+    },
+    '500': {
+      code: 'Mã lỗi 500',
+      title: 'Trang chưa tải được',
+      lead: 'Website đang gặp trục trặc tạm thời, không phải do thao tác của bạn. Bạn thử tải lại sau ít phút nhé.',
+      order: ['home', 'packages', 'messenger'],
+    },
+  };
+  const TITLES = { '404': 'Không tìm thấy trang', '404-goi': 'Không tìm thấy gói', '500': 'Trang chưa tải được' };
+
+  const root = $('.err');
+  const list = $('ul[data-next]');
+  const noSettings = $('#pp-nosettings');
+
+  const render = (key) => {
+    const c = COPY[key];
+    root.dataset.err = key;
+    $('[data-err-code]').textContent = c.code;
+    $('[data-err-title]').textContent = c.title;
+    $('[data-err-lead]').textContent = c.lead;
+    document.title = `${TITLES[key]} (bản mẫu) | The Masters Tarot`;
+    $$('[data-only]').forEach((el) => { el.hidden = el.dataset.only !== key; });
+    c.order.forEach((k) => list.append($(`li[data-next="${k}"]`, list)));
+    /* 500 mà không đọc được cài đặt chung: không có link Messenger thật để đưa ra */
+    const hideMsg = key === '500' && noSettings && noSettings.checked;
+    $('li[data-next="messenger"]', list).hidden = hideMsg;
+    $('[data-ref]').textContent = hideMsg
+      ? 'Nếu vẫn chưa được, bạn quay lại sau ít phút nhé.'
+      : 'Nếu vẫn chưa được, nhắn cho chúng mình qua Messenger kèm mã sự cố ';
+    if (!hideMsg) {
+      const code = document.createElement('code');
+      code.className = 'err-ref';
+      code.textContent = '7f3a9c21';
+      $('[data-ref]').append(code, '.');
+    }
+    $$('.footer-ask, .nav-sheet-foot, .footer-contact').forEach((el) => { el.hidden = hideMsg; });
+    const r = $(`input[name="pp-err"][value="${key}"]`);
+    if (r) r.checked = true;
+  };
+
+  const params = new URLSearchParams(location.search);
+  const initial = params.get('ma') === '500' ? '500' : params.get('loai') === 'goi' ? '404-goi' : '404';
+  render(initial);
+
+  const setUrl = (key) => {
+    const q = key === '500' ? '?ma=500' : key === '404-goi' ? '?ma=404&loai=goi' : '?ma=404';
+    history.replaceState(null, '', location.pathname + q);
+  };
+  $$('input[name="pp-err"]').forEach((r) => r.addEventListener('change', () => { setUrl(r.value); render(r.value); }));
+  if (noSettings) noSettings.addEventListener('change', () => render(root.dataset.err));
+
+  $('[data-reload]').addEventListener('click', () => {
+    showToast('Bản mẫu: trang thật sẽ tải lại đúng địa chỉ vừa lỗi.');
+  });
+})();
+</script>
+</body>
+</html>

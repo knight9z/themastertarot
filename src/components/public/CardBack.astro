@@ -1,0 +1,44 @@
+---
+// Mặt lưng lá bài (CMP-08): lá úp trang trí cho trang lỗi, dùng lại được cho trạng thái trống.
+import TarotFrame from './TarotFrame.astro';
+
+interface Props {
+  class?: string;
+}
+
+const { class: className, ...rest } = Astro.props;
+---
+
+<TarotFrame class={className} alt="" aria-hidden="true" {...rest}>
+  <span class="cback-face"></span>
+</TarotFrame>
+
+<style>
+  .cback-face {
+    position: absolute;
+    inset: 6px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--gold-300);
+    border-radius: calc(var(--r-card-inner) - 3px);
+  }
+
+  .cback-face::before,
+  .cback-face::after {
+    content: '';
+    position: absolute;
+    border: 1px solid var(--gold-700);
+    transform: rotate(45deg);
+  }
+
+  .cback-face::before {
+    width: 34%;
+    aspect-ratio: 1;
+  }
+
+  .cback-face::after {
+    width: 14%;
+    aspect-ratio: 1;
+    background: var(--gold-500);
+  }
+</style>
